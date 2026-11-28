@@ -49,4 +49,6 @@ export interface ResultadoAnonimizar {
   sessoesBot: number;
   listaEspera: number;
   avaliacoes: number;
+  /** Fichas clínicas apagadas (Fase 1d). */
+  fichas: number;
 }

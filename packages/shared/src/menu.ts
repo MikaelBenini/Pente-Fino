@@ -16,6 +16,7 @@ export type IdMenu =
   | 'equipe'
   | 'clube'
   | 'pacotes'
+  | 'fichas'
   | 'pagina'
   | 'servicos'
   | 'produtos'
@@ -84,6 +85,7 @@ export const ITENS_MENU: readonly ItemMenu[] = [
   { id: 'produtos', rotulo: 'Produtos', rota: '/produtos', papeis: GESTAO, grupo: 'Cadastros' },
   { id: 'clube', rotulo: 'Clube', rota: '/clube', papeis: GESTAO, grupo: 'Cadastros' },
   { id: 'pacotes', rotulo: 'Pacotes', rota: '/pacotes', papeis: GESTAO, grupo: 'Cadastros' },
+  { id: 'fichas', rotulo: 'Fichas', rota: '/fichas', papeis: GESTAO, grupo: 'Cadastros' },
   { id: 'pagina', rotulo: 'Minha página', rota: '/pagina', papeis: GESTAO, grupo: 'Cadastros' },
   { id: 'bot', rotulo: 'Bot', rota: '/bot', papeis: GESTAO, grupo: 'WhatsApp' },
   {
@@ -136,7 +138,10 @@ export const RECURSO_DA_TELA: Partial<Record<IdMenu, Recurso>> = {
 };
 
 /** Telas de uma função da conta (ADR 0014): só aparecem com a função ligada. */
-export const FUNCAO_DA_TELA: Partial<Record<IdMenu, Funcao>> = { pacotes: 'pacotes' };
+export const FUNCAO_DA_TELA: Partial<Record<IdMenu, Funcao>> = {
+  pacotes: 'pacotes',
+  fichas: 'anamnese',
+};
 
 /** O menu sem as telas das funções desligadas. */
 export function menuDasFuncoes<T extends { id: string }>(

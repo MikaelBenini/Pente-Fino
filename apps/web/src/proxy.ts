@@ -56,6 +56,7 @@ const PUBLICAS = [
   '/s',
   '/f',
   '/horario',
+  '/ficha',
   '/assinar',
   '/planos',
   '/termos',

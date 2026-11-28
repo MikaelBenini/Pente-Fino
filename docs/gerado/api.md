@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-344 rotas em 49 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+357 rotas em 51 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -393,6 +393,31 @@
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
 | GET | `/exportacao` | GESTAO | Relatório do mês para o contador (CSV ou PDF) |
+
+## fichas
+
+`apps/api/src/fichas/ficha-publica.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/publico/ficha/:token` | público | A ficha do link: perguntas e o nome do negócio |
+| POST | `/publico/ficha/:token` | público | Enviar as respostas (uma vez só) |
+
+`apps/api/src/fichas/fichas.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/fichas/modelos` | BALCAO | Modelos de ficha da conta, com os serviços que pedem cada um |
+| GET | `/fichas/prontas` | dono | Fichas prontas do tipo de negócio, para usar com um clique |
+| POST | `/fichas/modelos` | dono | Novo modelo de ficha (ou uma ficha pronta, ajustada) |
+| PUT | `/fichas/modelos/:id` | dono | Alterar o modelo (as fichas já preenchidas guardam as perguntas delas) |
+| GET | `/fichas/cliente/:clienteId` | BALCAO,profissional | Fichas do cliente (só nome e data; abrir exige a permissão) |
+| POST | `/fichas/cliente/:clienteId` | BALCAO | Preencher a ficha com o cliente, na recepção |
+| POST | `/fichas/link` | BALCAO | Link para o cliente responder a ficha sozinho (uso único, 7 dias) |
+| GET | `/fichas/permissoes` | dono | Quem da equipe pode ver as fichas clínicas |
+| PUT | `/fichas/permissao/:usuarioId` | dono | Dar ou tirar a permissão "ver ficha clínica" de alguém da equipe |
+| GET | `/fichas/leituras/cliente/:clienteId` | dono | Quem abriu ou preencheu as fichas do cliente, e quando (LGPD) |
+| GET | `/fichas/:id` | BALCAO,profissional | Abrir a ficha (permissão "ver ficha clínica"; a leitura fica registrada) |
 
 ## importacao
 

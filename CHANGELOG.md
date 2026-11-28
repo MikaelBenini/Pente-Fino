@@ -7,6 +7,14 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (ficha e anamnese)
+
+- **Fichas** (função "Ficha e anamnese", em Configurações → Funções; já vem na estética): o dono monta as perguntas (sim ou não, texto ou opções) e diz quais serviços pedem a ficha.
+- **Fichas prontas por tipo de negócio:** estética, tatuagem, unhas, salão e barbearia já têm as perguntas de sempre; é escolher, ajustar e salvar. As de saúde estão marcadas como rascunho até a revisão.
+- **O cliente responde sozinho:** na ficha do cliente, "Mandar link" prepara a mensagem com um link que vale 7 dias e uma vez só; ou a recepção usa "Preencher agora".
+- **Proteção do dado de saúde:** as respostas ficam cifradas; só o dono e quem ele liberar em Fichas → "Quem pode ver as respostas" abrem; cada abertura fica registrada. O "sim" de alergia, gestação etc. aparece em destaque no topo.
+- **Apagar dados do cliente (LGPD)** apaga também as fichas.
+
 ### Adicionado (pacotes de sessões)
 
 - **Pacotes de sessões** (função "Pacotes", ligada de saída na estética e em unhas; qualquer conta liga em Configurações → Funções): o dono ou o gestor cadastra o pacote ("10 drenagens por R$ 1.000, válidas por 180 dias") na nova tela **Pacotes**; a recepção vende ali ou na ficha do cliente.

@@ -20,6 +20,7 @@ describe('menu por papel', () => {
       'Produtos',
       'Clube',
       'Pacotes',
+      'Fichas',
       'Minha página',
       'Bot',
       'Conversas do bot',

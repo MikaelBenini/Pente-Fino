@@ -197,6 +197,9 @@ export class DadosClienteController {
       const anotacoes = (await tx.notaCliente.deleteMany({ where: { clienteId: id } })).count;
       const listaEspera = (await tx.listaEspera.deleteMany({ where: { clienteId: id } })).count;
       await tx.tokenAgendamento.deleteMany({ where: { clienteId: id } });
+      // Ficha clínica (dado sensível): apagada junto; o registro de leitura fica, sem conteúdo.
+      const fichas = (await tx.fichaCliente.deleteMany({ where: { clienteId: id } })).count;
+      await tx.linkFicha.deleteMany({ where: { clienteId: id } });
       const avaliacoes = (
         await tx.avaliacao.updateMany({
           where: { clienteId: id },
@@ -218,7 +221,7 @@ export class DadosClienteController {
           consentimentoEm: new Date(),
         },
       });
-      const r = { mensagens, anotacoes, sessoesBot, listaEspera, avaliacoes };
+      const r = { mensagens, anotacoes, sessoesBot, listaEspera, avaliacoes, fichas };
       // A auditoria guarda que aconteceu e o motivo, nunca o dado apagado.
       await auditar(tx, {
         entidade: 'cliente',

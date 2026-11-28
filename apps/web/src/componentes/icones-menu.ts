@@ -38,6 +38,7 @@ export const ICONES_MENU: Record<IdMenu, LucideIcon> = {
   equipe: Users,
   clube: Crown,
   pacotes: Layers,
+  fichas: ClipboardList,
   pagina: Globe,
   servicos: Scissors,
   produtos: Package,

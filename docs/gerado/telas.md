@@ -2,7 +2,7 @@
 
 # Telas
 
-76 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+78 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -26,6 +26,7 @@
 | `/dia` | TelaResumoDia (`componentes/telas/resumo-dia.tsx`) | `apps/web/src/app/(app)/dia/page.tsx` |
 | `/equipe` | TelaEquipe (`componentes/telas/equipe.tsx`) | `apps/web/src/app/(app)/equipe/page.tsx` |
 | `/equipe/ficha` | TelaFichaProfissional (`componentes/telas/equipe-desempenho.tsx`) | `apps/web/src/app/(app)/equipe/ficha/page.tsx` |
+| `/fichas` | TelaFichas (`componentes/telas/fichas.tsx`) | `apps/web/src/app/(app)/fichas/page.tsx` |
 | `/financeiro` | TelaFinanceiro (`componentes/telas/financeiro.tsx`) | `apps/web/src/app/(app)/financeiro/page.tsx` |
 | `/hoje` | TelaHoje (`componentes/telas/barbeiro.tsx`) | `apps/web/src/app/(app)/hoje/page.tsx` |
 | `/inicio` | TelaInicio (`componentes/telas/inicio.tsx`) | `apps/web/src/app/(app)/inicio/page.tsx` |
@@ -55,6 +56,7 @@
 | `/convite` | FormularioNovaSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/convite/page.tsx` |
 | `/entrar` | FormularioEntrar (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/entrar/page.tsx` |
 | `/esqueci-senha` | FormularioEsqueciSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/esqueci-senha/page.tsx` |
+| `/ficha` | TelaFichaPublica (`componentes/telas/ficha-publica.tsx`) | `apps/web/src/app/ficha/page.tsx` |
 | `/horario` | TelaHorario (`componentes/telas/horario.tsx`) | `apps/web/src/app/horario/page.tsx` |
 | `/offline` | Marca (`componentes/marca.tsx`) | `apps/web/src/app/offline/page.tsx` |
 | `/redefinir-senha` | FormularioNovaSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/redefinir-senha/page.tsx` |

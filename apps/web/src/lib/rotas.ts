@@ -19,6 +19,7 @@ export const ROTAS_DO_APP = [
   'desempenho',
   'dia',
   'equipe',
+  'fichas',
   'financeiro',
   'hoje',
   'inicio',
