@@ -10,11 +10,15 @@ import {
   NOME_SITUACAO_PACOTE,
   type AdesaoDetalhe,
   type PacoteDoCliente,
+  type FichaAberta,
+  type FichaResumo,
+  type Pergunta,
+  type Respostas,
   type ClienteParaRecuperar,
   type ClienteDetalhe,
   type ClienteResumo,
 } from '@pente-fino/shared';
-import { Abas, Botao, Campo, Dialogo, EstadoVazio } from '@pente-fino/ui';
+import { Abas, Botao, Campo, Dialogo, EstadoVazio, Selecao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, Contact, Crown, HeartHandshake, MessageCircle, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -36,6 +40,8 @@ import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado, Ficha, Tabela, td, th } from '../pagina';
 import { CampoTelefone } from '../campos';
 import { VenderPacote } from './pacotes';
+import { useModelosFicha } from './fichas';
+import { FormularioFicha } from '../formulario-ficha';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível concluir.';
@@ -284,6 +290,7 @@ function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => voi
             {editando && <EditarCliente cliente={c!} onFechar={() => setEditando(false)} />}
             <ClubeDoCliente clienteId={c!.id} />
             <PacotesDoCliente clienteId={c!.id} />
+            <FichasDoCliente cliente={c!} />
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
@@ -744,6 +751,194 @@ function CancelarPacote({ pacote, onFechar }: { pacote: PacoteDoCliente; onFecha
           Cancelar o pacote
         </Botao>
       </form>
+    </Dialogo>
+  );
+}
+
+/**
+ * Na ficha do cliente: as fichas e anamneses (Fase 1d). A lista mostra só nome e data; abrir as
+ * respostas pede a permissão "ver ficha clínica" e fica registrado. A recepção preenche com o
+ * cliente ou manda o link para ele responder sozinho antes do atendimento.
+ */
+function FichasDoCliente({ cliente }: { cliente: ClienteDetalhe }) {
+  const { usuario, papeis } = useApp();
+  const ligada = usuario.funcoes?.includes('anamnese') ?? false;
+  const balcao = papeis.some((p) => p !== 'profissional');
+  const [abrindo, setAbrindo] = useState<string | null>(null);
+  const [preenchendo, setPreenchendo] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const [erroLink, setErroLink] = useState<string | null>(null);
+  const modelos = useModelosFicha();
+  const lista = useQuery({
+    queryKey: ['fichas-cliente', cliente.id],
+    queryFn: () => api<{ fichas: FichaResumo[]; podeVer: boolean }>(`fichas/cliente/${cliente.id}`),
+    enabled: ligada,
+  });
+  const gerarLink = useAcao(
+    (modeloId: string) =>
+      api<{ link: string }>('fichas/link', { corpo: { clienteId: cliente.id, modeloId } }),
+    [],
+  );
+  if (!ligada) return null;
+  const fichas = lista.data?.fichas ?? [];
+  const ativos = (modelos.data ?? []).filter((m) => m.ativo);
+  if (fichas.length === 0 && !balcao) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-borda p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">Fichas</p>
+        {balcao && ativos.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <Botao variante="secundario" onClick={() => setPreenchendo(true)}>
+              Preencher agora
+            </Botao>
+            <Botao
+              variante="secundario"
+              carregando={gerarLink.isPending}
+              onClick={async () => {
+                setErroLink(null);
+                try {
+                  setLink((await gerarLink.mutateAsync(ativos[0]!.id)).link);
+                } catch (e) {
+                  setErroLink(mensagemDe(e));
+                }
+              }}
+            >
+              Mandar link
+            </Botao>
+          </div>
+        )}
+      </div>
+      {balcao && ativos.length === 0 && (
+        <p className="text-sm text-tinta-suave">Monte a ficha em Fichas para usar aqui.</p>
+      )}
+      {erroLink && <Aviso tom="erro">{erroLink}</Aviso>}
+      {fichas.length === 0 ? (
+        <p className="text-sm text-tinta-suave">Nenhuma ficha respondida.</p>
+      ) : (
+        <ul className="flex flex-col gap-1" aria-label="Fichas do cliente">
+          {fichas.map((f) => (
+            <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>
+                <span className="font-semibold">{f.nome}</span> · {formatarDataHora(f.preenchidaEm)}
+                {f.preenchidaPor && ` · ${f.preenchidaPor}`}
+              </span>
+              {lista.data?.podeVer && (
+                <Botao variante="fantasma" onClick={() => setAbrindo(f.id)}>
+                  Abrir
+                </Botao>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {fichas.length > 0 && !lista.data?.podeVer && (
+        <p className="text-sm text-tinta-suave">Para ver as respostas, peça a permissão ao dono.</p>
+      )}
+      {abrindo && <AbrirFicha id={abrindo} onFechar={() => setAbrindo(null)} />}
+      {preenchendo && (
+        <PreencherFicha
+          clienteId={cliente.id}
+          modelos={ativos}
+          onFechar={() => setPreenchendo(false)}
+        />
+      )}
+      {link && (
+        <MandarMensagem
+          aberto
+          onFechar={() => setLink(null)}
+          clienteId={cliente.id}
+          nome={cliente.nome}
+          telefone={cliente.telefone}
+          textoInicial={`Olá, ${cliente.nome.split(' ')[0]}! Para agilizar o seu atendimento, responda estas perguntas rapidinho (vale por 7 dias): ${link}`}
+        />
+      )}
+    </div>
+  );
+}
+
+function AbrirFicha({ id, onFechar }: { id: string; onFechar: () => void }) {
+  const f = useQuery({
+    queryKey: ['ficha', id],
+    queryFn: () => api<FichaAberta>(`fichas/${id}`),
+    gcTime: 0,
+  });
+  const resposta = (r: Respostas[string] | undefined) =>
+    r === undefined ? '—' : r === true ? 'Sim' : r === false ? 'Não' : r;
+  return (
+    <Dialogo aberto titulo={f.data?.nome ?? 'Ficha'} onFechar={onFechar}>
+      <Estado consulta={f}>
+        {() => (
+          <div className="flex flex-col gap-3">
+            {f.data!.alertas.length > 0 && (
+              <Aviso tom="aviso">Atenção: {f.data!.alertas.join(' · ')}</Aviso>
+            )}
+            <dl className="flex flex-col gap-2">
+              {f.data!.perguntas.map((p) => (
+                <div key={p.id}>
+                  <dt className="text-sm text-tinta-suave">{p.texto}</dt>
+                  <dd className="font-semibold">{resposta(f.data!.respostas[p.id])}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-sm text-tinta-suave">
+              Respondida em {formatarDataHora(f.data!.preenchidaEm)}
+              {f.data!.preenchidaPor && ` · ${f.data!.preenchidaPor}`}. Esta abertura fica
+              registrada.
+            </p>
+          </div>
+        )}
+      </Estado>
+    </Dialogo>
+  );
+}
+
+function PreencherFicha({
+  clienteId,
+  modelos,
+  onFechar,
+}: {
+  clienteId: string;
+  modelos: { id: string; nome: string; perguntas: Pergunta[] }[];
+  onFechar: () => void;
+}) {
+  const [modeloId, setModeloId] = useState(modelos[0]?.id ?? '');
+  const modelo = modelos.find((m) => m.id === modeloId);
+  const enviar = useAcao(
+    (respostas: Respostas) =>
+      api(`fichas/cliente/${clienteId}`, { corpo: { modeloId, respostas } }),
+    [['fichas-cliente', clienteId]],
+  );
+  return (
+    <Dialogo aberto titulo="Preencher ficha" onFechar={onFechar} largura="larga">
+      <div className="flex flex-col gap-4">
+        {modelos.length > 1 && (
+          <Selecao
+            id="preencher-modelo"
+            rotulo="Ficha"
+            value={modeloId}
+            onChange={(e) => setModeloId(e.target.value)}
+            opcoes={modelos.map((m) => ({ valor: m.id, rotulo: m.nome }))}
+          />
+        )}
+        {modelo && (
+          <FormularioFicha
+            key={modelo.id}
+            id="preencher"
+            perguntas={modelo.perguntas}
+            enviando={enviar.isPending}
+            rotuloEnviar="Salvar ficha"
+            onEnviar={async (r) => {
+              try {
+                await enviar.mutateAsync(r);
+                onFechar();
+              } catch (e) {
+                throw new Error(mensagemDe(e));
+              }
+            }}
+          />
+        )}
+      </div>
     </Dialogo>
   );
 }

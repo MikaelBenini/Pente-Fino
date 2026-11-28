@@ -17,6 +17,8 @@ import { AssistenteController } from './me/assistente.controller.js';
 import { PushController } from './me/push.controller.js';
 import { ClubeController } from './clube/clube.controller.js';
 import { PacotesController } from './pacotes/pacotes.controller.js';
+import { FichasController } from './fichas/fichas.controller.js';
+import { FichaPublicaController } from './fichas/ficha-publica.controller.js';
 import { ClubeOnlineController, ClubePublicoController } from './clube/clube-online.controller.js';
 import { ClubeOnlineService } from './clube/clube-online.service.js';
 import { EsperaController } from './agenda/espera.controller.js';
@@ -219,6 +221,8 @@ export class ComumModule {}
     ClubePublicoController,
     ClubeController,
     PacotesController,
+    FichasController,
+    FichaPublicaController,
     EsperaController,
     ConfiguracaoController,
     ImportacaoController,

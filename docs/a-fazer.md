@@ -29,7 +29,10 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] 1b: serviços prontos por segmento na configuração inicial e "Qual é o seu negócio?" no primeiro acesso para licenças com mais de um tipo (o cadastro já recebe a licença pelo link desde as licenças)
   - [ ] Os e-mails do sistema (`modelos-email.ts`) no vocabulário do negócio
   - [x] 1d, E2: pacotes de sessões (igual ao clube nos números; ADR 0016)
-  - [ ] 1d estética: anamnese, fotos de antes e depois e termo de consentimento (prontos e desligados até os textos jurídicos chegarem)
+  - [x] 1d, E1 e E5: ficha e anamnese com fichas prontas por tipo de negócio, link para o cliente, cifra, permissão e registro de leitura (ADR 0017)
+  - [ ] 1d: link da ficha na confirmação do agendamento do serviço que pede ficha; a ficha no arquivo "Dados do cliente"
+  - [ ] 1d: termo de consentimento e fotos de antes e depois
+  - [ ] Antes de ligar a ficha em produção: aviso de privacidade e revisão das perguntas de saúde (textos jurídicos); recifrar as fichas se a `PLATAFORMA_CHAVE` for trocada
 - [ ] **Fase 2 · Interface mais simples** (aguardando aprovação; depende das decisões da Fase 1)
 - [ ] **Fase 3 · Mentoria financeira** (aguardando aprovação)
 - [ ] **Fase 4 · IA opcional** (aguardando aprovação; muda a ADR 0007)

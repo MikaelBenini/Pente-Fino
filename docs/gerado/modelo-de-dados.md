@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-68 entidades e 31 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+72 entidades e 31 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -11,7 +11,7 @@
 | [Conta](#conta) | `conta` | 37 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 29 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
-| [Usuario](#usuario) | `usuario` | 11 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
+| [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
 | [PapelUsuario](#papelusuario) | `papel_usuario` | 7 | sim | Unidade vazia = o papel vale em todas as unidades da conta. |
 | [TokenAcesso](#tokenacesso) | `token_acesso` | 12 | sim | Tokens opacos de uso único: renovação de sessão, redefinição de senha e convite. Só o hash SHA-256 fica no banco. A API acha o token pelo hash antes de saber a conta, por isso a migração "autenticacao" libera a leitura pelo hash da sessão. |
 | [Passkey](#passkey) | `passkey` | 13 | sim | Passkey do usuário (entrar com a digital ou o rosto do celular, pedido do dono em 15/11). Só a chave pública fica aqui; o segredo nunca sai do aparelho. |
@@ -76,6 +76,10 @@
 | [ComissaoIndicacao](#comissaoindicacao) | `comissao_indicacao` | 11 | sim | Uma comissão por fatura paga da indicada (o gatilho da migração "indique_e_ganhe" cria). |
 | [Pacote](#pacote) | `pacote` | 11 | sim | Pacote de sessões que a conta vende (Fase 1d; packages/shared/src/pacotes.ts). |
 | [PacoteCliente](#pacotecliente) | `pacote_cliente` | 16 | sim | Pacote vendido a um cliente: sessões, o que pagou e até quando vale (igual ao clube nos números). |
+| [FichaModelo](#fichamodelo) | `ficha_modelo` | 8 | sim | Modelo de ficha e anamnese (Fase 1d, E1; ADR 0017). Perguntas em JSON (ficha-clinica.ts). |
+| [FichaCliente](#fichacliente) | `ficha_cliente` | 9 | sim | Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta). |
+| [LeituraFicha](#leituraficha) | `leitura_ficha` | 7 | sim | Quem abriu ou registrou qual ficha e quando (LGPD, E5). Só cresce: a aplicação não apaga. |
+| [LinkFicha](#linkficha) | `link_ficha` | 7 | sim | Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade). |
 
 ## Relações
 
@@ -239,6 +243,17 @@ erDiagram
   Cliente ||--o{ PacoteCliente : "cliente"
   Unidade ||--o{ PacoteCliente : "unidade"
   Usuario |o--o{ PacoteCliente : "vendidoPor"
+  Conta ||--o{ FichaModelo : "conta"
+  Conta ||--o{ FichaCliente : "conta"
+  Cliente ||--o{ FichaCliente : "cliente"
+  FichaModelo |o--o{ FichaCliente : "modelo"
+  Usuario |o--o{ FichaCliente : "preenchidaPor"
+  Conta ||--o{ LeituraFicha : "conta"
+  FichaCliente |o--o{ LeituraFicha : "ficha"
+  Usuario |o--o{ LeituraFicha : "usuario"
+  Conta ||--o{ LinkFicha : "conta"
+  Cliente ||--o{ LinkFicha : "cliente"
+  FichaModelo ||--o{ LinkFicha : "modelo"
 ```
 
 ## Campos por entidade
@@ -339,6 +354,10 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | passkeys | Passkey[] | não | lista de Passkey |
 | pacotes | Pacote[] | não | lista de Pacote |
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
+| fichaModelos | FichaModelo[] | não | lista de FichaModelo |
+| fichasClientes | FichaCliente[] | não | lista de FichaCliente |
+| leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
+| linksFicha | LinkFicha[] | não | lista de LinkFicha |
 
 ### Unidade
 
@@ -439,6 +458,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | preferenciasAvisos | Json | sim | Quais avisos vão para o celular e se o resumo do dia vai por e-mail (packages/shared/src/avisos.ts).; padrão "{}"; coluna `preferencias_avisos` |
 | emailConfirmadoEm | DateTime | não | E-mail confirmado. Só o cadastro pelo site nasce sem (null): até confirmar, não agenda, não convida a equipe nem conecta o WhatsApp. Convite, venda e demonstração já nascem com.; padrão now(); coluna `email_confirmado_em` |
 | ativo | Boolean | sim | padrão true |
+| veFichaClinica | Boolean | sim | Pode abrir a ficha clínica (LGPD, ADR 0017): fora do papel; o dono libera. O dono sempre pode.; padrão false; coluna `ve_ficha_clinica` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
@@ -465,6 +485,8 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | mensagensEscritas | Mensagem[] | não | lista de Mensagem |
 | eventosDeConversa | BotSessaoEvento[] | não | lista de BotSessaoEvento |
 | pacotesVendidos | PacoteCliente[] | não | lista de PacoteCliente |
+| fichasPreenchidas | FichaCliente[] | não | lista de FichaCliente |
+| leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
 
 Restrições: único (contaId, email) · índice (contaId) · índice (email).
 
@@ -756,6 +778,8 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | assinaturasClubeOnline | AssinaturaClubeOnline[] | não | lista de AssinaturaClubeOnline |
 | listaEspera | ListaEspera[] | não | lista de ListaEspera |
 | pacotes | PacoteCliente[] | não | lista de PacoteCliente |
+| fichas | FichaCliente[] | não | lista de FichaCliente |
+| linksFicha | LinkFicha[] | não | lista de LinkFicha |
 
 Restrições: único (contaId, telefone) · índice (contaId, nome).
 
@@ -1928,6 +1952,87 @@ Tabela `pacote_cliente`. Pacote vendido a um cliente: sessões, o que pagou e at
 | sessoesUsadas | ItemComanda[] | não | lista de ItemComanda |
 
 Restrições: índice (contaId, pagoEm) · índice (clienteId).
+
+### FichaModelo
+
+Tabela `ficha_modelo`. Modelo de ficha e anamnese (Fase 1d, E1; ADR 0017). Perguntas em JSON (ficha-clinica.ts).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| nome | String | sim |  |
+| perguntas | Json | sim |  |
+| servicoIds | String[] | não | Serviços que pedem a ficha (vazio = qualquer serviço).; padrão []; coluna `servico_ids` |
+| ativo | Boolean | sim | padrão true |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| fichas | FichaCliente[] | não | lista de FichaCliente |
+| links | LinkFicha[] | não | lista de LinkFicha |
+
+Restrições: índice (contaId).
+
+### FichaCliente
+
+Tabela `ficha_cliente`. Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| clienteId | String | sim | coluna `cliente_id` |
+| modeloId | String | não | coluna `modelo_id` |
+| nome | String | sim |  |
+| perguntas | Json | sim |  |
+| respostas | String | sim | Respostas em JSON, cifradas; nunca em texto aberto no banco nem na auditoria. |
+| preenchidaPorId | String | não | coluna `preenchida_por_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| cliente | Cliente | sim | relação com Cliente |
+| modelo | FichaModelo | não | relação com FichaModelo |
+| preenchidaPor | Usuario | não | relação com Usuario |
+| leituras | LeituraFicha[] | não | lista de LeituraFicha |
+
+Restrições: índice (contaId) · índice (clienteId, criadoEm).
+
+### LeituraFicha
+
+Tabela `leitura_ficha`. Quem abriu ou registrou qual ficha e quando (LGPD, E5). Só cresce: a aplicação não apaga.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| fichaId | String | não | coluna `ficha_id` |
+| clienteId | String | sim | coluna `cliente_id` |
+| usuarioId | String | não | coluna `usuario_id` |
+| acao | String | sim | ver, preencher ou exportar |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| ficha | FichaCliente | não | relação com FichaCliente |
+| usuario | Usuario | não | relação com Usuario |
+
+Restrições: índice (contaId, criadoEm) · índice (clienteId).
+
+### LinkFicha
+
+Tabela `link_ficha`. Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| clienteId | String | sim | coluna `cliente_id` |
+| modeloId | String | sim | coluna `modelo_id` |
+| expiraEm | DateTime | sim | coluna `expira_em` |
+| usadoEm | DateTime | não | coluna `usado_em` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| cliente | Cliente | sim | relação com Cliente |
+| modelo | FichaModelo | sim | relação com FichaModelo |
+
+Restrições: índice (contaId) · índice (clienteId).
 
 ## Enums
 

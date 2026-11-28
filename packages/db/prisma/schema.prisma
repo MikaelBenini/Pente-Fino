@@ -391,6 +391,12 @@ model Conta {
   pacotes         Pacote[]
   pacotesClientes PacoteCliente[]
 
+  fichaModelos   FichaModelo[]
+  fichasClientes FichaCliente[]
+  leiturasFicha  LeituraFicha[]
+
+  linksFicha LinkFicha[]
+
   @@map("conta")
 }
 
@@ -516,6 +522,8 @@ model Usuario {
   /// não convida a equipe nem conecta o WhatsApp. Convite, venda e demonstração já nascem com.
   emailConfirmadoEm  DateTime? @default(now()) @map("email_confirmado_em") @db.Timestamptz(3)
   ativo              Boolean   @default(true)
+  /// Pode abrir a ficha clínica (LGPD, ADR 0017): fora do papel; o dono libera. O dono sempre pode.
+  veFichaClinica     Boolean   @default(false) @map("ve_ficha_clinica")
   criadoEm           DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm       DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
@@ -544,6 +552,9 @@ model Usuario {
   eventosDeConversa     BotSessaoEvento[]   @relation("BotSessaoEventoAutor")
 
   pacotesVendidos PacoteCliente[] @relation("PacoteVendidoPor")
+
+  fichasPreenchidas FichaCliente[] @relation("FichaPreenchidaPor")
+  leiturasFicha     LeituraFicha[] @relation("LeituraFichaPor")
 
   @@unique([contaId, email])
   @@index([contaId])
@@ -867,6 +878,10 @@ model Cliente {
   listaEspera ListaEspera[]
 
   pacotes PacoteCliente[]
+
+  fichas FichaCliente[]
+
+  linksFicha LinkFicha[]
 
   @@unique([contaId, telefone])
   @@index([contaId, nome])
@@ -2237,4 +2252,88 @@ model PacoteCliente {
   @@index([contaId, pagoEm])
   @@index([clienteId])
   @@map("pacote_cliente")
+}
+
+/// Modelo de ficha e anamnese (Fase 1d, E1; ADR 0017). Perguntas em JSON (ficha-clinica.ts).
+model FichaModelo {
+  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId      String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  nome         String
+  perguntas    Json
+  /// Serviços que pedem a ficha (vazio = qualquer serviço).
+  servicoIds   String[] @default([]) @map("servico_ids") @db.Uuid
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  conta  Conta          @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  fichas FichaCliente[]
+
+  links LinkFicha[]
+
+  @@index([contaId])
+  @@map("ficha_modelo")
+}
+
+/// Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta).
+model FichaCliente {
+  id              String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId         String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  clienteId       String   @map("cliente_id") @db.Uuid
+  modeloId        String?  @map("modelo_id") @db.Uuid
+  nome            String
+  perguntas       Json
+  /// Respostas em JSON, cifradas; nunca em texto aberto no banco nem na auditoria.
+  respostas       String
+  preenchidaPorId String?  @map("preenchida_por_id") @db.Uuid
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta         Conta          @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  cliente       Cliente        @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  modelo        FichaModelo?   @relation(fields: [modeloId], references: [id], onDelete: SetNull)
+  preenchidaPor Usuario?       @relation("FichaPreenchidaPor", fields: [preenchidaPorId], references: [id], onDelete: SetNull)
+  leituras      LeituraFicha[]
+
+  @@index([contaId])
+  @@index([clienteId, criadoEm])
+  @@map("ficha_cliente")
+}
+
+/// Quem abriu ou registrou qual ficha e quando (LGPD, E5). Só cresce: a aplicação não apaga.
+model LeituraFicha {
+  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId   String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  fichaId   String?  @map("ficha_id") @db.Uuid
+  clienteId String   @map("cliente_id") @db.Uuid
+  usuarioId String?  @map("usuario_id") @db.Uuid
+  /// ver, preencher ou exportar
+  acao      String
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta   Conta         @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  ficha   FichaCliente? @relation(fields: [fichaId], references: [id], onDelete: SetNull)
+  usuario Usuario?      @relation("LeituraFichaPor", fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([contaId, criadoEm])
+  @@index([clienteId])
+  @@map("leitura_ficha")
+}
+
+/// Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade).
+model LinkFicha {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId   String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  clienteId String    @map("cliente_id") @db.Uuid
+  modeloId  String    @map("modelo_id") @db.Uuid
+  expiraEm  DateTime  @map("expira_em") @db.Timestamptz(3)
+  usadoEm   DateTime? @map("usado_em") @db.Timestamptz(3)
+  criadoEm  DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta   Conta       @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  cliente Cliente     @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  modelo  FichaModelo @relation(fields: [modeloId], references: [id], onDelete: Cascade)
+
+  @@index([contaId])
+  @@index([clienteId])
+  @@map("link_ficha")
 }
