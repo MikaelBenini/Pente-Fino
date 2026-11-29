@@ -164,6 +164,7 @@ describe('preferências de avisos', () => {
       'contato_anuncio',
       'nota_baixa',
       'whatsapp_protegido',
+      'mentoria',
     ]);
   });
 
@@ -282,5 +283,43 @@ describe('link do aviso com a unidade e o dia (revisão de 16/11/2026)', () => {
       '/conversas',
     );
     expect(linkDoAviso({ tipo: 'x', link: null, chave: 'x', unidadeId: u })).toBeNull();
+  });
+});
+
+describe('alertas da mentoria (Fase 3, F5)', () => {
+  it('despesa subindo só com 3 meses seguidos de alta', async () => {
+    const { despesaSubindo } = await import('./avisos.js');
+    expect(despesaSubindo([100, 120, 130])).toBe(true);
+    expect(despesaSubindo([100, 120, 120])).toBe(false);
+    expect(despesaSubindo([0, 120, 130])).toBe(false);
+    expect(despesaSubindo([130, 120, 100])).toBe(false);
+  });
+
+  it('um aviso por assunto, com chave por mês', async () => {
+    const { avisosDaMentoria } = await import('./avisos.js');
+    const lista = avisosDaMentoria({
+      unidadeId: 'u',
+      mes: '2026-12',
+      servicosNoPrejuizo: ['Corte', 'Barba', 'Sobrancelha', 'Pezinho'],
+      planosArriscados: [{ nome: 'Clube Corte', explicacao: 'Cada um custa mais do que paga.' }],
+      despesasSubindo: [{ categoria: 'Energia', valores: [30000, 34000, 41000] }],
+    });
+    expect(lista.map((a) => a.titulo)).toEqual([
+      '4 serviços estão no prejuízo',
+      'Clube "Clube Corte" está arriscado',
+      '"Energia" subiu 3 meses seguidos',
+    ]);
+    expect(lista[0]!.texto).toContain('Corte, Barba, Sobrancelha e outros');
+    expect(lista[2]!.texto).toContain('R$ 300,00 → R$ 340,00 → R$ 410,00');
+    expect(lista.every((a) => a.chave.endsWith('2026-12'))).toBe(true);
+    expect(
+      avisosDaMentoria({
+        unidadeId: 'u',
+        mes: '2026-12',
+        servicosNoPrejuizo: [],
+        planosArriscados: [],
+        despesasSubindo: [],
+      }),
+    ).toEqual([]);
   });
 });

@@ -70,3 +70,4 @@ export * from './cobranca-manual.js';
 export * from './limpeza.js';
 export * from './cifra.js';
 export * from './ficha-link.js';
+export * from './mentoria.js';

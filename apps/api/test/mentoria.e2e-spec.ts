@@ -1,7 +1,7 @@
 // Fase 3 (F1 e F2): os dados de "Quanto cobrar?" saem certos da unidade (despesas dos últimos
 // meses, horário da equipe, comissão típica e preço de tabela).
 import type { INestApplication } from '@nestjs/common';
-import { criarPrisma, naConta } from '@pente-fino/db';
+import { alertasDaMentoria, criarPrisma, naConta } from '@pente-fino/db';
 import {
   analisarServico,
   custoPorAtendimentoDoPlano,
@@ -185,5 +185,62 @@ describe('mentoria: quanto cobrar', () => {
     expect(custoPorAtendimentoDoPlano(p.servicos, d.custoHora.porHora, d.comissao)).toBeGreaterThan(
       2000 + 300,
     );
+  });
+
+  it('alertas da segunda: serviço no prejuízo e despesa subindo, uma vez por mês', async () => {
+    const barato = (
+      await dono
+        .post('/servicos', {
+          nome: 'Barato',
+          duracaoMin: 60,
+          custoProduto: 300,
+          ehExtra: false,
+          pesoAtendimento: 1,
+        })
+        .expect(201)
+    ).body.id as string;
+    await dono
+      .post('/precos', {
+        vigenciaInicio: hoje,
+        precos: [{ servicoId: barato, unidadeId: a.unidadeA, valor: 1000 }],
+      })
+      .expect(201);
+    const prisma = criarPrisma();
+    await naConta(prisma, a.contaId, async (tx) => {
+      const energia = await tx.categoriaDespesa.create({
+        data: { nome: 'Energia', grupo: 'variavel' },
+      });
+      for (const [n, valor] of [
+        [3, 30000],
+        [2, 34000],
+        [1, 41000],
+      ] as const)
+        await tx.despesa.create({
+          data: {
+            unidadeId: a.unidadeA,
+            categoriaId: energia.id,
+            descricao: 'Luz',
+            valor,
+            competencia: new Date(`${mesAntes(n)}T00:00:00Z`),
+          },
+        });
+    });
+    const rodar = () =>
+      naConta(prisma, a.contaId, (tx) => alertasDaMentoria(tx, a.contaId, a.unidadeA, new Date()));
+    await rodar();
+    await rodar();
+    const avisos = await naConta(prisma, a.contaId, (tx) =>
+      tx.aviso.findMany({ where: { tipo: 'mentoria' }, select: { titulo: true, usuarioId: true } }),
+    );
+    await prisma.$disconnect();
+    const titulos = [...new Set(avisos.map((x) => x.titulo))];
+    expect(titulos).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/no prejuízo$/),
+        '"Energia" subiu 3 meses seguidos',
+      ]),
+    );
+    // Dono e gestor (da unidade A) recebem; rodar de novo não repete.
+    expect(avisos.length).toBe(titulos.length * 2);
   });
 });

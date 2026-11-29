@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (mentoria: alertas)
+
+- **Alertas da mentoria na central de avisos** (dono e gestor), conferidos toda segunda de manhã: serviço no prejuízo, plano do clube arriscado com o uso real dos assinantes e despesa que subiu 3 meses seguidos (com os valores). Cada um chega no máximo uma vez por mês e leva direto à Mentoria ou ao Financeiro.
+
 ### Adicionado (mentoria: e se eu…?)
 
 - **"E se eu…?"** (Mentoria): escolha aumentar o preço, contratar alguém, mudar a comissão ou dar desconto, ajuste os números e veja o lucro de um mês como o passado antes e depois, com a conta linha a linha. Ao contratar, mostra quantos atendimentos a pessoa precisa fazer para se pagar.

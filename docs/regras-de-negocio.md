@@ -207,6 +207,11 @@ Estimativas com a conta aberta (`packages/shared/src/mentoria.ts`), sem IA.
   vendas × nova %. Desconto: − serviços × parte × desconto.
   **(E12)** Mês com R$ 20.000 em serviços, comissão 40%: preço +10% perdendo 5% dos atendimentos
   dá R$ 900 a mais em serviços, R$ 360 de comissão e R$ 540 a mais de lucro.
+- **Alertas (F5)**, conferidos toda segunda às 9 h na rotina dos avisos (tipo `mentoria`, para dono
+  e gestor; um de cada assunto por mês e unidade): serviço no prejuízo (margem alvo padrão), plano
+  do clube arriscado com o uso real e os assinantes de hoje, e despesa fixa, variável ou de
+  manutenção de uma categoria subindo 3 meses fechados seguidos (`despesaSubindo`,
+  `avisosDaMentoria`). Só com a operação no plano e fora da Licença Atendimento.
 
 ## Proteção dos números de WhatsApp
 

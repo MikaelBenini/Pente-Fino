@@ -26,11 +26,25 @@ import {
   type TrabalhoEmail,
   type TrabalhoNotificacao,
   ehHoraDoEmailDaSemana,
+  analisarServico,
+  avisosDaMentoria,
+  custoPorAtendimentoDoPlano,
+  despesaSubindo,
+  MARGEM_ALVO_PADRAO,
+  recursoDaConta,
+  simularClube,
+  type DataISO,
   emailSemanaDoNumero,
   fimDoAquecimento,
   limiteProativasDoDia,
 } from '@pente-fino/shared';
 import { resumoGestao } from './equipe-whatsapp.js';
+import {
+  baseDaMentoria,
+  despesasPorCategoria,
+  planosDaMentoria,
+  servicosDaMentoria,
+} from './mentoria.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 
@@ -363,6 +377,9 @@ export async function rotinaDosAvisos(
       // Segunda às 9 h: a semana do número de WhatsApp por e-mail (vale até em dia fechado).
       if (ehHoraDoEmailDaSemana(ds, minuto))
         saida.emails.push(...(await emailsDaSemanaDoNumero(tx, u, agora, appUrl)));
+      // Segunda às 9 h também: os alertas da mentoria (no máximo um de cada por mês).
+      if (ehHoraDoEmailDaSemana(ds, minuto))
+        saida.notificacoes.push(...(await alertasDaMentoria(tx, contaId, u.id, agora)));
       if (fechadas.has(u.id)) continue;
       // O horário de funcionamento da unidade, quando cadastrado, manda no fim do dia (os avisos
       // de resumo saem no fechamento); sem ele, o expediente da equipe.
@@ -418,4 +435,87 @@ export async function avisarConexaoCaida(
     chave: `whatsapp_caiu:${unidadeId}:${caiuEm.toISOString()}`,
   });
   return { conta: conta.nome, unidade: unidade.nome, notificacoes, donos };
+}
+
+/**
+ * Alertas da mentoria (Fase 3, F5): serviço no prejuízo, plano do clube arriscado com o uso real
+ * e despesa subindo 3 meses seguidos. Só para quem tem a operação (comandas e financeiro) e fora
+ * da Licença Atendimento.
+ */
+export async function alertasDaMentoria(
+  tx: Tx,
+  contaId: string,
+  unidadeId: string,
+  agora: Date,
+): Promise<TrabalhoNotificacao[]> {
+  const conta = await tx.conta.findFirst({
+    select: {
+      plano: true,
+      licenca: true,
+      automacoesContratadas: true,
+      experimentaBasicoAte: true,
+    },
+  });
+  if (
+    !conta ||
+    conta.licenca === 'atendimento' ||
+    !recursoDaConta(
+      {
+        plano: conta.plano,
+        automacoes: conta.automacoesContratadas,
+        experimentaAte: conta.experimentaBasicoAte,
+      },
+      'operacao',
+      agora,
+    )
+  )
+    return [];
+  const hoje = dataLocal(agora) as DataISO;
+  const base = await baseDaMentoria(tx, unidadeId, hoje);
+  if (!base) return [];
+  const servicos = await servicosDaMentoria(tx, unidadeId, hoje);
+  const servicosNoPrejuizo = servicos
+    .filter(
+      (s) =>
+        s.preco !== null &&
+        analisarServico({
+          preco: s.preco,
+          duracaoMin: s.duracaoMin,
+          produto: s.produto,
+          custoHora: base.custoHora.porHora,
+          comissao: base.comissao,
+          margemAlvoPct: MARGEM_ALVO_PADRAO,
+        }).situacao === 'prejuizo',
+    )
+    .map((s) => s.nome);
+  const planosArriscados = (await planosDaMentoria(tx, unidadeId, hoje))
+    .filter((p) => p.ativos > 0 && p.usoMedioMes !== null)
+    .map((p) => ({
+      nome: p.nome,
+      s: simularClube({
+        preco: p.valor,
+        assinantes: p.ativos,
+        usoMedioMes: p.usoMedioMes!,
+        custoPorAtendimento: custoPorAtendimentoDoPlano(
+          p.servicos,
+          base.custoHora.porHora,
+          base.comissao,
+        ),
+      }),
+    }))
+    .filter((p) => p.s.risco === 'arriscado')
+    .map((p) => ({ nome: p.nome, explicacao: p.s.explicacao }));
+  const subindo = (await despesasPorCategoria(tx, unidadeId, hoje)).filter((c) =>
+    despesaSubindo(c.valores),
+  );
+  const notificacoes: TrabalhoNotificacao[] = [];
+  for (const aviso of avisosDaMentoria({
+    unidadeId,
+    mes: hoje.slice(0, 7),
+    servicosNoPrejuizo,
+    planosArriscados,
+    despesasSubindo: subindo,
+  }))
+    notificacoes.push(...(await gravarAviso(tx, contaId, unidadeId, aviso)));
+  return notificacoes;
 }
