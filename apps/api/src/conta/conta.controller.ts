@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -44,6 +45,10 @@ import {
   outroNegocioSchema,
   type OutroNegocioEntrada,
   type Sessao,
+  envioFotoSchema,
+  NOME_ARQUIVO_FOTO,
+  urlDaFoto,
+  type EnvioFoto,
 } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -59,6 +64,8 @@ import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
 import { emSequencia } from '../comum/sequencia.js';
+import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
+import { apagarFoto, gravarFoto, processarFoto } from '../site/fotos.js';
 
 @ApiTags('Conta')
 @ApiBearerAuth()
@@ -70,6 +77,7 @@ export class ContaController {
     @Inject(PrecosService) private readonly precos: PrecosService,
     @Inject(PlanoGuard) private readonly planos: PlanoGuard,
     @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(CONFIGURACAO) private readonly config: Configuracao,
   ) {}
 
   @Get('situacao')
@@ -436,5 +444,68 @@ export class ContaController {
       });
       return { id, nome: depois.nome };
     });
+  }
+
+  @Post('logo')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Enviar a logo do negócio (topo do menu); refeita aqui sem os dados da câmera',
+  })
+  async enviarLogo(@Corpo(envioFotoSchema) envio: EnvioFoto): Promise<{ logoUrl: string }> {
+    const foto = await processarFoto(envio.dados);
+    const id = randomUUID();
+    await gravarFoto(this.config.fotosDir, id, foto);
+    const logoUrl = urlDaFoto(id, 640);
+    const antiga = await this.banco.daConta(async (tx) => {
+      const contaId = Contexto.usuario().contaId;
+      const antes = await tx.conta.findUniqueOrThrow({
+        where: { id: contaId },
+        select: { logoUrl: true },
+      });
+      await tx.conta.update({ where: { id: contaId }, data: { logoUrl } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: contaId,
+        acao: 'logo',
+        antes: { logoUrl: antes.logoUrl },
+        depois: { logoUrl },
+      });
+      return antes.logoUrl;
+    });
+    await this.apagarLogoAntiga(antiga);
+    return { logoUrl };
+  }
+
+  @Delete('logo')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Tirar a logo (volta a inicial na cor do negócio)' })
+  async tirarLogo(): Promise<void> {
+    const antiga = await this.banco.daConta(async (tx) => {
+      const contaId = Contexto.usuario().contaId;
+      const antes = await tx.conta.findUniqueOrThrow({
+        where: { id: contaId },
+        select: { logoUrl: true },
+      });
+      await tx.conta.update({ where: { id: contaId }, data: { logoUrl: null } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: contaId,
+        acao: 'logo',
+        antes: { logoUrl: antes.logoUrl },
+        depois: { logoUrl: null },
+      });
+      return antes.logoUrl;
+    });
+    await this.apagarLogoAntiga(antiga);
+  }
+
+  /** Apaga os arquivos da logo anterior (só se for uma foto nossa: /f/<id>-640.webp). */
+  private async apagarLogoAntiga(url: string | null) {
+    const id = url ? NOME_ARQUIVO_FOTO.exec(url.replace(/^\/f\//, ''))?.[1] : undefined;
+    if (id) await apagarFoto(this.config.fotosDir, id);
   }
 }

@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (logo do negócio)
+
+- **Logo do negócio no topo do menu:** em Configurações, o dono envia (ou troca, ou tira) a logo. Ela aparece no topo do menu, no computador e no celular, para toda a equipe. Sem logo, fica a inicial na cor do tipo de negócio.
+
 ### Mudado (menu em bolinhas e o visual de cada negócio)
 
 - **Menu em bolinhas:** as telas ficam agrupadas por assunto (dono e gestor: Lançar o dia, Atendimento, Financeiro, Relatórios e Configurações; recepção: Lançar o dia e Atendimento; profissional: Meu dia, Minha comissão e Minha meta). No celular, a barra de baixo mostra as bolinhas e cada uma abre as telas dela; perfil, tema e "Sair" ficam no botão "Sua conta" do topo. Os endereços continuam os mesmos, e um aviso "Menu novo" aparece na primeira vez.

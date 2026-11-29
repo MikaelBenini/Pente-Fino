@@ -196,7 +196,7 @@ export class AuthService {
       const conta = await this.banco.daConta((tx) =>
         tx.conta.findUniqueOrThrow({
           where: { id: contaId },
-          select: { segmento: true, funcoes: true, licenca: true, nome: true },
+          select: { segmento: true, funcoes: true, licenca: true, nome: true, logoUrl: true },
         }),
       );
       return {
@@ -204,6 +204,7 @@ export class AuthService {
         segmento: conta.segmento,
         licenca: conta.licenca,
         nomeConta: conta.nome,
+        logoConta: conta.logoUrl,
         outrasContas: [],
         funcoes: funcoesDaConta(
           conta.segmento,
@@ -470,7 +471,9 @@ export class AuthService {
       where: { id: usuarioId },
       include: {
         papeis: true,
-        conta: { select: { segmento: true, funcoes: true, licenca: true, nome: true } },
+        conta: {
+          select: { segmento: true, funcoes: true, licenca: true, nome: true, logoUrl: true },
+        },
       },
     });
     const outrasContas = await this.outrasContasDoLogin(tx, u.id, u.email);
@@ -478,6 +481,7 @@ export class AuthService {
       segmento: u.conta.segmento,
       licenca: u.conta.licenca,
       nomeConta: u.conta.nome,
+      logoConta: u.conta.logoUrl,
       outrasContas,
       funcoes: funcoesDaConta(
         u.conta.segmento,

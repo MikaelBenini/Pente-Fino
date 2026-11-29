@@ -111,6 +111,8 @@ export interface UsuarioSessao {
   licenca: Licenca;
   /** Nome do negócio da sessão (a faixa "Você está em" quando há mais de um). */
   nomeConta: string;
+  /** Logo do negócio (Configurações), no topo do menu; null = a inicial na cor do negócio. */
+  logoConta?: string | null;
   /** Os outros negócios com o mesmo login (mesmo e-mail e senha), para trocar pelo menu. */
   outrasContas: { contaId: string; nome: string; licenca: Licenca }[];
   /** E-mail confirmado (só o cadastro pelo site começa sem): até lá, não agenda nem convida. */

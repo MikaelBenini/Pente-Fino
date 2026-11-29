@@ -295,7 +295,7 @@ function MenuLateral() {
           title={c.usuario.nomeConta}
           className="flex min-w-0 flex-1 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-foco"
         >
-          <MarcaDoNegocio nome={c.usuario.nomeConta} />
+          <MarcaDoNegocio nome={c.usuario.nomeConta} logoUrl={c.usuario.logoConta} />
         </Link>
         <div className="flex shrink-0 items-center">
           <BotaoSuporteDoPainel />
@@ -624,7 +624,7 @@ function BarraTopo() {
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-borda bg-fundo/95 pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur lg:hidden">
       <Link href="/app" className="flex min-w-0 flex-1 py-2">
-        <MarcaDoNegocio nome={c.usuario.nomeConta} compacta />
+        <MarcaDoNegocio nome={c.usuario.nomeConta} logoUrl={c.usuario.logoConta} compacta />
       </Link>
       <div className="flex min-w-0 items-center gap-1">
         <button
