@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (mentoria financeira: quanto cobrar)
+
+- **Mentoria** (menu Gestão, dono e gestor): as contas que respondem às dúvidas do dono, sempre com a conta aberta. Primeira pergunta: **"Quanto cobrar?"**.
+- **Custo da sua hora:** as despesas fixas e de manutenção (média dos últimos 3 meses, com os salários) divididas pelas horas de trabalho da equipe no mês. Se falta lançar despesa ou horário, a tela diz o que e leva até lá.
+- **Preço de cada serviço:** custo real (tempo + comissão + produto), quanto sobra hoje, o preço que só empata e o preço para sobrar a margem que você escolher. Os mais vendidos aparecem primeiro, e cada um tem a situação: no prejuízo, abaixo da margem ou saudável.
+
 ### Adicionado (fotos de antes e depois)
 
 - **Fotos de antes e depois na ficha do cliente** (função "Fotos de antes e depois", em Configurações → Funções; já vem na estética e na tatuagem): quem atende tira ou escolhe a foto pelo celular, marca se é antes, depois ou outra, e ela fica guardada.

@@ -15,6 +15,7 @@ Fonte: `packages/shared/src/menu.ts` (`ITENS_MENU`, `menuPara`). A tela só apar
 | Clientes | `/clientes` | Dia a dia | sim | sim | sim | sim |  |
 | Resultados do mês | `/resultados` | Gestão | sim | sim |  |  | operacao |
 | Financeiro | `/financeiro` | Gestão | sim | sim |  |  | operacao |
+| Mentoria | `/mentoria` | Gestão | sim | sim |  |  | operacao |
 | Equipe | `/equipe` | Gestão | sim | sim |  |  |  |
 | Desempenho | `/desempenho` | Gestão |  |  |  | sim |  |
 | Comissões | `/comissoes` | Gestão |  |  |  | sim | comissoes |

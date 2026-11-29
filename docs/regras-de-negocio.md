@@ -174,6 +174,25 @@ gerada do código em [gerado/planos.md](gerado/planos.md).
 - Alterações sensíveis (comanda fechada, preço, comissão, despesa) vão para a auditoria, com
   antes e depois.
 
+## 12. Mentoria financeira (Fase 3)
+
+Estimativas com a conta aberta (`packages/shared/src/mentoria.ts`), sem IA.
+
+- **Custo da hora** = média das despesas **fixas e de manutenção** dos últimos meses com lançamento
+  (até 3; mês vazio não entra; o salário fixo da equipe já é despesa fixa; despesa da conta sem
+  unidade é dividida igualmente entre as unidades ativas) ÷ **horas de trabalho do mês** (horário de
+  cada profissional ativo nos dias em que a unidade abre). Confiança "boa" com 3 meses, "baixa" com
+  menos; sem despesa ou sem horário, não há custo e a tela diz o que lançar (`custoDaHora`).
+- **Comissão típica** = mediana das regras de serviço vigentes dos profissionais ativos (vale o tipo
+  da maioria: percentual ou fixo) (`comissaoTipica`).
+- **Custo real do serviço** = duração × custo da hora + comissão + produto. **Sobra** = preço −
+  custo real. **Empata em** = (tempo + produto + comissão fixa) ÷ (1 − comissão %). **Para sobrar
+  m%** = o mesmo ÷ (1 − comissão % − m). Situação: prejuízo (sobra < 0), abaixo da margem, saudável
+  (`analisarServico`; contas em pontos-base inteiros).
+  **(E10)** Despesas fixas de R$ 6.000 por mês ÷ 400 h = R$ 15,00 por hora. Corte de R$ 50,00, 40
+  min, produto R$ 3,00, comissão 40%: tempo R$ 10,00, comissão R$ 20,00, sobra R$ 17,00 (34%);
+  empata em R$ 21,67; para sobrar 20%, R$ 32,50.
+
 ## Proteção dos números de WhatsApp
 
 Fonte: `packages/shared/src/protecao-whatsapp.ts` (regras puras, com teste), aplicadas em

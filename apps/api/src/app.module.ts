@@ -20,6 +20,7 @@ import { PacotesController } from './pacotes/pacotes.controller.js';
 import { FichasController } from './fichas/fichas.controller.js';
 import { FichaPublicaController } from './fichas/ficha-publica.controller.js';
 import { FotosClienteController } from './fichas/fotos-cliente.controller.js';
+import { MentoriaController } from './mentoria/mentoria.controller.js';
 import { ClubeOnlineController, ClubePublicoController } from './clube/clube-online.controller.js';
 import { ClubeOnlineService } from './clube/clube-online.service.js';
 import { EsperaController } from './agenda/espera.controller.js';
@@ -225,6 +226,7 @@ export class ComumModule {}
     FichasController,
     FichaPublicaController,
     FotosClienteController,
+    MentoriaController,
     EsperaController,
     ConfiguracaoController,
     ImportacaoController,

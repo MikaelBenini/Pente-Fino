@@ -2,7 +2,7 @@
 
 # Telas
 
-78 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+79 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -30,6 +30,7 @@
 | `/financeiro` | TelaFinanceiro (`componentes/telas/financeiro.tsx`) | `apps/web/src/app/(app)/financeiro/page.tsx` |
 | `/hoje` | TelaHoje (`componentes/telas/barbeiro.tsx`) | `apps/web/src/app/(app)/hoje/page.tsx` |
 | `/inicio` | TelaInicio (`componentes/telas/inicio.tsx`) | `apps/web/src/app/(app)/inicio/page.tsx` |
+| `/mentoria` | TelaMentoria (`componentes/telas/mentoria.tsx`) | `apps/web/src/app/(app)/mentoria/page.tsx` |
 | `/metas` | na própria página | `apps/web/src/app/(app)/metas/page.tsx` |
 | `/metricas` | na própria página | `apps/web/src/app/(app)/metricas/page.tsx` |
 | `/outro-negocio` | TelaOutroNegocio (`componentes/telas/outro-negocio.tsx`) | `apps/web/src/app/(app)/outro-negocio/page.tsx` |

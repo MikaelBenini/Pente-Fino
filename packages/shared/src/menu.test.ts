@@ -15,6 +15,7 @@ describe('menu por papel', () => {
       'Clientes',
       'Resultados do mês',
       'Financeiro',
+      'Mentoria',
       'Equipe',
       'Serviços',
       'Produtos',

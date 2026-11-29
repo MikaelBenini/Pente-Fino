@@ -1,6 +1,7 @@
 import type { IdMenu } from '@pente-fino/shared';
 import {
   Layers,
+  Lightbulb,
   CalendarDays,
   ClipboardList,
   ChartLine,
@@ -39,6 +40,7 @@ export const ICONES_MENU: Record<IdMenu, LucideIcon> = {
   clube: Crown,
   pacotes: Layers,
   fichas: ClipboardList,
+  mentoria: Lightbulb,
   pagina: Globe,
   servicos: Scissors,
   produtos: Package,
