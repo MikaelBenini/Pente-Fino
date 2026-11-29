@@ -34,6 +34,8 @@ export const fichaModeloSchema = z
     /** Serviços que pedem esta ficha (vazio = vale para qualquer serviço). */
     servicoIds: z.array(z.uuid()).max(100).default([]),
     ativo: z.boolean().default(true),
+    /** Termo de consentimento (E4): quem responde precisa aceitar. Vazio = sem termo. */
+    termo: z.string().trim().max(8000).nullish(),
   })
   .refine((m) => new Set(m.perguntas.map((p) => p.id)).size === m.perguntas.length, {
     error: 'Duas perguntas com o mesmo identificador.',
@@ -46,6 +48,7 @@ export type Respostas = Record<string, Resposta>;
 
 export const preencherFichaSchema = z.object({
   modeloId: z.uuid(),
+  aceitouTermo: z.boolean().optional(),
   respostas: z.record(z.string(), z.union([z.boolean(), z.string().max(2000)])),
 });
 export type PreencherFichaEntrada = z.infer<typeof preencherFichaSchema>;
@@ -118,6 +121,8 @@ export const MODELO_ANAMNESE_RASCUNHO: FichaModeloEntrada = {
   nome: 'Anamnese estética (rascunho)',
   servicoIds: [],
   ativo: true,
+  termo:
+    'Declaro que respondi a ficha com a verdade e que fui informado(a) sobre o procedimento, os cuidados antes e depois, os riscos e os resultados esperados, que podem variar de pessoa para pessoa. Autorizo a realização do procedimento e o uso das minhas respostas só para o meu atendimento. (RASCUNHO: texto em revisão jurídica.)',
   perguntas: [
     {
       id: 'alergia',
@@ -176,6 +181,8 @@ export const FICHAS_PRONTAS: Readonly<Record<string, readonly FichaModeloEntrada
       nome: 'Ficha da tatuagem (rascunho)',
       servicoIds: [],
       ativo: true,
+      termo:
+        'Declaro que tenho 18 anos ou mais (ou autorização do responsável), que respondi a ficha com a verdade e que fui informado(a) sobre os cuidados, os riscos (alergia, infecção, cicatrização) e que a tatuagem é permanente. Autorizo a realização. (RASCUNHO: texto em revisão jurídica.)',
       perguntas: [
         tx('local', 'Em que parte do corpo?', true),
         op('tamanho', 'Tamanho aproximado', ['Até 5 cm', '5 a 15 cm', '15 a 30 cm', 'Maior'], true),
@@ -261,6 +268,8 @@ export interface FichaAberta extends FichaResumo {
   perguntas: Pergunta[];
   respostas: Respostas;
   alertas: string[];
+  /** Termo aceito com a ficha (texto da época, hash e quando), se o modelo tinha termo. */
+  termo: { texto: string; hash: string; aceitoEm: string } | null;
 }
 
 /** A ficha que o cliente abre pelo link (sem login). */
@@ -270,6 +279,8 @@ export interface FichaDoLink {
   cliente: string;
   nome: string;
   perguntas: Pergunta[];
+  /** Termo de consentimento a aceitar junto, se a ficha tem. */
+  termo: string | null;
   /** Aviso de privacidade (rascunho até o texto jurídico chegar). */
   privacidade: string;
 }
@@ -278,3 +289,6 @@ export interface FichaDoLink {
 export const DIAS_LINK_FICHA = 7;
 /** Ficha respondida há menos que isto não é pedida de novo ao marcar. */
 export const DIAS_FICHA_VALIDA = 365;
+
+/** O modelo pede termo? (texto não vazio) */
+export const temTermo = (termo: string | null | undefined): termo is string => !!termo?.trim();

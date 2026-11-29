@@ -104,6 +104,10 @@ export class DadosClienteController {
         return {
           nome: f.nome,
           data: f.criadoEm.toISOString(),
+          termo:
+            f.termoTexto && f.termoAceitoEm
+              ? { texto: f.termoTexto, aceitoEm: f.termoAceitoEm.toISOString() }
+              : null,
           respostas: (f.perguntas as Pergunta[])
             .filter((p) => respostas[p.id] !== undefined)
             .map((p) => {

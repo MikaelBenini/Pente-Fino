@@ -2,6 +2,7 @@
 // do tipo de negócio); a recepção preenche com o cliente ou manda o link para ele responder
 // sozinho. As respostas ficam cifradas com a chave da conta; abrir exige a permissão "ver ficha
 // clínica" (o dono sempre tem) e toda abertura fica em leitura_ficha.
+import { createHash } from 'node:crypto';
 import {
   Controller,
   Get,
@@ -18,6 +19,7 @@ import { assinarLinkFicha, chaveDaConta, cifrar, decifrar, type Transacao } from
 import {
   alertasDaFicha,
   conferirRespostas,
+  temTermo,
   DIAS_LINK_FICHA,
   fichaModeloSchema,
   fichasProntas,
@@ -42,6 +44,7 @@ const BALCAO = ['dono', 'gestor', 'recepcao'] as const;
 
 const respostasSchema = z.object({
   modeloId: z.uuid(),
+  aceitouTermo: z.boolean().optional(),
   respostas: z.record(z.string(), z.union([z.boolean(), z.string().max(2000)])),
 });
 const linkSchema = z.object({ clienteId: z.uuid(), modeloId: z.uuid() });
@@ -69,13 +72,18 @@ export async function gravarFicha(
   d: {
     contaId: string;
     clienteId: string;
-    modelo: { id: string; nome: string; perguntas: unknown };
+    modelo: { id: string; nome: string; perguntas: unknown; termo: string | null };
     respostas: Respostas;
+    aceitouTermo?: boolean;
     usuarioId: string | null;
   },
 ): Promise<string> {
   const perguntas = d.modelo.perguntas as Pergunta[];
   const r = conferirRespostas(perguntas, d.respostas);
+  // Termo de consentimento (E4): sem o aceite, a ficha não grava.
+  const termo = temTermo(d.modelo.termo) ? d.modelo.termo.trim() : null;
+  if (termo && !d.aceitouTermo)
+    r.erros.push({ campo: 'aceitouTermo', mensagem: 'Para continuar, leia e aceite o termo.' });
   if (r.erros.length) throw Erros.validacao(r.erros);
   const f = await tx.fichaCliente.create({
     data: {
@@ -85,6 +93,13 @@ export async function gravarFicha(
       perguntas: perguntas as object[],
       respostas: cifrar(JSON.stringify(r.respostas), chaveDaConta(chave, d.contaId)),
       preenchidaPorId: d.usuarioId,
+      ...(termo
+        ? {
+            termoTexto: termo,
+            termoHash: createHash('sha256').update(termo, 'utf8').digest('hex'),
+            termoAceitoEm: new Date(),
+          }
+        : {}),
     },
   });
   await tx.leituraFicha.create({
@@ -134,6 +149,7 @@ export class FichasController {
         perguntas: m.perguntas as Pergunta[],
         servicoIds: m.servicoIds,
         ativo: m.ativo,
+        termo: m.termo,
         servicos: m.servicoIds
           .map((id) => servicos.find((s) => s.id === id)?.nome)
           .filter((n): n is string => !!n),
@@ -166,7 +182,13 @@ export class FichasController {
     return this.banco.daConta(async (tx) => {
       await exigirFuncaoAnamnese(tx);
       await this.conferirServicos(tx, d.servicoIds);
-      const m = await tx.fichaModelo.create({ data: { ...d, perguntas: d.perguntas as object[] } });
+      const m = await tx.fichaModelo.create({
+        data: {
+          ...d,
+          termo: temTermo(d.termo) ? d.termo.trim() : null,
+          perguntas: d.perguntas as object[],
+        },
+      });
       await auditar(tx, { entidade: 'ficha_modelo', entidadeId: m.id, acao: 'criar', depois: d });
       return { id: m.id };
     });
@@ -190,7 +212,11 @@ export class FichasController {
       await this.conferirServicos(tx, d.servicoIds);
       await tx.fichaModelo.update({
         where: { id },
-        data: { ...d, perguntas: d.perguntas as object[] },
+        data: {
+          ...d,
+          termo: temTermo(d.termo) ? d.termo.trim() : null,
+          perguntas: d.perguntas as object[],
+        },
       });
       await auditar(tx, {
         entidade: 'ficha_modelo',
@@ -249,6 +275,7 @@ export class FichasController {
         clienteId,
         modelo,
         respostas: d.respostas,
+        aceitouTermo: d.aceitouTermo,
         usuarioId: quem.id,
       });
       return { id };
@@ -378,6 +405,10 @@ export class FichasController {
         perguntas,
         respostas,
         alertas: alertasDaFicha(perguntas, respostas),
+        termo:
+          f.termoTexto && f.termoHash && f.termoAceitoEm
+            ? { texto: f.termoTexto, hash: f.termoHash, aceitoEm: f.termoAceitoEm.toISOString() }
+            : null,
       };
     });
   }

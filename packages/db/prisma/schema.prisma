@@ -2263,6 +2263,8 @@ model FichaModelo {
   /// Serviços que pedem a ficha (vazio = qualquer serviço).
   servicoIds   String[] @default([]) @map("servico_ids") @db.Uuid
   ativo        Boolean  @default(true)
+  /// Termo de consentimento (opcional): quem responde precisa aceitar; a ficha guarda o texto aceito.
+  termo        String?
   criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
@@ -2277,16 +2279,20 @@ model FichaModelo {
 
 /// Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta).
 model FichaCliente {
-  id              String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  contaId         String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
-  clienteId       String   @map("cliente_id") @db.Uuid
-  modeloId        String?  @map("modelo_id") @db.Uuid
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId         String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  clienteId       String    @map("cliente_id") @db.Uuid
+  modeloId        String?   @map("modelo_id") @db.Uuid
   nome            String
   perguntas       Json
   /// Respostas em JSON, cifradas; nunca em texto aberto no banco nem na auditoria.
   respostas       String
-  preenchidaPorId String?  @map("preenchida_por_id") @db.Uuid
-  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  preenchidaPorId String?   @map("preenchida_por_id") @db.Uuid
+  /// Termo aceito (E4): o texto da época, o SHA-256 dele e quando.
+  termoTexto      String?   @map("termo_texto")
+  termoHash       String?   @map("termo_hash")
+  termoAceitoEm   DateTime? @map("termo_aceito_em") @db.Timestamptz(3)
+  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
 
   conta         Conta          @relation(fields: [contaId], references: [id], onDelete: Cascade)
   cliente       Cliente        @relation(fields: [clienteId], references: [id], onDelete: Cascade)
