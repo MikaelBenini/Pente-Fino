@@ -5,7 +5,7 @@
 // dá para esconder antes (fica guardado neste aparelho).
 import {
   definicaoPassos,
-  PASSOS_INICIAIS,
+  passosDaConta,
   progressoPrimeirosPassos,
   type EstadoPrimeirosPassos,
 } from '@pente-fino/shared';
@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useVocabulario } from '@/lib/vocabulario';
+import { useApp } from './contexto-app';
 
 const CHAVE = 'pf-primeiros-passos-oculto';
 const lerOculto = () => {
@@ -27,6 +28,9 @@ const lerOculto = () => {
 
 export function PrimeirosPassos() {
   const DEFINICAO_PASSOS = definicaoPassos(useVocabulario());
+  // Fase 2 (I9): os passos da licença e das funções ligadas (ficha, pacotes).
+  const { usuario } = useApp();
+  const PASSOS = passosDaConta(usuario.licenca, usuario.funcoes ?? []);
   const [oculto, setOculto] = useState(lerOculto);
   const [aberto, setAberto] = useState(true);
   const estado = useQuery({
@@ -36,7 +40,7 @@ export function PrimeirosPassos() {
     staleTime: 30_000,
   });
   if (oculto || !estado.data) return null;
-  const { feitos, total, proximo } = progressoPrimeirosPassos(estado.data);
+  const { feitos, total, proximo } = progressoPrimeirosPassos(estado.data, PASSOS);
   if (!proximo) return null;
 
   return (
@@ -99,7 +103,7 @@ export function PrimeirosPassos() {
       </div>
       {aberto && (
         <ol id="lista-primeiros-passos" className="flex flex-col divide-y divide-borda">
-          {PASSOS_INICIAIS.map((p) => {
+          {PASSOS.map((p) => {
             const d = DEFINICAO_PASSOS[p];
             const feito = estado.data[p];
             return (

@@ -254,19 +254,32 @@ export class ContaController {
   async primeirosPassos(): Promise<EstadoPrimeirosPassos> {
     const usuarioId = Contexto.usuario().id;
     return this.banco.daConta(async (tx) => {
-      const [servicos, equipe, convite, whatsapp, agendamento, comanda, meta, notificacoes] =
-        await emSequencia([
-          tx.precoServico.count(),
-          tx.profissional.count({ where: { ativo: true } }),
-          tx.usuario.count({
-            where: { papeis: { some: { papel: { in: ['gestor', 'recepcao', 'profissional'] } } } },
-          }),
-          tx.botConexao.count({ where: { status: 'conectado' } }),
-          tx.agendamento.count(),
-          tx.comanda.count({ where: { status: 'fechada' } }),
-          tx.meta.count(),
-          tx.inscricaoPush.count({ where: { usuarioId } }),
-        ]);
+      const [
+        servicos,
+        equipe,
+        convite,
+        whatsapp,
+        agendamento,
+        comanda,
+        meta,
+        notificacoes,
+        ficha,
+        pacote,
+      ] = await emSequencia([
+        tx.precoServico.count(),
+        tx.profissional.count({ where: { ativo: true } }),
+        tx.usuario.count({
+          where: { papeis: { some: { papel: { in: ['gestor', 'recepcao', 'profissional'] } } } },
+        }),
+        tx.botConexao.count({ where: { status: 'conectado' } }),
+        tx.agendamento.count(),
+        tx.comanda.count({ where: { status: 'fechada' } }),
+        tx.meta.count(),
+        tx.inscricaoPush.count({ where: { usuarioId } }),
+        // Passos das funções (Fase 2, I9): a tela só mostra se a função estiver ligada.
+        tx.fichaModelo.count({ where: { ativo: true } }),
+        tx.pacote.count({ where: { ativo: true } }),
+      ]);
       return {
         servicos: servicos > 0,
         equipe: equipe > 0,
@@ -276,6 +289,8 @@ export class ContaController {
         comanda: comanda > 0,
         meta: meta > 0,
         notificacoes: notificacoes > 0,
+        ficha: ficha > 0,
+        pacote: pacote > 0,
       };
     });
   }

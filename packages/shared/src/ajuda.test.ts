@@ -55,3 +55,19 @@ describe('central de ajuda', () => {
     expect(progressoPrimeirosPassos(tudo).proximo).toBeNull();
   });
 });
+
+describe('primeiros passos por conta (Fase 2, I9)', () => {
+  it('Atendimento não tem comanda nem meta; as funções ligadas trazem o passo delas', async () => {
+    const { passosDaConta, PASSOS_INICIAIS, progressoPrimeirosPassos, definicaoPassos } =
+      await import('./ajuda.js');
+    const { vocabulario } = await import('./vocabulario.js');
+    expect(passosDaConta('barbearia', [])).toEqual([...PASSOS_INICIAIS]);
+    expect(passosDaConta('atendimento', ['anamnese'])).not.toContain('comanda');
+    expect(passosDaConta('atendimento', ['anamnese'])).not.toContain('ficha');
+    const estetica = passosDaConta('estetica', ['pacotes', 'anamnese']);
+    expect(estetica.slice(-2)).toEqual(['ficha', 'pacote']);
+    const p = progressoPrimeirosPassos({ servicos: true, ficha: true }, estetica);
+    expect(p).toMatchObject({ feitos: 2, total: 10, proximo: 'equipe' });
+    expect(definicaoPassos(vocabulario('estetica')).ficha.titulo).toBe('Montar a ficha do cliente');
+  });
+});

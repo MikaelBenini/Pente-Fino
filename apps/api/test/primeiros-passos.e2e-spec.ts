@@ -25,6 +25,8 @@ it('marca os passos pelo que existe; o barbeiro não acessa', async () => {
     .body as EstadoPrimeirosPassos;
   // O cenário já tem gestor, recepção e barbeiro com acesso: convite feito; o resto não.
   expect(antes).toMatchObject({ convite: true, servicos: false, whatsapp: false, comanda: false });
+  // Passos das funções (Fase 2, I9): sem ficha nem pacote cadastrados.
+  expect(antes).toMatchObject({ ficha: false, pacote: false });
 
   const servico = (
     await dono

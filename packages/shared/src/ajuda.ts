@@ -404,7 +404,12 @@ export const PASSOS_INICIAIS = [
   'meta',
   'notificacoes',
 ] as const;
-export type PassoInicial = (typeof PASSOS_INICIAIS)[number];
+/**
+ * Passos das funções da conta (Fase 2, I9): só aparecem com a função ligada. Ficam fora da conta
+ * de ativação da administração (`TOTAL_PASSOS_ATIVACAO`), que compara contas com os 8 de base.
+ */
+export const PASSOS_DAS_FUNCOES = ['ficha', 'pacote'] as const;
+export type PassoInicial = (typeof PASSOS_INICIAIS)[number] | (typeof PASSOS_DAS_FUNCOES)[number];
 
 export interface DefinicaoPasso {
   titulo: string;
@@ -462,7 +467,34 @@ const MODELO_PASSOS: Readonly<Record<PassoInicial, DefinicaoPasso>> = {
     rota: '/avisos',
     artigo: 'notificacoes',
   },
+  ficha: {
+    titulo: 'Montar a ficha [[do cliente]]',
+    porque: 'As perguntas de sempre, respondidas antes do atendimento.',
+    rota: '/fichas',
+    artigo: 'servicos-e-precos',
+  },
+  pacote: {
+    titulo: 'Cadastrar o primeiro pacote',
+    porque: '[[O cliente]] paga antes e usa as sessões com saldo.',
+    rota: '/pacotes',
+    artigo: 'servicos-e-precos',
+  },
 };
+
+/**
+ * Os primeiros passos que valem para a conta (Fase 2, I9): a Licença Atendimento não tem comanda
+ * nem resultados; as funções ligadas (ficha, pacotes) trazem o passo delas.
+ */
+export function passosDaConta(licenca: string, funcoes: readonly string[]): PassoInicial[] {
+  const base: PassoInicial[] = PASSOS_INICIAIS.filter(
+    (p) => licenca !== 'atendimento' || (p !== 'comanda' && p !== 'meta'),
+  );
+  if (licenca !== 'atendimento') {
+    if (funcoes.includes('anamnese')) base.push('ficha');
+    if (funcoes.includes('pacotes')) base.push('pacote');
+  }
+  return base;
+}
 
 /** Os primeiros passos no vocabulário do segmento. */
 export const definicaoPassos = (v: Vocabulario = BARBEARIA): Record<PassoInicial, DefinicaoPasso> =>
@@ -472,15 +504,18 @@ export const DEFINICAO_PASSOS: Readonly<Record<PassoInicial, DefinicaoPasso>> = 
 export type EstadoPrimeirosPassos = Record<PassoInicial, boolean>;
 
 /** Quantos passos feitos e o próximo a fazer (null = tudo pronto). */
-export function progressoPrimeirosPassos(e: EstadoPrimeirosPassos): {
+export function progressoPrimeirosPassos(
+  e: Partial<EstadoPrimeirosPassos>,
+  passos: readonly PassoInicial[] = PASSOS_INICIAIS,
+): {
   feitos: number;
   total: number;
   proximo: PassoInicial | null;
 } {
-  const feitos = PASSOS_INICIAIS.filter((p) => e[p]).length;
+  const feitos = passos.filter((p) => e[p]).length;
   return {
     feitos,
-    total: PASSOS_INICIAIS.length,
-    proximo: PASSOS_INICIAIS.find((p) => !e[p]) ?? null,
+    total: passos.length,
+    proximo: passos.find((p) => !e[p]) ?? null,
   };
 }
