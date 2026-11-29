@@ -323,3 +323,35 @@ describe('alertas da mentoria (Fase 3, F5)', () => {
     ).toEqual([]);
   });
 });
+
+describe('caixa conferido no aviso (Fase 2, I4)', () => {
+  it('a gaveta bateu, mas o Pix não: avisa com a forma', async () => {
+    const { avisoCaixaDivergente } = await import('./avisos.js');
+    const a = avisoCaixaDivergente({
+      caixaId: 'c',
+      unidade: 'Centro',
+      dia: '2026-11-29',
+      totalSistema: 30000,
+      totalInformado: 30000,
+      fechadoPor: 'Ana Paula',
+      outras: [
+        { forma: 'pix', diferenca: -1500 },
+        { forma: 'credito', diferenca: 0 },
+      ],
+    });
+    expect(a?.texto).toMatch(
+      /^Centro: a gaveta bateu\. Pix: faltam R\$\s15,00\. Fechado por Ana\.$/,
+    );
+    expect(
+      avisoCaixaDivergente({
+        caixaId: 'c',
+        unidade: 'Centro',
+        dia: '2026-11-29',
+        totalSistema: 30000,
+        totalInformado: 30000,
+        fechadoPor: null,
+        outras: [{ forma: 'pix', diferenca: 0 }],
+      }),
+    ).toBeNull();
+  });
+});

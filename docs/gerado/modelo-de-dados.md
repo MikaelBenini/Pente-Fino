@@ -29,7 +29,7 @@
 | [Comanda](#comanda) | `comanda` | 20 | sim | Só comanda fechada entra em faturamento, comissão e indicadores. |
 | [ItemComanda](#itemcomanda) | `item_comanda` | 22 | sim | Grava preço, custo, peso e comissão do momento: mudanças futuras não reescrevem o passado. |
 | [Pagamento](#pagamento) | `pagamento` | 10 | sim |  |
-| [CaixaDia](#caixadia) | `caixa_dia` | 14 | sim |  |
+| [CaixaDia](#caixadia) | `caixa_dia` | 15 | sim |  |
 | [CategoriaDespesa](#categoriadespesa) | `categoria_despesa` | 7 | sim | Investimento, retirada do dono e cartão/resgates ficam fora do % operacional. |
 | [Despesa](#despesa) | `despesa` | 15 | sim | Unidade vazia = despesa da conta (rateio fica para os relatórios). |
 | [PagamentoComissao](#pagamentocomissao) | `pagamento_comissao` | 10 | sim |  |
@@ -962,6 +962,7 @@ Tabela `caixa_dia`.
 | totalSistema | Int | não | coluna `total_sistema` |
 | totalInformado | Int | não | coluna `total_informado` |
 | divergencia | Int | não |  |
+| conferencia | Json | não | Conferência das outras formas no fechamento (Fase 2, I4): {pix, debito, credito} informados. |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |

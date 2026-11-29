@@ -37,7 +37,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 - [ ] **Fase 2 · Interface mais simples** (aprovada em 29/11; ADR 0018)
   - [x] I1: bolinhas por papel, visual por tipo de negócio e o negócio no topo do menu
   - [x] I3: lançamento rápido (+) que cria comanda fechada
-  - [ ] I4: fechar o caixa conferindo dinheiro, Pix e cartão
+  - [x] I4: fechar o caixa conferindo dinheiro, Pix e cartão
   - [ ] I5 e I6: despesa parcelada e fluxo de caixa de 3 meses
   - [ ] I7 e I8: cartão de métrica padrão e métricas novas
   - [x] Envio da logo do negócio (Configurações) para o topo do menu

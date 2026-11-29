@@ -1,6 +1,17 @@
 'use client';
 
-import { dataLocal, formatarMoeda, lerMoeda, NOME_FORMA, type CaixaDia } from '@pente-fino/shared';
+import {
+  conferirCaixa,
+  dataLocal,
+  FORMAS_CONFERIDAS,
+  formatarMoeda,
+  lerMoeda,
+  NOME_FORMA,
+  textoConferencia,
+  type CaixaDia,
+  type FormaConferida,
+  type LinhaConferencia,
+} from '@pente-fino/shared';
 import { Botao, Campo, ModalConfirmacao } from '@pente-fino/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -63,6 +74,21 @@ function Caixa({ c }: { c: CaixaDia }) {
     [chavesOperacao.caixa],
   );
   const informado = lerMoeda(contagem);
+  // Fase 2 (I4): o total do banco (Pix) e da maquininha (débito, crédito), opcional.
+  const [outras, setOutras] = useState<Record<FormaConferida, string>>({
+    pix: '',
+    debito: '',
+    credito: '',
+  });
+  const valorDe = (f: FormaConferida) => (outras[f].trim() ? lerMoeda(outras[f]) : null);
+  const conferencia = Object.fromEntries(
+    FORMAS_CONFERIDAS.map((f) => [f, valorDe(f)]).filter(([, v]) => v !== null),
+  ) as Partial<Record<FormaConferida, number>>;
+  const linhasAoVivo = conferirCaixa(c, { dinheiro: informado, ...conferencia });
+  const linhasFechado: LinhaConferencia[] | null =
+    c.situacao === 'fechado' && c.totalInformado !== null
+      ? conferirCaixa(c, { dinheiro: c.totalInformado, ...(c.conferencia ?? {}) })
+      : null;
 
   async function executar(caminho: string, corpo: object) {
     setErro(null);
@@ -209,11 +235,34 @@ function Caixa({ c }: { c: CaixaDia }) {
               value={contagem}
               onChange={(e) => setContagem(e.target.value)}
             />
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-sm font-semibold">
+                Conferir também (opcional): o total do banco e da maquininha
+              </legend>
+              <div className="grid grid-cols-3 gap-2">
+                {FORMAS_CONFERIDAS.map((f) => (
+                  <Campo
+                    key={f}
+                    id={`caixa-conferir-${f}`}
+                    rotulo={NOME_FORMA[f]}
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={outras[f]}
+                    onChange={(e) => setOutras((o) => ({ ...o, [f]: e.target.value }))}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <TabelaConferencia linhas={linhasAoVivo} />
             <Botao type="submit" disabled={informado === null}>
               Fechar caixa
             </Botao>
           </form>
         )}
+        {linhasFechado &&
+          linhasFechado.some((l) => l.forma !== 'dinheiro' && l.informado !== null) && (
+            <TabelaConferencia linhas={linhasFechado} titulo="Conferência do fechamento" />
+          )}
         {c.situacao === 'fechado' && gestao && (
           <Botao variante="secundario" onClick={() => setReabrir(true)}>
             Reabrir caixa
@@ -225,17 +274,26 @@ function Caixa({ c }: { c: CaixaDia }) {
         aberto={confirmar}
         titulo="Fechar o caixa do dia?"
         descricao={
-          informado !== null && informado !== c.dinheiroEsperado
-            ? `A contagem (${formatarMoeda(informado)}) não bate com o esperado (${formatarMoeda(c.dinheiroEsperado)}). A diferença de ${formatarMoeda(informado - c.dinheiroEsperado)} fica registrada.`
-            : 'A contagem bate com o sistema. Depois de fechado, nenhuma comanda deste dia muda sem o gestor.'
+          linhasAoVivo.some((l) => l.forma !== 'dinheiro' && l.diferenca)
+            ? `Não bateu: ${linhasAoVivo
+                .filter((l) => l.diferenca)
+                .map(
+                  (l) =>
+                    `${l.forma === 'dinheiro' ? 'gaveta' : NOME_FORMA[l.forma]} (${textoConferencia(l.diferenca)})`,
+                )
+                .join(', ')}. A diferença fica registrada e o gestor é avisado.`
+            : informado !== null && informado !== c.dinheiroEsperado
+              ? `A contagem (${formatarMoeda(informado)}) não bate com o esperado (${formatarMoeda(c.dinheiroEsperado)}). A diferença de ${formatarMoeda(informado - c.dinheiroEsperado)} fica registrada.`
+              : 'A contagem bate com o sistema. Depois de fechado, nenhuma comanda deste dia muda sem o gestor.'
         }
         textoConfirmar="Fechar caixa"
         carregando={acao.isPending}
         onCancelar={() => setConfirmar(false)}
         onConfirmar={async () => {
           setConfirmar(false);
-          await executar('fechar', { totalInformado: informado });
+          await executar('fechar', { totalInformado: informado, conferencia });
           setContagem('');
+          setOutras({ pix: '', debito: '', credito: '' });
         }}
       />
       <ModalConfirmacao
@@ -251,5 +309,39 @@ function Caixa({ c }: { c: CaixaDia }) {
         }}
       />
     </div>
+  );
+}
+
+/** Cada forma conferida: o que o sistema registrou, o informado e se bateu (Fase 2, I4). */
+function TabelaConferencia({
+  linhas,
+  titulo = 'Conferência',
+}: {
+  linhas: LinhaConferencia[];
+  titulo?: string;
+}) {
+  const conferidas = linhas.filter((l) => l.informado !== null);
+  if (!conferidas.length) return null;
+  return (
+    <section aria-label={titulo} className="flex flex-col gap-1 text-sm">
+      <p className="font-semibold">{titulo}</p>
+      <ul className="flex flex-col gap-1">
+        {conferidas.map((l) => (
+          <li key={l.forma} className="flex flex-wrap items-baseline justify-between gap-2">
+            <span>
+              {l.forma === 'dinheiro' ? 'Gaveta' : NOME_FORMA[l.forma]}:{' '}
+              <span className="text-tinta-suave tabular-nums">
+                sistema {formatarMoeda(l.esperado)}, informado {formatarMoeda(l.informado!)}
+              </span>
+            </span>
+            <span
+              className={`font-semibold ${l.diferenca ? 'text-perigo-texto' : 'text-acao-texto'}`}
+            >
+              {textoConferencia(l.diferenca)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

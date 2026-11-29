@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (caixa conferido)
+
+- **Fechar o caixa conferindo Pix e cartão:** além do dinheiro da gaveta, dá para digitar o total que o banco (Pix) e a maquininha (débito e crédito) mostram. Cada um diz na hora se bateu, quanto falta ou quanto sobra, antes de fechar.
+- **O aviso de caixa com diferença cita a forma que não bateu** ("a gaveta bateu. Pix: faltam R$ 15,00"). A conferência fica guardada no caixa do dia e aparece depois de fechado; reabrir o caixa descarta a conferência.
+
 ### Adicionado (lançamento rápido)
 
 - **Lançamento rápido** (Lançar o dia, para o balcão): toque no + de cada serviço feito, escolha quem atendeu e a forma de pagamento e lance tudo de uma vez. Cada atendimento vira uma comanda fechada sem cliente, com a comissão e o caixa do dia certos. Para lançar com o nome do cliente, continua a tela Comandas.

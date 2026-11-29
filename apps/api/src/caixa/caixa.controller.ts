@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { gravarAviso, type Transacao } from '@pente-fino/db';
+import { gravarAviso, Prisma, type Transacao } from '@pente-fino/db';
 import {
   abrirCaixaSchema,
   avisoCaixaDivergente,
@@ -14,6 +14,7 @@ import {
   type TrabalhoNotificacao,
   entradasDoCaixa,
   restanteAposSinal,
+  conferirCaixa,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -109,6 +110,7 @@ export class CaixaController {
         : dinheiroEsperado,
       totalInformado: caixa?.totalInformado ?? null,
       divergencia: caixa?.divergencia ?? null,
+      conferencia: (caixa?.conferencia as CaixaDia['conferencia']) ?? null,
       aReceber: {
         quantidade: abertas.length,
         // Menos o sinal que já entrou (e não foi devolvido).
@@ -187,6 +189,9 @@ export class CaixaController {
         totalSistema: atual.dinheiroEsperado,
         totalInformado: d.totalInformado,
         divergencia,
+        // Conferência das outras formas (Fase 2, I4): guarda só o que foi informado.
+        conferencia:
+          d.conferencia && Object.keys(d.conferencia).length ? d.conferencia : Prisma.DbNull,
       };
       const caixa = await tx.caixaDia.upsert({
         where: { unidadeId_data: { unidadeId: d.unidadeId, data: data(d.data) } },
@@ -202,7 +207,12 @@ export class CaixaController {
         entidade: 'caixa_dia',
         entidadeId: caixa.id,
         acao: 'fechar',
-        depois: { esperado: atual.dinheiroEsperado, informado: d.totalInformado, divergencia },
+        depois: {
+          esperado: atual.dinheiroEsperado,
+          informado: d.totalInformado,
+          divergencia,
+          conferencia: d.conferencia ?? null,
+        },
       });
       // Resumo do fechamento para dono e gestor (central de avisos e celular). Com diferença na
       // gaveta, sai o aviso de diferença, com os mesmos totais (um aviso só por fechamento).
@@ -223,6 +233,9 @@ export class CaixaController {
           totalInformado: d.totalInformado,
           fechadoPor,
           totais,
+          outras: conferirCaixa(atual, { dinheiro: d.totalInformado, ...d.conferencia })
+            .filter((l) => l.forma !== 'dinheiro' && l.diferenca !== null)
+            .map((l) => ({ forma: l.forma as FormaPagamento, diferenca: l.diferenca! })),
         }) ??
         avisoCaixaFechado({
           caixaId: caixa.id,
@@ -256,6 +269,8 @@ export class CaixaController {
           fechadoPorId: null,
           totalInformado: null,
           divergencia: null,
+          // Reabrir descarta a contagem anterior, inclusive a conferência das outras formas.
+          conferencia: Prisma.DbNull,
           totalSistema: null,
         },
       });
