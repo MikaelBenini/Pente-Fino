@@ -38,7 +38,9 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { z } from 'zod';
-import { api } from '@/lib/api';
+import { api, ErroApi } from '@/lib/api';
+import { MarcaDoNegocio } from '../marca';
+import { reduzirFoto } from '../site-barbearia/campo-foto';
 import { chaves, useAcao, useCalendario, useConta, useUnidadesDetalhe } from '@/lib/consultas';
 import { aplicarErroDaApi } from '@/lib/formularios';
 import { useVocabulario } from '@/lib/vocabulario';
@@ -152,6 +154,7 @@ function Barbearia() {
             {ehDono ? (
               <div className="flex flex-col gap-8">
                 <NomeConta nome={c.nome} />
+                <LogoDoNegocio nome={c.nome} />
                 <FuncoesDaConta ligadas={c.funcoes} />
               </div>
             ) : (
@@ -241,6 +244,62 @@ function FuncoesDaConta({ ligadas }: { ligadas: Funcao[] }) {
           }}
         />
       ))}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </fieldset>
+  );
+}
+
+/** A logo do negócio no topo do menu (no lugar da inicial na cor do negócio). */
+function LogoDoNegocio({ nome }: { nome: string }) {
+  const { usuario } = useApp();
+  const [erro, setErro] = useState<string | null>(null);
+  const enviar = useAcao(
+    (d: { tipo: string; dados: string }) => api('conta/logo', { corpo: d }),
+    [['auth', 'eu']],
+  );
+  const tirar = useAcao(() => api('conta/logo', { metodo: 'DELETE' }), [['auth', 'eu']]);
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1 text-lg font-semibold">Logo</legend>
+      <p className="text-sm text-tinta-suave">
+        Aparece no topo do menu. Sem logo, fica a inicial na cor do seu tipo de negócio.
+      </p>
+      <MarcaDoNegocio nome={nome} logoUrl={usuario.logoConta} />
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borda-forte bg-superficie px-4 font-semibold focus-within:outline-2 focus-within:outline-foco">
+          {enviar.isPending ? 'Enviando…' : usuario.logoConta ? 'Trocar a logo' : 'Enviar logo'}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={enviar.isPending}
+            onChange={async (e) => {
+              const arquivo = e.target.files?.[0];
+              e.target.value = '';
+              if (!arquivo) return;
+              setErro(null);
+              try {
+                await enviar.mutateAsync(await reduzirFoto(arquivo));
+              } catch (er) {
+                setErro(
+                  er instanceof ErroApi
+                    ? er.message
+                    : 'Não deu para abrir essa imagem. Use uma foto JPG, PNG ou WebP.',
+                );
+              }
+            }}
+          />
+        </label>
+        {usuario.logoConta && (
+          <Botao
+            variante="fantasma"
+            carregando={tirar.isPending}
+            onClick={() => tirar.mutate(undefined)}
+          >
+            Tirar a logo
+          </Botao>
+        )}
+      </div>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
     </fieldset>
   );

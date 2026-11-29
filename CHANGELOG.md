@@ -11,9 +11,9 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **Lançamento rápido** (Lançar o dia, para o balcão): toque no + de cada serviço feito, escolha quem atendeu e a forma de pagamento e lance tudo de uma vez. Cada atendimento vira uma comanda fechada sem cliente, com a comissão e o caixa do dia certos. Para lançar com o nome do cliente, continua a tela Comandas.
 
-### Adicionado (lançamento rápido)
+### Adicionado (logo do negócio)
 
-- **Lançamento rápido** (Lançar o dia → Lançamento rápido; dono, gestor e recepção): conte no + quantos de cada serviço foram feitos, escolha quem atendeu e a forma de pagamento, e lance tudo de uma vez. Cada atendimento vira uma comanda fechada (sem cliente) com a comissão e o dinheiro no caixa de hoje; para lançar com o nome do cliente, continue usando Comandas.
+- **Logo do negócio no topo do menu:** em Configurações, o dono envia (ou troca, ou tira) a logo. Ela aparece no topo do menu, no computador e no celular, para toda a equipe. Sem logo, fica a inicial na cor do tipo de negócio.
 
 ### Mudado (menu em bolinhas e o visual de cada negócio)
 
