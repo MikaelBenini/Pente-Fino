@@ -20,6 +20,8 @@ export const TIPOS_AVISO = [
   'nota_baixa',
   // Proteção dos números (27/11/2026): as automáticas pararam por sinal de risco.
   'whatsapp_protegido',
+  // Mentoria financeira (Fase 3, F5): serviço no prejuízo, clube arriscado, despesa subindo.
+  'mentoria',
 ] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 
@@ -32,6 +34,7 @@ export const NOME_TIPO_AVISO: Readonly<Record<TipoAviso, string>> = {
   clube_online: 'Cliente que assinou o clube pelo link',
   whatsapp_caiu: 'WhatsApp da unidade desconectado (o bot parou)',
   whatsapp_protegido: 'Mensagens automáticas pausadas para proteger o número',
+  mentoria: 'Alerta da mentoria (preço, clube ou despesa)',
   cliente_esperando: 'Cliente esperando resposta no WhatsApp',
   contato_anuncio: 'Contato novo que veio de anúncio',
   nota_baixa: 'Avaliação baixa (nota 1 ou 2)',
@@ -47,6 +50,7 @@ export const ASSUNTO_AVISO: Readonly<Record<TipoAviso, string>> = {
   clube_online: 'Clube',
   whatsapp_caiu: 'WhatsApp',
   whatsapp_protegido: 'WhatsApp',
+  mentoria: 'Mentoria',
   cliente_esperando: 'WhatsApp',
   contato_anuncio: 'Anúncio',
   nota_baixa: 'Avaliação',
@@ -65,6 +69,7 @@ export const QUEM_RECEBE: Readonly<Record<TipoAviso, readonly (readonly Papel[])
   clube_online: [['dono', 'gestor']],
   whatsapp_caiu: [['dono', 'gestor']],
   whatsapp_protegido: [['dono', 'gestor']],
+  mentoria: [['dono', 'gestor']],
   // Quem responde as conversas: a recepção; sem ela, o gestor; sem ele, o dono.
   cliente_esperando: [['recepcao'], ['gestor'], ['dono']],
   contato_anuncio: [['recepcao', 'gestor', 'dono']],
@@ -392,4 +397,53 @@ export const vaiParaOCelular = (p: PreferenciasAvisos, tipo: TipoAviso) =>
 /** Os tipos de aviso que fazem sentido para quem tem estes papéis (para o Perfil). */
 export function tiposDoPapel(papeis: readonly Papel[]): TipoAviso[] {
   return TIPOS_AVISO.filter((t) => QUEM_RECEBE[t].some((g) => g.some((p) => papeis.includes(p))));
+}
+
+// ─── Alertas da mentoria (Fase 3, F5) ───────────────────────────────────────
+
+/** Despesa subindo: três meses seguidos, cada um maior que o anterior (o primeiro com valor). */
+export const despesaSubindo = (valores: readonly number[]): boolean =>
+  valores.length >= 3 && valores[0]! > 0 && valores.slice(1).every((v, i) => v > valores[i]!);
+
+/**
+ * Os alertas da semana de uma unidade (conferidos na segunda às 9 h). Chave por mês: cada alerta
+ * sai no máximo uma vez por mês, mesmo conferido toda semana.
+ */
+export function avisosDaMentoria(d: {
+  unidadeId: string;
+  mes: string;
+  servicosNoPrejuizo: readonly string[];
+  planosArriscados: readonly { nome: string; explicacao: string }[];
+  despesasSubindo: readonly { categoria: string; valores: readonly number[] }[];
+}): AvisoNovo[] {
+  const lista: AvisoNovo[] = [];
+  const brl = (c: number) =>
+    `R$ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (d.servicosNoPrejuizo.length) {
+    const n = d.servicosNoPrejuizo.length;
+    lista.push({
+      tipo: 'mentoria',
+      titulo: n === 1 ? 'Um serviço está no prejuízo' : `${n} serviços estão no prejuízo`,
+      texto: `${d.servicosNoPrejuizo.slice(0, 3).join(', ')}${n > 3 ? ' e outros' : ''}: o preço não paga o tempo, a comissão e o produto. Veja quanto cobrar.`,
+      link: '/mentoria',
+      chave: `mentoria:servicos:${d.unidadeId}:${d.mes}`,
+    });
+  }
+  for (const p of d.planosArriscados)
+    lista.push({
+      tipo: 'mentoria',
+      titulo: `Clube "${p.nome}" está arriscado`,
+      texto: p.explicacao,
+      link: '/mentoria',
+      chave: `mentoria:clube:${d.unidadeId}:${p.nome}:${d.mes}`,
+    });
+  for (const c of d.despesasSubindo)
+    lista.push({
+      tipo: 'mentoria',
+      titulo: `"${c.categoria}" subiu 3 meses seguidos`,
+      texto: `${c.valores.map(brl).join(' → ')}. Vale conferir o que mudou.`,
+      link: '/financeiro',
+      chave: `mentoria:despesa:${d.unidadeId}:${c.categoria}:${d.mes}`,
+    });
+  return lista;
 }
