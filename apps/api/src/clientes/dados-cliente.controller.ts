@@ -30,6 +30,7 @@ import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
 import { Corpo } from '../comum/validacao.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
+import { apagarFotoPrivada } from '../site/fotos.js';
 import { chaveDaConta, decifrar } from '@pente-fino/db';
 import type { Pergunta, Respostas } from '@pente-fino/shared';
 
@@ -182,6 +183,9 @@ export class DadosClienteController {
           texto: m.texto,
         })),
         fichas,
+        fotos: (
+          await tx.fotoCliente.findMany({ where: { clienteId: id }, orderBy: { criadoEm: 'asc' } })
+        ).map((f) => ({ momento: f.momento, legenda: f.legenda, data: f.criadoEm.toISOString() })),
       };
     });
   }
@@ -198,7 +202,7 @@ export class DadosClienteController {
     @Param('id', ParseUUIDPipe) id: string,
     @Corpo(anonimizarClienteSchema) d: AnonimizarClienteEntrada,
   ): Promise<ResultadoAnonimizar> {
-    return this.banco.daConta(async (tx) => {
+    const feito = await this.banco.daConta(async (tx) => {
       const c = await tx.cliente.findUnique({ where: { id } });
       if (!c) throw Erros.naoEncontrado('Cliente não encontrado.');
       if (c.nome === NOME_CLIENTE_REMOVIDO)
@@ -243,6 +247,11 @@ export class DadosClienteController {
       // Ficha clínica (dado sensível): apagada junto; o registro de leitura fica, sem conteúdo.
       const fichas = (await tx.fichaCliente.deleteMany({ where: { clienteId: id } })).count;
       await tx.linkFicha.deleteMany({ where: { clienteId: id } });
+      const fotosApagadas = await tx.fotoCliente.findMany({
+        where: { clienteId: id },
+        select: { id: true },
+      });
+      await tx.fotoCliente.deleteMany({ where: { clienteId: id } });
       const avaliacoes = (
         await tx.avaliacao.updateMany({
           where: { clienteId: id },
@@ -264,7 +273,15 @@ export class DadosClienteController {
           consentimentoEm: new Date(),
         },
       });
-      const r = { mensagens, anotacoes, sessoesBot, listaEspera, avaliacoes, fichas };
+      const r = {
+        mensagens,
+        anotacoes,
+        sessoesBot,
+        listaEspera,
+        avaliacoes,
+        fichas,
+        fotos: fotosApagadas.length,
+      };
       // A auditoria guarda que aconteceu e o motivo, nunca o dado apagado.
       await auditar(tx, {
         entidade: 'cliente',
@@ -273,7 +290,10 @@ export class DadosClienteController {
         motivo: d.motivo,
         depois: r,
       });
-      return r;
+      return { r, fotos: fotosApagadas.map((f) => f.id) };
     });
+    // Os arquivos das fotos saem depois que o banco confirmou.
+    await Promise.all(feito.fotos.map((f) => apagarFotoPrivada(this.config.fotosDir, f)));
+    return feito.r;
   }
 }

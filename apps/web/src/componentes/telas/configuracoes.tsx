@@ -207,10 +207,11 @@ function Barbearia() {
  * Funções que o dono liga ou desliga (ADR 0014): só as que já existem. Negócio misto (barbearia
  * que vende pacotes) liga sem trocar de produto.
  */
-const FUNCOES_PRONTAS: readonly Funcao[] = ['pacotes', 'anamnese'];
+const FUNCOES_PRONTAS: readonly Funcao[] = ['pacotes', 'anamnese', 'fotos'];
 const DICA_FUNCAO: Partial<Record<Funcao, string>> = {
   pacotes: 'O cliente paga antes um número de sessões; a comanda desconta do saldo.',
   anamnese: 'Perguntas antes do atendimento, respondidas na recepção ou pelo link.',
+  fotos: 'Fotos do resultado, guardadas protegidas na ficha do cliente.',
 };
 
 function FuncoesDaConta({ ligadas }: { ligadas: Funcao[] }) {

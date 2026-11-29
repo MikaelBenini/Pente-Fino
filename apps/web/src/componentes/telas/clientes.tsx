@@ -12,6 +12,10 @@ import {
   type PacoteDoCliente,
   type FichaAberta,
   type FichaResumo,
+  type FotoClienteResumo,
+  type MomentoFoto,
+  MOMENTOS_FOTO,
+  NOME_MOMENTO_FOTO,
   type Pergunta,
   type Respostas,
   type ClienteParaRecuperar,
@@ -42,6 +46,7 @@ import { CampoTelefone } from '../campos';
 import { VenderPacote } from './pacotes';
 import { useModelosFicha } from './fichas';
 import { FormularioFicha } from '../formulario-ficha';
+import { reduzirFoto } from '../site-barbearia/campo-foto';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível concluir.';
@@ -291,6 +296,7 @@ function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => voi
             <ClubeDoCliente clienteId={c!.id} />
             <PacotesDoCliente clienteId={c!.id} />
             <FichasDoCliente cliente={c!} />
+            <FotosDoCliente clienteId={c!.id} />
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
@@ -952,5 +958,143 @@ function PreencherFicha({
         )}
       </div>
     </Dialogo>
+  );
+}
+
+/**
+ * Na ficha do cliente: fotos de antes e depois (Fase 1d, E3). Quem atende envia; ver pede a
+ * permissão "ver ficha clínica" (as fotos vêm cifradas do servidor, sem cópia no navegador).
+ */
+function FotosDoCliente({ clienteId }: { clienteId: string }) {
+  const { usuario, papeis } = useApp();
+  const ligada = usuario.funcoes?.includes('fotos') ?? false;
+  const dono = papeis.includes('dono');
+  const [momento, setMomento] = useState<MomentoFoto>('antes');
+  const [erro, setErro] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<FotoClienteResumo | null>(null);
+  const lista = useQuery({
+    queryKey: ['fotos-cliente', clienteId],
+    queryFn: () =>
+      api<{ fotos: FotoClienteResumo[]; podeVer: boolean }>(`fotos-cliente/cliente/${clienteId}`),
+    enabled: ligada,
+  });
+  const enviar = useAcao(
+    (d: { tipo: string; dados: string }) =>
+      api(`fotos-cliente/cliente/${clienteId}`, { corpo: { ...d, momento } }),
+    [['fotos-cliente', clienteId]],
+  );
+  const apagar = useAcao(
+    (id: string) => api(`fotos-cliente/${id}`, { metodo: 'DELETE' }),
+    [['fotos-cliente', clienteId]],
+  );
+  if (!ligada) return null;
+  const fotos = lista.data?.fotos ?? [];
+  const podeVer = lista.data?.podeVer ?? false;
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-borda p-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <p className="font-semibold">Fotos</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <Selecao
+            id={`foto-momento-${clienteId}`}
+            rotulo="Momento"
+            value={momento}
+            onChange={(e) => setMomento(e.target.value as MomentoFoto)}
+            opcoes={MOMENTOS_FOTO.map((m) => ({ valor: m, rotulo: NOME_MOMENTO_FOTO[m] }))}
+          />
+          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borda-forte bg-superficie px-4 font-semibold focus-within:outline-2 focus-within:outline-foco">
+            {enviar.isPending ? 'Enviando…' : 'Enviar foto'}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              disabled={enviar.isPending}
+              onChange={async (e) => {
+                const arquivo = e.target.files?.[0];
+                e.target.value = '';
+                if (!arquivo) return;
+                setErro(null);
+                try {
+                  await enviar.mutateAsync(await reduzirFoto(arquivo));
+                } catch (er) {
+                  setErro(
+                    er instanceof ErroApi
+                      ? er.message
+                      : 'Não deu para abrir essa imagem. Use uma foto JPG, PNG ou WebP.',
+                  );
+                }
+              }}
+            />
+          </label>
+        </div>
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {fotos.length === 0 ? (
+        <p className="text-sm text-tinta-suave">Nenhuma foto ainda.</p>
+      ) : podeVer ? (
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos do cliente">
+          {fotos.map((f) => (
+            <li key={f.id}>
+              <button
+                type="button"
+                onClick={() => setAberta(f)}
+                className="flex w-full flex-col gap-1 text-left text-xs"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- foto privada, pela API */}
+                <img
+                  src={`/api/fotos-cliente/${f.id}/640`}
+                  alt={`${NOME_MOMENTO_FOTO[f.momento]}, ${formatarDataHora(f.enviadaEm)}`}
+                  className="aspect-square w-full rounded-md object-cover"
+                  loading="lazy"
+                />
+                <span>
+                  {NOME_MOMENTO_FOTO[f.momento]} · {formatarData(f.enviadaEm)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-tinta-suave">
+          {fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}. Para ver, peça a permissão ao
+          dono.
+        </p>
+      )}
+      {aberta && (
+        <Dialogo
+          aberto
+          titulo={`${NOME_MOMENTO_FOTO[aberta.momento]} · ${formatarDataHora(aberta.enviadaEm)}`}
+          descricao="Esta abertura fica registrada."
+          onFechar={() => setAberta(null)}
+          largura="larga"
+        >
+          <div className="flex flex-col gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- foto privada, pela API */}
+            <img
+              src={`/api/fotos-cliente/${aberta.id}/1600`}
+              alt={NOME_MOMENTO_FOTO[aberta.momento]}
+              className="max-h-[70dvh] w-full rounded-md object-contain"
+            />
+            {aberta.enviadaPor && (
+              <p className="text-sm text-tinta-suave">Enviada por {aberta.enviadaPor}</p>
+            )}
+            {dono && (
+              <Botao
+                variante="perigo"
+                className="self-start"
+                carregando={apagar.isPending}
+                onClick={async () => {
+                  await apagar.mutateAsync(aberta.id);
+                  setAberta(null);
+                }}
+              >
+                Apagar foto
+              </Botao>
+            )}
+          </div>
+        </Dialogo>
+      )}
+    </div>
   );
 }

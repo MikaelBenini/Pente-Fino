@@ -33,6 +33,10 @@ para a equipe não passar o roteiro na mão, e decidiu fazer tudo desligado até
 - **Termo de consentimento (E4)** no próprio modelo da ficha: com texto, quem responde precisa
   aceitar; a ficha guarda o texto da época, o SHA-256 dele e a data e hora (`termo_*`). Mudar o termo
   não altera os aceites antigos.
+- **Fotos de antes e depois (E3)**, função `fotos`: arquivo refeito sem os dados da câmera, cifrado
+  com a chave da conta (uso `foto-cliente`) em `<FOTOS_DIR>/privadas` (mesmo volume e backup das
+  fotos do site; a rota pública não alcança subpastas). Ver usa a mesma permissão da ficha e grava
+  `ver_foto`; a resposta sai com `Cache-Control: no-store`.
 - É a função **`anamnese`** da conta (padrão na estética). A API recusa tudo com ela desligada.
 
 ## Consequências

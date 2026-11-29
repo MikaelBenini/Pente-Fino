@@ -4,6 +4,7 @@
 import { MAXIMO_BYTES_FOTO, NOME_ARQUIVO_FOTO, TAMANHOS_FOTO } from '@pente-fino/shared';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { cifrarBytes, decifrarBytes } from '@pente-fino/db';
 import sharp from 'sharp';
 import { Erros } from '../comum/erros.js';
 
@@ -66,4 +67,43 @@ export async function lerFoto(pasta: string, arquivo: string): Promise<Buffer | 
   } catch {
     return null;
   }
+}
+
+// ─── Fotos de antes e depois do cliente (Fase 1d, E3; ADR 0017) ────────────────
+// Ficam em <FOTOS_DIR>/privadas (mesmo volume, mesmo backup), cifradas com a chave da conta. A rota
+// pública de fotos só aceita nome de arquivo sem pasta: daqui nada sai sem login e permissão.
+
+const pastaPrivada = (pasta: string) => join(pasta, 'privadas');
+const arquivoPrivado = (pasta: string, id: string, tamanho: number) =>
+  join(pastaPrivada(pasta), `${id}-${tamanho}.bin`);
+
+export async function gravarFotoPrivada(
+  pasta: string,
+  id: string,
+  foto: FotoProcessada,
+  chave: Buffer,
+): Promise<void> {
+  await mkdir(pastaPrivada(pasta), { recursive: true });
+  await Promise.all(
+    foto.arquivos.map((a) =>
+      writeFile(arquivoPrivado(pasta, id, a.tamanho), cifrarBytes(a.dados, chave)),
+    ),
+  );
+}
+
+export async function lerFotoPrivada(
+  pasta: string,
+  id: string,
+  tamanho: number,
+  chave: Buffer,
+): Promise<Buffer | null> {
+  try {
+    return decifrarBytes(await readFile(arquivoPrivado(pasta, id, tamanho)), chave);
+  } catch {
+    return null;
+  }
+}
+
+export async function apagarFotoPrivada(pasta: string, id: string): Promise<void> {
+  await Promise.all(TAMANHOS_FOTO.map((t) => rm(arquivoPrivado(pasta, id, t), { force: true })));
 }

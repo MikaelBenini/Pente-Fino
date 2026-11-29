@@ -3,6 +3,7 @@
 // sensível (LGPD, art. 11): as respostas ficam cifradas no banco com uma chave por conta, só quem
 // tem a permissão "ver ficha clínica" abre, e toda leitura fica registrada. Função "anamnese".
 import { z } from 'zod';
+import { envioFotoSchema } from './site-barbearia.js';
 
 export const TIPOS_PERGUNTA = ['sim_nao', 'texto', 'opcoes'] as const;
 export type TipoPergunta = (typeof TIPOS_PERGUNTA)[number];
@@ -292,3 +293,30 @@ export const DIAS_FICHA_VALIDA = 365;
 
 /** O modelo pede termo? (texto não vazio) */
 export const temTermo = (termo: string | null | undefined): termo is string => !!termo?.trim();
+
+// ─── Fotos de antes e depois (E3) ─────────────────────────────────────────────
+
+export const MOMENTOS_FOTO = ['antes', 'depois', 'outra'] as const;
+export type MomentoFoto = (typeof MOMENTOS_FOTO)[number];
+export const NOME_MOMENTO_FOTO: Readonly<Record<MomentoFoto, string>> = {
+  antes: 'Antes',
+  depois: 'Depois',
+  outra: 'Outra',
+};
+/** Fotos por cliente (o resto pede apagar as antigas). */
+export const LIMITE_FOTOS_CLIENTE = 60;
+
+export const envioFotoClienteSchema = envioFotoSchema.extend({
+  momento: z.enum(MOMENTOS_FOTO),
+  legenda: z.string().trim().max(120).optional(),
+});
+export type EnvioFotoCliente = z.infer<typeof envioFotoClienteSchema>;
+
+/** Uma foto do cliente na lista (o arquivo vem à parte, com login e permissão). */
+export interface FotoClienteResumo {
+  id: string;
+  momento: MomentoFoto;
+  legenda: string | null;
+  enviadaEm: string;
+  enviadaPor: string | null;
+}

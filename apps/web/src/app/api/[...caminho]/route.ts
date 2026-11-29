@@ -185,6 +185,10 @@ async function encaminhar(
         ...(resposta.headers.get('content-disposition')
           ? { 'content-disposition': resposta.headers.get('content-disposition')! }
           : {}),
+        // Foto do cliente (dado sensível): "no-store" chega ao navegador, que não guarda cópia.
+        ...(resposta.headers.get('cache-control')
+          ? { 'cache-control': resposta.headers.get('cache-control')! }
+          : {}),
       },
     });
   }

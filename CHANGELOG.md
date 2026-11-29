@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (fotos de antes e depois)
+
+- **Fotos de antes e depois na ficha do cliente** (função "Fotos de antes e depois", em Configurações → Funções; já vem na estética e na tatuagem): quem atende tira ou escolhe a foto pelo celular, marca se é antes, depois ou outra, e ela fica guardada.
+- **Protegidas:** as fotos ficam cifradas no servidor, sem os dados da câmera (como a localização), e nunca têm endereço público. Só o dono e quem ele liberou em Fichas veem; abrir a foto fica registrado. Apagar os dados do cliente apaga as fotos.
+
 ### Adicionado (termo de consentimento)
 
 - **Termo de consentimento na ficha:** o dono escreve o termo no modelo da ficha (estética e tatuagem já vêm com um rascunho). Quem responde, pelo link ou na recepção, precisa marcar "Li e concordo".

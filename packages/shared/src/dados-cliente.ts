@@ -49,6 +49,8 @@ export interface DadosDoCliente {
     /** Termo aceito com a ficha (texto e quando), se havia. */
     termo: { texto: string; aceitoEm: string } | null;
   }[];
+  /** Fotos de antes e depois guardadas (as imagens são entregues à parte, a pedido). */
+  fotos?: { momento: string; legenda: string | null; data: string }[];
 }
 
 export interface ResultadoAnonimizar {
@@ -59,4 +61,6 @@ export interface ResultadoAnonimizar {
   avaliacoes: number;
   /** Fichas clínicas apagadas (Fase 1d). */
   fichas: number;
+  /** Fotos de antes e depois apagadas, com os arquivos (Fase 1d). */
+  fotos: number;
 }
