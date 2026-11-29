@@ -200,6 +200,13 @@ Estimativas com a conta aberta (`packages/shared/src/mentoria.ts`), sem IA.
   arriscado (`simularClube`). Uso de partida: o real (itens cobertos ÷ 3 meses ÷ assinantes).
   **(E11)** Plano de R$ 99,90, 20 assinantes, 2 usos por mês, atendimento a R$ 33,00: entra
   R$ 1.998,00, custa R$ 1.320,00, sobra R$ 678,00; empata com 3 usos; seguro.
+- **Simulador "e se" (F4):** base = o último mês fechado (indicadores). A comissão acompanha a
+  receita na proporção de hoje (comissões ÷ vendas); as outras despesas não mudam (`simularEse`).
+  Aumentar o preço: serviços × (1 + aumento) × (1 − perda). Contratar: atendimentos novos × média
+  por atendimento − comissão dele − salário (e quantos atendimentos empatam). Mudar a comissão:
+  vendas × nova %. Desconto: − serviços × parte × desconto.
+  **(E12)** Mês com R$ 20.000 em serviços, comissão 40%: preço +10% perdendo 5% dos atendimentos
+  dá R$ 900 a mais em serviços, R$ 360 de comissão e R$ 540 a mais de lucro.
 
 ## Proteção dos números de WhatsApp
 
