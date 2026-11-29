@@ -98,3 +98,4 @@ export * from './pacotes.js';
 export * from './ficha-clinica.js';
 export * from './mentoria.js';
 export * from './fluxo-caixa.js';
+export * from './saude-do-negocio.js';

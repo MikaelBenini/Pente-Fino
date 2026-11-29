@@ -40,7 +40,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] I4: fechar o caixa conferindo dinheiro, Pix e cartão
   - [x] I5: despesa parcelada
   - [x] I6: fluxo de caixa de 3 meses e a reserva sugerida
-  - [ ] I7 e I8: cartão de métrica padrão e métricas novas
+  - [x] I7 e I8: cartão de métrica padrão e saúde dos clientes (retorno, faltas, sumindo, clube)
   - [x] Envio da logo do negócio (Configurações) para o topo do menu
 - [x] **Fase 3 · Mentoria financeira** (aprovada e concluída em 29/11)
   - [x] F1 e F2: custo da hora e quanto cobrar por serviço (tela Mentoria)

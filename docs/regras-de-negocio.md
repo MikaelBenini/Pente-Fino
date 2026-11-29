@@ -191,6 +191,21 @@ gerada do código em [gerado/planos.md](gerado/planos.md).
 - Alterações sensíveis (comanda fechada, preço, comissão, despesa) vão para a auditoria, com
   antes e depois.
 
+## 11b. Saúde dos clientes (Fase 2, I8)
+
+Cartões em Resultados do mês, cada um com o que o número significa e, quando pede atenção, o que
+fazer (cartão padrão, I7; `lerSaude`):
+
+- **Clientes que voltam:** dos clientes com cadastro atendidos no período, os que voltaram no prazo
+  de costume (`analisarClientes`, a mesma conta do desempenho por profissional, com um ano de
+  histórico). Abaixo de 40%: ligar o lembrete de retorno.
+- **Faltas:** faltas ÷ horários que chegaram ao dia (atendidos ou faltas; cancelados ficam fora,
+  `taxaDeFaltas`). Acima de 8%: ligar a confirmação no WhatsApp.
+- **Sumindo:** clientes que passaram do tempo de costume sem voltar e ainda dá para chamar (os
+  "sumiu" de "Para recuperar", `clientesParaRecuperar`).
+- **Clube por mês:** a soma das mensalidades dos assinantes ativos, com quantos entraram e saíram no
+  período; mais saídas que entradas pede ver os motivos.
+
 ## 12. Mentoria financeira (Fase 3)
 
 Estimativas com a conta aberta (`packages/shared/src/mentoria.ts`), sem IA.

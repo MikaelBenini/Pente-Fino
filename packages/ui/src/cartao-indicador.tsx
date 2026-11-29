@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from 'lucide-react';
 import { cn } from './cn.js';
 
 export interface Comparacao {
@@ -16,6 +16,10 @@ export interface CartaoIndicadorProps {
   comparacao?: Comparacao;
   /** De onde vem o número; aparece ao tocar. Ex.: "Comandas fechadas de 01/11 a 03/11, Centro". */
   origem?: string;
+  /** O que o número quer dizer, em uma frase (Fase 2, I7: cartão de métrica padrão). */
+  significa?: string;
+  /** O que fazer quando o número pede atenção: o texto e para onde leva. */
+  acao?: { texto: string; href: string };
   className?: string;
 }
 
@@ -25,12 +29,17 @@ const SENTIDO = {
   neutro: { icone: Minus, classe: 'text-tinta-suave' },
 } as const;
 
-/** Número sempre com contexto: valor, comparação e a origem do cálculo. */
+/**
+ * Número sempre com contexto: valor, comparação, o que significa, o que fazer (quando pede
+ * atenção) e a origem do cálculo.
+ */
 export function CartaoIndicador({
   rotulo,
   valor,
   comparacao,
   origem,
+  significa,
+  acao,
   className,
 }: CartaoIndicadorProps) {
   const s = comparacao ? SENTIDO[comparacao.sentido] : null;
@@ -51,6 +60,16 @@ export function CartaoIndicador({
           <span className="font-semibold">{comparacao.variacao}</span>
           <span className="text-tinta-suave">{comparacao.rotulo}</span>
         </p>
+      )}
+      {significa && <p className="text-sm text-tinta-suave">{significa}</p>}
+      {acao && (
+        <a
+          href={acao.href}
+          className="mt-1 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-modulo-texto underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
+        >
+          {acao.texto}
+          <ArrowRight aria-hidden className="size-4" />
+        </a>
       )}
       {origem && (
         <details className="group mt-1 text-sm">

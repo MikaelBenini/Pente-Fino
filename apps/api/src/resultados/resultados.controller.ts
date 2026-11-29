@@ -51,6 +51,15 @@ export class ResultadosController {
     @Inject(BancoService) private readonly banco: BancoService,
   ) {}
 
+  @Get('saude-clientes')
+  @Papeis('dono', 'gestor')
+  @ApiOperation({
+    summary: 'Saúde dos clientes no período: retorno, faltas, quem está sumindo e o clube',
+  })
+  saudeDosClientes(@Consulta(periodoSchema) p: z.infer<typeof periodoSchema>) {
+    return this.servico.saudeDosClientes(p.unidadeId, p.de, p.ate);
+  }
+
   @Get('fluxo-caixa')
   @Papeis('dono', 'gestor')
   @ApiOperation({

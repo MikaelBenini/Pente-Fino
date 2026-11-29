@@ -141,6 +141,17 @@ test('dono lança uma despesa parcelada em 3 vezes', async ({ page }, info) => {
   await expect(linha).toContainText('R$ 300,00');
 });
 
+// Fase 2 (I7 e I8): a saúde dos clientes em Resultados, no cartão com o que o número significa.
+test('dono vê a saúde dos clientes nos resultados do mês', async ({ page }) => {
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/resultados');
+  const secao = page.getByRole('region', { name: 'Saúde dos clientes' });
+  await expect(secao).toBeVisible();
+  for (const rotulo of ['Clientes que voltam', 'Faltas', 'Sumindo', 'Clube por mês'])
+    await expect(secao.getByText(rotulo, { exact: true })).toBeVisible();
+  await expect(secao.getByText(/assinantes? ativos?:/)).toBeVisible();
+});
+
 // Fase 2 (I6): a aba Fluxo de caixa mostra os 3 próximos meses e a reserva sugerida.
 test('dono vê o fluxo de caixa dos próximos 3 meses', async ({ page }) => {
   await entrar(page, 'dono@demo.pentefino.dev');

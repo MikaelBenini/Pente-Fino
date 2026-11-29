@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { BarraMeta, calcularBarraMeta } from './barra-meta.js';
 import { CampoQuantidade, limitarQuantidade } from './campo-quantidade.js';
+import { CartaoIndicador } from './cartao-indicador.js';
 import { EtiquetaEstado } from './etiqueta-estado.js';
 import { aplicarColagem, interpretarColagem } from './tabela-editavel.js';
 
@@ -147,5 +148,22 @@ describe('campo de quantidade', () => {
     fireEvent.blur(campo);
     expect(campo.value).toBe('1');
     expect(valores.at(-1)).toBe(1);
+  });
+});
+
+describe('CartaoIndicador (Fase 2, I7)', () => {
+  it('mostra o que significa e, quando há, o que fazer com o link', () => {
+    render(
+      <CartaoIndicador
+        rotulo="Faltas"
+        valor="12%"
+        significa="De cada 100 horários marcados, 12 não vieram."
+        acao={{ texto: 'Ligar a confirmação no WhatsApp', href: '/bot' }}
+      />,
+    );
+    expect(screen.getByText('De cada 100 horários marcados, 12 não vieram.')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Ligar a confirmação no WhatsApp' }).getAttribute('href'),
+    ).toBe('/bot');
   });
 });
