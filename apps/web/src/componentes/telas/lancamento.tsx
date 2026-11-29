@@ -20,6 +20,7 @@ import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado } from '../pagina';
+import { AbrirCaixa } from './comandas';
 
 type Forma = (typeof FORMAS_PAGAMENTO)[number];
 
@@ -52,6 +53,28 @@ export function TelaLancamento() {
   const lista = (servicos.data ?? []).filter(
     (s) => s.ativo && disponivelNaUnidade(s, unidadeId) && preco(s.id) !== undefined,
   );
+  // O caixa nunca abre sozinho (como em Comandas): fechado, pede o troco e lança em seguida.
+  const [pedirCaixa, setPedirCaixa] = useState(false);
+  const enviar = async () => {
+    setErro(null);
+    try {
+      const r = await lancar.mutateAsync({
+        unidadeId,
+        profissionalId: prof,
+        forma,
+        itens: Object.entries(contagem)
+          .filter(([, n]) => n > 0)
+          .map(([servicoId, quantidade]) => ({ servicoId, quantidade })),
+      });
+      setContagem({});
+      setFeito(
+        `${r.comandas} ${r.comandas === 1 ? 'atendimento lançado' : 'atendimentos lançados'}: ${formatarMoeda(r.total)} em ${NOME_FORMA[forma]}.`,
+      );
+    } catch (e) {
+      if (e instanceof ErroApi && e.codigo === 'caixa_nao_aberto') return setPedirCaixa(true);
+      setErro(e instanceof ErroApi ? e.message : 'Não foi possível lançar agora.');
+    }
+  };
   const total = Object.values(contagem).reduce((s, n) => s + n, 0);
   const valor = lista.reduce((s, x) => s + (contagem[x.id] ?? 0) * (preco(x.id) ?? 0), 0);
   const mudar = (id: string, d: number) => {
@@ -171,33 +194,20 @@ export function TelaLancamento() {
               </button>
             ))}
           </div>
-          <Botao
-            disabled={total === 0 || !prof}
-            carregando={lancar.isPending}
-            onClick={async () => {
-              setErro(null);
-              try {
-                const r = await lancar.mutateAsync({
-                  unidadeId,
-                  profissionalId: prof,
-                  forma,
-                  itens: Object.entries(contagem)
-                    .filter(([, n]) => n > 0)
-                    .map(([servicoId, quantidade]) => ({ servicoId, quantidade })),
-                });
-                setContagem({});
-                setFeito(
-                  `${r.comandas} ${r.comandas === 1 ? 'atendimento lançado' : 'atendimentos lançados'}: ${formatarMoeda(r.total)} em ${NOME_FORMA[forma]}.`,
-                );
-              } catch (e) {
-                setErro(e instanceof ErroApi ? e.message : 'Não foi possível lançar agora.');
-              }
-            }}
-          >
+          <Botao disabled={total === 0 || !prof} carregando={lancar.isPending} onClick={enviar}>
             {total === 0 ? 'Conte os atendimentos' : `Lançar ${total} · ${formatarMoeda(valor)}`}
           </Botao>
         </div>
       </section>
+      <AbrirCaixa
+        unidadeId={unidadeId}
+        aberto={pedirCaixa}
+        onFechar={() => setPedirCaixa(false)}
+        onAberto={async () => {
+          setPedirCaixa(false);
+          await enviar();
+        }}
+      />
     </div>
   );
 }

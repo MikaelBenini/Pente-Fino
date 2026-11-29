@@ -1042,7 +1042,7 @@ function LancarItens({
  * "O caixa de hoje não foi aberto": abre com o troco da gaveta e já recebe (briefing do painel,
  * A2). O caixa nunca abre sozinho; quem recebe decide o troco.
  */
-function AbrirCaixa({
+export function AbrirCaixa({
   unidadeId,
   aberto,
   onFechar,
