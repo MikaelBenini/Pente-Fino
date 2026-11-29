@@ -10,6 +10,7 @@ export type IdMenu =
   | 'hoje'
   | 'agenda'
   | 'comandas'
+  | 'lancamento'
   | 'caixa'
   | 'financeiro'
   | 'mentoria'
@@ -52,6 +53,12 @@ export const ITENS_MENU: readonly ItemMenu[] = [
   { id: 'hoje', rotulo: 'Hoje', rota: '/hoje', papeis: ['profissional'] },
   { id: 'agenda', rotulo: 'Agenda', rota: '/agenda', papeis: BALCAO },
   { id: 'comandas', rotulo: 'Comandas', rota: '/comandas', papeis: TODOS },
+  {
+    id: 'lancamento',
+    rotulo: 'Lançamento rápido',
+    rota: '/lancamento',
+    papeis: BALCAO,
+  },
   { id: 'caixa', rotulo: 'Caixa do dia', rota: '/caixa', papeis: BALCAO },
   { id: 'clientes', rotulo: 'Clientes', rota: '/clientes', papeis: TODOS },
   {
@@ -110,6 +117,7 @@ export function menuPara(papeis: readonly Papel[]): ItemMenu[] {
 export const RECURSO_DA_TELA: Partial<Record<IdMenu, Recurso>> = {
   dia: 'operacao',
   comandas: 'operacao',
+  lancamento: 'operacao',
   caixa: 'operacao',
   resultados: 'operacao',
   financeiro: 'operacao',
@@ -175,7 +183,11 @@ export interface Bolinha {
 
 /** Gestão e balcão (dono, gestor, recepção): a ordem é a do dia de trabalho. */
 const BOLINHAS_GESTAO: readonly { id: IdBolinha; rotulo: string; itens: readonly IdMenu[] }[] = [
-  { id: 'lancar', rotulo: 'Lançar o dia', itens: ['inicio', 'dia', 'agenda', 'comandas', 'caixa'] },
+  {
+    id: 'lancar',
+    rotulo: 'Lançar o dia',
+    itens: ['inicio', 'dia', 'agenda', 'comandas', 'lancamento', 'caixa'],
+  },
   { id: 'atendimento', rotulo: 'Atendimento', itens: ['clientes', 'conversas', 'bot', 'pagina'] },
   { id: 'financeiro', rotulo: 'Financeiro', itens: ['financeiro', 'mentoria'] },
   { id: 'relatorios', rotulo: 'Relatórios', itens: ['resultados'] },

@@ -41,6 +41,7 @@ import {
   type EventoComanda,
   variantesTelefone,
   maiuscula,
+  type LancamentoRapidoEntrada,
 } from '@pente-fino/shared';
 import type { z } from 'zod';
 import type { alterarItemSchema } from '@pente-fino/shared';
@@ -646,6 +647,55 @@ export class ComandasService {
       return c.id;
     });
     return this.buscar(id);
+  }
+
+  /**
+   * Lançamento rápido (Fase 2, I3; ADR 0018): cada atendimento contado vira uma comanda sem
+   * cliente com o serviço, fechada com a forma escolhida pelo fechamento de sempre (comissão,
+   * preço do profissional, caixa do dia, auditoria). Confere tudo antes de criar a primeira.
+   */
+  async lancarRapido(d: LancamentoRapidoEntrada): Promise<{ comandas: number; total: number }> {
+    const hoje = dataLocal(new Date());
+    const criadas = await this.banco.daConta(async (tx) => {
+      const prof = await tx.profissional.findUnique({ where: { id: d.profissionalId } });
+      if (!prof || prof.unidadeId !== d.unidadeId || !prof.ativo)
+        throw Erros.naoEncontrado('Profissional não encontrado nesta unidade.');
+      await this.exigirCaixaAberto(tx, d.unidadeId, hoje);
+      const ids: string[] = [];
+      for (const item of d.itens)
+        for (let n = 0; n < item.quantidade; n++) {
+          const c = await tx.comanda.create({
+            data: {
+              unidadeId: d.unidadeId,
+              profissionalId: d.profissionalId,
+              clienteId: null,
+              // Quem lança no balcão atesta o atendimento: já nasce confirmada por ele.
+              status: 'confirmada',
+              iniciadaEm: new Date(),
+              confirmadaEm: new Date(),
+              confirmadaPorId: Contexto.usuario().id,
+            },
+          });
+          await this.criarItem(tx, c, hoje, {
+            tipo: 'servico',
+            servicoId: item.servicoId,
+            quantidade: 1,
+          });
+          await this.atualizarTotais(tx, c.id);
+          ids.push(c.id);
+        }
+      return ids;
+    });
+    let total = 0;
+    for (const id of criadas) {
+      const c = await this.buscar(id);
+      await this.fechar(id, {
+        desconto: 0,
+        pagamentos: c.totalLiquido > 0 ? [{ forma: d.forma, valor: c.totalLiquido }] : [],
+      });
+      total += c.totalLiquido;
+    }
+    return { comandas: criadas.length, total };
   }
 
   /** Cria cliente (telefone repetido na conta reaproveita o cadastro). */

@@ -18,6 +18,7 @@ describe('menu por papel', () => {
       'Resumo do dia',
       'Agenda',
       'Comandas',
+      'Lançamento rápido',
       'Caixa do dia',
       'Clientes',
       'Resultados do mês',
@@ -50,6 +51,7 @@ describe('menu por papel', () => {
     expect(rotulos(['recepcao'])).toEqual([
       'Agenda',
       'Comandas',
+      'Lançamento rápido',
       'Caixa do dia',
       'Clientes',
       'Conversas do bot',

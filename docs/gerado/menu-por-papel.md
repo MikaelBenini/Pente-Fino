@@ -11,6 +11,7 @@ Fonte: `packages/shared/src/menu.ts` (`ITENS_MENU`, `menuPara`). A tela só apar
 | Hoje | `/hoje` | Meu dia |  |  |  | sim |  |
 | Agenda | `/agenda` | Lançar o dia | sim | sim | sim |  |  |
 | Comandas | `/comandas` | Lançar o dia | sim | sim | sim | sim | operacao |
+| Lançamento rápido | `/lancamento` | Lançar o dia | sim | sim | sim |  | operacao |
 | Caixa do dia | `/caixa` | Lançar o dia | sim | sim | sim |  | operacao |
 | Clientes | `/clientes` | Atendimento | sim | sim | sim | sim |  |
 | Resultados do mês | `/resultados` | Relatórios | sim | sim |  |  | operacao |
