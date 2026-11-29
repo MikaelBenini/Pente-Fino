@@ -96,3 +96,4 @@ export * from './horario-funcionamento.js';
 export * from './origem-cadastro.js';
 export * from './pacotes.js';
 export * from './ficha-clinica.js';
+export * from './mentoria.js';

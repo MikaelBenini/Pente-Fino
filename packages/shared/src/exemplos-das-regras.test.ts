@@ -8,6 +8,7 @@ import { proximoHorarioDeEnvio } from './estado-conversa.js';
 import { calcularIndicadores, diasDeTrabalho, projetar } from './indicadores.js';
 import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
+import { analisarServico, custoDaHora } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
 const item = (d: Partial<Parameters<typeof calcularIndicadores>[0][number]['itens'][number]>) => ({
@@ -175,6 +176,27 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
         valorFixoClube: null,
       }),
     ).toBe(4000);
+  });
+
+  it('E10 mentoria: custo da hora e preço do corte', () => {
+    expect(custoDaHora({ despesasPorMes: [600000], minutosMes: 400 * 60 }).porHora).toBe(1500);
+    expect(
+      analisarServico({
+        preco: 5000,
+        duracaoMin: 40,
+        produto: 300,
+        custoHora: 1500,
+        comissao: { percentualBp: 4000 },
+        margemAlvoPct: 20,
+      }),
+    ).toMatchObject({
+      custoTempo: 1000,
+      comissao: 2000,
+      lucro: 1700,
+      margemPct: 34,
+      precoMinimo: 2167,
+      precoSugerido: 3250,
+    });
   });
 
   it('E8 automático da madrugada sai às 7h', () => {

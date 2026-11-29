@@ -12,6 +12,7 @@ export type IdMenu =
   | 'comandas'
   | 'caixa'
   | 'financeiro'
+  | 'mentoria'
   | 'resultados'
   | 'equipe'
   | 'clube'
@@ -66,6 +67,7 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     grupo: 'Gestão',
   },
   { id: 'financeiro', rotulo: 'Financeiro', rota: '/financeiro', papeis: GESTAO, grupo: 'Gestão' },
+  { id: 'mentoria', rotulo: 'Mentoria', rota: '/mentoria', papeis: GESTAO, grupo: 'Gestão' },
   { id: 'equipe', rotulo: 'Equipe', rota: '/equipe', papeis: GESTAO, grupo: 'Gestão' },
   {
     id: 'desempenho',
@@ -132,6 +134,7 @@ export const RECURSO_DA_TELA: Partial<Record<IdMenu, Recurso>> = {
   caixa: 'operacao',
   resultados: 'operacao',
   financeiro: 'operacao',
+  mentoria: 'operacao',
   comissoes: 'comissoes',
   // As sessões saem na comanda.
   pacotes: 'operacao',

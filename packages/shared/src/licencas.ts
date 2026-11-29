@@ -130,6 +130,7 @@ export const TELAS_FORA_DA_LICENCA: Partial<Record<Licenca, readonly string[]>> 
     'caixa',
     'resultados',
     'financeiro',
+    'mentoria',
     'comissoes',
     'desempenho',
     'produtos',

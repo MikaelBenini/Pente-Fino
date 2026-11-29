@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-361 rotas em 52 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+362 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -480,6 +480,14 @@
 | POST | `/me/push` | TODOS | Ligar as notificações neste aparelho |
 | POST | `/me/push/remover` | TODOS | Desligar as notificações neste aparelho |
 | POST | `/me/push/teste` | TODOS | Mandar uma notificação de teste para os aparelhos ligados |
+
+## mentoria
+
+`apps/api/src/mentoria/mentoria.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/mentoria/precos` | GESTAO | Quanto cobrar: custo da hora, comissão típica e os serviços da unidade |
 
 ## pacotes
 

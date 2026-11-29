@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { analisarServico, comissaoTipica, custoDaHora, minutosDoProfissional } from './mentoria.js';
+
+describe('custo da hora (Fase 3, F1)', () => {
+  it('soma o horário de cada dia de trabalho do mês', () => {
+    // Seg 30/11/2026 e ter 01/12/2026; horário de seg 9h–18h e ter 9h–12h.
+    const h = [
+      { diaSemana: 1, inicioMin: 540, fimMin: 1080 },
+      { diaSemana: 2, inicioMin: 540, fimMin: 720 },
+    ];
+    expect(minutosDoProfissional(['2026-11-30', '2026-12-01', '2026-12-06'], h)).toBe(540 + 180);
+  });
+
+  it('média dos meses com despesa ÷ horas; sem dado, diz o que falta', () => {
+    const c = custoDaHora({ despesasPorMes: [600000, 0, 540000, 660000], minutosMes: 400 * 60 });
+    // Média de 600, 540 e 660 mil centavos (o mês zerado não entra) = R$ 6.000 ÷ 400 h = R$ 15/h.
+    expect(c).toMatchObject({ porHora: 1500, despesasMes: 600000, mesesBase: 3, confianca: 'boa' });
+    expect(custoDaHora({ despesasPorMes: [600000], minutosMes: 400 * 60 }).confianca).toBe('baixa');
+    const vazio = custoDaHora({ despesasPorMes: [], minutosMes: 0 });
+    expect(vazio).toMatchObject({ porHora: null, confianca: 'sem_dados' });
+    expect(vazio.faltando).toHaveLength(2);
+  });
+});
+
+describe('comissão típica', () => {
+  it('mediana das regras; vale o tipo da maioria', () => {
+    expect(
+      comissaoTipica([
+        { percentualBp: 4000, valorFixo: null },
+        { percentualBp: 5000, valorFixo: null },
+        { percentualBp: null, valorFixo: 1500 },
+      ]),
+    ).toEqual({ percentualBp: 4500 });
+    expect(comissaoTipica([{ percentualBp: null, valorFixo: 1500 }])).toEqual({ valorFixo: 1500 });
+    expect(comissaoTipica([null])).toBeNull();
+  });
+});
+
+describe('custo real e preço do serviço (Fase 3, F2)', () => {
+  const corte = {
+    preco: 5000,
+    duracaoMin: 40,
+    produto: 300,
+    custoHora: 1500,
+    comissao: { percentualBp: 4000 },
+    margemAlvoPct: 20,
+  } as const;
+
+  it('corte de R$ 50: tempo R$ 10, comissão R$ 20, produto R$ 3, lucro R$ 17', () => {
+    const a = analisarServico(corte);
+    expect(a).toMatchObject({
+      custoTempo: 1000,
+      comissao: 2000,
+      produto: 300,
+      lucro: 1700,
+      margemPct: 34,
+      situacao: 'saudavel',
+    });
+    // Mínimo: 1300 ÷ 0,6 = 2167; sugerido com 20%: 1300 ÷ 0,4 = 3250.
+    expect(a.precoMinimo).toBe(2167);
+    expect(a.precoSugerido).toBe(3250);
+  });
+
+  it('abaixo do custo é prejuízo; abaixo da margem é apertado', () => {
+    expect(analisarServico({ ...corte, preco: 2000 }).situacao).toBe('prejuizo');
+    expect(analisarServico({ ...corte, preco: 3000 }).situacao).toBe('apertado');
+  });
+
+  it('comissão fixa entra inteira; comissão + margem ≥ 100% não tem preço', () => {
+    const fixa = analisarServico({ ...corte, comissao: { valorFixo: 1500 } });
+    expect(fixa.comissao).toBe(1500);
+    expect(fixa.precoMinimo).toBe(1000 + 300 + 1500);
+    expect(
+      analisarServico({ ...corte, comissao: { percentualBp: 9000 } }).precoSugerido,
+    ).toBeNull();
+  });
+
+  it('sem custo da hora, o tempo entra como zero', () => {
+    expect(analisarServico({ ...corte, custoHora: null }).custoTempo).toBe(0);
+  });
+});
