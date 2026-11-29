@@ -8,6 +8,7 @@ import { proximoHorarioDeEnvio } from './estado-conversa.js';
 import { calcularIndicadores, diasDeTrabalho, projetar } from './indicadores.js';
 import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
+import { dividirEmParcelas } from './esquemas-resultados.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
@@ -224,6 +225,10 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
         { tipo: 'preco', aumentoPct: 10, perdaPct: 5 },
       ).diferenca,
     ).toBe(54_000);
+  });
+
+  it('E13 despesa parcelada em 3 vezes', () => {
+    expect(dividirEmParcelas(100000, 3)).toEqual([33334, 33333, 33333]);
   });
 
   it('E8 automático da madrugada sai às 7h', () => {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   Controller,
   Delete,
@@ -19,6 +20,7 @@ import {
   dataLocal,
   descricaoSalario,
   despesaSchema,
+  parcelasDaDespesa,
   mesAnteriorDe,
   podeNaUnidade,
   vencimentoNoMesSeguinte,
@@ -233,6 +235,8 @@ export class DespesasController {
           copia: null,
           // O salário vem do cadastro do barbeiro (linhas abaixo), nunca da despesa do mês passado.
           profissionalId: null,
+          // Parcela já tem o mês dela lançado: copiar duplicaria (Fase 2, I5).
+          parcelamentoId: null,
           ...(incluiConta && !c.unidadeId ? {} : filtro),
         },
         include: { categoria: true },
@@ -286,7 +290,7 @@ export class DespesasController {
           where: { id: item.origemId! },
           include: { copia: { select: { id: true } } },
         });
-        if (!o || o.competencia.getTime() !== anterior.getTime())
+        if (!o || o.competencia.getTime() !== anterior.getTime() || o.parcelamentoId)
           throw Erros.naoEncontrado('Despesa do mês anterior não encontrada.');
         exigirAlcance(o.unidadeId);
         // Já veio (cópia manual ou "repetir"): não lança de novo.
@@ -331,21 +335,43 @@ export class DespesasController {
         throw Erros.naoEncontrado('Unidade não encontrada.');
       if (!(await tx.categoriaDespesa.findUnique({ where: { id: d.categoriaId } })))
         throw Erros.naoEncontrado('Categoria não encontrada.');
-      const nova = await tx.despesa.create({
-        data: {
-          unidadeId: d.unidadeId,
-          categoriaId: d.categoriaId,
-          descricao: d.descricao,
-          valor: d.valor,
-          competencia: data(`${d.competencia}-01`),
-          vencimento: d.vencimento ? data(d.vencimento) : null,
-          pago: d.pago,
-          pagoEm: d.pago ? new Date() : null,
-          repetir: d.repetir,
-        },
-      });
-      await auditar(tx, { entidade: 'despesa', entidadeId: nova.id, acao: 'criar', depois: d });
-      return detalhe(tx, nova.id);
+      if (d.parcelas > 1 && d.repetir)
+        throw Erros.requisicaoInvalida(
+          'parcelada_repetir',
+          'Despesa parcelada já lança os próximos meses: deixe "Repetir todo mês" desligado.',
+        );
+      // Parcelada (Fase 2, I5): uma despesa por mês, o valor dividido em centavos exatos. Só a
+      // primeira parcela pode já nascer paga.
+      const parcelamentoId = d.parcelas > 1 ? randomUUID() : null;
+      const ids: string[] = [];
+      for (const p of parcelasDaDespesa({
+        descricao: d.descricao,
+        valor: d.valor,
+        competencia: d.competencia,
+        vencimento: d.vencimento ?? null,
+        parcelas: d.parcelas,
+      })) {
+        const pago = d.pago && p.parcela === 1;
+        const nova = await tx.despesa.create({
+          data: {
+            unidadeId: d.unidadeId,
+            categoriaId: d.categoriaId,
+            descricao: p.descricao,
+            valor: p.valor,
+            competencia: data(`${p.competencia}-01`),
+            vencimento: p.vencimento ? data(p.vencimento) : null,
+            pago,
+            pagoEm: pago ? new Date() : null,
+            repetir: d.repetir,
+            parcelamentoId,
+            parcela: parcelamentoId ? p.parcela : null,
+            parcelas: parcelamentoId ? d.parcelas : null,
+          },
+        });
+        ids.push(nova.id);
+      }
+      await auditar(tx, { entidade: 'despesa', entidadeId: ids[0]!, acao: 'criar', depois: d });
+      return detalhe(tx, ids[0]!);
     });
   }
 
@@ -367,6 +393,11 @@ export class DespesasController {
         !(await tx.categoriaDespesa.findUnique({ where: { id: d.categoriaId } }))
       )
         throw Erros.naoEncontrado('Categoria não encontrada.');
+      if (antes.parcelamentoId && d.repetir)
+        throw Erros.requisicaoInvalida(
+          'parcelada_repetir',
+          'Esta é uma parcela: os próximos meses já estão lançados.',
+        );
       await tx.despesa.update({
         where: { id },
         data: {

@@ -38,7 +38,8 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] I1: bolinhas por papel, visual por tipo de negócio e o negócio no topo do menu
   - [x] I3: lançamento rápido (+) que cria comanda fechada
   - [x] I4: fechar o caixa conferindo dinheiro, Pix e cartão
-  - [ ] I5 e I6: despesa parcelada e fluxo de caixa de 3 meses
+  - [x] I5: despesa parcelada
+  - [ ] I6: fluxo de caixa de 3 meses e a reserva sugerida
   - [ ] I7 e I8: cartão de métrica padrão e métricas novas
   - [x] Envio da logo do negócio (Configurações) para o topo do menu
 - [x] **Fase 3 · Mentoria financeira** (aprovada e concluída em 29/11)
