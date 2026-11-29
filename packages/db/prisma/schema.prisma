@@ -1132,6 +1132,10 @@ model Despesa {
   origemId       String?   @unique @map("origem_id") @db.Uuid
   /// Salário do barbeiro vindo da cópia das fixas: um por barbeiro e mês (nunca duplica).
   profissionalId String?   @map("profissional_id") @db.Uuid
+  /// Despesa parcelada (Fase 2, I5): as parcelas do mesmo lançamento têm o mesmo id; parcela i de n.
+  parcelamentoId String?   @map("parcelamento_id") @db.Uuid
+  parcela        Int?
+  parcelas       Int?
   criadoEm       DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm   DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
@@ -1143,6 +1147,7 @@ model Despesa {
   profissional Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: NoAction)
 
   @@unique([profissionalId, competencia])
+  @@index([parcelamentoId])
   @@index([contaId, competencia])
   @@index([unidadeId, competencia])
   @@map("despesa")

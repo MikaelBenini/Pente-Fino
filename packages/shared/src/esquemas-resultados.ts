@@ -35,6 +35,9 @@ export const periodoSchema = z
   .object({ de: dataIso, ate: dataIso, unidadeId: uuid('Unidade').optional() })
   .refine((p) => p.de <= p.ate, { error: 'O início precisa ser antes do fim.', path: ['ate'] });
 
+/** Parcelas de uma despesa parcelada (Fase 2, I5). */
+export const MAXIMO_PARCELAS = 36;
+
 export const despesaSchema = z.object({
   unidadeId: uuid('Unidade').nullable(),
   categoriaId: uuid('Categoria'),
@@ -45,8 +48,51 @@ export const despesaSchema = z.object({
   pago: z.boolean().default(false),
   /** "Repetir todo mês": a rotina diária lança a cópia no mês seguinte. */
   repetir: z.boolean().default(false),
+  /**
+   * Parcelada em X vezes (Fase 2, I5): o valor é o total; uma despesa por mês a partir da
+   * competência. 1 = à vista. Não combina com "Repetir todo mês".
+   */
+  parcelas: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAXIMO_PARCELAS, { error: `No máximo ${MAXIMO_PARCELAS} parcelas.` })
+    .default(1),
 });
 export type DespesaEntrada = z.infer<typeof despesaSchema>;
+
+// ─── Despesa parcelada (Fase 2, I5) ────────────────────────────────────────
+
+/** Divide o total em parcelas de centavos exatos; o que sobra da divisão vai na primeira. */
+export function dividirEmParcelas(total: number, parcelas: number): number[] {
+  const n = Math.max(1, Math.floor(parcelas));
+  const base = Math.floor(total / n);
+  return Array.from({ length: n }, (_, i) => (i === 0 ? total - base * (n - 1) : base));
+}
+
+/** As despesas de um parcelamento: uma por mês, com a descrição "(i/n)" e o vencimento andando. */
+export function parcelasDaDespesa(d: {
+  descricao: string;
+  valor: number;
+  competencia: string;
+  vencimento: string | null;
+  parcelas: number;
+}): {
+  parcela: number;
+  descricao: string;
+  valor: number;
+  competencia: string;
+  vencimento: string | null;
+}[] {
+  const valores = dividirEmParcelas(d.valor, d.parcelas);
+  return valores.map((valor, i) => ({
+    parcela: i + 1,
+    descricao: valores.length > 1 ? `${d.descricao} (${i + 1}/${valores.length})` : d.descricao,
+    valor,
+    competencia: somarMeses(`${d.competencia.slice(0, 7)}-01` as DataISO, i).slice(0, 7),
+    vencimento: d.vencimento ? somarMeses(d.vencimento as DataISO, i) : null,
+  }));
+}
 
 // ─── Despesas fixas no mês seguinte (pedido do dono em 11/11/2026) ────────
 

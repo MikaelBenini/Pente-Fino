@@ -121,6 +121,26 @@ test('dono lança uma despesa e ela aparece no mês', async ({ page }, info) => 
   await expect(linha).toContainText('Paga');
 });
 
+// Fase 2 (I5): parcelada em 3 vezes, o valor é o total; a parcela deste mês aparece com (1/3).
+test('dono lança uma despesa parcelada em 3 vezes', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'cadastro no computador');
+  const descricao = `Cadeira nova ${Date.now().toString(36)}`;
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/financeiro');
+  await page.getByRole('tab', { name: 'Despesas' }).click();
+  await page.getByRole('button', { name: 'Nova despesa' }).click();
+  const d = page.getByRole('dialog', { name: 'Nova despesa' });
+  await d.getByLabel('Descrição').fill(descricao);
+  await d.getByLabel('Valor (R$)').fill('900,00');
+  await d.getByLabel('Parcelas').fill('3');
+  await expect(d.getByText(/3× de R\$\s300,00/)).toBeVisible();
+  // Parcelada não repete (os próximos meses já entram).
+  await expect(d.getByLabel(/Repetir todo mês/)).toHaveCount(0);
+  await d.getByRole('button', { name: 'Lançar despesa' }).click();
+  const linha = page.getByRole('row', { name: new RegExp(`${descricao} \\(1/3\\)`) });
+  await expect(linha).toContainText('R$ 300,00');
+});
+
 test('despesa que repete todo mês e a prévia de "Copiar fixas do mês anterior"', async ({
   page,
 }, info) => {

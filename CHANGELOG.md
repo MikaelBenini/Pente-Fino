@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (despesa parcelada)
+
+- **Despesa parcelada** (Financeiro → Nova despesa → Parcelas): digite o valor total e em quantas vezes (até 36). Cada mês recebe a sua parcela, com "(1/3)", "(2/3)"… na descrição e o vencimento no mesmo dia do mês seguinte. A divisão fecha nos centavos.
+
 ### Adicionado (caixa conferido)
 
 - **Fechar o caixa conferindo Pix e cartão:** além do dinheiro da gaveta, dá para digitar o total que o banco (Pix) e a maquininha (débito e crédito) mostram. Cada um diz na hora se bateu, quanto falta ou quanto sobra, antes de fechar.

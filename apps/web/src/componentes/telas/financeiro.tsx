@@ -12,6 +12,8 @@ import {
   type DespesaDetalhe,
   type FixaParaCopiar,
   type ResumoComissao,
+  dividirEmParcelas,
+  MAXIMO_PARCELAS,
 } from '@pente-fino/shared';
 import {
   Abas,
@@ -336,6 +338,7 @@ function FormDespesa({
         vencimento: atual.vencimento ?? '',
         pago: atual.pago,
         repetir: atual.repetir,
+        parcelas: '1',
       }
     : {
         descricao: '',
@@ -350,6 +353,7 @@ function FormDespesa({
         vencimento: '',
         pago: false,
         repetir: false,
+        parcelas: '1',
       };
   const [f, setF] = useState<typeof inicial | null>(null);
   const v = f ?? inicial;
@@ -359,6 +363,8 @@ function FormDespesa({
       atual ? api(`despesas/${atual.id}`, { metodo: 'PATCH', corpo }) : api('despesas', { corpo }),
     [chavesResultados.despesas, chavesResultados.indicadores],
   );
+  const nParcelas = Math.min(MAXIMO_PARCELAS, Math.max(1, Number(v.parcelas) || 1));
+  const valorTotal = lerMoeda(v.valor);
   const categoria = categorias.data?.find(
     (c) => c.id === (v.categoriaId || categorias.data?.[0]?.id),
   );
@@ -392,6 +398,8 @@ function FormDespesa({
               vencimento: v.vencimento || null,
               pago: v.pago,
               repetir: v.repetir,
+              // Parcelada (Fase 2, I5): só ao lançar; editar mexe só nesta parcela.
+              ...(atual ? {} : { parcelas: nParcelas }),
             });
             fechar();
           } catch (er) {
@@ -457,12 +465,31 @@ function FormDespesa({
           checked={v.pago}
           onChange={(e) => setF({ ...v, pago: e.target.checked })}
         />
-        <Marcador
-          id="despesa-repetir"
-          rotulo="Repetir todo mês (entra sozinha no mês seguinte, a pagar, com o mesmo valor)"
-          checked={v.repetir}
-          onChange={(e) => setF({ ...v, repetir: e.target.checked })}
-        />
+        {!atual && (
+          <Campo
+            id="despesa-parcelas"
+            rotulo="Parcelas"
+            inputMode="numeric"
+            className="max-w-40"
+            value={v.parcelas}
+            dica={
+              nParcelas > 1 && valorTotal
+                ? `${nParcelas}× de ${formatarMoeda(dividirEmParcelas(valorTotal, nParcelas)[1]!)}, uma por mês a partir deste. O valor acima é o total.`
+                : 'À vista: 1. Parcelado: o valor acima é o total, dividido nos próximos meses.'
+            }
+            onChange={(e) =>
+              setF({ ...v, parcelas: e.target.value.replace(/\D/g, ''), repetir: false })
+            }
+          />
+        )}
+        {nParcelas === 1 && (
+          <Marcador
+            id="despesa-repetir"
+            rotulo="Repetir todo mês (entra sozinha no mês seguinte, a pagar, com o mesmo valor)"
+            checked={v.repetir}
+            onChange={(e) => setF({ ...v, repetir: e.target.checked })}
+          />
+        )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Botao variante="secundario" onClick={fechar}>
             Cancelar

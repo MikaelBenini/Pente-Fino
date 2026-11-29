@@ -31,7 +31,7 @@
 | [Pagamento](#pagamento) | `pagamento` | 10 | sim |  |
 | [CaixaDia](#caixadia) | `caixa_dia` | 15 | sim |  |
 | [CategoriaDespesa](#categoriadespesa) | `categoria_despesa` | 7 | sim | Investimento, retirada do dono e cartão/resgates ficam fora do % operacional. |
-| [Despesa](#despesa) | `despesa` | 15 | sim | Unidade vazia = despesa da conta (rateio fica para os relatórios). |
+| [Despesa](#despesa) | `despesa` | 18 | sim | Unidade vazia = despesa da conta (rateio fica para os relatórios). |
 | [PagamentoComissao](#pagamentocomissao) | `pagamento_comissao` | 10 | sim |  |
 | [Meta](#meta) | `meta` | 9 | sim | O valor atual é calculado, não guardado. |
 | [Auditoria](#auditoria) | `auditoria` | 10 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
@@ -1009,6 +1009,9 @@ Tabela `despesa`. Unidade vazia = despesa da conta (rateio fica para os relatór
 | repetir | Boolean | sim | "Repetir todo mês": a rotina diária lança a cópia no mês seguinte.; padrão false |
 | origemId | String | não | Despesa do mês anterior de onde esta foi copiada (única: nunca duas cópias da mesma).; único; coluna `origem_id` |
 | profissionalId | String | não | Salário do barbeiro vindo da cópia das fixas: um por barbeiro e mês (nunca duplica).; coluna `profissional_id` |
+| parcelamentoId | String | não | Despesa parcelada (Fase 2, I5): as parcelas do mesmo lançamento têm o mesmo id; parcela i de n.; coluna `parcelamento_id` |
+| parcela | Int | não |  |
+| parcelas | Int | não |  |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
@@ -1018,7 +1021,7 @@ Tabela `despesa`. Unidade vazia = despesa da conta (rateio fica para os relatór
 | copia | Despesa | não | relação com Despesa |
 | profissional | Profissional | não | relação com Profissional |
 
-Restrições: único (profissionalId, competencia) · índice (contaId, competencia) · índice (unidadeId, competencia).
+Restrições: único (profissionalId, competencia) · índice (parcelamentoId) · índice (contaId, competencia) · índice (unidadeId, competencia).
 
 ### PagamentoComissao
 

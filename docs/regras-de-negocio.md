@@ -136,6 +136,13 @@ fica retido.
 no máximo (`despesa.origem_id` única). O salário (valor fixo em Equipe) de cada barbeiro entra
 sozinho como despesa fixa do mês: um por barbeiro e mês (`garantirSalariosDoMes`).
 
+**Despesa parcelada (Fase 2, I5):** o valor lançado é o total, dividido em até 36 parcelas de
+centavos exatos (a sobra da divisão vai na primeira, `dividirEmParcelas`); uma despesa por mês a
+partir da competência, com a descrição "(i/n)" e o vencimento andando um mês (`parcelasDaDespesa`).
+Só a primeira pode já nascer paga. Parcelada não repete todo mês, e "Copiar fixas" não oferece
+parcela (o mês dela já está lançado). **(E13)** Cadeira de R$ 1.000,00 em 3 vezes a partir de
+dezembro: R$ 333,34 em dezembro e R$ 333,33 em janeiro e fevereiro.
+
 ## 8. Calculadoras do site
 
 (`calculadoras.ts`) **(E6)**
