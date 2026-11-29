@@ -177,18 +177,28 @@ export function avisoCaixaDivergente(d: {
   totalInformado: number;
   fechadoPor: string | null;
   totais?: TotaisDoFechamento;
+  /** Conferência das outras formas (Fase 2, I4): só as que não bateram entram no aviso. */
+  outras?: readonly { forma: FormaPagamento; diferenca: number }[];
 }): AvisoNovo | null {
   const diferenca = d.totalInformado - d.totalSistema;
-  if (diferenca === 0) return null;
+  const outras = (d.outras ?? []).filter((o) => o.diferenca !== 0);
+  if (diferenca === 0 && outras.length === 0) return null;
   const ddmm = `${d.dia.slice(8, 10)}/${d.dia.slice(5, 7)}`;
-  const sobra =
-    diferenca > 0 ? `sobram ${formatarMoeda(diferenca)}` : `faltam ${formatarMoeda(-diferenca)}`;
+  const sobraOuFalta = (v: number) =>
+    v > 0 ? `sobram ${formatarMoeda(v)}` : `faltam ${formatarMoeda(-v)}`;
+  const gaveta =
+    diferenca === 0
+      ? ''
+      : `${d.unidade}: sistema ${formatarMoeda(d.totalSistema)}, contado ${formatarMoeda(d.totalInformado)} (${sobraOuFalta(diferenca)}).`;
+  const formas = outras
+    .map((o) => `${NOME_FORMA[o.forma]}: ${sobraOuFalta(o.diferenca)}.`)
+    .join(' ');
   return {
     tipo: 'caixa_divergente',
     titulo: `Caixa de ${ddmm} fechado com diferença`,
-    texto: `${d.unidade}: sistema ${formatarMoeda(d.totalSistema)}, contado ${formatarMoeda(d.totalInformado)} (${sobra}).${d.fechadoPor ? ` Fechado por ${primeiro(d.fechadoPor)}.` : ''}${d.totais ? ` ${linhaDosTotais(d.totais)}` : ''}`,
+    texto: `${[gaveta || `${d.unidade}: a gaveta bateu.`, formas].filter(Boolean).join(' ')}${d.fechadoPor ? ` Fechado por ${primeiro(d.fechadoPor)}.` : ''}${d.totais ? ` ${linhaDosTotais(d.totais)}` : ''}`,
     link: `/caixa?dia=${d.dia}`,
-    chave: `caixa:${d.caixaId}:${d.totalInformado}`,
+    chave: `caixa:${d.caixaId}:${d.totalInformado}:${outras.map((o) => o.diferenca).join(',')}`,
   };
 }
 

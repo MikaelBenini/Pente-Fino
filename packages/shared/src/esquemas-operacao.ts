@@ -429,7 +429,68 @@ export const fecharCaixaSchema = z.object({
   data: dataIso,
   /** Contagem do dinheiro na gaveta (troco inicial + recebido em dinheiro). */
   totalInformado: centavos,
+  /**
+   * Conferência das outras formas (Fase 2, I4): o total que o banco (Pix) e a maquininha
+   * (débito, crédito) mostram no dia. Opcional: quem não confere deixa em branco.
+   */
+  conferencia: z
+    .object({ pix: centavos.optional(), debito: centavos.optional(), credito: centavos.optional() })
+    .optional(),
 });
+
+export const FORMAS_CONFERIDAS = ['pix', 'debito', 'credito'] as const;
+export type FormaConferida = (typeof FORMAS_CONFERIDAS)[number];
+
+export interface LinhaConferencia {
+  forma: 'dinheiro' | FormaConferida;
+  esperado: number;
+  /** null = não conferido. */
+  informado: number | null;
+  /** informado − esperado (negativo = falta; positivo = sobra); null sem conferência. */
+  diferenca: number | null;
+}
+
+/**
+ * Conferência do fechamento (Fase 2, I4): o dinheiro da gaveta (troco + recebido) e cada forma
+ * que o dono quis conferir, contra o que o sistema registrou no dia.
+ */
+export function conferirCaixa(
+  c: { dinheiroEsperado: number; porForma: readonly { forma: string; total: number }[] },
+  informado: {
+    dinheiro: number | null;
+    pix?: number | null;
+    debito?: number | null;
+    credito?: number | null;
+  },
+): LinhaConferencia[] {
+  const linha = (
+    forma: LinhaConferencia['forma'],
+    esperado: number,
+    v: number | null | undefined,
+  ): LinhaConferencia => ({
+    forma,
+    esperado,
+    informado: v ?? null,
+    diferenca: v === null || v === undefined ? null : v - esperado,
+  });
+  return [
+    linha('dinheiro', c.dinheiroEsperado, informado.dinheiro),
+    ...FORMAS_CONFERIDAS.map((f) =>
+      linha(f, c.porForma.find((p) => p.forma === f)?.total ?? 0, informado[f]),
+    ),
+  ];
+}
+
+/** O que diz cada linha da conferência: bateu, falta ou sobra. */
+export function textoConferencia(diferenca: number | null): string | null {
+  if (diferenca === null) return null;
+  if (diferenca === 0) return 'Bateu';
+  const v = (Math.abs(diferenca) / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+  return diferenca < 0 ? `Falta ${v}` : `Sobra ${v}`;
+}
 
 export interface CaixaDia {
   unidadeId: string;
@@ -442,6 +503,8 @@ export interface CaixaDia {
   dinheiroEsperado: number;
   totalInformado: number | null;
   divergencia: number | null;
+  /** Conferência das outras formas no fechamento (Fase 2, I4); null se não houve. */
+  conferencia: { pix?: number; debito?: number; credito?: number } | null;
   aReceber: { quantidade: number; total: number };
   fechadas: number;
   /** Sinais recebidos no dia (já nas entradas) e devolvidos no dia (já descontados). */
