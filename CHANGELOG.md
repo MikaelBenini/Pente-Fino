@@ -7,6 +7,14 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (lançamento rápido)
+
+- **Lançamento rápido** (Lançar o dia, para o balcão): toque no + de cada serviço feito, escolha quem atendeu e a forma de pagamento e lance tudo de uma vez. Cada atendimento vira uma comanda fechada sem cliente, com a comissão e o caixa do dia certos. Para lançar com o nome do cliente, continua a tela Comandas.
+
+### Adicionado (lançamento rápido)
+
+- **Lançamento rápido** (Lançar o dia → Lançamento rápido; dono, gestor e recepção): conte no + quantos de cada serviço foram feitos, escolha quem atendeu e a forma de pagamento, e lance tudo de uma vez. Cada atendimento vira uma comanda fechada (sem cliente) com a comissão e o dinheiro no caixa de hoje; para lançar com o nome do cliente, continue usando Comandas.
+
 ### Mudado (menu em bolinhas e o visual de cada negócio)
 
 - **Menu em bolinhas:** as telas ficam agrupadas por assunto (dono e gestor: Lançar o dia, Atendimento, Financeiro, Relatórios e Configurações; recepção: Lançar o dia e Atendimento; profissional: Meu dia, Minha comissão e Minha meta). No celular, a barra de baixo mostra as bolinhas e cada uma abre as telas dela; perfil, tema e "Sair" ficam no botão "Sua conta" do topo. Os endereços continuam os mesmos, e um aviso "Menu novo" aparece na primeira vez.

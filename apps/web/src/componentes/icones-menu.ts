@@ -1,6 +1,7 @@
 import type { IdBolinha, IdMenu } from '@pente-fino/shared';
 import {
   Layers,
+  ListPlus,
   Lightbulb,
   CalendarCheck,
   CalendarDays,
@@ -43,6 +44,7 @@ export const ICONES_MENU: Record<IdMenu, LucideIcon> = {
   pacotes: Layers,
   fichas: ClipboardList,
   mentoria: Lightbulb,
+  lancamento: ListPlus,
   pagina: Globe,
   servicos: Scissors,
   produtos: Package,
