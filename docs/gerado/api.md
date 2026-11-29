@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-357 rotas em 51 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+361 rotas em 52 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -418,6 +418,15 @@
 | PUT | `/fichas/permissao/:usuarioId` | dono | Dar ou tirar a permissão "ver ficha clínica" de alguém da equipe |
 | GET | `/fichas/leituras/cliente/:clienteId` | dono | Quem abriu ou preencheu as fichas do cliente, e quando (LGPD) |
 | GET | `/fichas/:id` | BALCAO,profissional | Abrir a ficha (permissão "ver ficha clínica"; a leitura fica registrada) |
+
+`apps/api/src/fichas/fotos-cliente.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/fotos-cliente/cliente/:clienteId` | QUEM_ATENDE | Fotos do cliente (só a lista; ver exige a permissão) |
+| POST | `/fotos-cliente/cliente/:clienteId` | QUEM_ATENDE | Enviar foto de antes ou depois (refeita sem dados da câmera, cifrada) |
+| GET | `/fotos-cliente/:id/:tamanho` | QUEM_ATENDE | A foto (permissão "ver ficha clínica"; a abertura fica registrada) |
+| DELETE | `/fotos-cliente/:id` | dono | Apagar a foto (o arquivo também) |
 
 ## importacao
 

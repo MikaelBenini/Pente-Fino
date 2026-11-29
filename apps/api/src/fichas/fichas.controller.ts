@@ -65,6 +65,17 @@ export async function exigirFuncaoAnamnese(tx: Transacao): Promise<{ segmento: s
   return { segmento: conta!.segmento };
 }
 
+/** Pode abrir a ficha clínica e as fotos: o dono sempre; os demais, com a permissão do dono. */
+export async function podeVerFichaClinica(tx: Transacao): Promise<boolean> {
+  const quem = Contexto.usuario();
+  if (quem.papeis.some((p) => p.papel === 'dono')) return true;
+  const u = await tx.usuario.findUnique({
+    where: { id: quem.id },
+    select: { veFichaClinica: true },
+  });
+  return u?.veFichaClinica ?? false;
+}
+
 /** Grava uma ficha preenchida (pela recepção ou pelo link): confere e cifra as respostas. */
 export async function gravarFicha(
   tx: Transacao,
@@ -118,14 +129,8 @@ export class FichasController {
   ) {}
 
   /** Pode abrir a ficha clínica: o dono sempre; os demais, com a permissão dada pelo dono. */
-  private async podeVer(tx: Transacao): Promise<boolean> {
-    const quem = Contexto.usuario();
-    if (quem.papeis.some((p) => p.papel === 'dono')) return true;
-    const u = await tx.usuario.findUnique({
-      where: { id: quem.id },
-      select: { veFichaClinica: true },
-    });
-    return u?.veFichaClinica ?? false;
+  private podeVer(tx: Transacao): Promise<boolean> {
+    return podeVerFichaClinica(tx);
   }
 
   @Get('modelos')

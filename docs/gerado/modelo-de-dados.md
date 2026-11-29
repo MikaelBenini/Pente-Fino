@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-72 entidades e 31 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+73 entidades e 31 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -80,6 +80,7 @@
 | [FichaCliente](#fichacliente) | `ficha_cliente` | 12 | sim | Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta). |
 | [LeituraFicha](#leituraficha) | `leitura_ficha` | 7 | sim | Quem abriu ou registrou qual ficha e quando (LGPD, E5). Só cresce: a aplicação não apaga. |
 | [LinkFicha](#linkficha) | `link_ficha` | 7 | sim | Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade). |
+| [FotoCliente](#fotocliente) | `foto_cliente` | 10 | sim | Foto de antes e depois do cliente (Fase 1d, E3; ADR 0017). O arquivo fica cifrado com a chave da conta em FOTOS_PRIVADAS_DIR (<id>-<tamanho>.bin), nunca em endereço público. |
 
 ## Relações
 
@@ -254,6 +255,9 @@ erDiagram
   Conta ||--o{ LinkFicha : "conta"
   Cliente ||--o{ LinkFicha : "cliente"
   FichaModelo ||--o{ LinkFicha : "modelo"
+  Conta ||--o{ FotoCliente : "conta"
+  Cliente ||--o{ FotoCliente : "cliente"
+  Usuario |o--o{ FotoCliente : "enviadaPor"
 ```
 
 ## Campos por entidade
@@ -358,6 +362,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | fichasClientes | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
+| fotosClientes | FotoCliente[] | não | lista de FotoCliente |
 
 ### Unidade
 
@@ -487,6 +492,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | pacotesVendidos | PacoteCliente[] | não | lista de PacoteCliente |
 | fichasPreenchidas | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
+| fotosEnviadas | FotoCliente[] | não | lista de FotoCliente |
 
 Restrições: único (contaId, email) · índice (contaId) · índice (email).
 
@@ -780,6 +786,7 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | pacotes | PacoteCliente[] | não | lista de PacoteCliente |
 | fichas | FichaCliente[] | não | lista de FichaCliente |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
+| fotos | FotoCliente[] | não | lista de FotoCliente |
 
 Restrições: único (contaId, telefone) · índice (contaId, nome).
 
@@ -2037,6 +2044,28 @@ Tabela `link_ficha`. Link para o cliente responder a ficha sozinho, antes do ate
 | modelo | FichaModelo | sim | relação com FichaModelo |
 
 Restrições: índice (contaId) · índice (clienteId).
+
+### FotoCliente
+
+Tabela `foto_cliente`. Foto de antes e depois do cliente (Fase 1d, E3; ADR 0017). O arquivo fica cifrado com a chave da conta em FOTOS_PRIVADAS_DIR (<id>-<tamanho>.bin), nunca em endereço público.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| clienteId | String | sim | coluna `cliente_id` |
+| momento | String | sim | antes, depois ou outra |
+| legenda | String | não |  |
+| largura | Int | sim |  |
+| altura | Int | sim |  |
+| bytes | Int | sim |  |
+| enviadaPorId | String | não | coluna `enviada_por_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| cliente | Cliente | sim | relação com Cliente |
+| enviadaPor | Usuario | não | relação com Usuario |
+
+Restrições: índice (contaId) · índice (clienteId, criadoEm).
 
 ## Enums
 

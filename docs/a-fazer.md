@@ -32,7 +32,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] 1d, E1 e E5: ficha e anamnese com fichas prontas por tipo de negócio, link para o cliente, cifra, permissão e registro de leitura (ADR 0017)
   - [x] 1d: link da ficha na confirmação do agendamento (bot e site) e a ficha no arquivo "Dados do cliente"
   - [x] 1d, E4: termo de consentimento na ficha (texto da época, SHA-256, data e hora)
-  - [ ] 1d, E3: fotos de antes e depois (armazenamento privado)
+  - [x] 1d, E3: fotos de antes e depois, cifradas e fora do endereço público
   - [ ] Antes de ligar a ficha em produção: aviso de privacidade e revisão das perguntas de saúde (textos jurídicos); recifrar as fichas se a `PLATAFORMA_CHAVE` for trocada
 - [ ] **Fase 2 · Interface mais simples** (aguardando aprovação; depende das decisões da Fase 1)
 - [ ] **Fase 3 · Mentoria financeira** (aguardando aprovação)
