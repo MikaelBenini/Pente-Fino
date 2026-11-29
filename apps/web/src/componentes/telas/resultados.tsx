@@ -19,8 +19,10 @@ import {
   type FormatoIndicador,
   type LinhaComparativo,
   type RelatorioDoMes,
+  lerSaude,
+  type SaudeDoNegocio,
 } from '@pente-fino/shared';
-import { Abas, cn, Selecao } from '@pente-fino/ui';
+import { Abas, CartaoIndicador, cn, Selecao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -178,6 +180,7 @@ export function TelaResultados() {
               <div className="flex flex-col gap-8">
                 <MetasDoMes mes={mes} />
                 <Estado consulta={relatorio}>{() => <VisaoGeral r={relatorio.data!} />}</Estado>
+                <SaudeDosClientes de={de} ate={ate} unidade={unidade} />
                 {variasUnidades && (
                   <SoNoPlano recurso="rede">
                     <UnidadesDaRede de={de} ate={ate} />
@@ -590,5 +593,60 @@ function Dado({
         {valor}
       </dd>
     </div>
+  );
+}
+
+/**
+ * Saúde dos clientes (Fase 2, I8) no cartão padrão (I7): o número, o que significa e, quando pede
+ * atenção, o que fazer.
+ */
+function SaudeDosClientes({
+  de,
+  ate,
+  unidade,
+}: {
+  de: string;
+  ate: string;
+  unidade: string | null;
+}) {
+  const saude = useQuery({
+    queryKey: ['saude-clientes', de, ate, unidade],
+    queryFn: () =>
+      api<SaudeDoNegocio>(
+        `saude-clientes?de=${de}&ate=${ate}${unidade ? `&unidadeId=${unidade}` : ''}`,
+      ),
+  });
+  return (
+    <section aria-labelledby="saude-clientes" className="flex flex-col gap-3">
+      <h2 id="saude-clientes" className="text-lg font-semibold">
+        Saúde dos clientes
+      </h2>
+      <Estado consulta={saude}>
+        {() => {
+          const s = saude.data!;
+          const l = lerSaude(s);
+          return (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <CartaoIndicador
+                rotulo="Clientes que voltam"
+                valor={s.retorno.atendidos ? formatarFracao(s.retorno.taxa, 0) : '—'}
+                {...l.retorno}
+              />
+              <CartaoIndicador
+                rotulo="Faltas"
+                valor={s.faltas.marcados ? formatarFracao(s.faltas.fracao, 0) : '—'}
+                {...l.faltas}
+              />
+              <CartaoIndicador rotulo="Sumindo" valor={formatarNumero(s.emRisco)} {...l.emRisco} />
+              <CartaoIndicador
+                rotulo="Clube por mês"
+                valor={formatarMoeda(s.clube.recorrenteMes)}
+                {...l.clube}
+              />
+            </div>
+          );
+        }}
+      </Estado>
+    </section>
   );
 }

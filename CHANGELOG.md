@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (saúde dos clientes)
+
+- **Saúde dos clientes** (Resultados do mês → Visão geral): quantos clientes voltam no prazo, a taxa de faltas, quem está sumindo e quanto o clube rende por mês. Cada cartão diz o que o número significa e, quando pede atenção, o que fazer ("Ligar o lembrete de retorno", "Ver quem sumiu").
+- **"Ver quem sumiu"** abre direto a aba Para recuperar da tela Clientes.
+
 ### Adicionado (fluxo de caixa)
 
 - **Fluxo de caixa dos próximos 3 meses** (Financeiro → Fluxo de caixa): quanto deve entrar, as comissões, as despesas já lançadas (com as parcelas) e as fixas e salários que ainda vão entrar, a sobra de cada mês e o total somando os meses. Avisa se algum mês fecha no vermelho e mostra a reserva sugerida: um mês de custo fixo.

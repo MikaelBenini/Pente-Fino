@@ -20,8 +20,13 @@ import {
   mesesDoFluxo,
   type FluxoDeCaixa,
   type MesDoFluxo,
+  analisarClientes,
+  taxaDeFaltas,
+  type DataISO,
+  type SaudeDoNegocio,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
+import { clientesParaRecuperar } from '../clientes/recuperar.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
 import { data, dataTexto, exigirUnidade } from '../comum/escopo.js';
@@ -460,6 +465,75 @@ export class ResultadosService {
         faturamentoMedio,
         taxaComissao: Math.round(taxaComissao * 1000) / 1000,
         mesesBase: comMovimento.length,
+      };
+    });
+  }
+
+  /**
+   * Saúde dos clientes no período (Fase 2, I8): retorno, faltas, quem está para sumir e o clube.
+   * O retorno usa `analisarClientes` (a conta do desempenho por profissional) na unidade toda.
+   */
+  async saudeDosClientes(
+    unidadeId: string | undefined,
+    de: string,
+    ate: string,
+  ): Promise<SaudeDoNegocio> {
+    if (diasEntre(de, ate) > 366)
+      throw Erros.validacao([{ campo: 'ate', mensagem: 'Período de até um ano.' }]);
+    const { filtro } = escopoUnidades(unidadeId, ['dono', 'gestor']);
+    const hoje = dataLocal(new Date());
+    const fim = ate > hoje ? ate : hoje;
+    return this.banco.daConta(async (tx) => {
+      if (unidadeId && !(await tx.unidade.findUnique({ where: { id: unidadeId } })))
+        throw Erros.naoEncontrado('Unidade não encontrada.');
+      // Um ano de histórico: o costume de voltar de cada cliente sai das visitas dele.
+      const visitas = await tx.comanda.findMany({
+        where: {
+          ...filtro,
+          status: 'fechada',
+          clienteId: { not: null },
+          fechadaEm: { gte: inicioDoDia(somarDias(fim, -365)), lt: inicioDoDia(somarDias(fim, 1)) },
+        },
+        select: { clienteId: true, fechadaEm: true },
+      });
+      const analise = analisarClientes(
+        visitas.map((v) => ({ clienteId: v.clienteId!, data: dataLocal(v.fechadaEm!) as DataISO })),
+        { de: de as DataISO, ate: ate as DataISO, hoje: hoje as DataISO },
+      );
+      const agendamentos = await tx.agendamento.findMany({
+        where: {
+          ...filtro,
+          inicio: { gte: inicioDoDia(de), lt: inicioDoDia(somarDias(ate, 1)) },
+        },
+        select: { status: true },
+      });
+      const recuperar = await clientesParaRecuperar(tx, filtro, new Date());
+      const planoDoEscopo = filtro.unidadeId ? { itemClube: { unidadeId: filtro.unidadeId } } : {};
+      const periodo = { gte: inicioDoDia(de), lt: inicioDoDia(somarDias(ate, 1)) };
+      const [ativas, novos, cancelamentos] = await Promise.all([
+        tx.adesaoClube.findMany({
+          where: { status: 'ativa', ...planoDoEscopo },
+          select: { itemClube: { select: { valor: true } } },
+        }),
+        tx.adesaoClube.count({ where: { criadoEm: periodo, ...planoDoEscopo } }),
+        tx.adesaoClube.count({ where: { canceladaEm: periodo, ...planoDoEscopo } }),
+      ]);
+      const r = analise.resumo;
+      return {
+        retorno: {
+          atendidos: r.atendidos,
+          novos: r.novos,
+          voltaramNoPrazo: r.voltaramNoPrazo,
+          taxa: r.taxaRetorno,
+        },
+        faltas: taxaDeFaltas(agendamentos.map((a) => a.status)),
+        emRisco: recuperar.filter((c) => c.motivos.includes('sumiu')).length,
+        clube: {
+          ativos: ativas.length,
+          novos,
+          cancelamentos,
+          recorrenteMes: ativas.reduce((t, a) => t + a.itemClube.valor, 0),
+        },
       };
     });
   }
