@@ -57,6 +57,22 @@ type ComandaComItens = ComandaFechada & {
   fechadaEm: Date | null;
 };
 
+/** Os campos de `ItemFechado` (indicadores.ts). */
+const CAMPOS_ITEM_FECHADO = {
+  tipo: true,
+  servicoId: true,
+  produtoId: true,
+  quantidade: true,
+  precoUnitario: true,
+  desconto: true,
+  ehExtra: true,
+  pesoAtendimento: true,
+  custoUnitario: true,
+  comissaoValor: true,
+  cobertoClube: true,
+  pacoteClienteId: true,
+} as const;
+
 @Injectable()
 export class ResultadosService {
   constructor(@Inject(BancoService) private readonly banco: BancoService) {}
@@ -74,15 +90,16 @@ export class ResultadosService {
         status: 'fechada',
         fechadaEm: { gte: inicioDoDia(de), lt: inicioDoDia(somarDias(ate, 1)) },
       },
-      include: { itens: true },
+      // Só o que o cálculo usa: menos dados do banco para a API nos meses grandes.
+      select: {
+        id: true,
+        unidadeId: true,
+        profissionalId: true,
+        fechadaEm: true,
+        itens: { select: CAMPOS_ITEM_FECHADO },
+      },
     });
-    return comandas.map((c) => ({
-      id: c.id,
-      unidadeId: c.unidadeId,
-      profissionalId: c.profissionalId,
-      fechadaEm: c.fechadaEm,
-      itens: c.itens,
-    }));
+    return comandas;
   }
 
   /**
