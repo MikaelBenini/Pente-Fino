@@ -50,6 +50,7 @@ import {
   primeiroHorarioPossivel,
 } from './agenda.js';
 import { criarLinkDoHorario, remarcarPeloCliente } from './link-horario.js';
+import { linkDaFichaDoAgendamento } from './ficha-link.js';
 import { criarTokenDeAgendamento } from './token-agendamento.js';
 import { vagaDe } from './espera.js';
 import type { Prisma } from './generated/prisma/client.js';
@@ -87,6 +88,8 @@ export interface DadosDaConversa {
   appUrl?: string;
   /** Simulador do painel: faz o passo a passo, mas não grava o agendamento. */
   simulacao?: boolean;
+  /** Chave da plataforma: a confirmação leva o link da ficha que o serviço pede (Fase 1d). */
+  chaveFicha?: Buffer;
 }
 
 const primeiroNome = (n: string) => n.trim().split(/\s+/)[0]!;
@@ -104,6 +107,18 @@ async function guardarCanal(tx: Tx, d: DadosDaConversa, canal: CanalAgendamento)
   if (d.simulacao || !d.clienteId || d.canalPreferido === canal) return;
   await tx.cliente.update({ where: { id: d.clienteId }, data: { canalPreferido: canal } });
 }
+
+/** Link da ficha que o serviço pede, quando o cliente ainda não respondeu (Fase 1d). */
+const linkDaFicha = async (tx: Tx, d: DadosDaConversa, servicoIds: string[]) =>
+  d.chaveFicha && d.appUrl && d.clienteId && !d.simulacao
+    ? linkDaFichaDoAgendamento(tx, {
+        chave: d.chaveFicha,
+        appUrl: d.appUrl,
+        clienteId: d.clienteId,
+        servicoIds,
+        agora: d.agora,
+      })
+    : null;
 
 const linkDoHorario = async (tx: Tx, d: DadosDaConversa, agendamentoId: string) =>
   d.appUrl ? `${d.appUrl}${caminhoDoHorario(await criarLinkDoHorario(tx, agendamentoId))}` : null;
@@ -821,6 +836,7 @@ export async function passoDaAgenda(
               d.barbearia,
               await linkDoHorario(tx, d, criado.agendamentoId),
               d.regras.toleranciaAtrasoMin,
+              await linkDaFicha(tx, d, agenda.servicoIds),
             ),
             ...(perguntar ? [TEXTO_PERGUNTA_ANTECIPAR] : []),
             ...(perguntarAniversario ? [TEXTO_PERGUNTA_ANIVERSARIO] : []),

@@ -7,6 +7,7 @@ import {
   textoMaisServico,
   textoServicos,
   lerAniversario,
+  textoMarcado,
 } from './agendar-bot.js';
 
 describe('lerNumeros', () => {
@@ -99,5 +100,21 @@ describe('sim e não escritos (cenários de 19/11/2026)', () => {
       expect(respostaSimNao(normalizar(t))).toBe(1);
     for (const t of ['Não', 'cancela', 'não vou']) expect(respostaSimNao(normalizar(t))).toBe(0);
     for (const t of ['talvez', 'que horas', '']) expect(respostaSimNao(normalizar(t))).toBeNull();
+  });
+});
+
+describe('confirmação com a ficha (Fase 1d)', () => {
+  const r = {
+    servicos: ['Limpeza de pele'],
+    profissional: 'Ana',
+    diaRotulo: 'Amanhã',
+    inicio: '2026-12-01T13:00:00.000Z',
+    total: 15000,
+  };
+  it('leva o link da ficha quando o serviço pede; sem ele, nada muda', () => {
+    expect(textoMarcado(r, 'Clínica Bela', null, 0, 'https://x.dev/ficha?t=abc')).toContain(
+      'Antes de vir, responda umas perguntas rapidinho: https://x.dev/ficha?t=abc',
+    );
+    expect(textoMarcado(r, 'Clínica Bela')).not.toContain('perguntas');
   });
 });

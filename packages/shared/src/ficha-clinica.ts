@@ -273,3 +273,8 @@ export interface FichaDoLink {
   /** Aviso de privacidade (rascunho até o texto jurídico chegar). */
   privacidade: string;
 }
+
+/** Validade do link que o cliente recebe para responder a ficha. */
+export const DIAS_LINK_FICHA = 7;
+/** Ficha respondida há menos que isto não é pedida de novo ao marcar. */
+export const DIAS_FICHA_VALIDA = 365;

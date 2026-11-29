@@ -1,7 +1,7 @@
 // Fase 1d (E1 e E5): ficha e anamnese com respostas cifradas, permissão e registro de leitura;
 // fichas prontas por tipo de negócio e o link para o cliente responder sozinho.
 import type { INestApplication } from '@nestjs/common';
-import { criarPrisma, naConta } from '@pente-fino/db';
+import { criarPrisma, linkDaFichaDoAgendamento, naConta } from '@pente-fino/db';
 import type { FichaAberta, FichaModeloDetalhe, FichaModeloEntrada } from '@pente-fino/shared';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -124,6 +124,44 @@ describe('ficha e anamnese', () => {
       fichas: { preenchidaPor: string }[];
     };
     expect(lista.fichas[0]!.preenchidaPor).toBe('O cliente, pelo link');
+  });
+
+  it('o arquivo "Dados do cliente" leva as fichas, e a exportação fica registrada', async () => {
+    const dados = (await dono.get(`/clientes/${clienteId}/dados`).expect(200)).body as {
+      fichas: { respostas: { pergunta: string; resposta: string }[] }[];
+    };
+    expect(dados.fichas).toHaveLength(2);
+    expect(dados.fichas[0]!.respostas.map((r) => r.resposta)).toContain('resposta teste');
+    const leituras = (await dono.get(`/fichas/leituras/cliente/${clienteId}`).expect(200)).body as {
+      acao: string;
+    }[];
+    expect(leituras.filter((l) => l.acao === 'exportar')).toHaveLength(2);
+  });
+
+  it('ao marcar: link da ficha só para quem não respondeu; o link aberto é reaproveitado', async () => {
+    const novo = (
+      await recepcao
+        .post('/clientes', { nome: 'Cliente Novo', telefone: '11977005002' })
+        .expect(201)
+    ).body.id as string;
+    const prisma = criarPrisma();
+    const chave = Buffer.from(process.env.PLATAFORMA_CHAVE!, 'base64');
+    const pedir = (id: string) =>
+      naConta(prisma, a.contaId, (tx) =>
+        linkDaFichaDoAgendamento(tx, {
+          chave,
+          appUrl: 'https://exemplo.dev',
+          clienteId: id,
+          servicoIds: [],
+          agora: new Date(),
+        }),
+      );
+    // Quem já respondeu a ficha não recebe de novo.
+    expect(await pedir(clienteId)).toBeNull();
+    const primeiro = await pedir(novo);
+    expect(primeiro).toMatch(/^https:\/\/exemplo\.dev\/ficha\?t=/);
+    expect(await pedir(novo)).toBe(primeiro);
+    await prisma.$disconnect();
   });
 
   it('apagar os dados do cliente (LGPD) apaga as fichas', async () => {

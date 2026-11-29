@@ -36,6 +36,7 @@ para a equipe não passar o roteiro na mão, e decidiu fazer tudo desligado até
 
 - Trocar a `PLATAFORMA_CHAVE` torna as fichas ilegíveis: a troca precisa recifrar antes (anotado em
   `docs/a-fazer.md`).
+- Ao marcar (bot ou site), o serviço que pede ficha leva o link, se o cliente não respondeu essa
+  ficha no último ano; o arquivo "Dados do cliente" (LGPD, art. 18) traz as fichas decifradas.
 - Falta, antes de ligar em produção: o texto do aviso de privacidade (hoje rascunho na página do
-  link), a revisão das perguntas de saúde por um profissional, a ficha no arquivo "Dados do cliente"
-  (LGPD, art. 18) e o link na confirmação do agendamento do serviço que pede ficha.
+  link) e a revisão das perguntas de saúde por um profissional.
