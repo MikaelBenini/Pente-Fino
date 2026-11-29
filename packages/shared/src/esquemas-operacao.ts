@@ -447,3 +447,29 @@ export interface CaixaDia {
   /** Sinais recebidos no dia (já nas entradas) e devolvidos no dia (já descontados). */
   sinais: { recebidos: number; devolvidos: number };
 }
+
+/**
+ * Lançamento rápido (Fase 2, I3; ADR 0018): cada atendimento contado no "+" vira uma comanda
+ * fechada (sem cliente), com o mesmo fechamento de sempre (comissão, preço, caixa do dia).
+ */
+export const LIMITE_LANCAMENTO_RAPIDO = 30;
+export const lancamentoRapidoSchema = z
+  .object({
+    unidadeId: uuid('Unidade'),
+    profissionalId: uuid('Profissional'),
+    forma: z.enum(FORMAS_PAGAMENTO, { error: 'Escolha a forma de pagamento.' }),
+    itens: z
+      .array(
+        z.object({
+          servicoId: uuid('Serviço'),
+          quantidade: z.number().int().min(1).max(LIMITE_LANCAMENTO_RAPIDO),
+        }),
+      )
+      .min(1, { error: 'Conte pelo menos um atendimento.' })
+      .max(20),
+  })
+  .refine((d) => d.itens.reduce((s, i) => s + i.quantidade, 0) <= LIMITE_LANCAMENTO_RAPIDO, {
+    error: `No máximo ${LIMITE_LANCAMENTO_RAPIDO} atendimentos por lançamento.`,
+    path: ['itens'],
+  });
+export type LancamentoRapidoEntrada = z.infer<typeof lancamentoRapidoSchema>;

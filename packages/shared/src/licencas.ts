@@ -127,6 +127,7 @@ export const TELAS_FORA_DA_LICENCA: Partial<Record<Licenca, readonly string[]>> 
   atendimento: [
     'dia',
     'comandas',
+    'lancamento',
     'caixa',
     'resultados',
     'financeiro',

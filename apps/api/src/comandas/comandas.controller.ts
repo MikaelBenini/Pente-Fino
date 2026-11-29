@@ -26,6 +26,8 @@ import {
   type FecharComandaEntrada,
   type NovaComandaEntrada,
   type NovoItemEntrada,
+  lancamentoRapidoSchema,
+  type LancamentoRapidoEntrada,
 } from '@pente-fino/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -99,6 +101,17 @@ export class ComandasController {
   @ApiOperation({ summary: 'Abrir comanda na hora (cliente sem horário)' })
   abrir(@Corpo(novaComandaSchema) d: NovaComandaEntrada) {
     return this.servico.abrir(d);
+  }
+
+  @Post('rapido')
+  @Papeis('dono', 'gestor', 'recepcao')
+  @Auditada()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Lançamento rápido: cada atendimento contado vira uma comanda fechada sem cliente',
+  })
+  lancarRapido(@Corpo(lancamentoRapidoSchema) d: LancamentoRapidoEntrada) {
+    return this.servico.lancarRapido(d);
   }
 
   @Post(':id/itens')

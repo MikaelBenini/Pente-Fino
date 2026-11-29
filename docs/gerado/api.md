@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-365 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+366 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -274,6 +274,7 @@
 | GET | `/comandas/:id/historico` | TODOS | Linha do tempo da comanda: abertura, itens, pagamentos, fechar e reabrir |
 | GET | `/comandas/:id` | TODOS | Comanda com itens e pagamentos |
 | POST | `/comandas` | dono,gestor,recepcao | Abrir comanda na hora (cliente sem horário) |
+| POST | `/comandas/rapido` | dono,gestor,recepcao | Lançamento rápido: cada atendimento contado vira uma comanda fechada sem cliente |
 | POST | `/comandas/:id/itens` | TODOS | Lançar serviço, produto ou receita não operacional |
 | PATCH | `/comandas/:id/itens/:itemId` | TODOS | Ajustar quantidade, desconto ou trocar o serviço |
 | DELETE | `/comandas/:id/itens/:itemId` | TODOS | Remover item |
