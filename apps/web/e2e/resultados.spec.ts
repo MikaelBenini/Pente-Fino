@@ -141,6 +141,18 @@ test('dono lança uma despesa parcelada em 3 vezes', async ({ page }, info) => {
   await expect(linha).toContainText('R$ 300,00');
 });
 
+// Fase 2 (I6): a aba Fluxo de caixa mostra os 3 próximos meses e a reserva sugerida.
+test('dono vê o fluxo de caixa dos próximos 3 meses', async ({ page }) => {
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/financeiro');
+  await page.getByRole('tab', { name: 'Fluxo de caixa' }).click();
+  const meses = page.getByRole('list', { name: 'Próximos meses' }).getByRole('listitem');
+  await expect(meses).toHaveCount(3);
+  await expect(meses.first()).toContainText('Deve entrar');
+  await expect(meses.first()).toContainText('Sobra do mês');
+  await expect(page.getByRole('region', { name: 'Reserva sugerida' })).toContainText(/R\$/);
+});
+
 test('despesa que repete todo mês e a prévia de "Copiar fixas do mês anterior"', async ({
   page,
 }, info) => {

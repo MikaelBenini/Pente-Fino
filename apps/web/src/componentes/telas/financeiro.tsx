@@ -14,6 +14,7 @@ import {
   type ResumoComissao,
   dividirEmParcelas,
   MAXIMO_PARCELAS,
+  type FluxoDeCaixa,
 } from '@pente-fino/shared';
 import {
   Abas,
@@ -26,6 +27,7 @@ import {
   Selecao,
 } from '@pente-fino/ui';
 import { Coins, Copy, FileSpreadsheet, FileText, Plus, ReceiptText } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import {
@@ -67,6 +69,7 @@ export function TelaFinanceiro() {
         abas={[
           { id: 'resultado', rotulo: 'Resultado do mês', conteudo: <Resultado mes={mes} /> },
           { id: 'despesas', rotulo: 'Despesas', conteudo: <Despesas mes={mes} /> },
+          { id: 'fluxo', rotulo: 'Fluxo de caixa', conteudo: <FluxoDeCaixaAba /> },
           {
             id: 'comissoes',
             rotulo: 'Comissões',
@@ -858,5 +861,105 @@ function RegistrarPagamento({
         </div>
       </form>
     </Dialogo>
+  );
+}
+
+const nomeMes = (m: string) =>
+  new Date(`${m}-15T12:00:00Z`).toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+/**
+ * Fluxo de caixa dos próximos 3 meses (Fase 2, I6): o que deve entrar e sair, mês a mês, com a
+ * conta aberta, e a reserva sugerida (1 mês de custo fixo). Não depende do mês escolhido no topo.
+ */
+function FluxoDeCaixaAba() {
+  const { unidadeAtiva } = useApp();
+  const unidade = unidadeAtiva !== 'todas' ? `?unidadeId=${unidadeAtiva}` : '';
+  const fluxo = useQuery({
+    queryKey: ['fluxo-caixa', unidadeAtiva],
+    queryFn: () =>
+      api<FluxoDeCaixa & { faturamentoMedio: number; taxaComissao: number; mesesBase: number }>(
+        `fluxo-caixa${unidade}`,
+      ),
+  });
+  return (
+    <Estado consulta={fluxo}>
+      {() => {
+        const f = fluxo.data!;
+        return (
+          <div className="flex flex-col gap-5">
+            <p className="max-w-3xl text-tinta-suave">
+              Previsão dos próximos meses: neste mês, o ritmo do mês; nos seguintes,{' '}
+              {f.mesesBase
+                ? `a média de ${formatarMoeda(f.faturamentoMedio)} dos últimos ${f.mesesBase} ${f.mesesBase === 1 ? 'mês' : 'meses'}`
+                : 'a média dos últimos meses (ainda sem movimento)'}
+              . Comissão de {Math.round(f.taxaComissao * 1000) / 10}% das vendas, as despesas já
+              lançadas (com as parcelas) e as fixas e salários que ainda vão entrar.
+            </p>
+            {f.mesesNoVermelho.length > 0 && (
+              <Aviso tom="aviso">
+                {f.mesesNoVermelho.map(nomeMes).join(', ')}{' '}
+                {f.mesesNoVermelho.length === 1 ? 'fecha' : 'fecham'} no vermelho com estes números.
+                Veja as despesas desses meses ou use a Mentoria para testar um preço novo.
+              </Aviso>
+            )}
+            <ul className="grid gap-3 md:grid-cols-3" aria-label="Próximos meses">
+              {f.meses.map((m) => (
+                <li
+                  key={m.mes}
+                  className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4"
+                >
+                  <p className="font-semibold capitalize">{nomeMes(m.mes)}</p>
+                  <dl className="flex flex-col gap-1 text-sm tabular-nums">
+                    <div className="flex justify-between">
+                      <dt className="text-tinta-suave">Deve entrar</dt>
+                      <dd>{formatarMoeda(m.entradas)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-tinta-suave">Comissões</dt>
+                      <dd>− {formatarMoeda(m.comissoes)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-tinta-suave">Despesas lançadas</dt>
+                      <dd>− {formatarMoeda(m.despesasLancadas)}</dd>
+                    </div>
+                    {m.despesasPrevistas > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-tinta-suave">Fixas e salários a lançar</dt>
+                        <dd>− {formatarMoeda(m.despesasPrevistas)}</dd>
+                      </div>
+                    )}
+                    <div
+                      className={`flex justify-between border-t border-borda pt-1 font-semibold ${m.saldo < 0 ? 'text-perigo-texto' : ''}`}
+                    >
+                      <dt>Sobra do mês</dt>
+                      <dd>{formatarMoeda(m.saldo)}</dd>
+                    </div>
+                    <div className="flex justify-between text-tinta-suave">
+                      <dt>Somando os meses</dt>
+                      <dd>{formatarMoeda(m.acumulado)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <section
+              aria-label="Reserva sugerida"
+              className="flex flex-col gap-1 rounded-lg border border-borda bg-superficie p-4"
+            >
+              <p className="text-sm text-tinta-suave">Reserva sugerida</p>
+              <p className="font-denso text-2xl tabular-nums">{formatarMoeda(f.reservaSugerida)}</p>
+              <p className="text-sm text-tinta-suave">
+                Um mês de custo fixo (aluguel, contas, salários e manutenção), para atravessar um
+                mês fraco sem aperto.
+              </p>
+            </section>
+          </div>
+        );
+      }}
+    </Estado>
   );
 }

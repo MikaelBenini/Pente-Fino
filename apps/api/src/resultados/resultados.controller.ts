@@ -35,6 +35,8 @@ import { data, exigirUnidade, TODOS } from '../comum/escopo.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
 import { escopoUnidades, ResultadosService } from './resultados.service.js';
 
+const consultaFluxo = z.object({ unidadeId: z.uuid().optional() });
+
 const consultaMetas = z.object({
   mes: z.string().regex(/^\d{4}-\d{2}$/, { error: 'Mês inválido.' }),
   unidadeId: z.uuid().optional(),
@@ -48,6 +50,15 @@ export class ResultadosController {
     @Inject(ResultadosService) private readonly servico: ResultadosService,
     @Inject(BancoService) private readonly banco: BancoService,
   ) {}
+
+  @Get('fluxo-caixa')
+  @Papeis('dono', 'gestor')
+  @ApiOperation({
+    summary: 'Fluxo de caixa dos próximos 3 meses e a reserva sugerida (1 mês de custo fixo)',
+  })
+  fluxoDeCaixa(@Consulta(consultaFluxo) c: z.infer<typeof consultaFluxo>) {
+    return this.servico.fluxoDeCaixa(c.unidadeId);
+  }
 
   @Get('indicadores')
   @Papeis('dono', 'gestor')

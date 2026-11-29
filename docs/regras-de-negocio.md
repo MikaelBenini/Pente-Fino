@@ -143,6 +143,16 @@ Só a primeira pode já nascer paga. Parcelada não repete todo mês, e "Copiar 
 parcela (o mês dela já está lançado). **(E13)** Cadeira de R$ 1.000,00 em 3 vezes a partir de
 dezembro: R$ 333,34 em dezembro e R$ 333,33 em janeiro e fevereiro.
 
+**Fluxo de caixa (Fase 2, I6):** os 3 meses a partir de hoje (`mesesDoFluxo`). Entradas: no mês
+atual, a projeção do faturamento; nos seguintes, a média dos últimos 3 meses fechados com
+movimento. Comissões: a proporção de hoje (comissões ÷ faturamento desses meses). Despesas: as já
+lançadas no mês (todas as categorias, inclusive parcelas) e, nos meses seguintes, as fixas com
+"repetir" do mês atual e os salários da equipe que ainda não entraram. Sobra do mês e acumulado
+(`calcularFluxoDeCaixa`). Reserva sugerida: 1 mês de custo fixo (fixas e manutenção, média dos
+meses com lançamento). **(E14)** Projeção de R$ 20.000 no mês, média de R$ 12.000, comissão 40%:
+dezembro com R$ 8.000 de despesas sobra R$ 4.000; janeiro com R$ 8.000 (R$ 3.000 lançados e
+R$ 5.000 previstos) fecha em −R$ 800.
+
 ## 8. Calculadoras do site
 
 (`calculadoras.ts`) **(E6)**
