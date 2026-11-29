@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (mentoria: meu clube dá lucro?)
+
+- **"Meu clube dá lucro?"** (Mentoria): um simulador por plano. Parte do uso real dos assinantes nos últimos 3 meses e do custo real de cada atendimento (tempo, comissão e produto). Mostra quanto entra, quanto custa, quanto sobra por mês e com quantos atendimentos por assinante a mensalidade empata.
+- **Risco em uma frase:** seguro, atenção ou arriscado, com a explicação ("cada assinante usa 4 vezes, mas a mensalidade só paga 3"). Mude a mensalidade, os assinantes ou o uso e veja na hora.
+
 ### Adicionado (mentoria financeira: quanto cobrar)
 
 - **Mentoria** (menu Gestão, dono e gestor): as contas que respondem às dúvidas do dono, sempre com a conta aberta. Primeira pergunta: **"Quanto cobrar?"**.

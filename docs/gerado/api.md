@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-362 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+363 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -488,6 +488,7 @@
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
 | GET | `/mentoria/precos` | GESTAO | Quanto cobrar: custo da hora, comissão típica e os serviços da unidade |
+| GET | `/mentoria/clube` | GESTAO | Meu clube dá lucro: planos da unidade com o uso real e o custo dos atendimentos |
 
 ## pacotes
 

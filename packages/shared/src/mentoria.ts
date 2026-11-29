@@ -178,3 +178,122 @@ export interface DadosMentoriaPrecos {
   comissao: ComissaoTipica;
   servicos: ServicoParaMentoria[];
 }
+
+// ─── F3 · Simulador do clube ─────────────────────────────────────────────────
+
+/** Um serviço que o plano cobre, com o uso real dele no plano (para pesar a média). */
+export interface ServicoDoPlano {
+  servicoId: string;
+  nome: string;
+  /** Preço de tabela da unidade hoje (a comissão do clube é sobre ele). */
+  preco: number;
+  duracaoMin: number;
+  produto: number;
+  /** Comissão fixa que o dono definiu no plano para este serviço (null = a regra do profissional). */
+  comissaoValorFixo: number | null;
+  /** Vezes que saiu coberto pelo plano nos últimos 3 meses. */
+  usos: number;
+}
+
+/**
+ * Custo real médio de um atendimento do plano: tempo × custo da hora + comissão do clube (sobre o
+ * preço de tabela, ou o fixo do plano) + produto, pesado pelo uso real de cada serviço (sem uso
+ * ainda, todos pesam igual).
+ */
+export function custoPorAtendimentoDoPlano(
+  servicos: readonly ServicoDoPlano[],
+  custoHora: number | null,
+  comissao: ComissaoTipica,
+): number {
+  if (!servicos.length) return 0;
+  const totalUsos = servicos.reduce((s, x) => s + x.usos, 0);
+  let soma = 0;
+  for (const s of servicos) {
+    const a = analisarServico({
+      preco: s.preco,
+      duracaoMin: s.duracaoMin,
+      produto: s.produto,
+      custoHora,
+      comissao: s.comissaoValorFixo !== null ? { valorFixo: s.comissaoValorFixo } : comissao,
+      margemAlvoPct: 0,
+    });
+    const peso = totalUsos > 0 ? s.usos / totalUsos : 1 / servicos.length;
+    soma += (a.custoTempo + a.comissao + a.produto) * peso;
+  }
+  return Math.round(soma);
+}
+
+export type RiscoClube = 'seguro' | 'atencao' | 'arriscado';
+
+export const NOME_RISCO_CLUBE: Readonly<Record<RiscoClube, string>> = {
+  seguro: 'Seguro',
+  atencao: 'Atenção',
+  arriscado: 'Arriscado',
+};
+
+export interface SimulacaoClube {
+  receitaMes: number;
+  custoMes: number;
+  lucroMes: number;
+  /** Atendimentos por assinante no mês até a mensalidade empatar com o custo (null sem custo). */
+  equilibrioUso: number | null;
+  risco: RiscoClube;
+  /** A explicação em uma frase, para a tela. */
+  explicacao: string;
+}
+
+/**
+ * Simulador do clube (F3): mensalidade × assinantes contra uso médio × assinantes × custo por
+ * atendimento. Risco pelo quanto o uso chega perto do equilíbrio: até 70% seguro, até 100%
+ * atenção, acima disso arriscado (cada assinante custa mais do que paga).
+ */
+export function simularClube(e: {
+  preco: number;
+  assinantes: number;
+  usoMedioMes: number;
+  custoPorAtendimento: number;
+}): SimulacaoClube {
+  const assinantes = Math.max(0, Math.round(e.assinantes));
+  const uso = Math.max(0, e.usoMedioMes);
+  const receitaMes = e.preco * assinantes;
+  const custoMes = Math.round(uso * assinantes * e.custoPorAtendimento);
+  const equilibrioUso =
+    e.custoPorAtendimento > 0 ? Math.round((e.preco / e.custoPorAtendimento) * 10) / 10 : null;
+  const proporcao = equilibrioUso ? uso / equilibrioUso : 0;
+  const risco: RiscoClube = proporcao <= 0.7 ? 'seguro' : proporcao <= 1 ? 'atencao' : 'arriscado';
+  const usoTexto = uso.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const explicacao =
+    equilibrioUso === null
+      ? 'Sem o custo dos atendimentos ainda: lance as despesas e o horário da equipe.'
+      : risco === 'arriscado'
+        ? `Cada assinante usa ${usoTexto} vezes por mês, mas a mensalidade só paga ${equilibrioUso.toLocaleString('pt-BR')}: cada um custa mais do que paga.`
+        : risco === 'atencao'
+          ? `O uso (${usoTexto} por mês) está perto do limite de ${equilibrioUso.toLocaleString('pt-BR')} em que a mensalidade empata. Pouca folga.`
+          : `A mensalidade paga até ${equilibrioUso.toLocaleString('pt-BR')} atendimentos por mês; o uso é ${usoTexto}. Sobra folga.`;
+  return {
+    receitaMes,
+    custoMes,
+    lucroMes: receitaMes - custoMes,
+    equilibrioUso,
+    risco,
+    explicacao,
+  };
+}
+
+/** Um plano como a API entrega para o simulador. */
+export interface PlanoParaSimular {
+  id: string;
+  nome: string;
+  valor: number;
+  ativos: number;
+  /** Uso médio real por assinante por mês nos últimos 3 meses (null sem assinante ou sem uso). */
+  usoMedioMes: number | null;
+  servicos: ServicoDoPlano[];
+}
+
+export interface DadosMentoriaClube {
+  unidadeId: string;
+  custoHora: CustoDaHora;
+  comissao: ComissaoTipica;
+  planos: PlanoParaSimular[];
+}

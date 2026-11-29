@@ -7,7 +7,15 @@ import {
   formatarMoeda,
   MARGEM_ALVO_PADRAO,
   NOME_SITUACAO_SERVICO,
+  type DadosMentoriaClube,
   type DadosMentoriaPrecos,
+  type PlanoParaSimular,
+  type RiscoClube,
+  custoPorAtendimentoDoPlano,
+  lerMoeda,
+  NOME_RISCO_CLUBE,
+  simularClube,
+  valorParaCampo,
   type SituacaoServico,
 } from '@pente-fino/shared';
 import { Abas, Campo, Selecao } from '@pente-fino/ui';
@@ -26,38 +34,14 @@ const TOM: Record<SituacaoServico, 'perigo' | 'aviso' | 'acao'> = {
 
 export function TelaMentoria() {
   const [aba, setAba] = useState('precos');
-  return (
-    <div className="flex flex-col gap-6">
-      <CabecalhoPagina titulo="Mentoria" pergunta="As contas que respondem às suas dúvidas" />
-      <Abas
-        rotulo="Perguntas"
-        atual={aba}
-        onTrocar={setAba}
-        abas={[{ id: 'precos', rotulo: 'Quanto cobrar?', conteudo: <QuantoCobrar /> }]}
-      />
-      <p className="text-sm text-tinta-suave">
-        São estimativas feitas com os números lançados no sistema. Quanto mais completos (despesas,
-        horários, comandas), mais perto da realidade.
-      </p>
-    </div>
-  );
-}
-
-function QuantoCobrar() {
   const { unidadeAtiva, unidades } = useApp();
   const ativas = unidades.filter((u) => u.ativa);
   const [escolhida, setEscolhida] = useState(ativas[0]?.id ?? '');
+  // As contas são por unidade (cada uma tem o seu custo e os seus preços).
   const unidadeId = unidadeAtiva === 'todas' ? escolhida : unidadeAtiva;
-  const [margem, setMargem] = useState(String(MARGEM_ALVO_PADRAO));
-  const margemPct = Math.min(80, Math.max(0, Number(margem.replace(',', '.')) || 0));
-  const dados = useQuery({
-    queryKey: ['mentoria', 'precos', unidadeId],
-    queryFn: () => api<DadosMentoriaPrecos>(`mentoria/precos?unidadeId=${unidadeId}`),
-    enabled: !!unidadeId,
-  });
-
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
+      <CabecalhoPagina titulo="Mentoria" pergunta="As contas que respondem às suas dúvidas" />
       {unidadeAtiva === 'todas' && ativas.length > 1 && (
         <Selecao
           id="mentoria-unidade"
@@ -68,6 +52,42 @@ function QuantoCobrar() {
           opcoes={ativas.map((u) => ({ valor: u.id, rotulo: u.nome }))}
         />
       )}
+      <Abas
+        rotulo="Perguntas"
+        atual={aba}
+        onTrocar={setAba}
+        abas={[
+          {
+            id: 'precos',
+            rotulo: 'Quanto cobrar?',
+            conteudo: <QuantoCobrar unidadeId={unidadeId} />,
+          },
+          {
+            id: 'clube',
+            rotulo: 'Meu clube dá lucro?',
+            conteudo: <MeuClube unidadeId={unidadeId} />,
+          },
+        ]}
+      />
+      <p className="text-sm text-tinta-suave">
+        São estimativas feitas com os números lançados no sistema. Quanto mais completos (despesas,
+        horários, comandas), mais perto da realidade.
+      </p>
+    </div>
+  );
+}
+
+function QuantoCobrar({ unidadeId }: { unidadeId: string }) {
+  const [margem, setMargem] = useState(String(MARGEM_ALVO_PADRAO));
+  const margemPct = Math.min(80, Math.max(0, Number(margem.replace(',', '.')) || 0));
+  const dados = useQuery({
+    queryKey: ['mentoria', 'precos', unidadeId],
+    queryFn: () => api<DadosMentoriaPrecos>(`mentoria/precos?unidadeId=${unidadeId}`),
+    enabled: !!unidadeId,
+  });
+
+  return (
+    <div className="flex flex-col gap-5">
       <Estado consulta={dados}>
         {() => {
           const d = dados.data!;
@@ -274,5 +294,137 @@ function QuantoCobrar() {
         }}
       </Estado>
     </div>
+  );
+}
+
+const TOM_RISCO: Record<RiscoClube, 'acao' | 'aviso' | 'perigo'> = {
+  seguro: 'acao',
+  atencao: 'aviso',
+  arriscado: 'perigo',
+};
+/** Uso de exemplo quando o plano ainda não tem histórico. */
+const USO_EXEMPLO = 2;
+
+/** F3: "Meu clube dá lucro?" — um simulador por plano, com o uso real de partida. */
+function MeuClube({ unidadeId }: { unidadeId: string }) {
+  const dados = useQuery({
+    queryKey: ['mentoria', 'clube', unidadeId],
+    queryFn: () => api<DadosMentoriaClube>(`mentoria/clube?unidadeId=${unidadeId}`),
+    enabled: !!unidadeId,
+  });
+  return (
+    <Estado consulta={dados}>
+      {() => {
+        const d = dados.data!;
+        if (!d.planos.length)
+          return (
+            <p className="text-tinta-suave">
+              Nenhum plano ativo nesta unidade.{' '}
+              <Link className="underline" href="/clube">
+                Criar um plano no Clube
+              </Link>
+            </p>
+          );
+        return (
+          <div className="flex flex-col gap-4">
+            {d.custoHora.porHora === null && (
+              <p className="text-aviso-texto">
+                Sem o custo da hora, a conta usa só comissão e produto. {d.custoHora.faltando[0]}
+              </p>
+            )}
+            <ul className="flex flex-col gap-4" aria-label="Planos do clube">
+              {d.planos.map((p) => (
+                <SimuladorPlano key={p.id} plano={p} dados={d} />
+              ))}
+            </ul>
+            <p className="text-sm text-tinta-suave">
+              O que já aconteceu (mensalidades recebidas e comissões pagas) fica em Clube →
+              Resultado. Aqui é a conta para frente: mude os números e veja o efeito.
+            </p>
+          </div>
+        );
+      }}
+    </Estado>
+  );
+}
+
+function SimuladorPlano({ plano, dados }: { plano: PlanoParaSimular; dados: DadosMentoriaClube }) {
+  const [preco, setPreco] = useState(valorParaCampo(plano.valor));
+  const [assinantes, setAssinantes] = useState(String(plano.ativos || 10));
+  const [uso, setUso] = useState(
+    (plano.usoMedioMes ?? USO_EXEMPLO).toLocaleString('pt-BR', { maximumFractionDigits: 1 }),
+  );
+  const custo = custoPorAtendimentoDoPlano(plano.servicos, dados.custoHora.porHora, dados.comissao);
+  const s = simularClube({
+    preco: lerMoeda(preco) ?? 0,
+    assinantes: Number(assinantes) || 0,
+    usoMedioMes: Number(uso.replace(',', '.')) || 0,
+    custoPorAtendimento: custo,
+  });
+  const id = (c: string) => `clube-${plano.id}-${c}`;
+  return (
+    <li className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">{plano.nome}</h2>
+        <Ficha tom={TOM_RISCO[s.risco]}>{NOME_RISCO_CLUBE[s.risco]}</Ficha>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Campo
+          id={id('preco')}
+          rotulo="Mensalidade (R$)"
+          inputMode="decimal"
+          value={preco}
+          onChange={(e) => setPreco(e.target.value)}
+        />
+        <Campo
+          id={id('assinantes')}
+          rotulo="Assinantes"
+          inputMode="numeric"
+          dica={`Hoje: ${plano.ativos}`}
+          value={assinantes}
+          onChange={(e) => setAssinantes(e.target.value.replace(/\D/g, ''))}
+        />
+        <Campo
+          id={id('uso')}
+          rotulo="Atendimentos por assinante no mês"
+          inputMode="decimal"
+          dica={
+            plano.usoMedioMes === null
+              ? 'Sem histórico ainda: 2 de exemplo'
+              : `Uso real nos últimos 3 meses: ${plano.usoMedioMes.toLocaleString('pt-BR')}`
+          }
+          value={uso}
+          onChange={(e) => setUso(e.target.value.replace(/[^\d,.]/g, ''))}
+        />
+      </div>
+      <p className="font-semibold">{s.explicacao}</p>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          ['Entra por mês', formatarMoeda(s.receitaMes)],
+          ['Custo dos atendimentos', formatarMoeda(s.custoMes)],
+          ['Sobra por mês', formatarMoeda(s.lucroMes)],
+          [
+            'Empata com',
+            s.equilibrioUso === null
+              ? '—'
+              : `${s.equilibrioUso.toLocaleString('pt-BR')} por assinante`,
+          ],
+        ].map(([rotulo, valor]) => (
+          <div key={rotulo} className="flex flex-col">
+            <dt className="text-sm text-tinta-suave">{rotulo}</dt>
+            <dd
+              className={`font-denso text-xl tabular-nums ${rotulo === 'Sobra por mês' && s.lucroMes < 0 ? 'text-perigo-texto' : ''}`}
+            >
+              {valor}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-tinta-suave">
+        Cada atendimento do plano custa {formatarMoeda(custo)} (tempo, comissão e produto
+        {plano.servicos.length > 1 ? ', na média dos serviços pelo uso' : ''}):{' '}
+        {plano.servicos.map((x) => x.nome).join(', ')}.
+      </p>
+    </li>
   );
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { analisarServico, comissaoTipica, custoDaHora, minutosDoProfissional } from './mentoria.js';
+import {
+  analisarServico,
+  comissaoTipica,
+  custoDaHora,
+  custoPorAtendimentoDoPlano,
+  minutosDoProfissional,
+  simularClube,
+} from './mentoria.js';
 
 describe('custo da hora (Fase 3, F1)', () => {
   it('soma o horário de cada dia de trabalho do mês', () => {
@@ -77,5 +84,52 @@ describe('custo real e preço do serviço (Fase 3, F2)', () => {
 
   it('sem custo da hora, o tempo entra como zero', () => {
     expect(analisarServico({ ...corte, custoHora: null }).custoTempo).toBe(0);
+  });
+});
+
+describe('simulador do clube (Fase 3, F3)', () => {
+  const corte = {
+    servicoId: 'c',
+    nome: 'Corte',
+    preco: 5000,
+    duracaoMin: 40,
+    produto: 300,
+    comissaoValorFixo: null,
+    usos: 30,
+  };
+  const barba = { ...corte, servicoId: 'b', nome: 'Barba', preco: 3000, duracaoMin: 20, usos: 10 };
+
+  it('custo por atendimento pesado pelo uso; comissão fixa do plano vale no lugar da regra', () => {
+    // Corte: 1000 + 2000 + 300 = 3300; barba: 500 + 1200 + 300 = 2000. Pesos 3/4 e 1/4: 2975.
+    expect(custoPorAtendimentoDoPlano([corte, barba], 1500, { percentualBp: 4000 })).toBe(2975);
+    expect(
+      custoPorAtendimentoDoPlano([{ ...corte, comissaoValorFixo: 1000 }], 1500, {
+        percentualBp: 4000,
+      }),
+    ).toBe(1000 + 1000 + 300);
+  });
+
+  it('equilíbrio, lucro e risco', () => {
+    const s = simularClube({
+      preco: 9990,
+      assinantes: 20,
+      usoMedioMes: 2,
+      custoPorAtendimento: 3300,
+    });
+    expect(s).toMatchObject({ receitaMes: 199800, custoMes: 132000, lucroMes: 67800 });
+    expect(s.equilibrioUso).toBe(3);
+    expect(s.risco).toBe('seguro');
+    expect(
+      simularClube({ preco: 9990, assinantes: 20, usoMedioMes: 2.8, custoPorAtendimento: 3300 })
+        .risco,
+    ).toBe('atencao');
+    const ruim = simularClube({
+      preco: 9990,
+      assinantes: 20,
+      usoMedioMes: 4,
+      custoPorAtendimento: 3300,
+    });
+    expect(ruim.risco).toBe('arriscado');
+    expect(ruim.lucroMes).toBeLessThan(0);
   });
 });
