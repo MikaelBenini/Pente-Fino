@@ -32,6 +32,7 @@ import {
   CalendarPlus,
   ChevronDown,
   CircleCheck,
+  ClipboardList,
   MapPin,
   MessageCircle,
   Phone,
@@ -444,6 +445,18 @@ function Formulario({
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-acao px-4 text-lg font-semibold text-sobre-acao focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
               >
                 <BellRing aria-hidden className="size-5" /> Ativar lembretes no WhatsApp
+              </a>
+            </div>
+          )}
+          {feito.linkFicha && (
+            <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
+              <p className="font-semibold">Falta só responder umas perguntas</p>
+              <p className="text-tinta-suave">Leva uns 2 minutos e agiliza o seu atendimento.</p>
+              <a
+                href={feito.linkFicha}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-acao px-4 text-lg font-semibold text-sobre-acao focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+              >
+                <ClipboardList aria-hidden className="size-5" /> Responder agora
               </a>
             </div>
           )}

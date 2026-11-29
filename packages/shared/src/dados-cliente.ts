@@ -41,6 +41,8 @@ export interface DadosDoCliente {
   clube: { plano: string; status: string; inicio: string; vencimento: string }[];
   avaliacoes: { data: string; nota: number | null; comentario: string | null }[];
   mensagens: { data: string; unidade: string; direcao: string; texto: string }[];
+  /** Fichas e anamneses respondidas (Fase 1d), com as respostas. */
+  fichas?: { nome: string; data: string; respostas: { pergunta: string; resposta: string }[] }[];
 }
 
 export interface ResultadoAnonimizar {

@@ -218,6 +218,8 @@ export interface AgendamentoPublicoCriado {
   linkWhatsapp: string | null;
   /** Caminho do link para ver, remarcar ou cancelar (/horario?t=token). */
   linkGerenciar: string;
+  /** Link da ficha que o serviço pede, quando o cliente ainda não respondeu (Fase 1d). */
+  linkFicha?: string | null;
   lembretes: LembretesDoSite;
   /** wa.me do número do bot com "RECEBER LEMBRETES" pronto, quando falta ativar. */
   linkLembretes: string | null;

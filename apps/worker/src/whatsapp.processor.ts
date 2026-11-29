@@ -559,6 +559,10 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       if (job.data.tipo !== 'mensagem') return;
       const r = await atenderMensagem(this.banco.prisma, job.data, {
         appUrl: this.config.APP_URL,
+        // A confirmação do horário leva o link da ficha que o serviço pede (Fase 1d).
+        chaveFicha: this.config.PLATAFORMA_CHAVE
+          ? Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64')
+          : undefined,
       });
       if (r.tipo !== 'respondida') return r.tipo;
       await agendarRespostas(r, { relogio, adicionar });

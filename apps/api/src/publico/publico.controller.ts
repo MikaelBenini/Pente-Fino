@@ -14,6 +14,7 @@ import {
   configuracaoDoSistema,
   clienteDoToken,
   criarLinkDoHorario,
+  linkDaFichaDoAgendamento,
   duracaoDosServicos,
   primeiroHorarioPossivel,
   faltasRecentes,
@@ -727,9 +728,20 @@ export class PublicoController {
           jaNaLista: false,
         });
       // Link para o cliente remarcar ou cancelar sozinho (o token só aparece aqui).
+      // Ficha que o serviço pede (Fase 1d): o cliente já responde daqui, antes de vir.
+      const linkFicha = c.clienteId
+        ? await linkDaFichaDoAgendamento(tx, {
+            chave: this.config.plataforma.chave,
+            appUrl: this.config.appUrl,
+            clienteId: c.clienteId,
+            servicoIds: d.servicoIds,
+            agora: new Date(),
+          })
+        : null;
       return {
         ...c,
         token: await criarLinkDoHorario(tx, c.agendamentoId!),
+        linkFicha,
         lembretes,
         linkLembretes,
         podeAntecipar,
@@ -754,6 +766,7 @@ export class PublicoController {
       // O mesmo número do "Prefere marcar pelo WhatsApp?" (testes de 19/11/2026).
       linkWhatsapp: linkWaMe(whatsapp, mensagem),
       linkGerenciar: caminhoDoHorario(r.token),
+      linkFicha: r.linkFicha,
       lembretes: r.lembretes,
       linkLembretes: r.linkLembretes,
       podeAntecipar: r.podeAntecipar,

@@ -641,7 +641,7 @@ const repetida = (e: unknown) =>
 export async function atenderMensagem(
   prisma: PrismaClient,
   evento: Extract<EventoWhatsapp, { tipo: 'mensagem' }>,
-  opcoes: { appUrl: string; agora?: Date },
+  opcoes: { appUrl: string; agora?: Date; chaveFicha?: Buffer },
 ): Promise<ResultadoAtendimento> {
   const conexao = await conexaoDaInstancia(prisma, evento.instancia);
   if (!conexao) return { tipo: 'sem_conexao' };
@@ -838,6 +838,7 @@ export async function atenderMensagem(
             link: ctx.link,
             canalPreferido: lerCanal(cliente.canalPreferido),
             appUrl: opcoes.appUrl,
+            chaveFicha: opcoes.chaveFicha,
             agora,
             regras: lerRegrasAgendamento(u.regrasAgendamento),
           },

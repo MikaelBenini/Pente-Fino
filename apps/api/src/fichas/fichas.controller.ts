@@ -18,6 +18,7 @@ import { assinarLinkFicha, chaveDaConta, cifrar, decifrar, type Transacao } from
 import {
   alertasDaFicha,
   conferirRespostas,
+  DIAS_LINK_FICHA,
   fichaModeloSchema,
   fichasProntas,
   funcoesDaConta,
@@ -38,8 +39,6 @@ import { Corpo } from '../comum/validacao.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 
 const BALCAO = ['dono', 'gestor', 'recepcao'] as const;
-/** Validade do link que o cliente recebe para responder a ficha. */
-export const DIAS_LINK_FICHA = 7;
 
 const respostasSchema = z.object({
   modeloId: z.uuid(),

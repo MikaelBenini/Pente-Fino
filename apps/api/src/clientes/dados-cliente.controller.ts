@@ -29,6 +29,9 @@ import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
 import { Corpo } from '../comum/validacao.js';
+import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
+import { chaveDaConta, decifrar } from '@pente-fino/db';
+import type { Pergunta, Respostas } from '@pente-fino/shared';
 
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 const dia = (d: Date | null | undefined) => d?.toISOString().slice(0, 10) ?? null;
@@ -39,7 +42,10 @@ const normalizar = (t: string) =>
 @ApiBearerAuth()
 @Controller('clientes')
 export class DadosClienteController {
-  constructor(@Inject(BancoService) private readonly banco: BancoService) {}
+  constructor(
+    @Inject(BancoService) private readonly banco: BancoService,
+    @Inject(CONFIGURACAO) private readonly config: Configuracao,
+  ) {}
 
   @Get(':id/dados')
   @Papeis('dono')
@@ -86,6 +92,38 @@ export class DadosClienteController {
           include: { unidade: { select: { nome: true } } },
         }),
       ]);
+      // Fichas (dado sensível): entram decifradas no arquivo do titular, e a exportação fica no
+      // registro de leitura de cada ficha.
+      const fichasCifradas = await tx.fichaCliente.findMany({
+        where: { clienteId: id },
+        orderBy: { criadoEm: 'asc' },
+      });
+      const chave = chaveDaConta(this.config.plataforma.chave, Contexto.usuario().contaId);
+      const fichas = fichasCifradas.map((f) => {
+        const respostas = JSON.parse(decifrar(f.respostas, chave)) as Respostas;
+        return {
+          nome: f.nome,
+          data: f.criadoEm.toISOString(),
+          respostas: (f.perguntas as Pergunta[])
+            .filter((p) => respostas[p.id] !== undefined)
+            .map((p) => {
+              const v = respostas[p.id];
+              return {
+                pergunta: p.texto,
+                resposta: v === true ? 'Sim' : v === false ? 'Não' : String(v),
+              };
+            }),
+        };
+      });
+      if (fichasCifradas.length)
+        await tx.leituraFicha.createMany({
+          data: fichasCifradas.map((f) => ({
+            fichaId: f.id,
+            clienteId: id,
+            usuarioId: Contexto.usuario().id,
+            acao: 'exportar',
+          })),
+        });
       await auditar(tx, {
         entidade: 'cliente',
         entidadeId: id,
@@ -139,6 +177,7 @@ export class DadosClienteController {
           direcao: m.direcao,
           texto: m.texto,
         })),
+        fichas,
       };
     });
   }

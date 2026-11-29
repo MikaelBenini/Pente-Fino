@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (ficha no agendamento)
+
+- **A ficha vai junto quando marcam:** pelo bot, a confirmação do horário traz o link da ficha; pelo site, a tela de "horário marcado" mostra "Responder agora". Só quando o serviço pede ficha e o cliente ainda não respondeu no último ano; o link ainda válido é reaproveitado.
+- **"Dados do cliente" (LGPD) traz as fichas** com as perguntas e respostas, e a exportação fica no registro de quem viu.
+
 ### Adicionado (ficha e anamnese)
 
 - **Fichas** (função "Ficha e anamnese", em Configurações → Funções; já vem na estética): o dono monta as perguntas (sim ou não, texto ou opções) e diz quais serviços pedem a ficha.

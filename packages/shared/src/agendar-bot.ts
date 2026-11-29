@@ -263,6 +263,8 @@ export function textoMarcado(
   link?: string | null,
   /** Atraso tolerado (minutos) da unidade, avisado na confirmação. */
   toleranciaMin = 0,
+  /** Link da ficha (anamnese) que o serviço pede, para responder antes de vir. */
+  linkFicha?: string | null,
 ): string {
   const tolerancia = textoTolerancia(toleranciaMin);
   return [
@@ -274,6 +276,7 @@ export function textoMarcado(
     ...(tolerancia ? [tolerancia] : []),
     '',
     `Te esperamos na ${barbearia}.`,
+    ...(linkFicha ? ['', `📋 Antes de vir, responda umas perguntas rapidinho: ${linkFicha}`] : []),
     comoMudar(link, 'Precisa mudar? Responda MEUS HORÁRIOS.'),
   ].join('\n');
 }

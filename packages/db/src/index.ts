@@ -69,3 +69,4 @@ export * from './plataforma.js';
 export * from './cobranca-manual.js';
 export * from './limpeza.js';
 export * from './cifra.js';
+export * from './ficha-link.js';
