@@ -62,7 +62,7 @@ export function PainelIndicadores({
         <CartaoIndicador
           rotulo="Projeção do mês"
           valor={formatarMoeda(projecao.projecao)}
-          origem={`Faturamento das comandas até hoje ÷ ${projecao.diasTrabalhados} ${projecao.diasTrabalhados === 1 ? 'dia trabalhado' : 'dias trabalhados'} × ${projecao.diasDoMes} dias de trabalho no mês, pelo calendário da unidade, mais as mensalidades do clube já recebidas.`}
+          origem={`Faturamento das comandas até hoje ÷ ${projecao.diasTrabalhados} ${projecao.diasTrabalhados === 1 ? 'dia trabalhado' : 'dias trabalhados'} × ${projecao.diasDoMes} dias de trabalho no mês, pelo calendário da unidade, mais as mensalidades do clube e os pacotes já recebidos.`}
         />
       )}
       <CartaoIndicador

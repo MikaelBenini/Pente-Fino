@@ -11,6 +11,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **Termo de consentimento na ficha:** o dono escreve o termo no modelo da ficha (estética e tatuagem já vêm com um rascunho). Quem responde, pelo link ou na recepção, precisa marcar "Li e concordo".
 - **Prova do aceite:** a ficha guarda o texto aceito, a data e a hora e um código do texto (SHA-256). Mudar o termo depois não muda o que o cliente já aceitou. Aparece ao abrir a ficha e no arquivo "Dados do cliente".
+- **Projeção do mês soma os pacotes já recebidos** (como as mensalidades do clube), e os indicadores do mês ficaram mais rápidos na rede com várias unidades.
 
 ### Adicionado (ficha no agendamento)
 

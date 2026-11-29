@@ -233,26 +233,36 @@ export class ResultadosService {
         ...(filtro.unidadeId ? { id: filtro.unidadeId as string | { in: string[] } } : {}),
       },
     });
+    // Uma consulta de cada para todas as unidades (antes era uma por unidade: lento na rede).
+    const ids = unidades.map((u) => u.id);
+    const [excecoes, mensalidades, pacotes] = await Promise.all([
+      tx.calendarioUnidade.findMany({
+        where: {
+          unidadeId: { in: ids },
+          data: { gte: data(`${mes}-01`), lte: data(ultimoDiaDoMes(mes)) },
+        },
+      }),
+      this.pagamentosClube(tx, `${mes}-01`, hoje, filtro),
+      this.pagamentosPacote(tx, `${mes}-01`, hoje, filtro),
+    ]);
     let projecao = 0;
     let diasDoMes = 0;
     let diasTrabalhados = 0;
     for (const u of unidades) {
-      const excecoes = await tx.calendarioUnidade.findMany({
-        where: {
-          unidadeId: u.id,
-          data: { gte: data(`${mes}-01`), lte: data(ultimoDiaDoMes(mes)) },
-        },
-      });
       const dias = diasDeTrabalho(
         mes,
         u.diasTrabalho,
-        excecoes.map((e) => ({ data: dataTexto(e.data), trabalha: e.trabalha })),
+        excecoes
+          .filter((e) => e.unidadeId === u.id)
+          .map((e) => ({ data: dataTexto(e.data), trabalha: e.trabalha })),
       );
       const vendido = calcularIndicadores(fechadas.filter((c) => c.unidadeId === u.id)).faturamento;
       const p = projetar(vendido, dias, hoje);
-      // Mensalidade do clube não segue o ritmo das comandas: entra como veio, sem projetar.
-      const { mensalidades } = await this.clube(tx, `${mes}-01`, hoje, { unidadeId: u.id });
-      projecao += p.projecao + mensalidades;
+      // Mensalidade do clube e pacote não seguem o ritmo das comandas: entram como vieram.
+      const recebido = [...mensalidades, ...pacotes]
+        .filter((m) => m.unidadeId === u.id)
+        .reduce((soma, m) => soma + m.valor, 0);
+      projecao += p.projecao + recebido;
       diasDoMes += p.diasDoMes;
       diasTrabalhados += p.diasTrabalhados;
     }
