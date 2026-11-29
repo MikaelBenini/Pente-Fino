@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (fluxo de caixa)
+
+- **Fluxo de caixa dos próximos 3 meses** (Financeiro → Fluxo de caixa): quanto deve entrar, as comissões, as despesas já lançadas (com as parcelas) e as fixas e salários que ainda vão entrar, a sobra de cada mês e o total somando os meses. Avisa se algum mês fecha no vermelho e mostra a reserva sugerida: um mês de custo fixo.
+
 ### Adicionado (despesa parcelada)
 
 - **Despesa parcelada** (Financeiro → Nova despesa → Parcelas): digite o valor total e em quantas vezes (até 36). Cada mês recebe a sua parcela, com "(1/3)", "(2/3)"… na descrição e o vencimento no mesmo dia do mês seguinte. A divisão fecha nos centavos.

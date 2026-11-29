@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-366 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+367 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -582,6 +582,7 @@
 
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
+| GET | `/fluxo-caixa` | dono,gestor | Fluxo de caixa dos próximos 3 meses e a reserva sugerida (1 mês de custo fixo) |
 | GET | `/indicadores` | dono,gestor | Faturamento, clientes, ticket, atendimentos, extras, % despesas, lucro e projeção |
 | GET | `/avaliacoes` | dono,gestor | Notas do atendimento e da barbearia, notas baixas e comentários do período |
 | POST | `/avaliacoes/:id/tratar` | dono,gestor | Marcar a nota baixa como resolvida, com o que foi feito |

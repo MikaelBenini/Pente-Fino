@@ -9,6 +9,7 @@ import { calcularIndicadores, diasDeTrabalho, projetar } from './indicadores.js'
 import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
 import { dividirEmParcelas } from './esquemas-resultados.js';
+import { calcularFluxoDeCaixa } from './fluxo-caixa.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
@@ -229,6 +230,20 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
 
   it('E13 despesa parcelada em 3 vezes', () => {
     expect(dividirEmParcelas(100000, 3)).toEqual([33334, 33333, 33333]);
+  });
+
+  it('E14 fluxo de caixa', () => {
+    const f = calcularFluxoDeCaixa({
+      meses: [
+        { mes: '2026-12', despesasLancadas: 800000, despesasPrevistas: 0 },
+        { mes: '2027-01', despesasLancadas: 300000, despesasPrevistas: 500000 },
+      ],
+      projecaoMesAtual: 2000000,
+      faturamentoMedio: 1200000,
+      taxaComissao: 0.4,
+      custoFixoMes: 500000,
+    });
+    expect(f.meses.map((m) => m.saldo)).toEqual([400000, -80000]);
   });
 
   it('E8 automático da madrugada sai às 7h', () => {

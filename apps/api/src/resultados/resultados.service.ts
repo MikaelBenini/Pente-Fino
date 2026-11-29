@@ -16,6 +16,10 @@ import {
   type Papel,
   type Projecao,
   type RespostaIndicadores,
+  calcularFluxoDeCaixa,
+  mesesDoFluxo,
+  type FluxoDeCaixa,
+  type MesDoFluxo,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
@@ -365,5 +369,98 @@ export class ResultadosService {
       });
     }
     return r;
+  }
+
+  /**
+   * Fluxo de caixa dos próximos 3 meses (Fase 2, I6). Base: os 3 meses fechados anteriores
+   * (faturamento médio, proporção da comissão e custo fixo médio) e a projeção do mês atual.
+   */
+  async fluxoDeCaixa(
+    unidadeId: string | undefined,
+  ): Promise<FluxoDeCaixa & { faturamentoMedio: number; taxaComissao: number; mesesBase: number }> {
+    const { filtro, incluiConta } = escopoUnidades(unidadeId, ['dono', 'gestor']);
+    const hoje = dataLocal(new Date());
+    const mesAtual = hoje.slice(0, 7);
+    const meses = mesesDoFluxo(hoje);
+    const anteriores = [1, 2, 3].map((n) =>
+      somarDias(`${mesAtual}-01`, -1 - 31 * (n - 1)).slice(0, 7),
+    );
+    return this.banco.daConta(async (tx) => {
+      if (unidadeId && !(await tx.unidade.findUnique({ where: { id: unidadeId } })))
+        throw Erros.naoEncontrado('Unidade não encontrada.');
+      // Os meses fechados anteriores: faturamento, comissões e custo fixo de cada um.
+      const base: { faturamento: number; comissoes: number; fixo: number }[] = [];
+      for (const m of [...new Set(anteriores)]) {
+        const de = `${m}-01`;
+        const ate = ultimoDiaDoMes(m);
+        const ind = calcularIndicadores(
+          await this.fechadas(tx, de, ate, filtro),
+          await this.despesas(tx, de, ate, filtro, incluiConta),
+          await this.clube(tx, de, ate, filtro),
+        );
+        base.push({
+          faturamento: ind.faturamento,
+          comissoes: ind.comissoes,
+          fixo: ind.despesasPorGrupo.fixa + ind.despesasPorGrupo.manutencao,
+        });
+      }
+      const comMovimento = base.filter((b) => b.faturamento > 0);
+      const soma = (k: 'faturamento' | 'comissoes' | 'fixo', l = base) =>
+        l.reduce((t, b) => t + b[k], 0);
+      const faturamentoMedio = comMovimento.length
+        ? Math.round(soma('faturamento', comMovimento) / comMovimento.length)
+        : 0;
+      const taxaComissao =
+        soma('faturamento', comMovimento) > 0
+          ? soma('comissoes', comMovimento) / soma('faturamento', comMovimento)
+          : 0;
+      const comFixo = base.filter((b) => b.fixo > 0);
+      const custoFixoMes = comFixo.length ? soma('fixo', comFixo) / comFixo.length : 0;
+
+      const atuais = await this.fechadas(tx, `${mesAtual}-01`, hoje, filtro);
+      const projecao = (await this.projecao(tx, mesAtual, hoje, filtro, atuais)).projecao;
+
+      // O que se repete: as fixas com "repetir" do mês atual e os salários da equipe.
+      const escopoDespesa = incluiConta ? {} : filtro;
+      const repetidasHoje = await tx.despesa.aggregate({
+        where: { competencia: data(`${mesAtual}-01`), repetir: true, ...escopoDespesa },
+        _sum: { valor: true },
+      });
+      const salarios = await tx.profissional.aggregate({
+        where: { ...filtro, ativo: true, dataSaida: null, custoFixoMensal: { gt: 0 } },
+        _sum: { custoFixoMensal: true },
+      });
+      const linhas: MesDoFluxo[] = [];
+      for (const m of meses) {
+        const doMes = await tx.despesa.findMany({
+          where: { competencia: data(`${m}-01`), ...escopoDespesa },
+          select: { valor: true, origemId: true, profissionalId: true },
+        });
+        const lancadas = doMes.reduce((t, d) => t + d.valor, 0);
+        // No mês atual tudo já foi lançado; nos seguintes, o que ainda não veio entra previsto.
+        const copias = doMes.filter((d) => d.origemId).reduce((t, d) => t + d.valor, 0);
+        const salariosLancados = doMes
+          .filter((d) => d.profissionalId)
+          .reduce((t, d) => t + d.valor, 0);
+        const previstas =
+          m === mesAtual
+            ? 0
+            : Math.max(0, (repetidasHoje._sum.valor ?? 0) - copias) +
+              Math.max(0, (salarios._sum.custoFixoMensal ?? 0) - salariosLancados);
+        linhas.push({ mes: m, despesasLancadas: lancadas, despesasPrevistas: previstas });
+      }
+      return {
+        ...calcularFluxoDeCaixa({
+          meses: linhas,
+          projecaoMesAtual: projecao,
+          faturamentoMedio,
+          taxaComissao,
+          custoFixoMes,
+        }),
+        faturamentoMedio,
+        taxaComissao: Math.round(taxaComissao * 1000) / 1000,
+        mesesBase: comMovimento.length,
+      };
+    });
   }
 }
