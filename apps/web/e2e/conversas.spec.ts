@@ -61,12 +61,12 @@ test('recepção vê o aviso, abre a conversa de quem pediu atendente e lê as m
   );
 });
 
-test('dono também tem Conversas e Caixa do dia, com o menu em seções', async ({ page }, info) => {
+test('dono também tem Conversas e Caixa do dia, com o menu em bolinhas', async ({ page }, info) => {
   test.skip(info.project.name === 'celular', 'seções do menu lateral só no computador');
   await entrar(page, 'dono@demo.pentefino.dev');
   const menu = page.getByRole('navigation', { name: 'Menu principal' });
-  await expect(menu.getByRole('list', { name: 'WhatsApp' })).toContainText('Conversas do bot');
-  await expect(menu.getByRole('list', { name: 'Dia a dia' })).toContainText('Caixa do dia');
+  await expect(menu.getByRole('list', { name: 'Atendimento' })).toContainText('Conversas do bot');
+  await expect(menu.getByRole('list', { name: 'Lançar o dia' })).toContainText('Caixa do dia');
   await expect(menu.getByLabel('1 esperando atendente')).toBeVisible();
 });
 

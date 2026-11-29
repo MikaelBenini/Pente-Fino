@@ -618,6 +618,128 @@ dialog[open]::backdrop {
 }
 
 /*
+ * Identidade por negócio (Fase 2, pedido do dono em 29/11/2026: "cada negócio com o menu
+ * diferente"). O painel recebe data-segmento; muda a cor de destaque (módulo e foco) e a forma do
+ * menu. Barbearia fica como sempre (amarelo, barra lateral). Cores com contraste AA no texto.
+ */
+[data-segmento] {
+  --menu-raio: 0.375rem;
+  --menu-ativo-fundo: var(--superficie-2);
+  --menu-ativo-tinta: var(--tinta);
+  --menu-ativo-icone: var(--modulo-texto);
+  --menu-marcador: block;
+  --menu-tinta: 0%;
+  --marca-raio: 0.5rem;
+}
+[data-segmento='salao'] {
+  --modulo: #f08bc4;
+  --modulo-texto: #f39acb;
+  --sobre-modulo: #0b0b0b;
+  --foco: #f08bc4;
+  --menu-raio: 9999px;
+  --menu-ativo-fundo: color-mix(in oklab, var(--modulo) 20%, transparent);
+  --menu-marcador: none;
+  --menu-tinta: 5%;
+  --marca-raio: 9999px;
+}
+[data-segmento='unhas'] {
+  --modulo: #ff9b85;
+  --modulo-texto: #ffa896;
+  --sobre-modulo: #0b0b0b;
+  --foco: #ff9b85;
+  --menu-raio: 9999px;
+  --menu-ativo-fundo: color-mix(in oklab, var(--modulo) 20%, transparent);
+  --menu-marcador: none;
+  --menu-tinta: 5%;
+  --marca-raio: 9999px;
+}
+[data-segmento='estetica'] {
+  --modulo: #7fd6c2;
+  --modulo-texto: #8fdecb;
+  --sobre-modulo: #0b0b0b;
+  --foco: #7fd6c2;
+  --menu-raio: 0.875rem;
+  --menu-ativo-fundo: color-mix(in oklab, var(--modulo) 16%, transparent);
+  --menu-marcador: none;
+  --menu-tinta: 4%;
+  --marca-raio: 0.875rem;
+}
+[data-segmento='tatuagem'] {
+  --modulo: #e5484d;
+  --modulo-texto: #ff6b70;
+  --sobre-modulo: #0b0b0b;
+  --foco: #ff6b70;
+  --menu-raio: 0;
+  --menu-ativo-fundo: var(--superficie-3);
+  --menu-tinta: 3%;
+  --marca-raio: 0;
+}
+[data-segmento='academia'],
+[data-segmento='personal'] {
+  --modulo: #ff8a3d;
+  --modulo-texto: #ff9a55;
+  --sobre-modulo: #0b0b0b;
+  --foco: #ff8a3d;
+  --menu-ativo-fundo: var(--modulo);
+  --menu-ativo-tinta: var(--sobre-modulo);
+  --menu-ativo-icone: var(--sobre-modulo);
+  --menu-marcador: none;
+  --menu-tinta: 4%;
+}
+[data-segmento='outro'] {
+  --modulo: #8ab4ff;
+  --modulo-texto: #9cc0ff;
+  --sobre-modulo: #0b0b0b;
+  --foco: #8ab4ff;
+  --menu-tinta: 4%;
+}
+/* Tema claro: o texto na cor do negócio fica num tom fechado (contraste no fundo claro). */
+:root[data-theme='light'] [data-segmento='salao'] {
+  --modulo-texto: #9b1f62;
+  --foco: #9b1f62;
+}
+:root[data-theme='light'] [data-segmento='unhas'] {
+  --modulo-texto: #a3341c;
+  --foco: #a3341c;
+}
+:root[data-theme='light'] [data-segmento='estetica'] {
+  --modulo-texto: #1f6b5b;
+  --foco: #1f6b5b;
+}
+:root[data-theme='light'] [data-segmento='tatuagem'] {
+  --modulo-texto: #a51d22;
+  --foco: #a51d22;
+}
+:root[data-theme='light'] [data-segmento='academia'],
+:root[data-theme='light'] [data-segmento='personal'] {
+  --modulo-texto: #9a4300;
+  --foco: #9a4300;
+}
+:root[data-theme='light'] [data-segmento='outro'] {
+  --modulo-texto: #1f4fa8;
+  --foco: #1f4fa8;
+}
+.menu-lateral {
+  background: color-mix(in oklab, var(--modulo) var(--menu-tinta, 0%), var(--superficie));
+}
+.menu-item {
+  border-radius: var(--menu-raio, 0.375rem);
+}
+.menu-item[aria-current='page'] {
+  background: var(--menu-ativo-fundo, var(--superficie-2));
+  color: var(--menu-ativo-tinta, var(--tinta));
+}
+.menu-item[aria-current='page'] .menu-icone {
+  color: var(--menu-ativo-icone, var(--modulo-texto));
+}
+.menu-marcador {
+  display: var(--menu-marcador, block);
+}
+.marca-negocio {
+  border-radius: var(--marca-raio, 0.5rem);
+}
+
+/*
  * Impressão (ficha do profissional, relatórios): papel branco, sem menu nem botões.
  * Quem não deve sair no papel leva data-nao-imprimir.
  */
@@ -736,4 +858,11 @@ dialog[open]::backdrop {
   from {
     --dica-fim: var(--dica-tamanho);
   }
+}
+
+/* Tatuagem: a barra do item ativo é mais grossa e reta (o resto do menu também é reto). */
+[data-segmento='tatuagem'] .menu-marcador {
+  inset-block: 0.25rem;
+  width: 0.3rem;
+  border-radius: 0;
 }

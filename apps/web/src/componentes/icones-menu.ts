@@ -1,7 +1,8 @@
-import type { IdMenu } from '@pente-fino/shared';
+import type { IdBolinha, IdMenu } from '@pente-fino/shared';
 import {
   Layers,
   Lightbulb,
+  CalendarCheck,
   CalendarDays,
   ClipboardList,
   ChartLine,
@@ -22,6 +23,7 @@ import {
   Sun,
   TrendingUp,
   Users,
+  Target,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -51,4 +53,16 @@ export const ICONES_MENU: Record<IdMenu, LucideIcon> = {
   conversas: MessageCircle,
   configuracoes: Settings,
   perfil: CircleUserRound,
+};
+
+/** Ícone de cada bolinha (Fase 2): a barra do celular e os títulos do menu lateral. */
+export const ICONES_BOLINHA: Record<IdBolinha, LucideIcon> = {
+  lancar: CalendarCheck,
+  atendimento: MessagesSquare,
+  financeiro: Wallet,
+  relatorios: ChartLine,
+  configuracoes: Settings,
+  meu_dia: CalendarDays,
+  minha_comissao: Coins,
+  minha_meta: Target,
 };

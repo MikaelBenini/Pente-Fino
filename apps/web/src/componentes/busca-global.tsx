@@ -14,6 +14,8 @@ import {
   normalizar,
   type ClienteResumo,
   type ComandaResumo,
+  bolinhaDaRota,
+  bolinhasDoMenu,
 } from '@pente-fino/shared';
 import { cn, Dialogo } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -109,13 +111,15 @@ function CaixaDeBusca({ onFechar }: { onFechar: () => void }) {
   });
 
   const resultados = useMemo<Resultado[]>(() => {
+    const { bolinhas } = bolinhasDoMenu(menu, papeis);
     const telas = buscarTelas(menu, termo)
       .slice(0, termo.trim() ? 5 : 8)
       .map<Resultado>((i) => ({
         id: `tela-${i.id}`,
         grupo: 'Telas',
         titulo: i.rotulo,
-        detalhe: i.grupo,
+        // A bolinha onde a tela fica no menu (Fase 2).
+        detalhe: bolinhaDaRota(bolinhas, i.rota)?.rotulo,
         rota: i.rota,
         Icone: ICONES_MENU[i.id],
       }));

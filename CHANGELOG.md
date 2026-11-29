@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (menu em bolinhas e o visual de cada negócio)
+
+- **Menu em bolinhas:** as telas ficam agrupadas por assunto (dono e gestor: Lançar o dia, Atendimento, Financeiro, Relatórios e Configurações; recepção: Lançar o dia e Atendimento; profissional: Meu dia, Minha comissão e Minha meta). No celular, a barra de baixo mostra as bolinhas e cada uma abre as telas dela; perfil, tema e "Sair" ficam no botão "Sua conta" do topo. Os endereços continuam os mesmos, e um aviso "Menu novo" aparece na primeira vez.
+- **Cada tipo de negócio com o seu visual:** a cor de destaque e a forma do menu mudam (barbearia em amarelo, salão em rosa, unhas em coral, estética em verde-água, tatuagem em vermelho, academia em laranja).
+- **O seu negócio no topo do menu:** a inicial na cor do negócio e o nome, no lugar da marca Pente Fino.
+
 ### Adicionado (mentoria: alertas)
 
 - **Alertas da mentoria na central de avisos** (dono e gestor), conferidos toda segunda de manhã: serviço no prejuízo, plano do clube arriscado com o uso real dos assinantes e despesa que subiu 3 meses seguidos (com os valores). Cada um chega no máximo uma vez por mês e leva direto à Mentoria ou ao Financeiro.

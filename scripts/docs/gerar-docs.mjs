@@ -268,11 +268,20 @@ async function gerarPlanosEMenu() {
   p += `## Recursos conferidos pela API\n\n| Recurso | O que é | A partir de |\n| --- | --- | --- |\n`;
   for (const [id, r] of Object.entries(sh.RECURSOS)) p += `| \`${id}\` | ${celula(r.nome)} | ${sh.NOME_PLANO[r.desde]} |\n`;
 
-  let m = `${AVISO}# Menu por papel\n\nFonte: \`packages/shared/src/menu.ts\` (\`ITENS_MENU\`, \`menuPara\`). A tela só aparece no menu de quem pode abri-la; o plano pode esconder telas (\`RECURSO_DA_TELA\`).\n\n`;
+  let m = `${AVISO}# Menu por papel\n\nFonte: \`packages/shared/src/menu.ts\` (\`ITENS_MENU\`, \`menuPara\`). A tela só aparece no menu de quem pode abri-la; o plano pode esconder telas (\`RECURSO_DA_TELA\`). As telas ficam agrupadas em bolinhas (\`bolinhasDoMenu\`): uma lista para gestão e balcão e outra para o profissional; o que não cabe em nenhuma fica na conta.\n\n`;
   const papeis = sh.PAPEIS ?? ['dono', 'gestor', 'recepcao', 'barbeiro'];
-  m += `| Tela | Rota | Grupo | ${papeis.join(' | ')} | Recurso do plano |\n| --- | --- | --- | ${papeis.map(() => '---').join(' | ')} | --- |\n`;
+  // A bolinha da tela: a de gestão e balcão ou, se não houver, a do profissional.
+  const bolinhaDe = (id) => {
+    for (const papel of ['dono', 'recepcao', 'profissional']) {
+      const { bolinhas } = sh.bolinhasDoMenu(sh.menuPara([papel]), [papel]);
+      const b = bolinhas.find((x) => x.itens.some((i) => i.id === id));
+      if (b) return b.rotulo;
+    }
+    return 'Conta';
+  };
+  m += `| Tela | Rota | Bolinha | ${papeis.join(' | ')} | Recurso do plano |\n| --- | --- | --- | ${papeis.map(() => '---').join(' | ')} | --- |\n`;
   for (const i of sh.ITENS_MENU)
-    m += `| ${i.rotulo} | \`${i.rota}\` | ${i.grupo} | ${papeis.map((x) => (i.papeis.includes(x) ? 'sim' : '')).join(' | ')} | ${sh.RECURSO_DA_TELA?.[i.id] ?? ''} |\n`;
+    m += `| ${i.rotulo} | \`${i.rota}\` | ${bolinhaDe(i.id)} | ${papeis.map((x) => (i.papeis.includes(x) ? 'sim' : '')).join(' | ')} | ${sh.RECURSO_DA_TELA?.[i.id] ?? ''} |\n`;
   return { planos: p, menu: m };
 }
 
