@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (mentoria: e se eu…?)
+
+- **"E se eu…?"** (Mentoria): escolha aumentar o preço, contratar alguém, mudar a comissão ou dar desconto, ajuste os números e veja o lucro de um mês como o passado antes e depois, com a conta linha a linha. Ao contratar, mostra quantos atendimentos a pessoa precisa fazer para se pagar.
+
 ### Adicionado (mentoria: meu clube dá lucro?)
 
 - **"Meu clube dá lucro?"** (Mentoria): um simulador por plano. Parte do uso real dos assinantes nos últimos 3 meses e do custo real de cada atendimento (tempo, comissão e produto). Mostra quanto entra, quanto custa, quanto sobra por mês e com quantos atendimentos por assinante a mensalidade empata.

@@ -10,6 +10,9 @@ import {
   type DadosMentoriaClube,
   type DadosMentoriaPrecos,
   type PlanoParaSimular,
+  type Indicadores,
+  type MudancaEse,
+  simularEse,
   type RiscoClube,
   custoPorAtendimentoDoPlano,
   lerMoeda,
@@ -67,6 +70,7 @@ export function TelaMentoria() {
             rotulo: 'Meu clube dá lucro?',
             conteudo: <MeuClube unidadeId={unidadeId} />,
           },
+          { id: 'ese', rotulo: 'E se eu…?', conteudo: <ESeEu unidadeId={unidadeId} /> },
         ]}
       />
       <p className="text-sm text-tinta-suave">
@@ -426,5 +430,205 @@ function SimuladorPlano({ plano, dados }: { plano: PlanoParaSimular; dados: Dado
         {plano.servicos.map((x) => x.nome).join(', ')}.
       </p>
     </li>
+  );
+}
+
+const CENARIOS = [
+  { id: 'preco', rotulo: 'Aumentar o preço' },
+  { id: 'contratar', rotulo: 'Contratar alguém' },
+  { id: 'comissao', rotulo: 'Mudar a comissão' },
+  { id: 'desconto', rotulo: 'Dar desconto' },
+] as const;
+type Cenario = (typeof CENARIOS)[number]['id'];
+
+/** O último mês fechado (AAAA-MM-01 e o último dia), base do "e se". */
+function mesPassado(): { de: string; ate: string; rotulo: string } {
+  const hoje = new Date();
+  const inicio = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 1, 1));
+  const fim = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 0));
+  return {
+    de: inicio.toISOString().slice(0, 10),
+    ate: fim.toISOString().slice(0, 10),
+    rotulo: inicio.toLocaleDateString('pt-BR', { month: 'long', timeZone: 'UTC' }),
+  };
+}
+
+const numero = (t: string) => Number(t.replace(',', '.')) || 0;
+
+/** F4: "E se eu…?" — o efeito de uma mudança no lucro de um mês como o passado. */
+function ESeEu({ unidadeId }: { unidadeId: string }) {
+  const mes = mesPassado();
+  const [cenario, setCenario] = useState<Cenario>('preco');
+  const [campos, setCampos] = useState({
+    aumento: '10',
+    perda: '5',
+    salario: '2000',
+    atendimentos: '80',
+    comissaoNovo: '40',
+    novaComissao: '40',
+    desconto: '10',
+    parte: '30',
+  });
+  const mudar = (k: keyof typeof campos) => (e: { target: { value: string } }) =>
+    setCampos((c) => ({ ...c, [k]: e.target.value.replace(/[^\d,.]/g, '') }));
+  const base = useQuery({
+    queryKey: ['mentoria', 'ese', unidadeId, mes.de],
+    queryFn: () =>
+      api<{ atual: Indicadores }>(`indicadores?de=${mes.de}&ate=${mes.ate}&unidadeId=${unidadeId}`),
+    enabled: !!unidadeId,
+  });
+  const mudanca: MudancaEse =
+    cenario === 'preco'
+      ? { tipo: 'preco', aumentoPct: numero(campos.aumento), perdaPct: numero(campos.perda) }
+      : cenario === 'contratar'
+        ? {
+            tipo: 'contratar',
+            salario: lerMoeda(campos.salario) ?? 0,
+            atendimentosMes: numero(campos.atendimentos),
+            comissaoPct: numero(campos.comissaoNovo),
+          }
+        : cenario === 'comissao'
+          ? { tipo: 'comissao', novaPct: numero(campos.novaComissao) }
+          : {
+              tipo: 'desconto',
+              descontoPct: numero(campos.desconto),
+              partePct: numero(campos.parte),
+            };
+  return (
+    <Estado consulta={base}>
+      {() => {
+        const i = base.data!.atual;
+        if (i.receitaServicos + i.receitaProdutos === 0)
+          return (
+            <p className="text-tinta-suave">
+              Sem comandas fechadas em {mes.rotulo} nesta unidade: o simulador precisa de um mês com
+              movimento.
+            </p>
+          );
+        const r = simularEse(
+          {
+            receitaServicos: i.receitaServicos,
+            receitaProdutos: i.receitaProdutos,
+            comissoes: i.comissoes,
+            lucro: i.lucro,
+            atendimentos: i.atendimentos,
+          },
+          mudanca,
+        );
+        return (
+          <div className="flex flex-col gap-5">
+            <p className="text-tinta-suave">
+              Base: o mês de {mes.rotulo}, com {formatarMoeda(i.faturamento)} de faturamento e{' '}
+              {formatarMoeda(i.lucro)} de lucro.
+            </p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="O que você quer testar">
+              {CENARIOS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={cenario === c.id}
+                  onClick={() => setCenario(c.id)}
+                  className={`min-h-11 rounded-md border px-4 font-semibold ${cenario === c.id ? 'border-acao bg-acao text-sobre-acao' : 'border-borda-forte bg-superficie'}`}
+                >
+                  {c.rotulo}
+                </button>
+              ))}
+            </div>
+            <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+              {cenario === 'preco' && (
+                <>
+                  <Campo
+                    id="ese-aumento"
+                    rotulo="Aumento no preço (%)"
+                    inputMode="decimal"
+                    value={campos.aumento}
+                    onChange={mudar('aumento')}
+                  />
+                  <Campo
+                    id="ese-perda"
+                    rotulo="Atendimentos que podem ir embora (%)"
+                    inputMode="decimal"
+                    value={campos.perda}
+                    onChange={mudar('perda')}
+                  />
+                </>
+              )}
+              {cenario === 'contratar' && (
+                <>
+                  <Campo
+                    id="ese-salario"
+                    rotulo="Salário fixo por mês (R$)"
+                    inputMode="decimal"
+                    value={campos.salario}
+                    onChange={mudar('salario')}
+                  />
+                  <Campo
+                    id="ese-atendimentos"
+                    rotulo="Atendimentos a mais por mês"
+                    inputMode="numeric"
+                    value={campos.atendimentos}
+                    onChange={mudar('atendimentos')}
+                  />
+                  <Campo
+                    id="ese-comissao-novo"
+                    rotulo="Comissão dele (%)"
+                    inputMode="decimal"
+                    value={campos.comissaoNovo}
+                    onChange={mudar('comissaoNovo')}
+                  />
+                </>
+              )}
+              {cenario === 'comissao' && (
+                <Campo
+                  id="ese-nova-comissao"
+                  rotulo="Nova comissão média (% das vendas)"
+                  inputMode="decimal"
+                  value={campos.novaComissao}
+                  onChange={mudar('novaComissao')}
+                />
+              )}
+              {cenario === 'desconto' && (
+                <>
+                  <Campo
+                    id="ese-desconto"
+                    rotulo="Desconto (%)"
+                    inputMode="decimal"
+                    value={campos.desconto}
+                    onChange={mudar('desconto')}
+                  />
+                  <Campo
+                    id="ese-parte"
+                    rotulo="Em quantos atendimentos (%)"
+                    inputMode="decimal"
+                    value={campos.parte}
+                    onChange={mudar('parte')}
+                  />
+                </>
+              )}
+            </div>
+            <section
+              aria-label="Resultado"
+              className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5"
+            >
+              <p className="text-sm text-tinta-suave">Lucro num mês como {mes.rotulo}</p>
+              <p className="font-denso text-3xl tabular-nums">
+                {formatarMoeda(r.lucroAtual)} → {formatarMoeda(r.lucroNovo)}
+              </p>
+              <p
+                className={`text-lg font-semibold ${r.diferenca < 0 ? 'text-perigo-texto' : 'text-acao-texto'}`}
+              >
+                {r.diferenca >= 0 ? '+' : '−'}
+                {formatarMoeda(Math.abs(r.diferenca))} por mês
+              </p>
+              <ul className="flex flex-col gap-1 text-sm">
+                {r.contas.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        );
+      }}
+    </Estado>
   );
 }

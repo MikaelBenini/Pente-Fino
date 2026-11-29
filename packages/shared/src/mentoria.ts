@@ -297,3 +297,88 @@ export interface DadosMentoriaClube {
   comissao: ComissaoTipica;
   planos: PlanoParaSimular[];
 }
+
+// ─── F4 · Simulador "e se" ───────────────────────────────────────────────────
+
+/** O mês de base (um mês fechado, dos indicadores). */
+export interface BaseEse {
+  receitaServicos: number;
+  receitaProdutos: number;
+  comissoes: number;
+  lucro: number;
+  atendimentos: number;
+}
+
+export type MudancaEse =
+  /** Aumentar o preço dos serviços em X%, perdendo Y% dos atendimentos. */
+  | { tipo: 'preco'; aumentoPct: number; perdaPct: number }
+  /** Contratar alguém: salário fixo e quantos atendimentos a mais por mês, com a comissão dele. */
+  | { tipo: 'contratar'; salario: number; atendimentosMes: number; comissaoPct: number }
+  /** Mudar a comissão (média) para X% das vendas. */
+  | { tipo: 'comissao'; novaPct: number }
+  /** Dar X% de desconto para Y% dos atendimentos. */
+  | { tipo: 'desconto'; descontoPct: number; partePct: number };
+
+export interface ResultadoEse {
+  lucroAtual: number;
+  lucroNovo: number;
+  diferenca: number;
+  /** A conta, linha a linha, para a tela. */
+  contas: string[];
+}
+
+const reais = (c: number) =>
+  `R$ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const pctTexto = (p: number) => `${p.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+
+/**
+ * Efeito de uma mudança no lucro de um mês como o de base (F4). A comissão acompanha a receita
+ * na proporção de hoje (comissões ÷ vendas); o resto das despesas não muda.
+ */
+export function simularEse(base: BaseEse, m: MudancaEse): ResultadoEse {
+  const vendas = base.receitaServicos + base.receitaProdutos;
+  const taxaComissao = vendas > 0 ? base.comissoes / vendas : 0;
+  const porAtendimento = base.atendimentos > 0 ? base.receitaServicos / base.atendimentos : 0;
+  let diferenca: number;
+  const contas: string[] = [];
+  if (m.tipo === 'preco') {
+    const nova =
+      base.receitaServicos * (1 + m.aumentoPct / 100) * (1 - Math.min(100, m.perdaPct) / 100);
+    const delta = nova - base.receitaServicos;
+    const comissao = delta * taxaComissao;
+    diferenca = delta - comissao;
+    contas.push(
+      `Serviços: ${reais(base.receitaServicos)} → ${reais(Math.round(nova))} (preço +${pctTexto(m.aumentoPct)}, ${pctTexto(m.perdaPct)} de atendimentos a menos).`,
+      `Comissão acompanha: ${delta >= 0 ? '+' : '−'}${reais(Math.round(Math.abs(comissao)))}.`,
+    );
+  } else if (m.tipo === 'contratar') {
+    const receita = m.atendimentosMes * porAtendimento;
+    const comissao = receita * (m.comissaoPct / 100);
+    diferenca = receita - comissao - m.salario;
+    contas.push(
+      `${m.atendimentosMes} atendimentos a mais × ${reais(Math.round(porAtendimento))} (média por atendimento) = ${reais(Math.round(receita))}.`,
+      `Menos a comissão dele (${pctTexto(m.comissaoPct)}): ${reais(Math.round(comissao))}. Menos o salário: ${reais(m.salario)}.`,
+    );
+    if (diferenca < 0 && porAtendimento > 0) {
+      const empate = Math.ceil(m.salario / (porAtendimento * (1 - m.comissaoPct / 100)));
+      contas.push(`Para empatar, ele precisa fazer ${empate} atendimentos por mês.`);
+    }
+  } else if (m.tipo === 'comissao') {
+    const nova = vendas * (m.novaPct / 100);
+    diferenca = base.comissoes - nova;
+    contas.push(
+      `Hoje a comissão é ${pctTexto(Math.round(taxaComissao * 1000) / 10)} das vendas: ${reais(base.comissoes)}.`,
+      `Com ${pctTexto(m.novaPct)}: ${reais(Math.round(nova))}.`,
+    );
+  } else {
+    const delta = -base.receitaServicos * (m.partePct / 100) * (m.descontoPct / 100);
+    const comissao = delta * taxaComissao;
+    diferenca = delta - comissao;
+    contas.push(
+      `${pctTexto(m.descontoPct)} de desconto em ${pctTexto(m.partePct)} dos atendimentos: ${reais(Math.round(-delta))} a menos em serviços.`,
+      `A comissão cai junto: ${reais(Math.round(-comissao))}.`,
+    );
+  }
+  diferenca = Math.round(diferenca);
+  return { lucroAtual: base.lucro, lucroNovo: base.lucro + diferenca, diferenca, contas };
+}

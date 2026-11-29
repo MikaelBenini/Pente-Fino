@@ -78,3 +78,23 @@ test('mentoria: simulador do clube mostra o risco quando o uso passa do equilíb
   await expect(plano.getByText('Arriscado')).toBeVisible();
   await expect(plano.getByText(/custa mais do que paga/)).toBeVisible();
 });
+
+// F4: "E se eu…?" — a mudança mostra o lucro de antes e de depois, com a conta.
+test('mentoria: e se eu contratar alguém', async ({ page }) => {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
+  await page.getByLabel('Senha').fill('pentefino123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.waitForURL(/inicio/);
+
+  await page.goto('/mentoria');
+  await page.getByRole('tab', { name: 'E se eu…?' }).click();
+  await expect(page.getByText(/^Base: o mês de/)).toBeVisible();
+  await page.getByRole('button', { name: 'Contratar alguém' }).click();
+  const resultado = page.getByRole('region', { name: 'Resultado' });
+  await page.getByLabel('Atendimentos a mais por mês').fill('1');
+  await expect(
+    resultado.getByText(/Para empatar, ele precisa fazer \d+ atendimentos/),
+  ).toBeVisible();
+  await expect(resultado.getByText(/^−R\$/)).toBeVisible();
+});

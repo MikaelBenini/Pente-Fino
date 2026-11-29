@@ -8,7 +8,7 @@ import { proximoHorarioDeEnvio } from './estado-conversa.js';
 import { calcularIndicadores, diasDeTrabalho, projetar } from './indicadores.js';
 import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
-import { analisarServico, custoDaHora, simularClube } from './mentoria.js';
+import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
 const item = (d: Partial<Parameters<typeof calcularIndicadores>[0][number]['itens'][number]>) => ({
@@ -209,6 +209,21 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
       equilibrioUso: 3,
       risco: 'seguro',
     });
+  });
+
+  it('E12 e se eu aumentar o preço', () => {
+    expect(
+      simularEse(
+        {
+          receitaServicos: 2_000_000,
+          receitaProdutos: 0,
+          comissoes: 800_000,
+          lucro: 500_000,
+          atendimentos: 400,
+        },
+        { tipo: 'preco', aumentoPct: 10, perdaPct: 5 },
+      ).diferenca,
+    ).toBe(54_000);
   });
 
   it('E8 automático da madrugada sai às 7h', () => {
