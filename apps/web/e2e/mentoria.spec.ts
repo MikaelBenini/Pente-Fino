@@ -34,3 +34,47 @@ test('mentoria: custo da hora e preço sugerido mudam com a margem', async ({ pa
   await page.getByLabel('Quanto quer que sobre de cada serviço (%)').fill('40');
   await expect(sugerido).not.toHaveText(antes);
 });
+
+// F3: "Meu clube dá lucro?" — com uso alto, o plano vira arriscado e a explicação diz por quê.
+test('mentoria: simulador do clube mostra o risco quando o uso passa do equilíbrio', async ({
+  page,
+}) => {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
+  await page.getByLabel('Senha').fill('pentefino123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.waitForURL(/inicio/);
+
+  // Um plano na primeira unidade (a demonstração pode não ter), com a sessão do navegador.
+  const unidades = (await (await page.request.get('/api/unidades')).json()) as {
+    id: string;
+    ativa: boolean;
+  }[];
+  const unidadeId = unidades.find((u) => u.ativa)!.id;
+  const servicos = (await (await page.request.get('/api/servicos')).json()) as {
+    id: string;
+    ativo: boolean;
+    unidadeIds: string[];
+  }[];
+  const servico = servicos.find((x) => x.ativo && x.unidadeIds.includes(unidadeId))!;
+  const criado = await page.request.post('/api/clube/itens', {
+    headers: { origin: new URL(page.url()).origin },
+    data: {
+      unidadeId,
+      tipo: 'assinatura',
+      nome: `Clube Mentoria ${Date.now().toString(36)}`,
+      valor: 9990,
+      limiteUsoMes: null,
+      servicos: [{ servicoId: servico.id, quantidade: null, comissaoValorFixo: null }],
+    },
+  });
+  expect(criado.ok(), await criado.text()).toBe(true);
+
+  await page.goto('/mentoria');
+  await page.getByRole('tab', { name: 'Meu clube dá lucro?' }).click();
+  const plano = page.getByRole('list', { name: 'Planos do clube' }).getByRole('listitem').first();
+  await expect(plano).toBeVisible();
+  await plano.getByLabel('Atendimentos por assinante no mês').fill('30');
+  await expect(plano.getByText('Arriscado')).toBeVisible();
+  await expect(plano.getByText(/custa mais do que paga/)).toBeVisible();
+});

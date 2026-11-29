@@ -8,7 +8,7 @@ import { proximoHorarioDeEnvio } from './estado-conversa.js';
 import { calcularIndicadores, diasDeTrabalho, projetar } from './indicadores.js';
 import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
-import { analisarServico, custoDaHora } from './mentoria.js';
+import { analisarServico, custoDaHora, simularClube } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
 const item = (d: Partial<Parameters<typeof calcularIndicadores>[0][number]['itens'][number]>) => ({
@@ -196,6 +196,18 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
       margemPct: 34,
       precoMinimo: 2167,
       precoSugerido: 3250,
+    });
+  });
+
+  it('E11 simulador do clube', () => {
+    expect(
+      simularClube({ preco: 9990, assinantes: 20, usoMedioMes: 2, custoPorAtendimento: 3300 }),
+    ).toMatchObject({
+      receitaMes: 199800,
+      custoMes: 132000,
+      lucroMes: 67800,
+      equilibrioUso: 3,
+      risco: 'seguro',
     });
   });
 

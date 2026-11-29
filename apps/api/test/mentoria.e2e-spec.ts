@@ -2,7 +2,13 @@
 // meses, horário da equipe, comissão típica e preço de tabela).
 import type { INestApplication } from '@nestjs/common';
 import { criarPrisma, naConta } from '@pente-fino/db';
-import { analisarServico, dataLocal, type DadosMentoriaPrecos } from '@pente-fino/shared';
+import {
+  analisarServico,
+  custoPorAtendimentoDoPlano,
+  dataLocal,
+  type DadosMentoriaClube,
+  type DadosMentoriaPrecos,
+} from '@pente-fino/shared';
 import type { App } from 'supertest/types.js';
 import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
 
@@ -13,6 +19,7 @@ let dono: Cliente;
 let gestor: Cliente;
 let recepcao: Cliente;
 let corte = '';
+let prof = '';
 const hoje = dataLocal(new Date());
 const mesAntes = (n: number) => {
   const d = new Date(`${hoje.slice(0, 7)}-15T12:00:00Z`);
@@ -44,7 +51,7 @@ beforeAll(async () => {
     })
     .expect(201);
   const usuarios = (await dono.get('/usuarios')).body as { id: string; email: string }[];
-  const prof = (
+  prof = (
     await dono
       .post('/profissionais', {
         unidadeId: a.unidadeA,
@@ -137,5 +144,46 @@ describe('mentoria: quanto cobrar', () => {
       margemAlvoPct: 20,
     });
     expect(analise.comissao).toBe(2000);
+  });
+
+  it('meu clube dá lucro: plano com o uso real e o custo de cada atendimento', async () => {
+    const plano = (
+      await dono
+        .post('/clube/itens', {
+          unidadeId: a.unidadeA,
+          tipo: 'assinatura',
+          nome: 'Clube Corte',
+          valor: 9990,
+          limiteUsoMes: null,
+          servicos: [{ servicoId: corte, quantidade: 4, comissaoValorFixo: null }],
+        })
+        .expect(201)
+    ).body.id as string;
+    const cliente = (
+      await recepcao.post('/clientes', { nome: 'Assinante', telefone: '11977007001' }).expect(201)
+    ).body.id as string;
+    await recepcao
+      .post('/clube/adesoes', { clienteId: cliente, itemClubeId: plano, inicio: hoje })
+      .expect(201);
+    await dono
+      .post('/comandas', {
+        unidadeId: a.unidadeA,
+        profissionalId: prof,
+        clienteId: cliente,
+        servicoIds: [corte],
+      })
+      .expect(201);
+    await recepcao.get(`/mentoria/clube?unidadeId=${a.unidadeA}`).expect(403);
+    const d = (await dono.get(`/mentoria/clube?unidadeId=${a.unidadeA}`).expect(200))
+      .body as DadosMentoriaClube;
+    const p = d.planos.find((x) => x.id === plano)!;
+    // 1 uso em 3 meses ÷ 3 ÷ 1 assinante = 0,3 por mês.
+    expect(p).toMatchObject({ valor: 9990, ativos: 1, usoMedioMes: 0.3 });
+    expect(p.servicos).toEqual([
+      expect.objectContaining({ servicoId: corte, preco: 5000, usos: 1, comissaoValorFixo: null }),
+    ]);
+    expect(custoPorAtendimentoDoPlano(p.servicos, d.custoHora.porHora, d.comissao)).toBeGreaterThan(
+      2000 + 300,
+    );
   });
 });

@@ -192,6 +192,14 @@ Estimativas com a conta aberta (`packages/shared/src/mentoria.ts`), sem IA.
   **(E10)** Despesas fixas de R$ 6.000 por mês ÷ 400 h = R$ 15,00 por hora. Corte de R$ 50,00, 40
   min, produto R$ 3,00, comissão 40%: tempo R$ 10,00, comissão R$ 20,00, sobra R$ 17,00 (34%);
   empata em R$ 21,67; para sobrar 20%, R$ 32,50.
+- **Simulador do clube (F3):** custo por atendimento do plano = média do custo real (tempo +
+  comissão do clube sobre a tabela, ou o fixo do plano, + produto) dos serviços cobertos, pesada
+  pelo uso real dos últimos 3 meses (`custoPorAtendimentoDoPlano`). Entra = mensalidade ×
+  assinantes; custo = uso médio × assinantes × custo por atendimento; **empata com** = mensalidade
+  ÷ custo por atendimento. Risco: uso até 70% do equilíbrio é seguro, até 100% atenção, acima
+  arriscado (`simularClube`). Uso de partida: o real (itens cobertos ÷ 3 meses ÷ assinantes).
+  **(E11)** Plano de R$ 99,90, 20 assinantes, 2 usos por mês, atendimento a R$ 33,00: entra
+  R$ 1.998,00, custa R$ 1.320,00, sobra R$ 678,00; empata com 3 usos; seguro.
 
 ## Proteção dos números de WhatsApp
 

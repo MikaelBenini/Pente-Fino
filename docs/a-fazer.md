@@ -37,7 +37,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 - [ ] **Fase 2 · Interface mais simples** (aguardando aprovação; depende das decisões da Fase 1)
 - [ ] **Fase 3 · Mentoria financeira** (aprovada em 29/11)
   - [x] F1 e F2: custo da hora e quanto cobrar por serviço (tela Mentoria)
-  - [ ] F3: simulador do clube ("meu clube dá lucro?")
+  - [x] F3: simulador do clube ("meu clube dá lucro?")
   - [ ] F4: simulador "e se" (preço, contratar, comissão, desconto)
   - [ ] F5: alertas (margem negativa, clube no prejuízo, despesa subindo 3 meses)
 - [ ] **Fase 4 · IA opcional** (aguardando aprovação; muda a ADR 0007)
