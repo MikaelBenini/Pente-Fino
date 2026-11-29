@@ -272,8 +272,13 @@ test('barbeiro no celular vê só as próprias comandas', async ({ page }, info)
   await page.getByLabel('Senha').fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/hoje/);
+  // Fase 2: "Meu dia" abre a folha com Hoje, Comandas e Clientes.
   await page
     .getByRole('navigation', { name: 'Menu rápido' })
+    .getByRole('button', { name: 'Meu dia' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Meu dia' })
     .getByRole('link', { name: 'Comandas' })
     .click();
   await expect(page.getByRole('heading', { name: 'Comandas' })).toBeVisible();

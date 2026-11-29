@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { itemDaRota, menuDasFuncoes, menuDoPlano, menuEmGrupos, menuPara } from './menu.js';
+import {
+  bolinhaDaRota,
+  bolinhasDoMenu,
+  itemDaRota,
+  menuDasFuncoes,
+  menuDoPlano,
+  menuPara,
+} from './menu.js';
 import type { Funcao } from './vocabulario.js';
 
 const rotulos = (papeis: Parameters<typeof menuPara>[0]) => menuPara(papeis).map((i) => i.rotulo);
@@ -37,19 +44,6 @@ describe('menu por papel', () => {
   it('o que a recepção vê, dono e gestor também veem', () => {
     for (const papel of ['dono', 'gestor'] as const)
       for (const item of rotulos(['recepcao'])) expect(rotulos([papel])).toContain(item);
-  });
-
-  it('menu longo vem em seções; o curto fica numa lista só', () => {
-    expect(menuEmGrupos(menuPara(['dono'])).map((g) => g.grupo)).toEqual([
-      'Dia a dia',
-      'Gestão',
-      'Cadastros',
-      'WhatsApp',
-      'Conta',
-    ]);
-    expect(menuEmGrupos(menuPara(['recepcao']))).toEqual([
-      { grupo: null, itens: menuPara(['recepcao']) },
-    ]);
   });
 
   it('recepção', () => {
@@ -118,5 +112,43 @@ describe('funções da conta no menu (Fase 1d)', () => {
     expect(ids([])).not.toContain('pacotes');
     expect(ids(['pacotes'])).toContain('pacotes');
     expect(ids([])).toContain('clube');
+  });
+});
+
+describe('bolinhas por papel (Fase 2, I1)', () => {
+  const nomes = (papeis: Parameters<typeof menuPara>[0]) =>
+    bolinhasDoMenu(menuPara(papeis), papeis).bolinhas.map((b) => b.rotulo);
+
+  it('dono: 5 bolinhas; recepção: 2; profissional: 3', () => {
+    expect(nomes(['dono'])).toEqual([
+      'Lançar o dia',
+      'Atendimento',
+      'Financeiro',
+      'Relatórios',
+      'Configurações',
+    ]);
+    expect(nomes(['recepcao'])).toEqual(['Lançar o dia', 'Atendimento']);
+    expect(nomes(['profissional'])).toEqual(['Meu dia', 'Minha comissão', 'Minha meta']);
+  });
+
+  it('toda tela do menu fica numa bolinha ou nos fixos, uma vez só', () => {
+    for (const papeis of [['dono'], ['gestor'], ['recepcao'], ['profissional']] as const) {
+      const menu = menuPara(papeis);
+      const { bolinhas, fixos } = bolinhasDoMenu(menu, papeis);
+      const todos = [...bolinhas.flatMap((b) => b.itens), ...fixos].map((i) => i.id);
+      expect(todos.sort()).toEqual(menu.map((i) => i.id).sort());
+    }
+    expect(bolinhasDoMenu(menuPara(['dono']), ['dono']).fixos.map((i) => i.id)).toEqual(['ajuda']);
+  });
+
+  it('bolinha sem tela some (ex.: plano sem o financeiro)', () => {
+    const menu = menuPara(['dono']).filter((i) => !['financeiro', 'mentoria'].includes(i.id));
+    expect(bolinhasDoMenu(menu, ['dono']).bolinhas.map((b) => b.id)).not.toContain('financeiro');
+  });
+
+  it('acha a bolinha da tela aberta, inclusive subtela', () => {
+    const { bolinhas } = bolinhasDoMenu(menuPara(['dono']), ['dono']);
+    expect(bolinhaDaRota(bolinhas, '/comandas/123')?.id).toBe('lancar');
+    expect(bolinhaDaRota(bolinhas, '/mentoria')?.id).toBe('financeiro');
   });
 });

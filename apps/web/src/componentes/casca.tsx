@@ -3,7 +3,9 @@
 import {
   itemDaRota,
   menuDoPlano,
-  menuEmGrupos,
+  bolinhaDaRota,
+  bolinhasDoMenu,
+  type Bolinha,
   menuDaLicenca,
   menuDasFuncoes,
   menuPara,
@@ -21,7 +23,6 @@ import {
   CircleSlash,
   CircleUserRound,
   CloudOff,
-  Ellipsis,
   LogOut,
   MessageCircleOff,
   MessagesSquare,
@@ -56,8 +57,8 @@ import {
 } from '@/lib/sessao';
 import { useTema } from '@/lib/tema';
 import { Contexto, nomeDaUnidade, useApp, type ContextoApp } from './contexto-app';
-import { ICONES_MENU } from './icones-menu';
-import { Marca } from './marca';
+import { ICONES_BOLINHA, ICONES_MENU } from './icones-menu';
+import { MarcaDoNegocio } from './marca';
 import { ConhecerBasico } from './telas/conhecer-basico';
 import { abrirBusca, BuscaGlobal } from './busca-global';
 
@@ -205,7 +206,10 @@ export function Casca({ children }: { children: ReactNode }) {
 
   return (
     <Contexto value={contexto}>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <div
+        data-segmento={contexto.usuario.segmento}
+        className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]"
+      >
         <MenuLateral />
         <div className="flex min-w-0 flex-col">
           <BarraTopo />
@@ -213,6 +217,7 @@ export function Casca({ children }: { children: ReactNode }) {
           {!!usuario.data?.outrasContas?.length && <FaixaNegocio nome={usuario.data.nomeConta} />}
           <AvisoConexao />
           <AvisoGeral />
+          <AvisoMenuNovo />
           <AvisoConfirmarEmail />
           <AvisoAssinatura />
           <AvisoWhatsapp />
@@ -283,15 +288,16 @@ function MenuLateral() {
   const pathname = usePathname();
   const esperando = useEsperandoAtendente();
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-borda bg-superficie py-5 pl-[max(1rem,env(safe-area-inset-left))] pr-3 lg:flex">
+    <aside className="menu-lateral sticky top-0 hidden h-dvh flex-col gap-6 border-r border-borda py-5 pl-[max(1rem,env(safe-area-inset-left))] pr-3 lg:flex">
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/app"
-          className="rounded-md px-2 focus-visible:outline-2 focus-visible:outline-foco"
+          title={c.usuario.nomeConta}
+          className="flex min-w-0 flex-1 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-foco"
         >
-          <Marca />
+          <MarcaDoNegocio nome={c.usuario.nomeConta} />
         </Link>
-        <div className="flex items-center">
+        <div className="flex shrink-0 items-center">
           <BotaoSuporteDoPainel />
           <BotaoAvisos className="grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
         </div>
@@ -313,8 +319,15 @@ function MenuLateral() {
         aria-label="Menu principal"
         className="-mr-3 flex flex-1 flex-col gap-4 overflow-y-auto pr-3"
       >
-        {menuEmGrupos(c.menu).map(({ grupo, itens }) => (
-          <div key={grupo ?? 'menu'} className="flex flex-col gap-1">
+        {(() => {
+          const { bolinhas, fixos } = bolinhasDoMenu(c.menu, c.papeis);
+          // Bolinhas (Fase 2): cada uma é um grupo; o que não cabe em nenhuma vem no fim.
+          return [
+            ...bolinhas.map((b) => ({ grupo: b.rotulo as string | null, itens: b.itens })),
+            ...(fixos.length ? [{ grupo: null, itens: fixos }] : []),
+          ];
+        })().map(({ grupo, itens }) => (
+          <div key={grupo ?? 'fixos'} className="flex flex-col gap-1">
             {grupo && (
               <p
                 id={`menu-${idGrupo(grupo)}`}
@@ -337,24 +350,19 @@ function MenuLateral() {
                       data-menu={item.id}
                       aria-current={atual ? 'page' : undefined}
                       className={cn(
-                        'relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] font-medium transition-colors',
+                        // Forma e cor do item ativo vêm do tipo de negócio (globals.css).
+                        'menu-item relative flex min-h-11 items-center gap-3 px-3 text-[0.95rem] font-medium transition-colors',
                         'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
-                        atual
-                          ? 'bg-superficie-2 text-tinta'
-                          : 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
+                        !atual && 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
                       )}
                     >
                       {atual && (
                         <span
                           aria-hidden
-                          className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-modulo"
+                          className="menu-marcador absolute inset-y-2 left-0 w-1 rounded-r-full bg-modulo"
                         />
                       )}
-                      <Icone
-                        aria-hidden
-                        className={cn('size-5', atual && 'text-modulo-texto')}
-                        strokeWidth={1.75}
-                      />
+                      <Icone aria-hidden className="menu-icone size-5" strokeWidth={1.75} />
                       {item.rotulo}
                       {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
                     </Link>
@@ -612,10 +620,11 @@ function BotaoAvisos({ className }: { className: string }) {
 // ─── Celular e tablet: barra no topo e menu inferior ──────────────────────
 
 function BarraTopo() {
+  const c = useApp();
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-borda bg-fundo/95 pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur lg:hidden">
-      <Link href="/app" className="shrink-0 py-2" aria-label="Pente Fino, início">
-        <Marca compacta />
+      <Link href="/app" className="flex min-w-0 flex-1 py-2">
+        <MarcaDoNegocio nome={c.usuario.nomeConta} compacta />
       </Link>
       <div className="flex min-w-0 items-center gap-1">
         <button
@@ -629,27 +638,29 @@ function BarraTopo() {
         <BotaoSuporteDoPainel />
         <BotaoAvisos className="relative grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
         <SeletorUnidade compacto />
+        <BotaoConta />
       </div>
     </header>
   );
 }
 
-/** Até 4 atalhos + "Mais" (que também leva ao perfil, ao tema e a "Sair"). */
+/**
+ * Celular (Fase 2): uma bolinha por grupo na barra de baixo. A bolinha com uma tela só vai
+ * direto; as outras abrem a folha com as telas dela (no máximo 2 toques até qualquer tela).
+ */
 function MenuInferior() {
   const c = useApp();
   const pathname = usePathname();
   const esperando = useEsperandoAtendente();
-  const [maisAberto, setMaisAberto] = useState(false);
-  const cabem = c.menu.length <= 4;
-  const atalhos = cabem ? c.menu : c.menu.slice(0, 4);
-  const resto = cabem ? [] : c.menu.slice(4);
-  const restoAtivo = resto.some((i) => ativo(pathname, i));
+  const { bolinhas } = bolinhasDoMenu(c.menu, c.papeis);
+  const [aberta, setAberta] = useState<Bolinha | null>(null);
+  const atual = bolinhaDaRota(bolinhas, pathname);
 
-  const classeItem = (atual: boolean) =>
+  const classeItem = (marcada: boolean) =>
     cn(
       'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[0.72rem] font-semibold leading-tight',
       'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
-      atual ? 'text-tinta' : 'text-tinta-suave',
+      marcada ? 'text-tinta' : 'text-tinta-suave',
     );
 
   return (
@@ -659,63 +670,147 @@ function MenuInferior() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-superficie/95 pr-[max(0.25rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(0.25rem,env(safe-area-inset-left))] backdrop-blur lg:hidden"
       >
         <ul className="flex">
-          {atalhos.map((item) => {
-            const Icone = ICONES_MENU[item.id];
-            const atual = ativo(pathname, item);
-            return (
-              <li key={item.id} className="flex flex-1">
-                <Link
-                  href={item.rota}
-                  data-menu={item.id}
-                  aria-current={atual ? 'page' : undefined}
-                  className={classeItem(atual)}
+          {bolinhas.map((b) => {
+            const Icone = ICONES_BOLINHA[b.id];
+            const marcada = atual?.id === b.id;
+            const temConversas = b.itens.some((i) => i.id === 'conversas');
+            const conteudo = (
+              <>
+                <span
+                  className={cn(
+                    'relative grid h-7 w-12 place-items-center rounded-full',
+                    marcada && 'bg-modulo text-sobre-modulo',
+                  )}
                 >
-                  <span
-                    className={cn(
-                      'relative grid h-7 w-12 place-items-center rounded-full',
-                      atual && 'bg-modulo text-sobre-modulo',
-                    )}
+                  <Icone aria-hidden className="size-5" strokeWidth={marcada ? 2 : 1.75} />
+                  {temConversas && (
+                    <Contador n={esperando} className="absolute -top-1 -right-0.5" />
+                  )}
+                </span>
+                <span className="max-w-full truncate">{b.rotulo}</span>
+              </>
+            );
+            return (
+              <li key={b.id} className="flex flex-1">
+                {b.itens.length === 1 ? (
+                  <Link
+                    href={b.itens[0]!.rota}
+                    data-menu={b.itens[0]!.id}
+                    aria-current={marcada ? 'page' : undefined}
+                    className={classeItem(marcada)}
                   >
-                    <Icone aria-hidden className="size-5" strokeWidth={atual ? 2 : 1.75} />
-                    {item.id === 'conversas' && (
-                      <Contador n={esperando} className="absolute -top-1 -right-0.5" />
-                    )}
-                  </span>
-                  <span className="max-w-full truncate">{item.rotulo}</span>
-                </Link>
+                    {conteudo}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    data-bolinha={b.id}
+                    data-rotulo={b.rotulo}
+                    aria-haspopup="dialog"
+                    aria-expanded={aberta?.id === b.id}
+                    onClick={() => setAberta(b)}
+                    className={classeItem(marcada)}
+                  >
+                    {conteudo}
+                  </button>
+                )}
               </li>
             );
           })}
-          <li className="flex flex-1">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={maisAberto}
-              onClick={() => setMaisAberto(true)}
-              className={classeItem(restoAtivo)}
-            >
-              <span
-                className={cn(
-                  'relative grid h-7 w-12 place-items-center rounded-full',
-                  restoAtivo && 'bg-modulo text-sobre-modulo',
-                )}
-              >
-                <Ellipsis aria-hidden className="size-5" strokeWidth={1.75} />
-                {resto.some((i) => i.id === 'conversas') && (
-                  <Contador n={esperando} className="absolute -top-1 -right-0.5" />
-                )}
-              </span>
-              Mais
-            </button>
-          </li>
         </ul>
       </nav>
-      <FolhaMais
-        aberta={maisAberto}
-        itens={resto}
-        esperando={esperando}
-        onFechar={() => setMaisAberto(false)}
-      />
+      <FolhaBolinha bolinha={aberta} esperando={esperando} onFechar={() => setAberta(null)} />
+    </>
+  );
+}
+
+/** As telas de uma bolinha, numa folha que sobe de baixo. */
+function FolhaBolinha({
+  bolinha,
+  esperando,
+  onFechar,
+}: {
+  bolinha: Bolinha | null;
+  esperando: number;
+  onFechar: () => void;
+}) {
+  const pathname = usePathname();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialogo.current;
+    if (!d) return;
+    if (bolinha && !d.open) d.showModal?.();
+    if (!bolinha && d.open) d.close();
+  }, [bolinha]);
+  return (
+    <dialog
+      ref={dialogo}
+      aria-label={bolinha?.rotulo ?? 'Menu'}
+      onClose={onFechar}
+      onClick={(e) => e.target === e.currentTarget && onFechar()}
+      className="mt-auto mb-0 w-full max-w-none rounded-t-xl border-t border-borda bg-superficie p-0 text-tinta backdrop:bg-black/60 lg:hidden"
+    >
+      {bolinha && (
+        <div className="flex flex-col gap-2 px-[max(1rem,env(safe-area-inset-left))] pt-3 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between">
+            <p className="text-lg font-semibold">{bolinha.rotulo}</p>
+            <Botao variante="fantasma" aria-label="Fechar" onClick={onFechar} className="px-3">
+              <X aria-hidden className="size-5" />
+            </Botao>
+          </div>
+          <ul className="flex flex-col">
+            {bolinha.itens.map((item) => {
+              const Icone = ICONES_MENU[item.id];
+              const atual = ativo(pathname, item);
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={item.rota}
+                    data-menu={item.id}
+                    onClick={onFechar}
+                    aria-current={atual ? 'page' : undefined}
+                    className={cn(
+                      // A mesma forma e cor do menu lateral (tipo de negócio, globals.css).
+                      'menu-item flex min-h-12 items-center gap-3 px-3 font-medium text-tinta focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
+                      !atual && 'hover:bg-superficie-2',
+                    )}
+                  >
+                    <Icone
+                      aria-hidden
+                      className={cn('menu-icone size-5', !atual && 'text-tinta-suave')}
+                      strokeWidth={1.75}
+                    />
+                    {item.rotulo}
+                    {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/** Celular: a conta (perfil, ajuda, outros negócios, tema e sair), pelo botão do topo. */
+function BotaoConta() {
+  const c = useApp();
+  const [aberta, setAberta] = useState(false);
+  const { fixos } = bolinhasDoMenu(c.menu, c.papeis);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Sua conta"
+        aria-haspopup="dialog"
+        aria-expanded={aberta}
+        onClick={() => setAberta(true)}
+        className="grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
+      >
+        <CircleUserRound aria-hidden className="size-5" />
+      </button>
+      <FolhaMais aberta={aberta} itens={fixos} esperando={0} onFechar={() => setAberta(false)} />
     </>
   );
 }
@@ -750,7 +845,7 @@ function FolhaMais({
   return (
     <dialog
       ref={dialogo}
-      aria-label="Mais opções"
+      aria-label="Sua conta"
       onClose={onFechar}
       onClick={(e) => e.target === e.currentTarget && onFechar()}
       className="mt-auto mb-0 w-full max-w-none rounded-t-xl border-t border-borda bg-superficie p-0 text-tinta backdrop:bg-black/60 lg:hidden"
@@ -768,7 +863,7 @@ function FolhaMais({
           </Botao>
         </div>
         {itens.length > 0 && (
-          <nav aria-label="Mais itens do menu">
+          <nav aria-label="Mais telas">
             <ul className="flex flex-col">
               {itens.map((item) => {
                 const Icone = ICONES_MENU[item.id];
@@ -828,6 +923,43 @@ function FolhaMais({
  * só para consulta. O dono vai direto para a aba Assinatura; a equipe é orientada a falar com ele.
  */
 /** Aviso da administração do sistema para todas as barbearias (manutenção, novidade). */
+const CHAVE_MENU_NOVO = 'pf-menu-bolinhas-visto';
+
+/** Fase 2: na primeira vez neste aparelho, conta que o menu mudou (e que nada mudou de endereço). */
+function AvisoMenuNovo() {
+  // A casca só aparece no navegador (depois de carregar a sessão): dá para ler o aparelho já.
+  const [visto, setVisto] = useState(() => {
+    try {
+      return typeof window === 'undefined' || localStorage.getItem(CHAVE_MENU_NOVO) === '1';
+    } catch {
+      return true;
+    }
+  });
+  if (visto) return null;
+  const fechar = () => {
+    try {
+      localStorage.setItem(CHAVE_MENU_NOVO, '1');
+    } catch {
+      // Sem armazenamento (janela anônima): só esconde agora.
+    }
+    setVisto(true);
+  };
+  return (
+    <div
+      role="status"
+      className="flex items-center justify-between gap-3 border-b border-borda bg-superficie px-[max(1rem,env(safe-area-inset-left))] py-2 text-sm sm:px-8"
+    >
+      <p>
+        <span className="font-semibold">Menu novo:</span> as telas agora ficam agrupadas por assunto
+        (Lançar o dia, Atendimento, Financeiro…). Os endereços continuam os mesmos.
+      </p>
+      <Botao variante="fantasma" onClick={fechar} className="shrink-0 px-3">
+        Entendi
+      </Botao>
+    </div>
+  );
+}
+
 function AvisoGeral() {
   const aviso = useQuery({
     queryKey: ['sistema', 'aviso'],

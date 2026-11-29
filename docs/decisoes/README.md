@@ -21,3 +21,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0015 | [Licenças: o tipo de negócio é o produto contratado](0015-licencas.md) | Aceita | 2026-11-27 |
 | 0016 | [Pacotes de sessões: igual ao clube nos números](0016-pacotes-de-sessoes.md) | Aceita | 2026-11-28 |
 | 0017 | [Ficha e anamnese: dado sensível cifrado, permissão própria e registro de leitura](0017-ficha-clinica-e-lgpd.md) | Aceita | 2026-11-28 |
+| 0018 | [Fase 2: bolinhas por papel, a comanda continua e a identidade de cada negócio](0018-fase-2-bolinhas-e-identidade.md) | Aceita | 2026-11-29 |

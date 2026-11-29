@@ -32,28 +32,38 @@ async function preencherLogin(page: Page, email: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
-/** Ids dos itens de menu visíveis: menu lateral no computador; barra + "Mais" no celular. */
+/**
+ * Ids das telas que dá para abrir pelo menu: menu lateral no computador; no celular, as bolinhas
+ * da barra (direto ou pela folha de cada uma) e a folha da conta (Fase 2).
+ */
 async function itensDoMenu(page: Page, celular: boolean): Promise<string[]> {
+  const ids = (l: ReturnType<Page['locator']>) =>
+    l.evaluateAll((els) => els.map((e) => e.getAttribute('data-menu')!));
   if (!celular) {
     const nav = page.getByRole('navigation', { name: 'Menu principal' });
     await expect(nav).toBeVisible();
-    return nav
-      .locator('[data-menu]')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-menu')!));
+    return ids(nav.locator('[data-menu]'));
   }
   const barra = page.getByRole('navigation', { name: 'Menu rápido' });
   await expect(barra).toBeVisible();
-  const atalhos = await barra
-    .locator('[data-menu]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-menu')!));
-  await barra.getByRole('button', { name: 'Mais' }).click();
-  const folha = page.getByRole('dialog', { name: 'Mais opções' });
-  await expect(folha).toBeVisible();
-  const resto = await folha
-    .locator('[data-menu]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-menu')!));
-  await folha.getByRole('button', { name: 'Fechar' }).click();
-  return [...atalhos, ...resto];
+  const todos = await ids(barra.locator('[data-menu]'));
+  const bolinhas = barra.locator('[data-bolinha]');
+  for (let i = 0; i < (await bolinhas.count()); i++) {
+    const botao = bolinhas.nth(i);
+    const nome = (await botao.getAttribute('data-rotulo'))!;
+    await botao.click();
+    const folha = page.getByRole('dialog', { name: nome });
+    await expect(folha).toBeVisible();
+    todos.push(...(await ids(folha.locator('[data-menu]'))));
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    await expect(folha).toBeHidden();
+  }
+  await page.getByRole('button', { name: 'Sua conta' }).click();
+  const conta = page.getByRole('dialog', { name: 'Sua conta' });
+  await expect(conta).toBeVisible();
+  todos.push(...(await ids(conta.locator('[data-menu]'))));
+  await conta.getByRole('button', { name: 'Fechar' }).click();
+  return todos;
 }
 
 for (const { email, papel, inicial, proibida } of PAPEIS) {
@@ -64,7 +74,8 @@ for (const { email, papel, inicial, proibida } of PAPEIS) {
 
     // A demonstração é uma barbearia: funções como Pacotes ficam desligadas.
     const esperado = menuDasFuncoes(menuPara([papel]), []).map((i) => i.id);
-    expect(await itensDoMenu(page, celular)).toEqual(esperado);
+    // As bolinhas agrupam as telas em outra ordem: o que importa é ter todas, uma vez cada.
+    expect((await itensDoMenu(page, celular)).sort()).toEqual([...esperado].sort());
 
     // Endereço digitado à mão também não abre tela de outro papel.
     await page.goto(proibida);
@@ -95,12 +106,9 @@ test('sair encerra a sessão', async ({ page }, info) => {
   await entrar(page, 'rafael@demo.pentefino.dev');
   await expect(page).toHaveURL(/\/hoje$/);
   if (info.project.name === 'celular') {
+    await page.getByRole('button', { name: 'Sua conta' }).click();
     await page
-      .getByRole('navigation', { name: 'Menu rápido' })
-      .getByRole('button', { name: 'Mais' })
-      .click();
-    await page
-      .getByRole('dialog', { name: 'Mais opções' })
+      .getByRole('dialog', { name: 'Sua conta' })
       .getByRole('button', { name: 'Sair' })
       .click();
   } else {
@@ -109,4 +117,19 @@ test('sair encerra a sessão', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto('/hoje');
   await expect(page).toHaveURL(/\/entrar/);
+});
+
+// Fase 2 (pedido do dono em 29/11/2026): o topo do menu mostra o negócio, não a marca Pente Fino,
+// e o painel leva o tipo de negócio (cor e forma do menu mudam por segmento).
+test('o menu mostra o nome do negócio e o tipo de negócio', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'menu lateral só no computador');
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page.locator('[data-segmento="barbearia"]')).toBeVisible();
+  const lateral = page.locator('aside');
+  // O topo leva ao início com o nome do negócio (a demonstração se chama "Barbearia Pente Fino").
+  await expect(lateral.locator('a[href="/app"]')).toContainText('(demonstração)');
+  await expect(
+    lateral.locator('svg[aria-label="Pente Fino"], [data-marca-pente-fino]'),
+  ).toHaveCount(0);
 });
