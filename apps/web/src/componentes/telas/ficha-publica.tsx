@@ -21,8 +21,8 @@ export function TelaFichaPublica() {
     retry: false,
   });
   const enviar = useMutation({
-    mutationFn: (respostas: Record<string, boolean | string>) =>
-      api(`publico/ficha/${token}`, { corpo: { respostas } }),
+    mutationFn: (d: { respostas: Record<string, boolean | string>; aceitouTermo: boolean }) =>
+      api(`publico/ficha/${token}`, { corpo: d }),
   });
 
   if (!valido || f.isError)
@@ -63,11 +63,12 @@ export function TelaFichaPublica() {
         <FormularioFicha
           id="ficha-publica"
           perguntas={d.perguntas}
+          termo={d.termo}
           enviando={enviar.isPending}
           rotuloEnviar="Enviar respostas"
-          onEnviar={async (r) => {
+          onEnviar={async (respostas, aceitouTermo) => {
             try {
-              await enviar.mutateAsync(r);
+              await enviar.mutateAsync({ respostas, aceitouTermo });
             } catch (e) {
               throw new Error(e instanceof ErroApi ? e.message : 'Não foi possível enviar agora.');
             }

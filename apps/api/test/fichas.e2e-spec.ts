@@ -1,5 +1,6 @@
 // Fase 1d (E1 e E5): ficha e anamnese com respostas cifradas, permissão e registro de leitura;
 // fichas prontas por tipo de negócio e o link para o cliente responder sozinho.
+import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { criarPrisma, linkDaFichaDoAgendamento, naConta } from '@pente-fino/db';
 import type { FichaAberta, FichaModeloDetalhe, FichaModeloEntrada } from '@pente-fino/shared';
@@ -126,16 +127,60 @@ describe('ficha e anamnese', () => {
     expect(lista.fichas[0]!.preenchidaPor).toBe('O cliente, pelo link');
   });
 
+  it('termo de consentimento: sem o aceite não grava; aceito, guarda texto, hash e hora', async () => {
+    const termo = 'Autorizo o procedimento. (Teste)';
+    const comTermo = (
+      await dono
+        .post('/fichas/modelos', {
+          nome: 'Ficha com termo',
+          perguntas: [{ id: 'ok', texto: 'Tudo certo?', tipo: 'sim_nao', obrigatoria: false }],
+          termo,
+        })
+        .expect(201)
+    ).body.id as string;
+    const corpo = { modeloId: comTermo, respostas: { ok: true } };
+    await recepcao.post(`/fichas/cliente/${clienteId}`, corpo).expect(400);
+    const id = (
+      await recepcao
+        .post(`/fichas/cliente/${clienteId}`, { ...corpo, aceitouTermo: true })
+        .expect(201)
+    ).body.id as string;
+    const aberta = (await dono.get(`/fichas/${id}`).expect(200)).body as FichaAberta;
+    expect(aberta.termo).toMatchObject({
+      texto: termo,
+      hash: createHash('sha256').update(termo).digest('hex'),
+    });
+    // Mudar o termo depois não muda o que já foi aceito.
+    await dono
+      .put(`/fichas/modelos/${comTermo}`, {
+        nome: 'Ficha com termo',
+        perguntas: [{ id: 'ok', texto: 'Tudo certo?', tipo: 'sim_nao', obrigatoria: false }],
+        termo: 'Texto novo',
+      })
+      .expect(204);
+    expect(((await dono.get(`/fichas/${id}`).expect(200)).body as FichaAberta).termo!.texto).toBe(
+      termo,
+    );
+    // Fica fora da conta do resto do teste.
+    await dono
+      .put(`/fichas/modelos/${comTermo}`, {
+        nome: 'Ficha com termo',
+        perguntas: [{ id: 'ok', texto: 'Tudo certo?', tipo: 'sim_nao', obrigatoria: false }],
+        ativo: false,
+      })
+      .expect(204);
+  });
+
   it('o arquivo "Dados do cliente" leva as fichas, e a exportação fica registrada', async () => {
     const dados = (await dono.get(`/clientes/${clienteId}/dados`).expect(200)).body as {
       fichas: { respostas: { pergunta: string; resposta: string }[] }[];
     };
-    expect(dados.fichas).toHaveLength(2);
+    expect(dados.fichas).toHaveLength(3);
     expect(dados.fichas[0]!.respostas.map((r) => r.resposta)).toContain('resposta teste');
     const leituras = (await dono.get(`/fichas/leituras/cliente/${clienteId}`).expect(200)).body as {
       acao: string;
     }[];
-    expect(leituras.filter((l) => l.acao === 'exportar')).toHaveLength(2);
+    expect(leituras.filter((l) => l.acao === 'exportar')).toHaveLength(3);
   });
 
   it('ao marcar: link da ficha só para quem não respondeu; o link aberto é reaproveitado', async () => {
@@ -173,7 +218,7 @@ describe('ficha e anamnese', () => {
         })
         .expect(200)
     ).body as { fichas: number };
-    expect(r.fichas).toBe(2);
+    expect(r.fichas).toBe(3);
     await dono.get(`/fichas/${fichaId}`).expect(404);
   });
 });

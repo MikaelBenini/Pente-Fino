@@ -42,7 +42,13 @@ export interface DadosDoCliente {
   avaliacoes: { data: string; nota: number | null; comentario: string | null }[];
   mensagens: { data: string; unidade: string; direcao: string; texto: string }[];
   /** Fichas e anamneses respondidas (Fase 1d), com as respostas. */
-  fichas?: { nome: string; data: string; respostas: { pergunta: string; resposta: string }[] }[];
+  fichas?: {
+    nome: string;
+    data: string;
+    respostas: { pergunta: string; resposta: string }[];
+    /** Termo aceito com a ficha (texto e quando), se havia. */
+    termo: { texto: string; aceitoEm: string } | null;
+  }[];
 }
 
 export interface ResultadoAnonimizar {

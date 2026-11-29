@@ -30,6 +30,9 @@ para a equipe não passar o roteiro na mão, e decidiu fazer tudo desligado até
   qual ficha, quando); a aplicação não altera esse registro. O dono vê por cliente.
 - **Exclusão a pedido:** "Apagar dados do cliente" (LGPD) apaga as fichas e os links; o registro de
   leitura fica, sem conteúdo.
+- **Termo de consentimento (E4)** no próprio modelo da ficha: com texto, quem responde precisa
+  aceitar; a ficha guarda o texto da época, o SHA-256 dele e a data e hora (`termo_*`). Mudar o termo
+  não altera os aceites antigos.
 - É a função **`anamnese`** da conta (padrão na estética). A API recusa tudo com ela desligada.
 
 ## Consequências

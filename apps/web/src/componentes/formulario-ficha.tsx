@@ -3,24 +3,29 @@
 // As perguntas de uma ficha na tela (Fase 1d, E1): a mesma usada pela recepção e pelo cliente no
 // link. Sim ou não em dois botões grandes (fácil no celular), opções em lista, texto livre.
 import { conferirRespostas, type Pergunta, type Respostas } from '@pente-fino/shared';
-import { Botao, Campo, cn, Selecao } from '@pente-fino/ui';
+import { Botao, Campo, cn, Marcador, Selecao } from '@pente-fino/ui';
 import { useState } from 'react';
 import { Aviso } from './aviso';
 
 export function FormularioFicha({
   id,
   perguntas,
+  termo,
   enviando,
   rotuloEnviar,
   onEnviar,
 }: {
   id: string;
   perguntas: readonly Pergunta[];
+  /** Termo de consentimento (E4): aparece no fim e precisa do "Li e concordo". */
+  termo?: string | null;
   enviando: boolean;
   rotuloEnviar: string;
-  onEnviar: (respostas: Respostas) => Promise<void>;
+  onEnviar: (respostas: Respostas, aceitouTermo: boolean) => Promise<void>;
 }) {
   const [respostas, setRespostas] = useState<Respostas>({});
+  const [aceitou, setAceitou] = useState(false);
+  const comTermo = !!termo?.trim();
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const mudar = (p: string, r: boolean | string) => {
@@ -41,8 +46,12 @@ export function FormularioFicha({
           setErroGeral('Faltou responder alguma pergunta obrigatória.');
           return;
         }
+        if (comTermo && !aceitou) {
+          setErroGeral('Para continuar, leia e aceite o termo.');
+          return;
+        }
         try {
-          await onEnviar(r.respostas);
+          await onEnviar(r.respostas, aceitou);
         } catch (er) {
           setErroGeral(er instanceof Error ? er.message : 'Não foi possível enviar agora.');
         }
@@ -105,6 +114,25 @@ export function FormularioFicha({
           />
         );
       })}
+      {comTermo && (
+        <section className="flex flex-col gap-2" aria-labelledby={`${id}-termo`}>
+          <h2 id={`${id}-termo`} className="font-semibold">
+            Termo de consentimento
+          </h2>
+          <div
+            tabIndex={0}
+            className="max-h-48 overflow-y-auto rounded-md border border-borda bg-fundo p-3 text-sm whitespace-pre-line"
+          >
+            {termo}
+          </div>
+          <Marcador
+            id={`${id}-aceite`}
+            rotulo="Li e concordo com o termo"
+            checked={aceitou}
+            onChange={(e) => setAceitou(e.target.checked)}
+          />
+        </section>
+      )}
       {erroGeral && <Aviso tom="erro">{erroGeral}</Aviso>}
       <Botao type="submit" carregando={enviando}>
         {rotuloEnviar}

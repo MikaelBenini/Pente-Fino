@@ -881,6 +881,17 @@ function AbrirFicha({ id, onFechar }: { id: string; onFechar: () => void }) {
                 </div>
               ))}
             </dl>
+            {f.data!.termo && (
+              <details className="rounded-md border border-borda p-3 text-sm">
+                <summary className="cursor-pointer font-semibold">
+                  Termo aceito em {formatarDataHora(f.data!.termo.aceitoEm)}
+                </summary>
+                <p className="mt-2 whitespace-pre-line">{f.data!.termo.texto}</p>
+                <p className="mt-2 text-tinta-suave">
+                  Código do texto: {f.data!.termo.hash.slice(0, 16)}
+                </p>
+              </details>
+            )}
             <p className="text-sm text-tinta-suave">
               Respondida em {formatarDataHora(f.data!.preenchidaEm)}
               {f.data!.preenchidaPor && ` · ${f.data!.preenchidaPor}`}. Esta abertura fica
@@ -899,14 +910,14 @@ function PreencherFicha({
   onFechar,
 }: {
   clienteId: string;
-  modelos: { id: string; nome: string; perguntas: Pergunta[] }[];
+  modelos: { id: string; nome: string; perguntas: Pergunta[]; termo?: string | null }[];
   onFechar: () => void;
 }) {
   const [modeloId, setModeloId] = useState(modelos[0]?.id ?? '');
   const modelo = modelos.find((m) => m.id === modeloId);
   const enviar = useAcao(
-    (respostas: Respostas) =>
-      api(`fichas/cliente/${clienteId}`, { corpo: { modeloId, respostas } }),
+    (d: { respostas: Respostas; aceitouTermo: boolean }) =>
+      api(`fichas/cliente/${clienteId}`, { corpo: { modeloId, ...d } }),
     [['fichas-cliente', clienteId]],
   );
   return (
@@ -926,11 +937,12 @@ function PreencherFicha({
             key={modelo.id}
             id="preencher"
             perguntas={modelo.perguntas}
+            termo={modelo.termo}
             enviando={enviar.isPending}
             rotuloEnviar="Salvar ficha"
-            onEnviar={async (r) => {
+            onEnviar={async (respostas, aceitouTermo) => {
               try {
-                await enviar.mutateAsync(r);
+                await enviar.mutateAsync({ respostas, aceitouTermo });
                 onFechar();
               } catch (e) {
                 throw new Error(mensagemDe(e));

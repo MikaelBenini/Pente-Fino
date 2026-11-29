@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (termo de consentimento)
+
+- **Termo de consentimento na ficha:** o dono escreve o termo no modelo da ficha (estética e tatuagem já vêm com um rascunho). Quem responde, pelo link ou na recepção, precisa marcar "Li e concordo".
+- **Prova do aceite:** a ficha guarda o texto aceito, a data e a hora e um código do texto (SHA-256). Mudar o termo depois não muda o que o cliente já aceitou. Aparece ao abrir a ficha e no arquivo "Dados do cliente".
+
 ### Adicionado (ficha no agendamento)
 
 - **A ficha vai junto quando marcam:** pelo bot, a confirmação do horário traz o link da ficha; pelo site, a tela de "horário marcado" mostra "Responder agora". Só quando o serviço pede ficha e o cliente ainda não respondeu no último ano; o link ainda válido é reaproveitado.

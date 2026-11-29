@@ -6,6 +6,7 @@ import {
   fichasProntas,
   fichaModeloSchema,
   MODELO_ANAMNESE_RASCUNHO,
+  temTermo,
   type Pergunta,
 } from './ficha-clinica.js';
 
@@ -21,6 +22,10 @@ describe('ficha clínica (Fase 1d, E1)', () => {
       for (const m of lista) expect(fichaModeloSchema.safeParse(m).success, segmento).toBe(true);
     expect(fichasProntas('estetica')[0]).toBe(MODELO_ANAMNESE_RASCUNHO);
     expect(fichasProntas('academia')).toBe(FICHAS_PRONTAS.barbearia);
+    // Estética e tatuagem já vêm com o termo de consentimento (rascunho).
+    expect(temTermo(fichasProntas('estetica')[0]!.termo)).toBe(true);
+    expect(temTermo(fichasProntas('tatuagem')[0]!.termo)).toBe(true);
+    expect(temTermo(fichasProntas('barbearia')[0]!.termo)).toBe(false);
   });
 
   it('recusa pergunta repetida e opções sem lista', () => {

@@ -16,6 +16,7 @@ import { exigirFuncaoAnamnese, gravarFicha } from './fichas.controller.js';
 const tokenParam = new PipeZod(z.string().regex(/^[A-Za-z0-9_-]{60,70}$/, 'Link inválido.'));
 const NAO_ABRE = 'Este link não abre mais. Peça um novo à equipe.';
 const respostasSchema = z.object({
+  aceitouTermo: z.boolean().optional(),
   respostas: z.record(z.string(), z.union([z.boolean(), z.string().max(2000)])),
 });
 
@@ -60,6 +61,7 @@ export class FichaPublicaController {
         cliente: l.cliente.nome.split(' ')[0] ?? '',
         nome: l.modelo.nome,
         perguntas: l.modelo.perguntas as Pergunta[],
+        termo: l.modelo.termo,
         privacidade: `Suas respostas são usadas só para o seu atendimento, ficam protegidas e só a equipe autorizada de ${conta.nome} pode ver. Você pode pedir para apagar quando quiser. (Texto em revisão.)`,
       };
     });
@@ -89,6 +91,7 @@ export class FichaPublicaController {
         clienteId: l.clienteId,
         modelo: l.modelo,
         respostas: d.respostas,
+        aceitouTermo: d.aceitouTermo,
         usuarioId: null,
       });
       return { ok: true };

@@ -76,8 +76,8 @@
 | [ComissaoIndicacao](#comissaoindicacao) | `comissao_indicacao` | 11 | sim | Uma comissão por fatura paga da indicada (o gatilho da migração "indique_e_ganhe" cria). |
 | [Pacote](#pacote) | `pacote` | 11 | sim | Pacote de sessões que a conta vende (Fase 1d; packages/shared/src/pacotes.ts). |
 | [PacoteCliente](#pacotecliente) | `pacote_cliente` | 16 | sim | Pacote vendido a um cliente: sessões, o que pagou e até quando vale (igual ao clube nos números). |
-| [FichaModelo](#fichamodelo) | `ficha_modelo` | 8 | sim | Modelo de ficha e anamnese (Fase 1d, E1; ADR 0017). Perguntas em JSON (ficha-clinica.ts). |
-| [FichaCliente](#fichacliente) | `ficha_cliente` | 9 | sim | Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta). |
+| [FichaModelo](#fichamodelo) | `ficha_modelo` | 9 | sim | Modelo de ficha e anamnese (Fase 1d, E1; ADR 0017). Perguntas em JSON (ficha-clinica.ts). |
+| [FichaCliente](#fichacliente) | `ficha_cliente` | 12 | sim | Ficha preenchida: as perguntas do momento e as respostas cifradas (AES-256-GCM, chave da conta). |
 | [LeituraFicha](#leituraficha) | `leitura_ficha` | 7 | sim | Quem abriu ou registrou qual ficha e quando (LGPD, E5). Só cresce: a aplicação não apaga. |
 | [LinkFicha](#linkficha) | `link_ficha` | 7 | sim | Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade). |
 
@@ -1965,6 +1965,7 @@ Tabela `ficha_modelo`. Modelo de ficha e anamnese (Fase 1d, E1; ADR 0017). Pergu
 | perguntas | Json | sim |  |
 | servicoIds | String[] | não | Serviços que pedem a ficha (vazio = qualquer serviço).; padrão []; coluna `servico_ids` |
 | ativo | Boolean | sim | padrão true |
+| termo | String | não | Termo de consentimento (opcional): quem responde precisa aceitar; a ficha guarda o texto aceito. |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
@@ -1987,6 +1988,9 @@ Tabela `ficha_cliente`. Ficha preenchida: as perguntas do momento e as respostas
 | perguntas | Json | sim |  |
 | respostas | String | sim | Respostas em JSON, cifradas; nunca em texto aberto no banco nem na auditoria. |
 | preenchidaPorId | String | não | coluna `preenchida_por_id` |
+| termoTexto | String | não | Termo aceito (E4): o texto da época, o SHA-256 dele e quando.; coluna `termo_texto` |
+| termoHash | String | não | coluna `termo_hash` |
+| termoAceitoEm | DateTime | não | coluna `termo_aceito_em` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | conta | Conta | sim | relação com Conta |
 | cliente | Cliente | sim | relação com Cliente |

@@ -11,7 +11,7 @@ import {
   type Pergunta,
   type TipoPergunta,
 } from '@pente-fino/shared';
-import { Botao, Campo, Dialogo, EstadoVazio, Marcador, Selecao } from '@pente-fino/ui';
+import { Botao, Campo, CampoTexto, Dialogo, EstadoVazio, Marcador, Selecao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -188,6 +188,7 @@ function FormFicha({
   const [nome, setNome] = useState(modelo.nome);
   const [ativo, setAtivo] = useState(modelo.ativo);
   const [servicoIds, setServicoIds] = useState<string[]>(modelo.servicoIds);
+  const [termo, setTermo] = useState(modelo.termo ?? '');
   const [linhas, setLinhas] = useState<LinhaPergunta[]>(
     modelo.perguntas.map((p) => ({
       id: existente ? p.id : null,
@@ -242,7 +243,13 @@ function FormFicha({
                 : {}),
             }));
           try {
-            await salvar.mutateAsync({ nome, perguntas, servicoIds, ativo });
+            await salvar.mutateAsync({
+              nome,
+              perguntas,
+              servicoIds,
+              ativo,
+              termo: termo.trim() || null,
+            });
             onFechar();
           } catch (er) {
             setErro(mensagemDe(er));
@@ -333,6 +340,15 @@ function FormFicha({
             ))}
           </div>
         </fieldset>
+        <CampoTexto
+          id="ficha-termo"
+          rotulo="Termo de consentimento (opcional)"
+          dica='Com texto, quem responde precisa marcar "Li e concordo". A ficha guarda o texto aceito, a data e a hora.'
+          rows={5}
+          maxLength={8000}
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+        />
         {existente && (
           <Marcador
             id="ficha-ativa"
