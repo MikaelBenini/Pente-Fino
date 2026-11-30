@@ -7,6 +7,18 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (telas do dia a dia mais simples no celular)
+
+- **Unidade da tela em uma linha:** com "Todas as unidades" no topo, Agenda, Comandas e Caixa mostram "Nesta tela: [Centro] [Jardins]" no lugar do campo grande com explicação.
+- **Uma ação principal por tela:** na Agenda, "Novo agendamento"; em Comandas, "Abrir comanda". As outras ações (lista de espera, bloquear horário, modo recepção e impressão) ficam discretas no computador e em "Mais ações" no celular.
+- **Clientes no celular:** uma lista com o nome, o telefone, as visitas e a última visita; tocar abre a ficha.
+
+### Mudado (telas do dia a dia mais simples)
+
+- **"Nesta tela:"** no lugar do campo grande "Unidade desta tela": com "Todas as unidades" no alto, Agenda, Comandas e Caixa mostram uma faixa curta com um botão por unidade.
+- **Uma ação principal por tela:** na Agenda, "Novo agendamento" fica em destaque e "Lista de espera" e "Bloquear horário" ficam discretos ao lado; em Comandas, "Abrir comanda" em destaque, com "Modo recepção" e as impressões ao lado. No celular, as secundárias ficam em "Mais ações".
+- **Clientes no celular:** uma lista com nome, telefone, visitas e última visita, no lugar da tabela apertada.
+
 ### Mudado (primeiros passos por tipo de negócio)
 
 - **Primeiros passos do Início conforme o negócio:** na Licença Atendimento saem "Fechar a primeira comanda" e "Definir a meta do mês"; com a ficha e anamnese ligada entra "Montar a ficha do cliente"; com pacotes, "Cadastrar o primeiro pacote".

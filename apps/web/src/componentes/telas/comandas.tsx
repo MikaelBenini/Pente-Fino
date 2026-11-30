@@ -58,7 +58,7 @@ import { enfileirarLancamento, useOnline } from '@/lib/fila';
 import { Aviso } from '../aviso';
 import { MoverComanda, useMoverHorario } from '../mover-horario';
 import { useApp } from '../contexto-app';
-import { CabecalhoPagina, Estado } from '../pagina';
+import { AcoesDaTela, CabecalhoPagina, Estado } from '../pagina';
 import { useUnidadeTrabalho } from '../unidade-trabalho';
 import { ModoRecepcao } from './recepcao';
 import { BuscaCliente, clienteParaApi, type ClienteEscolhido } from './busca-cliente';
@@ -114,17 +114,26 @@ function ListaComandas() {
         pergunta={balcao ? 'O que falta receber?' : 'Suas comandas do dia'}
         acao={
           balcao && (
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href="/comandas?modo=recepcao"
-                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-superficie-2 px-4 font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco"
-              >
-                <MonitorPlay aria-hidden className="size-5" /> Modo recepção
-              </Link>
-              <Botao onClick={() => setNova(true)}>
-                <Plus aria-hidden className="size-5" /> Abrir comanda
-              </Botao>
-            </div>
+            <AcoesDaTela
+              principal={
+                <Botao onClick={() => setNova(true)}>
+                  <Plus aria-hidden className="size-5" /> Abrir comanda
+                </Botao>
+              }
+              secundarias={[
+                { rotulo: 'Modo recepção', icone: MonitorPlay, href: '/comandas?modo=recepcao' },
+                ...(unidadeId
+                  ? [4, 6].map((n) => ({
+                      rotulo: `Imprimir ${n} por folha`,
+                      icone: Printer,
+                      href: `/api/comandas/impressao?unidadeId=${unidadeId}&data=${dia}&porFolha=${n}`,
+                      novaAba: true,
+                      // Painel M8: com 0 comandas, o PDF sairia em branco.
+                      desabilitada: paraImprimir === 0,
+                    }))
+                  : []),
+              ]}
+            />
           )
         }
       />
@@ -139,33 +148,6 @@ function ListaComandas() {
             onChange={(e) => e.target.value && setDia(e.target.value)}
           />
         </div>
-        {balcao && unidadeId && (
-          <div className="flex flex-wrap items-center gap-2">
-            {[4, 6].map((n) =>
-              paraImprimir > 0 ? (
-                <a
-                  key={n}
-                  href={`/api/comandas/impressao?unidadeId=${unidadeId}&data=${dia}&porFolha=${n}`}
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-superficie-2 px-4 font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco"
-                >
-                  <Printer aria-hidden className="size-4" /> Imprimir {n} por folha
-                </a>
-              ) : (
-                // Painel M8: com 0 comandas, o PDF sairia em branco.
-                <Botao key={n} variante="secundario" disabled aria-describedby="sem-impressao">
-                  <Printer aria-hidden className="size-4" /> Imprimir {n} por folha
-                </Botao>
-              ),
-            )}
-            {paraImprimir === 0 && comandas.data && (
-              <span id="sem-impressao" className="text-sm text-tinta-suave">
-                Nenhuma comanda neste dia para imprimir.
-              </span>
-            )}
-          </div>
-        )}
       </div>
       <Estado consulta={comandas}>
         {() => (

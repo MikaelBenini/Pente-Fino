@@ -135,38 +135,65 @@ function ListaClientes({ onAbrir }: { onAbrir: (id: string) => void }) {
               }
             />
           ) : (
-            <Tabela rotulo="Clientes">
-              <thead className="bg-superficie-2">
-                <tr>
-                  <th className={th}>Nome</th>
-                  <th className={th}>Telefone</th>
-                  <th className={`${th} text-right`}>Visitas</th>
-                  <th className={th}>Última visita</th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              {/* Celular (Fase 2, I2): uma linha por cliente, a linha toda abre a ficha. */}
+              <ul className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie sm:hidden">
                 {clientes.data!.map((c: ClienteResumo) => (
-                  <tr key={c.id} className="border-t border-borda">
-                    <td className={td}>
-                      <button
-                        type="button"
-                        onClick={() => setAberto(c.id)}
-                        className="min-h-11 text-left font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foco"
-                      >
-                        {c.nome}
-                      </button>
-                    </td>
-                    <td className={`${td} font-denso tabular-nums text-tinta-suave`}>
-                      {c.telefone ? formatarTelefone(c.telefone) : '—'}
-                    </td>
-                    <td className={`${td} text-right font-denso tabular-nums`}>{c.visitas}</td>
-                    <td className={`${td} text-tinta-suave`}>
-                      {c.ultimaVisita ? formatarData(c.ultimaVisita) : 'Nunca'}
-                    </td>
-                  </tr>
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setAberto(c.id)}
+                      className="flex min-h-14 w-full flex-col items-start gap-0.5 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+                    >
+                      <span className="font-semibold">{c.nome}</span>
+                      <span className="text-sm text-tinta-suave tabular-nums">
+                        {[
+                          c.telefone ? formatarTelefone(c.telefone) : null,
+                          `${c.visitas} ${c.visitas === 1 ? 'visita' : 'visitas'}`,
+                          c.ultimaVisita
+                            ? `última em ${formatarData(c.ultimaVisita)}`
+                            : 'nunca veio',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </button>
+                  </li>
                 ))}
-              </tbody>
-            </Tabela>
+              </ul>
+              <Tabela rotulo="Clientes" className="hidden sm:block">
+                <thead className="bg-superficie-2">
+                  <tr>
+                    <th className={th}>Nome</th>
+                    <th className={th}>Telefone</th>
+                    <th className={`${th} text-right`}>Visitas</th>
+                    <th className={th}>Última visita</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clientes.data!.map((c: ClienteResumo) => (
+                    <tr key={c.id} className="border-t border-borda">
+                      <td className={td}>
+                        <button
+                          type="button"
+                          onClick={() => setAberto(c.id)}
+                          className="min-h-11 text-left font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foco"
+                        >
+                          {c.nome}
+                        </button>
+                      </td>
+                      <td className={`${td} font-denso tabular-nums text-tinta-suave`}>
+                        {c.telefone ? formatarTelefone(c.telefone) : '—'}
+                      </td>
+                      <td className={`${td} text-right font-denso tabular-nums`}>{c.visitas}</td>
+                      <td className={`${td} text-tinta-suave`}>
+                        {c.ultimaVisita ? formatarData(c.ultimaVisita) : 'Nunca'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabela>
+            </>
           )
         }
       </Estado>

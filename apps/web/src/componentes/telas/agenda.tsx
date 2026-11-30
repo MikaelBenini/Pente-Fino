@@ -53,7 +53,7 @@ import {
 } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
-import { CabecalhoPagina, Estado } from '../pagina';
+import { AcoesDaTela, CabecalhoPagina, Estado } from '../pagina';
 import { useMoverHorario } from '../mover-horario';
 import { useUnidadeTrabalho } from '../unidade-trabalho';
 import { BuscaCliente, clienteParaApi, type ClienteEscolhido } from './busca-cliente';
@@ -203,17 +203,17 @@ function ConteudoAgenda() {
         acao={
           balcao &&
           unidadeId && (
-            <div className="flex flex-wrap gap-2">
-              <Botao variante="secundario" onClick={() => setBloquear(true)}>
-                <Ban aria-hidden className="size-5" /> Bloquear horário
-              </Botao>
-              <Botao variante="secundario" onClick={() => setEspera(true)}>
-                <ListOrdered aria-hidden className="size-5" /> Lista de espera
-              </Botao>
-              <Botao onClick={() => setNovo(true)}>
-                <Plus aria-hidden className="size-5" /> Novo agendamento
-              </Botao>
-            </div>
+            <AcoesDaTela
+              principal={
+                <Botao onClick={() => setNovo(true)}>
+                  <Plus aria-hidden className="size-5" /> Novo agendamento
+                </Botao>
+              }
+              secundarias={[
+                { rotulo: 'Lista de espera', icone: ListOrdered, onClick: () => setEspera(true) },
+                { rotulo: 'Bloquear horário', icone: Ban, onClick: () => setBloquear(true) },
+              ]}
+            />
           )
         }
       />
