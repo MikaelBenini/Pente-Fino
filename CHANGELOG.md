@@ -11,6 +11,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **Chave da IA no admin:** em Administração → Configurações, a seção "IA do bot (créditos)" recebe a chave da API da Anthropic, guarda cifrada e testa na hora ("A chave funciona", "chave recusada" ou "conta sem crédito"). Vale na mesma hora para o bot, sem reiniciar o servidor; sem chave aqui, continua valendo a do `.env`.
 
+### Corrigido (conectar o WhatsApp)
+
+- **QR Code que expira:** se ninguém lê o QR a tempo, a tela gera outro sozinha (até 4 vezes) e avisa "O QR Code expirou e já geramos outro". Depois disso, pede com calma para gerar outro com o celular na mão, no botão "Gerar outro QR Code". Antes, a tela parava sem QR e às vezes mostrava "a conexão caiu" com a data de uma queda antiga.
+- Um tropeço passageiro do serviço do WhatsApp com o QR na tela vira "Tentando de novo…", sem alarme.
+
 ### Adicionado (implantação guiada)
 
 - **Modo implantação:** quem acabou de contratar vê, no alto de toda tela, o próximo passo para atender hoje ("Para atender hoje: passo 2 de 4 · Cadastrar os barbeiros") com o botão "Fazer agora". Na tela do passo, a faixa explica o que fazer ali e quando fica pronto; o passo se marca sozinho e aparece "Feito!". São quatro passos: serviços com preço, equipe, WhatsApp e o primeiro horário.
