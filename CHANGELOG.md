@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (primeiros passos por tipo de negócio)
+
+- **Primeiros passos do Início conforme o negócio:** na Licença Atendimento saem "Fechar a primeira comanda" e "Definir a meta do mês"; com a ficha e anamnese ligada entra "Montar a ficha do cliente"; com pacotes, "Cadastrar o primeiro pacote".
+
 ### Adicionado (saúde dos clientes)
 
 - **Saúde dos clientes** (Resultados do mês → Visão geral): quantos clientes voltam no prazo, a taxa de faltas, quem está sumindo e quanto o clube rende por mês. Cada cartão diz o que o número significa e, quando pede atenção, o que fazer ("Ligar o lembrete de retorno", "Ver quem sumiu").
