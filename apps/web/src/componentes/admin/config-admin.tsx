@@ -5,6 +5,8 @@ import {
   type ConfiguracaoPublica,
   type FalhaDeEmail,
   type SaudeDoSistema,
+  type IaCreditosNaTela,
+  type ResultadoTesteIa,
   type ResultadoTesteSmtp,
   type SmtpNaTela,
   emailDoModelo,
@@ -92,6 +94,7 @@ export function ConfiguracoesAdmin({ onIrPara }: { onIrPara: (aba: string) => vo
       <Estado consulta={config}>{() => <Formularios c={config.data!} />}</Estado>
       <Estado consulta={config}>{() => <NotaFiscalAdmin atual={config.data!.notaFiscal} />}</Estado>
       <SmtpAdmin />
+      <IaCreditosAdmin />
       <PrecosAdmin onIrPara={onIrPara} />
       <CuponsAdmin onIrPara={onIrPara} />
       <ModelosEmailAdmin />
@@ -994,6 +997,136 @@ function FormSmtp({ atual }: { atual: SmtpNaTela | null }) {
               <span>{resultado.texto}</span>
               {resultado.detalhe && (
                 <span className="font-mono text-xs text-tinta-suave">{resultado.detalhe}</span>
+              )}
+            </span>
+          </Aviso>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Chave da Anthropic dos créditos de IA: colar, testar e salvar (o worker usa na hora). */
+export function IaCreditosAdmin() {
+  const q = useQuery({
+    queryKey: ['admin', 'ia'],
+    queryFn: () => adminApi<IaCreditosNaTela>('configuracoes/ia'),
+  });
+  return <Estado consulta={q}>{() => <FormIaCreditos atual={q.data!} />}</Estado>;
+}
+
+const ORIGEM_IA: Record<IaCreditosNaTela['origem'], (final: string | null) => string> = {
+  administracao: (f) => `Usando a chave salva aqui (termina em ${f}).`,
+  servidor: (f) => `Usando a chave do .env do servidor (termina em ${f}).`,
+  nenhuma: () =>
+    'Nenhuma chave: quem escolheu "créditos do Pente Fino" fica sem IA. Quem usa a chave própria não é afetado.',
+};
+
+function FormIaCreditos({ atual }: { atual: IaCreditosNaTela }) {
+  const cliente = useQueryClient();
+  const [chave, setChave] = useState('');
+  const [acao, setAcao] = useState<'testar' | 'salvar' | 'tirar' | null>(null);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+  const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin', 'ia'] });
+  const doTeste = (r: ResultadoTesteIa): Resultado => ({
+    ok: r.ok,
+    texto: r.mensagem,
+    detalhe:
+      [r.resposta && `Resposta: ${r.resposta}`, r.ms ? `${(r.ms / 1000).toFixed(1)} s` : null]
+        .filter(Boolean)
+        .join(' · ') || undefined,
+  });
+
+  async function executar(qual: NonNullable<typeof acao>, f: () => Promise<Resultado>) {
+    setAcao(qual);
+    setResultado(null);
+    try {
+      setResultado(await f());
+    } catch (e) {
+      setResultado({ ok: false, texto: mensagemDe(e) });
+    } finally {
+      setAcao(null);
+    }
+  }
+  const testar = async () =>
+    doTeste(
+      await adminApi<ResultadoTesteIa>('configuracoes/ia/teste', {
+        corpo: chave.trim() ? { chave: chave.trim() } : {},
+      }),
+    );
+  // Salva e já testa: o admin vê na hora se a chave serve.
+  const salvar = async (): Promise<Resultado> => {
+    await adminApi('configuracoes/ia', { metodo: 'PUT', corpo: { chave: chave.trim() } });
+    setChave('');
+    await atualizar();
+    const r = await adminApi<ResultadoTesteIa>('configuracoes/ia/teste', { corpo: {} });
+    const t = doTeste(r);
+    return { ...t, texto: `Chave salva. ${t.texto}` };
+  };
+  const tirar = async (): Promise<Resultado> => {
+    await adminApi('configuracoes/ia', { metodo: 'DELETE' });
+    await atualizar();
+    return { ok: true, texto: 'Chave tirada daqui.' };
+  };
+  return (
+    <section
+      aria-labelledby="titulo-ia-creditos"
+      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4 lg:col-span-2"
+    >
+      <h2 id="titulo-ia-creditos" className="text-lg font-semibold">
+        IA do bot (créditos)
+      </h2>
+      <p className="text-sm text-tinta-suave">
+        {ORIGEM_IA[atual.origem](atual.final)} A chave fica cifrada e não aparece de novo. Crie a
+        chave em console.anthropic.com (API Keys).
+      </p>
+      <Campo
+        id="ia-chave"
+        rotulo="Chave da API da Anthropic"
+        type="password"
+        autoComplete="off"
+        placeholder="sk-ant-..."
+        dica="Em branco, o teste usa a chave que está valendo."
+        value={chave}
+        onChange={(e) => setChave(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Botao
+          carregando={acao === 'salvar'}
+          disabled={!!acao || !chave.trim()}
+          onClick={() => executar('salvar', salvar)}
+        >
+          Salvar e testar
+        </Botao>
+        <Botao
+          variante="secundario"
+          carregando={acao === 'testar'}
+          disabled={!!acao || (!chave.trim() && atual.origem === 'nenhuma')}
+          onClick={() => executar('testar', testar)}
+        >
+          {chave.trim() ? 'Testar esta chave' : 'Testar a chave atual'}
+        </Botao>
+        {atual.origem === 'administracao' && (
+          <Botao
+            variante="secundario"
+            carregando={acao === 'tirar'}
+            disabled={!!acao}
+            onClick={() => executar('tirar', tirar)}
+          >
+            Tirar a chave
+          </Botao>
+        )}
+      </div>
+      <div aria-live="polite">
+        {acao && acao !== 'tirar' && (
+          <p className="text-sm text-tinta-suave">Perguntando à IA (até 20 segundos)…</p>
+        )}
+        {!acao && resultado && (
+          <Aviso tom={resultado.ok ? 'sucesso' : 'erro'}>
+            <span className="flex flex-col gap-1">
+              <span>{resultado.texto}</span>
+              {resultado.detalhe && (
+                <span className="text-xs text-tinta-suave">{resultado.detalhe}</span>
               )}
             </span>
           </Aviso>

@@ -3,6 +3,7 @@
 // resposta e a manda pela fila de saída de sempre (ritmo e "digitando..." da proteção do número).
 import {
   avisarEquipeSobreHorario,
+  chaveIaCreditos,
   avisarProblemaDaIa,
   contextoDaIa,
   ferramentasDaIa,
@@ -33,7 +34,7 @@ export interface DependenciasDaIa {
   appUrl: string;
   /** Chave da plataforma (decifra a chave própria da barbearia). */
   chavePlataforma?: Buffer;
-  /** Nossa chave da Anthropic, para quem usa créditos. */
+  /** Nossa chave da Anthropic do ambiente, para quem usa créditos (a da administração vem antes). */
   chaveCreditos?: string;
   /** Põe as respostas gravadas na fila de saída (mesmo ritmo das outras). */
   agendar: (r: { contaId: string; instancia: string; saidas: string[] }) => Promise<void>;
@@ -59,7 +60,8 @@ export function processadorDaIa(dep: DependenciasDaIa) {
       agora,
       appUrl: dep.appUrl,
       chavePlataforma: dep.chavePlataforma,
-      chaveCreditos: dep.chaveCreditos,
+      // A chave da administração vale na hora (sem reiniciar o worker); sem ela, a do ambiente.
+      chaveCreditos: await chaveIaCreditos(dep.prisma, dep.chavePlataforma, dep.chaveCreditos),
     });
     const enviar = async (textos: string[], paraEquipe: boolean) => {
       const g = await gravarRespostaDaIa(dep.prisma, {

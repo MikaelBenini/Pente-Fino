@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (administração)
+
+- **Chave da IA no admin:** em Administração → Configurações, a seção "IA do bot (créditos)" recebe a chave da API da Anthropic, guarda cifrada e testa na hora ("A chave funciona", "chave recusada" ou "conta sem crédito"). Vale na mesma hora para o bot, sem reiniciar o servidor; sem chave aqui, continua valendo a do `.env`.
+
 ### Adicionado (implantação guiada)
 
 - **Modo implantação:** quem acabou de contratar vê, no alto de toda tela, o próximo passo para atender hoje ("Para atender hoje: passo 2 de 4 · Cadastrar os barbeiros") com o botão "Fazer agora". Na tela do passo, a faixa explica o que fazer ali e quando fica pronto; o passo se marca sozinho e aparece "Feito!". São quatro passos: serviços com preço, equipe, WhatsApp e o primeiro horário.
