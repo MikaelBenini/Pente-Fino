@@ -1284,6 +1284,8 @@ model BotConexao {
   pausaMotivo  String?          @map("pausa_motivo")
   /// O dono retomou as automáticas: os sinais de risco contam só a partir daqui.
   retomadoEm   DateTime?        @map("retomado_em") @db.Timestamptz(3)
+  /// Leu o QR com um número já conectado em outra unidade (número exclusivo): o aviso fica até a próxima tentativa.
+  numeroEmUsoEm DateTime?       @map("numero_em_uso_em") @db.Timestamptz(3)
   criadoEm     DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 

@@ -11,6 +11,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **Chave da IA no admin:** em Administração → Configurações, a seção "IA do bot (créditos)" recebe a chave da API da Anthropic, guarda cifrada e testa na hora ("A chave funciona", "chave recusada" ou "conta sem crédito"). Vale na mesma hora para o bot, sem reiniciar o servidor; sem chave aqui, continua valendo a do `.env`.
 
+### Corrigido (relatório de testes em produção)
+
+- **Um número de WhatsApp, um lugar só:** ler o QR Code com um número que já está conectado em outra unidade ou em outro negócio não conecta mais (antes as conversas apareciam nos dois). A conexão nova é desfeita na hora e a tela avisa: "Este número já está conectado em outro lugar do Pente Fino. Desconecte lá primeiro ou use outro número."
+
 ### Corrigido (conectar o WhatsApp)
 
 - **QR Code que expira:** se ninguém lê o QR a tempo, a tela gera outro sozinha (até 4 vezes) e avisa "O QR Code expirou e já geramos outro". Depois disso, pede com calma para gerar outro com o celular na mão, no botão "Gerar outro QR Code". Antes, a tela parava sem QR e às vezes mostrava "a conexão caiu" com a data de uma queda antiga.

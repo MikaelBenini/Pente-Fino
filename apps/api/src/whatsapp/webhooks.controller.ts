@@ -7,6 +7,7 @@ import {
   CABECALHO_ASSINATURA,
   instanciaDoWebhook,
   lerWebhookEvolution,
+  type ProvedorWhatsApp,
 } from '@pente-fino/whatsapp';
 import { TENTATIVAS_REPETIVEIS } from '@pente-fino/shared';
 import { Publico } from '../auth/decoradores.js';
@@ -16,6 +17,7 @@ import { WebhooksRecusados } from '../comum/webhooks-recusados.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import { Filas } from '../filas/filas.module.js';
 import { AlertaConexaoService } from './alerta-conexao.service.js';
+import { PROVEDOR_WHATSAPP } from './provedor.js';
 
 /**
  * Webhook da Evolution API. Confere a assinatura da instância (enviada pela própria
@@ -31,6 +33,7 @@ export class WebhooksController {
     @Inject(Filas) private readonly filas: Filas,
     @Inject(AlertaConexaoService) private readonly alerta: AlertaConexaoService,
     @Inject(WebhooksRecusados) private readonly recusas: WebhooksRecusados,
+    @Inject(PROVEDOR_WHATSAPP) private readonly provedor: ProvedorWhatsApp,
   ) {}
 
   @Post('whatsapp')
@@ -70,7 +73,9 @@ export class WebhooksController {
       const linha = await this.banco.naConta(conexao.contaId, (tx) =>
         registrarEstadoConexao(tx, conexao.unidadeId, evento, agora),
       );
-      if (this.alerta.caiuAgora(linha, agora))
+      // Número já conectado em outro lugar: desfaz a sessão nova (a tela mostra o aviso).
+      if (linha?.numeroEmUso) await this.provedor.desconectar(instancia).catch(() => undefined);
+      else if (this.alerta.caiuAgora(linha, agora))
         await this.alerta.avisar(conexao.contaId, conexao.unidadeId, agora);
     }
     return { ok: true };
