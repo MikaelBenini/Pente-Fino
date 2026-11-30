@@ -97,6 +97,7 @@ export * from './origem-cadastro.js';
 export * from './pacotes.js';
 export * from './checkin.js';
 export * from './turmas.js';
+export * from './ia.js';
 export * from './ficha-clinica.js';
 export * from './mentoria.js';
 export * from './fluxo-caixa.js';

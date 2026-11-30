@@ -327,6 +327,10 @@ model Conta {
   automacoes              Json          @default("{}")
   /// Fase 1c (A5): dias depois do vencimento em que o aluno ainda faz check-in (0 = bloqueia no vencimento).
   checkinCarenciaDias     Int           @default(0) @map("checkin_carencia_dias")
+  /// Fase 4 (ADR 0020): configuração da IA do bot (modo, quando entra, limite mensal).
+  ia                      Json          @default("{}")
+  /// Chave própria da Anthropic, cifrada com a chave da conta (nunca em claro nem devolvida).
+  iaChaveCifrada          String?       @map("ia_chave_cifrada")
   /// Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe).
   pix                     Json?
   /// CPF ou CNPJ de quem paga a assinatura (só dígitos); o Asaas exige.
@@ -419,6 +423,8 @@ model Conta {
   pacotes         Pacote[]
   pacotesClientes PacoteCliente[]
   checkins        CheckIn[]
+  usosIa          UsoIa[]
+  creditosIa      CreditoIa[]
   turmas          Turma[]
   reservasTurma   ReservaTurma[]
 
@@ -2502,4 +2508,50 @@ model ReservaTurma {
   @@index([contaId])
   @@index([turmaId, dia])
   @@map("reserva_turma")
+}
+
+/// Cada resposta da IA do bot (Fase 4, ADR 0020): tokens e custo, para o limite do mês e o extrato.
+model UsoIa {
+  id                 String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId            String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId          String?  @map("unidade_id") @db.Uuid
+  /// chave_propria ou creditos (quem pagou).
+  modo               String
+  modelo             String
+  tokensEntrada      Int      @map("tokens_entrada")
+  tokensSaida        Int      @map("tokens_saida")
+  tokensCacheLeitura Int      @default(0) @map("tokens_cache_leitura")
+  tokensCacheEscrita Int      @default(0) @map("tokens_cache_escrita")
+  /// Custo em milésimos de centavo (R$ 0,00001), pela tabela de preço e a cotação do dia.
+  custoMilesimos     Int      @map("custo_milesimos")
+  /// O que conta para o cliente (limite do mês e créditos): o custo, ou o custo com a margem nos créditos.
+  cobradoMilesimos   Int      @default(0) @map("cobrado_milesimos")
+  /// Ferramentas que a IA chamou nesta resposta (ver horários, marcar...).
+  ferramentas        String[] @default([])
+  criadoEm           DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta Conta @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@index([contaId, criadoEm])
+  @@map("uso_ia")
+}
+
+/// Extrato dos créditos de IA (Fase 4): compra soma, consumo subtrai. O saldo é a soma, nunca um contador.
+model CreditoIa {
+  id             String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId        String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  /// compra, consumo ou ajuste (administração).
+  tipo           String
+  /// Milésimos de centavo: positivo na compra, negativo no consumo.
+  valorMilesimos Int      @map("valor_milesimos")
+  descricao      String
+  usoIaId        String?  @unique @map("uso_ia_id") @db.Uuid
+  /// Cobrança da compra no Asaas (quando foi paga online).
+  cobrancaId     String?  @unique @map("cobranca_id")
+  criadoEm       DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta Conta @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@index([contaId, criadoEm])
+  @@map("credito_ia")
 }

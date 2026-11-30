@@ -61,6 +61,7 @@ import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { Automacoes } from './automacoes';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
+import { AssistenteIa } from './assistente-ia';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 import { ConviteSeFaltar, SoNoPlano } from '../convite-plano';
 
@@ -109,7 +110,7 @@ export function TelaBot() {
     <div className="flex flex-col gap-8">
       <CabecalhoPagina
         titulo="Bot do WhatsApp"
-        pergunta="O que o bot responde, e quando? Sem inteligência artificial: só o que você escrever."
+        pergunta="O que o bot responde, e quando? O menu que você escreve e, se quiser, um assistente com IA."
       />
       <ConviteSeFaltar recurso="bot" />
       <Estado consulta={bot}>
@@ -155,6 +156,15 @@ export function TelaBot() {
                               id: 'horario',
                               rotulo: 'Horário do bot',
                               conteudo: <Horarios e={e} />,
+                            },
+                            {
+                              id: 'ia',
+                              rotulo: 'Assistente com IA',
+                              conteudo: (
+                                <SoNoPlano recurso="automacoes">
+                                  <AssistenteIa />
+                                </SoNoPlano>
+                              ),
                             },
                           ]}
                         />

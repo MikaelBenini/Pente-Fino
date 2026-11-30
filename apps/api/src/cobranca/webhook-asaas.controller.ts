@@ -1,3 +1,4 @@
+import { CreditosIaService } from '../ia/creditos-ia.service.js';
 import {
   Body,
   Controller,
@@ -49,6 +50,7 @@ export class WebhookAsaasController {
     @Inject(ClubeOnlineService) private readonly clube: ClubeOnlineService,
     @Inject(PROVEDOR_COBRANCA) private readonly provedor: ProvedorCobranca,
     @Inject(WebhooksRecusados) private readonly recusas: WebhooksRecusados,
+    @Inject(CreditosIaService) private readonly creditosIa: CreditosIaService,
   ) {}
 
   @Post('asaas')
@@ -111,6 +113,9 @@ export class WebhookAsaasController {
     try {
       const p = await this.provedor.pagamento(pagamentoId);
       if (!p?.id || !p.customer) return { ok: true, resultado: 'ignorado' };
+      // Créditos da IA do bot (Fase 4): cobrança avulsa com a referência "credito_ia:".
+      if (this.creditosIa.ehDeCreditos(p))
+        return { ok: true, resultado: await this.creditosIa.webhook(corpo.event, p) };
       // Mensalidade do clube online (assinatura de cliente de barbearia, com split).
       const contaClube = p.subscription ? await this.clube.contaDaAssinatura(p.subscription) : null;
       if (contaClube)

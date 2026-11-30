@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (assistente com IA no bot, opcional)
+
+- **Assistente com IA** em Bot → Respostas, desligado por padrão e só nos planos em que o bot responde sozinho: entra quando o bot não entende a mensagem (no lugar do "não entendi") e quando o cliente responde ASSISTENTE para conversar do jeito dele. Ele vê serviços e horários, marca, remarca e cancela só os horários de quem está conversando, e passa para a equipe quando não sabe. Na primeira resposta, o cliente vê que fala com uma IA e como voltar ao menu.
+- **Quem paga:** a chave própria da Anthropic (guardada protegida; a barbearia paga direto a ela) ou os créditos do Pente Fino, comprados na mesma tela por Pix, boleto ou cartão.
+- **Gasto sob controle:** limite do mês escolhido pelo dono, avisos na central em 50%, 80% e 100%, e a volta ao menu de sempre quando o limite ou o saldo acaba. Antes de ligar, a tela mostra quanto deve custar pelo volume de mensagens da própria conta.
+
 ### Adicionado e corrigido (bot de resposta automática, segunda rodada)
 
 - **O cliente avisa que vai atrasar:** "vou atrasar uns 10 minutos", "tô chegando" ou "estou a caminho", com horário perto, recebem "Avisei a equipe…" com a tolerância, e a agenda e a tela Hoje do profissional mostram "A caminho · 10 min" no horário.

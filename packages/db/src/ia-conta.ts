@@ -1,0 +1,43 @@
+// A IA da conta pode responder agora? (Fase 4, ADR 0020). Separado de ia-bot.ts para o bot
+// consultar sem depender das ferramentas.
+import { dataLocal, lerConfigIa, milesimosParaCentavos, type ConfigIa } from '@pente-fino/shared';
+import type { Prisma } from './generated/prisma/client.js';
+
+type Tx = Prisma.TransactionClient;
+
+const inicioDoMesLocal = (agora: Date) =>
+  new Date(`${dataLocal(agora).slice(0, 7)}-01T00:00:00-03:00`);
+
+/** Gasto da IA no mês (centavos) e o saldo de créditos (milésimos de centavo). */
+export async function gastoESaldoDaIa(tx: Tx, agora: Date) {
+  const [gasto, saldo] = await Promise.all([
+    tx.usoIa.aggregate({
+      where: { criadoEm: { gte: inicioDoMesLocal(agora) } },
+      _sum: { cobradoMilesimos: true },
+    }),
+    tx.creditoIa.aggregate({ _sum: { valorMilesimos: true } }),
+  ]);
+  return {
+    gastoMesCentavos: milesimosParaCentavos(gasto._sum.cobradoMilesimos ?? 0),
+    saldoMilesimos: saldo._sum.valorMilesimos ?? 0,
+  };
+}
+
+export type IaDisponivel =
+  | { pode: true; config: ConfigIa }
+  | { pode: false; motivo: 'desligada' | 'sem_chave' | 'sem_saldo' | 'limite_do_mes' };
+
+/** Se a IA pode responder agora nesta conta. */
+export async function iaDisponivel(tx: Tx, agora: Date): Promise<IaDisponivel> {
+  const conta = await tx.conta.findFirstOrThrow({ select: { ia: true, iaChaveCifrada: true } });
+  const config = lerConfigIa(conta.ia);
+  if (config.modo === 'desligada') return { pode: false, motivo: 'desligada' };
+  if (config.modo === 'chave_propria' && !conta.iaChaveCifrada)
+    return { pode: false, motivo: 'sem_chave' };
+  const { gastoMesCentavos, saldoMilesimos } = await gastoESaldoDaIa(tx, agora);
+  if (config.modo === 'creditos' && saldoMilesimos <= 0)
+    return { pode: false, motivo: 'sem_saldo' };
+  if (gastoMesCentavos >= config.limiteMensalCentavos)
+    return { pode: false, motivo: 'limite_do_mes' };
+  return { pode: true, config };
+}

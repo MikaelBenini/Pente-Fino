@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-386 rotas em 57 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+390 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -449,6 +449,17 @@
 | POST | `/fotos-cliente/cliente/:clienteId` | QUEM_ATENDE | Enviar foto de antes ou depois (refeita sem dados da câmera, cifrada) |
 | GET | `/fotos-cliente/:id/:tamanho` | QUEM_ATENDE | A foto (permissão "ver ficha clínica"; a abertura fica registrada) |
 | DELETE | `/fotos-cliente/:id` | dono | Apagar a foto (o arquivo também) |
+
+## ia
+
+`apps/api/src/ia/ia.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/conta/ia` | dono,gestor | Assistente com IA: configuração, gasto do mês, saldo e estimativa |
+| PUT | `/conta/ia` | dono | Ligar, desligar ou ajustar o assistente com IA (a chave é cifrada) |
+| POST | `/conta/ia/creditos` | dono | Comprar créditos: cria a cobrança no Asaas e devolve o link de pagamento |
+| DELETE | `/conta/ia/chave` | dono | Apagar a chave própria (a IA para, se estiver nesse modo) |
 
 ## importacao
 

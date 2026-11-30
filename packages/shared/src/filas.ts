@@ -10,6 +10,21 @@ export const FILA_WHATSAPP_ENTRADA = 'whatsapp-entrada';
  * clientes, e uma rotina longa segurava a resposta do bot de todas as barbearias.
  */
 export const FILA_WHATSAPP_ROTINAS = 'whatsapp-rotinas';
+/**
+ * Fase 4 (ADR 0020): respostas da IA do bot. Fila própria: a chamada ao provedor leva segundos e não
+ * pode segurar as mensagens das outras barbearias.
+ */
+export const FILA_WHATSAPP_IA = 'whatsapp-ia';
+
+export interface TrabalhoIa {
+  contaId: string;
+  unidadeId: string;
+  instancia: string;
+  telefone: string;
+  /** A mensagem do cliente que a IA responde. */
+  mensagemId: string;
+}
+
 /** Mensagens para enviar, uma por trabalho, espaçadas por número da barbearia. */
 export const FILA_WHATSAPP_SAIDA = 'whatsapp-saida';
 /** Notificações no celular (push do PWA). */

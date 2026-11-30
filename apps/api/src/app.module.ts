@@ -20,6 +20,8 @@ import { PacotesController } from './pacotes/pacotes.controller.js';
 import { CheckinController } from './checkin/checkin.controller.js';
 import { CheckinPublicoController } from './checkin/checkin-publico.controller.js';
 import { TurmasController } from './turmas/turmas.controller.js';
+import { IaController } from './ia/ia.controller.js';
+import { CreditosIaService } from './ia/creditos-ia.service.js';
 import { TurmasPublicoController } from './turmas/turmas-publico.controller.js';
 import { FichasController } from './fichas/fichas.controller.js';
 import { FichaPublicaController } from './fichas/ficha-publica.controller.js';
@@ -230,6 +232,7 @@ export class ComumModule {}
     CheckinController,
     CheckinPublicoController,
     TurmasController,
+    IaController,
     TurmasPublicoController,
     FichasController,
     FichaPublicaController,
@@ -276,6 +279,7 @@ export class ComumModule {}
     WebhooksRecusados,
     ConversasService,
     CobrancaService,
+    CreditosIaService,
     provedorCobranca,
     provedorWhatsApp,
     // Ordem das guardas: limite de requisições → login → papel e unidade.

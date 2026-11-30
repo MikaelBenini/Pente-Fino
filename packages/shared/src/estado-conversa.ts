@@ -32,6 +32,7 @@ export const ORIGENS_CONVERSA = {
   trava_loop: 'Trava contra loop: mensagens demais em pouco tempo',
   espera_venceu: 'Ninguém respondeu em 2 horas: o bot voltou',
   atendimento_venceu: 'O cliente escreveu depois de 2 horas: o bot voltou',
+  ia_chamou_equipe: 'O assistente (IA) passou a conversa para a equipe',
   bot: 'Conversa com o bot',
   sistema: 'Sistema',
 } as const;
