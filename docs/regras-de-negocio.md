@@ -145,6 +145,10 @@ Configurações → Funções).
   dígito) e entra com a mesma conferência. Ele **nunca libera** fora da regra: a resposta manda
   falar com a recepção. A resposta mostra só o primeiro nome; na lista do dia, a entrada aparece
   como "pelo próprio celular".
+- **Frequência** (A3, `frequenciaDoAluno`): na ficha do aluno, entradas nos últimos 30 dias, média
+  por semana nas últimas 4 semanas e as últimas 8 semanas em barras. O **check-in conta como
+  visita** em "Para recuperar": o aluno que passou do intervalo de costume (mínimo de 14 dias) sem
+  entrar aparece como "sumiu" e entra no "clientes em risco" da Saúde dos clientes.
 
 ## 6. Sinal (receber adiantado)
 

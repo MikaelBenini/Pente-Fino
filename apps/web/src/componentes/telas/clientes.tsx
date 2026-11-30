@@ -9,6 +9,7 @@ import {
   NOME_MOTIVO_RECUPERAR,
   NOME_SITUACAO_PACOTE,
   type AdesaoDetalhe,
+  type FrequenciaDoAluno,
   type PacoteDoCliente,
   type FichaAberta,
   type FichaResumo,
@@ -323,6 +324,7 @@ function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => voi
             )}
             {editando && <EditarCliente cliente={c!} onFechar={() => setEditando(false)} />}
             <ClubeDoCliente clienteId={c!.id} />
+            <FrequenciaDoCliente clienteId={c!.id} />
             <PacotesDoCliente clienteId={c!.id} />
             <FichasDoCliente cliente={c!} />
             <FotosDoCliente clienteId={c!.id} />
@@ -690,6 +692,63 @@ function ClubeDoCliente({ clienteId }: { clienteId: string }) {
  * Na ficha: os pacotes de sessões do cliente com o saldo (Fase 1d). Só com a função ligada; o
  * balcão vende dali e cancela com motivo.
  */
+/**
+ * Na ficha: a frequência do aluno pelo check-in (Fase 1c, A3). Só com a função ligada e para o
+ * balcão; as 8 barras são as últimas 8 semanas, da mais antiga à desta.
+ */
+function FrequenciaDoCliente({ clienteId }: { clienteId: string }) {
+  const { usuario, papeis } = useApp();
+  const ligada =
+    (usuario.funcoes?.includes('checkin') ?? false) && papeis.some((p) => p !== 'profissional');
+  const f = useQuery({
+    queryKey: ['checkins', 'cliente', clienteId],
+    queryFn: () => api<FrequenciaDoAluno>(`checkins/cliente/${clienteId}`),
+    enabled: ligada,
+  });
+  if (!ligada || !f.data) return null;
+  const d = f.data;
+  const maior = Math.max(1, ...d.semanas);
+  return (
+    <section
+      aria-labelledby={`freq-${clienteId}`}
+      className="flex flex-col gap-2 rounded-md border border-borda p-3"
+    >
+      <p id={`freq-${clienteId}`} className="font-semibold">
+        Frequência
+      </p>
+      {d.ultimaEntrada === null ? (
+        <p className="text-sm text-tinta-suave">Ainda não fez check-in.</p>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <p className="text-sm">
+            <span className="font-semibold tabular-nums">{d.ultimos30}</span>{' '}
+            {d.ultimos30 === 1 ? 'entrada' : 'entradas'} em 30 dias ·{' '}
+            <span className="tabular-nums">{d.porSemana.toLocaleString('pt-BR')}</span> por semana
+            <br />
+            <span className="text-tinta-suave">
+              {d.diasSemVir === 0
+                ? 'Entrou hoje'
+                : d.diasSemVir === 1
+                  ? 'Última entrada ontem'
+                  : `Última entrada há ${d.diasSemVir} dias`}
+            </span>
+          </p>
+          <ol aria-label="Entradas nas últimas 8 semanas" className="flex h-10 items-end gap-1">
+            {d.semanas.map((n, i) => (
+              <li
+                key={i}
+                aria-label={`${i === 7 ? 'Esta semana' : `${7 - i} ${7 - i === 1 ? 'semana' : 'semanas'} atrás`}: ${n}`}
+                className="w-3 rounded-sm bg-modulo"
+                style={{ height: `${Math.max(8, (n / maior) * 100)}%`, opacity: n ? 1 : 0.25 }}
+              />
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function PacotesDoCliente({ clienteId }: { clienteId: string }) {
   const { usuario, papeis } = useApp();
   const ligada = usuario.funcoes?.includes('pacotes') ?? false;

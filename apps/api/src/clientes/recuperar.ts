@@ -1,5 +1,6 @@
 // Clientes para recuperar: nota baixa sem resolver, faltou e não voltou, sumiu. Fonte única da
 // aba "Para recuperar" (Clientes) e do cartão "Para recuperar" da Saúde dos clientes (Fase 2, I8).
+// Na academia (Fase 1c, A3), o check-in também é visita: o aluno que parou de entrar "sumiu".
 import type { Prisma, Transacao } from '@pente-fino/db';
 import {
   intervaloHabitual,
@@ -13,13 +14,16 @@ import {
 
 export async function clientesParaRecuperar(
   tx: Transacao,
-  porUnidade: Prisma.ComandaWhereInput & Prisma.AvaliacaoWhereInput & Prisma.AgendamentoWhereInput,
+  porUnidade: Prisma.ComandaWhereInput &
+    Prisma.AvaliacaoWhereInput &
+    Prisma.AgendamentoWhereInput &
+    Prisma.CheckInWhereInput,
   agora: Date,
 ): Promise<ClienteParaRecuperar[]> {
   const janela = new Date(agora.getTime() - RECUPERAR_JANELA_DIAS * 86_400_000);
   const conta = await tx.conta.findFirstOrThrow({ select: { automacoes: true } });
   const padraoDias = lerAutomacoes(conta.automacoes).retornoDiasPadrao;
-  const [fechadas, baixas, faltas] = await Promise.all([
+  const [fechadas, baixas, faltas, entradas] = await Promise.all([
     tx.comanda.findMany({
       where: {
         ...porUnidade,
@@ -48,10 +52,16 @@ export async function clientesParaRecuperar(
       },
       select: { clienteId: true, inicio: true },
     }),
+    tx.checkIn.findMany({
+      where: { ...porUnidade, criadoEm: { gte: new Date(agora.getTime() - 365 * 86_400_000) } },
+      select: { clienteId: true, criadoEm: true },
+    }),
   ]);
   const visitas = new Map<string, Date[]>();
   for (const c of fechadas)
     visitas.set(c.clienteId!, [...(visitas.get(c.clienteId!) ?? []), c.fechadaEm!]);
+  for (const e of entradas)
+    visitas.set(e.clienteId, [...(visitas.get(e.clienteId) ?? []), e.criadoEm]);
   const baixaPorCliente = new Map<string, (typeof baixas)[number]>();
   for (const b of baixas)
     if (!baixaPorCliente.has(b.clienteId)) baixaPorCliente.set(b.clienteId, b);

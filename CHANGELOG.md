@@ -12,6 +12,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Check-in na entrada** (função "Check-in", padrão de academia e personal; qualquer conta liga em Configurações → Funções): a recepção procura o aluno e toca em "Fazer check-in". A tela mostra quem entrou hoje e quantas entradas restam no mês.
 - **Plano de acesso no Clube:** o tipo "Acesso (check-in)" é a mensalidade que dá entrada, sem serviços na comanda, com limite opcional de entradas por mês.
 - **O aluno faz o próprio check-in:** em Check-in → "QR do balcão", o dono baixa o QR da unidade para imprimir e colar na recepção. O aluno aponta a câmera, digita o celular do cadastro e entra, com a mesma conferência do plano; o celular fica guardado no aparelho para a próxima vez.
+- **Frequência do aluno:** na ficha do cliente, as entradas dos últimos 30 dias, a média por semana e as últimas 8 semanas. O aluno que parou de vir aparece em Clientes → "Para recuperar" e no "clientes em risco" dos Resultados.
 - **Liberar com motivo:** sem plano, com a mensalidade vencida ou sem entradas sobrando, a entrada é recusada com o motivo, e o balcão pode liberar contando por quê (por exemplo, aula experimental). Fica registrado.
 
 ### Mudado (telas do dia a dia mais simples no celular)

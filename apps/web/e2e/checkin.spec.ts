@@ -96,6 +96,15 @@ test('check-in: entra com o plano de acesso; aula experimental é liberada com m
     await page.getByLabel('Seu celular (o do cadastro)').fill(celular);
     await page.getByRole('button', { name: 'Fazer check-in' }).click();
     await expect(page.getByText(/você já entrou hoje/)).toBeVisible();
+
+    // A3: a ficha do aluno mostra a frequência.
+    await page.goto('/clientes');
+    await page.getByLabel(/Buscar/).fill(`Aluno ${sufixo}`);
+    await page.getByRole('button', { name: `Aluno ${sufixo}` }).click();
+    const ficha = page.getByRole('dialog', { name: `Aluno ${sufixo}` });
+    await expect(ficha.getByRole('region', { name: 'Frequência' })).toContainText(
+      '1 entrada em 30 dias',
+    );
   } finally {
     await page.goto('/configuracoes');
     const marcada = page.getByLabel(/Check-in na entrada/);

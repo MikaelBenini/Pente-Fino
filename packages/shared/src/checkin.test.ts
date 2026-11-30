@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkinSchema, conferirCheckin, type AdesaoParaCheckin } from './checkin.js';
+import {
+  checkinSchema,
+  conferirCheckin,
+  frequenciaDoAluno,
+  type AdesaoParaCheckin,
+} from './checkin.js';
 
 const hoje = '2027-03-10';
 const plano = (p: Partial<AdesaoParaCheckin> = {}): AdesaoParaCheckin => ({
@@ -64,5 +69,37 @@ describe('checkinSchema', () => {
     };
     expect(checkinSchema.safeParse(base).success).toBe(true);
     expect(checkinSchema.safeParse({ ...base, liberar: { motivo: '' } }).success).toBe(false);
+  });
+});
+
+describe('frequenciaDoAluno', () => {
+  it('sem entradas', () => {
+    expect(frequenciaDoAluno([], '2027-03-10')).toEqual({
+      ultimos30: 0,
+      porSemana: 0,
+      semanas: [0, 0, 0, 0, 0, 0, 0, 0],
+      ultimaEntrada: null,
+      diasSemVir: null,
+    });
+  });
+
+  it('3 vezes por semana nas últimas 2 semanas e uma entrada antiga', () => {
+    const f = frequenciaDoAluno(
+      [
+        '2027-03-10',
+        '2027-03-08',
+        '2027-03-06',
+        '2027-03-03',
+        '2027-03-01',
+        '2027-02-27',
+        '2027-01-05',
+        '2027-03-10',
+      ],
+      '2027-03-10',
+    );
+    expect(f.semanas.slice(6)).toEqual([3, 3]);
+    expect(f.ultimos30).toBe(6);
+    expect(f.porSemana).toBe(1.5);
+    expect(f).toMatchObject({ ultimaEntrada: '2027-03-10', diasSemVir: 0 });
   });
 });

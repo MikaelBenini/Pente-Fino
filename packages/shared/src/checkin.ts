@@ -111,3 +111,40 @@ export interface CheckinDoAluno {
   repetido: boolean;
   restam: number | null;
 }
+
+// ─── Frequência (Fase 1c, A3) ────────────────────────────────────────────────
+
+export interface FrequenciaDoAluno {
+  /** Entradas nos últimos 30 dias (contando hoje). */
+  ultimos30: number;
+  /** Média por semana nas últimas 4 semanas, com uma casa (ex.: 2,5). */
+  porSemana: number;
+  /** Entradas por semana, da mais antiga à desta semana (8 semanas de 7 dias até hoje). */
+  semanas: number[];
+  ultimaEntrada: DataISO | null;
+  diasSemVir: number | null;
+}
+
+const diaNum = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86_400_000);
+
+/** Frequência a partir dos dias de check-in (um por dia e unidade; dias repetidos contam uma vez). */
+export function frequenciaDoAluno(dias: readonly DataISO[], hoje: DataISO): FrequenciaDoAluno {
+  const h = diaNum(hoje);
+  const unicos = [...new Set(dias)].map(diaNum).filter((d) => d <= h);
+  const semanas = Array.from({ length: 8 }, (_, i) => {
+    const fim = h - (7 - i) * 7;
+    return unicos.filter((d) => d > fim - 7 && d <= fim).length;
+  });
+  const ultima = unicos.length ? Math.max(...unicos) : null;
+  const ultimas4 = semanas.slice(4).reduce((s, n) => s + n, 0);
+  return {
+    ultimos30: unicos.filter((d) => d > h - 30).length,
+    porSemana: Math.round((ultimas4 / 4) * 10) / 10,
+    semanas,
+    ultimaEntrada:
+      ultima === null
+        ? null
+        : (new Date(ultima * 86_400_000).toISOString().slice(0, 10) as DataISO),
+    diasSemVir: ultima === null ? null : h - ultima,
+  };
+}

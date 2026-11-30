@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-373 rotas em 55 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+374 rotas em 55 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -216,6 +216,7 @@
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
 | GET | `/checkins/qr` | dono,gestor | Link fixo do QR do balcão (para imprimir): o aluno entra sozinho |
+| GET | `/checkins/cliente/:clienteId` | BALCAO | Frequência do aluno: entradas nos últimos 30 dias e por semana |
 | GET | `/checkins` | BALCAO | Quem entrou na unidade no dia (padrão: hoje) |
 | POST | `/checkins` | BALCAO | Registrar a entrada do aluno (conferida contra o plano de acesso; o balcão libera) |
 

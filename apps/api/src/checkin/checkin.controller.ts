@@ -1,6 +1,15 @@
 // Check-in na entrada (Fase 1c, A2): a recepção procura o aluno e registra a entrada, conferida
 // contra o plano de acesso dele na unidade (regra em packages/shared/src/checkin.ts).
-import { Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { assinarQrCheckin, checkinsDoCiclo, type Transacao } from '@pente-fino/db';
 import {
@@ -8,11 +17,13 @@ import {
   conferirCheckin,
   dataLocal,
   formatarHora,
+  frequenciaDoAluno,
   funcoesDaConta,
   TEXTO_SEM_CHECKIN,
   type CheckinDetalhe,
   type CheckinEntrada,
   type DataISO,
+  type FrequenciaDoAluno,
   type ResultadoCheckin,
 } from '@pente-fino/shared';
 import { z } from 'zod';
@@ -21,7 +32,7 @@ import { Papeis } from '../auth/decoradores.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { ErroApp, Erros } from '../comum/erros.js';
-import { data, dataTexto, exigirUnidade } from '../comum/escopo.js';
+import { data, dataTexto, exigirUnidade, filtroUnidade } from '../comum/escopo.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 
@@ -153,6 +164,28 @@ export class CheckinController {
       if (!u) throw Erros.naoEncontrado('Unidade não encontrada.');
       const token = assinarQrCheckin(this.config.plataforma.chave, u.contaId, u.id);
       return { link: `${this.config.appUrl}/entrada?t=${token}` };
+    });
+  }
+
+  @Get('cliente/:clienteId')
+  @Papeis(...BALCAO)
+  @ApiOperation({ summary: 'Frequência do aluno: entradas nos últimos 30 dias e por semana' })
+  frequencia(@Param('clienteId', ParseUUIDPipe) clienteId: string): Promise<FrequenciaDoAluno> {
+    const hoje = dataLocal(new Date()) as DataISO;
+    return this.banco.daConta(async (tx) => {
+      await exigirFuncaoCheckin(tx);
+      const entradas = await tx.checkIn.findMany({
+        where: {
+          clienteId,
+          ...filtroUnidade([...BALCAO]),
+          dia: { gte: data(dataTexto(new Date(Date.now() - 365 * 86_400_000))) },
+        },
+        select: { dia: true },
+      });
+      return frequenciaDoAluno(
+        entradas.map((e) => dataTexto(e.dia) as DataISO),
+        hoje,
+      );
     });
   }
 

@@ -170,4 +170,16 @@ describe('plano de acesso e check-in', () => {
     const adulterado = token.slice(0, 5) + (token[5] === 'A' ? 'B' : 'A') + token.slice(6);
     await http().get(`/publico/checkin/${adulterado}`).expect(404);
   });
+
+  it('frequência do aluno na ficha: as entradas dos últimos 30 dias e a desta semana', async () => {
+    const lista = (await recepcao.get(`/checkins?unidadeId=${a.unidadeA}`).expect(200)).body as {
+      cliente: { id: string; nome: string };
+    }[];
+    const aluno = lista.find((c) => c.cliente.nome === 'Aluno Em Dia')!.cliente.id;
+    const f = (await recepcao.get(`/checkins/cliente/${aluno}`).expect(200)).body;
+    expect(f).toMatchObject({ ultimos30: 1, diasSemVir: 0, ultimaEntrada: hoje });
+    expect(f.semanas.at(-1)).toBe(1);
+    const barbeiro = await como(app, a.emails.barbeiro);
+    await barbeiro.get(`/checkins/cliente/${aluno}`).expect(403);
+  });
 });
