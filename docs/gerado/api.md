@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-390 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+394 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -20,6 +20,10 @@
 | DELETE | `/admin/configuracoes/smtp` | plataforma: admin | Voltar a usar o SMTP do .env |
 | POST | `/admin/configuracoes/smtp/conexao` | plataforma: admin | Testar a conexão com os dados da tela (antes de salvar); senha null = a guardada |
 | POST | `/admin/configuracoes/smtp/teste` | plataforma: admin | Mandar agora um e-mail de teste para quem está na administração (SMTP salvo) |
+| GET | `/admin/configuracoes/ia` | plataforma: admin | De onde vem a chave dos créditos de IA (nunca a chave) |
+| PUT | `/admin/configuracoes/ia` | plataforma: admin | Salvar a chave dos créditos de IA (cifrada; o worker usa na hora) |
+| DELETE | `/admin/configuracoes/ia` | plataforma: admin | Tirar a chave da administração (volta à do .env, se houver) |
+| POST | `/admin/configuracoes/ia/teste` | plataforma: admin | Testar uma chave colada (antes de salvar) ou, sem chave, a que está valendo |
 | POST | `/admin/configuracoes/modelos-email/:chave/teste` | plataforma: admin | Admin U8: mandar o modelo (com valores de exemplo) para quem está na administração |
 | GET | `/admin/configuracoes/modelos-email` | plataforma: admin | Modelos de e-mail: variáveis, texto padrão e o personalizado |
 | PUT | `/admin/configuracoes/modelos-email/:chave` | plataforma: admin | Personalizar um modelo (só as variáveis que ele tem) |

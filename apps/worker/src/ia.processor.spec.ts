@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   contextoDaIa: vi.fn(),
+  chaveIaCreditos: vi.fn(async () => undefined),
   ferramentasDaIa: vi.fn(() => []),
   gravarRespostaDaIa: vi.fn(),
   registrarUsoDaIa: vi.fn(async () => ({ custo: 10, notificacoes: [] })),

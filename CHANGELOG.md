@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (administração)
+
+- **Chave da IA no admin:** em Administração → Configurações, a seção "IA do bot (créditos)" recebe a chave da API da Anthropic, guarda cifrada e testa na hora ("A chave funciona", "chave recusada" ou "conta sem crédito"). Vale na mesma hora para o bot, sem reiniciar o servidor; sem chave aqui, continua valendo a do `.env`.
+
 ### Corrigido (relatório de testes em produção)
 
 - **Um número de WhatsApp, um lugar só:** ler o QR Code com um número que já está conectado em outra unidade ou em outro negócio não conecta mais (antes as conversas apareciam nos dois). A conexão nova é desfeita na hora e a tela avisa: "Este número já está conectado em outro lugar do Pente Fino. Desconecte lá primeiro ou use outro número."

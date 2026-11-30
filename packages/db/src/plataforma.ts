@@ -1,6 +1,12 @@
 // Administração do sistema (Etapa 15.1): leitura entre contas só pelas funções do banco
 // (migração "plataforma"), com o usuário de banco da plataforma. Nunca dado de cliente.
-import type { ContaNoFunil, Licenca, Segmento } from '@pente-fino/shared';
+import {
+  iaCreditosGuardadaSchema,
+  type ContaNoFunil,
+  type Licenca,
+  type Segmento,
+} from '@pente-fino/shared';
+import { decifrar } from './cifra.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 
 export interface LinhaContaPlataforma {
@@ -349,6 +355,32 @@ export async function ultimaNotaEmitidaPlataforma(prisma: PrismaClient) {
 export async function configuracaoSmtp(prisma: PrismaClient): Promise<unknown> {
   const [r] = await prisma.$queryRaw<{ c: unknown }[]>`SELECT configuracao_smtp() AS c`;
   return r?.c ?? null;
+}
+
+/** A chave dos créditos de IA guardada na administração, ainda cifrada (null = nenhuma). */
+export async function configuracaoIaCreditos(prisma: PrismaClient): Promise<unknown> {
+  const [r] = await prisma.$queryRaw<{ c: unknown }[]>`SELECT configuracao_ia_creditos() AS c`;
+  return r?.c ?? null;
+}
+
+/**
+ * A chave dos créditos que vale agora: a da administração (decifrada) ou, sem ela, a do ambiente.
+ * Se a guardada não abre (PLATAFORMA_CHAVE mudou), cai na do ambiente.
+ */
+export async function chaveIaCreditos(
+  prisma: PrismaClient,
+  chavePlataforma: Buffer | undefined,
+  doAmbiente: string | undefined,
+): Promise<string | undefined> {
+  const g = iaCreditosGuardadaSchema.safeParse(await configuracaoIaCreditos(prisma));
+  if (g.success && chavePlataforma) {
+    try {
+      return decifrar(g.data.chaveCifrada, chavePlataforma);
+    } catch {
+      // Chave da plataforma trocada: segue com a do ambiente.
+    }
+  }
+  return doAmbiente || undefined;
 }
 
 /** O cupom com esse código (cru, a aplicação valida) e quantas contas já usaram. */

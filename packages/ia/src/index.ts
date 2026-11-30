@@ -54,6 +54,65 @@ export class ErroProvedorIa extends Error {
   }
 }
 
+/** O erro do SDK no motivo que o resto do sistema entende (o desconhecido volta como veio). */
+export function traduzirErro(e: unknown): unknown {
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
+    return new ErroProvedorIa('chave_invalida', 'A chave da Anthropic foi recusada.');
+  if (e instanceof Anthropic.RateLimitError)
+    return new ErroProvedorIa('limite_do_provedor', 'A Anthropic limitou as chamadas agora.');
+  // Conta da Anthropic sem crédito (teste de 01/12/2026: vinha como "não respondeu").
+  if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message))
+    return new ErroProvedorIa('sem_credito', 'A conta da Anthropic está sem crédito.');
+  if (e instanceof Anthropic.APIError || e instanceof Anthropic.APIConnectionError)
+    return new ErroProvedorIa('indisponivel', 'A Anthropic não respondeu.');
+  return e;
+}
+
+/**
+ * Testa a chave com uma pergunta curtíssima ao mesmo modelo do bot (custa uma fração de centavo).
+ * Diz em português o que aconteceu: funcionando, chave recusada, sem crédito ou fora do ar.
+ */
+export async function testarChaveIa(
+  chave: string,
+  cliente?: Pick<Anthropic, 'messages'>,
+): Promise<{ ok: boolean; mensagem: string; resposta: string | null; ms: number }> {
+  const c = cliente ?? new Anthropic({ apiKey: chave, maxRetries: 0, timeout: 20_000 });
+  const inicio = Date.now();
+  try {
+    const r = await c.messages.create({
+      model: MODELO_IA_BOT,
+      max_tokens: 20,
+      messages: [{ role: 'user', content: 'Responda só: funcionando' }],
+    });
+    const texto = r.content
+      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+      .map((b) => b.text)
+      .join(' ')
+      .trim();
+    return {
+      ok: true,
+      mensagem: 'A chave funciona: a IA respondeu.',
+      resposta: texto || null,
+      ms: Date.now() - inicio,
+    };
+  } catch (e) {
+    const t = traduzirErro(e);
+    const mensagem =
+      t instanceof ErroProvedorIa
+        ? {
+            chave_invalida:
+              'A Anthropic recusou esta chave. Confira se copiou inteira e se ela não foi revogada.',
+            sem_credito:
+              'A chave é válida, mas a conta da Anthropic está sem crédito. Coloque crédito em console.anthropic.com (Billing).',
+            limite_do_provedor:
+              'A chave é válida, mas a Anthropic limitou as chamadas agora. Tente de novo em instantes.',
+            indisponivel: 'A Anthropic não respondeu. Tente de novo em instantes.',
+          }[t.motivo]
+        : 'Não foi possível testar a chave agora.';
+    return { ok: false, mensagem, resposta: null, ms: Date.now() - inicio };
+  }
+}
+
 /** O histórico no formato da API: começa no cliente; mensagens seguidas do mesmo lado se juntam. */
 export function mensagensDoHistorico(
   historico: readonly MensagemDoHistorico[],
@@ -128,19 +187,7 @@ export async function responderComIa(p: PedidoIa): Promise<ResultadoIa> {
         messages: mensagens,
       });
     } catch (e) {
-      if (
-        e instanceof Anthropic.AuthenticationError ||
-        e instanceof Anthropic.PermissionDeniedError
-      )
-        throw new ErroProvedorIa('chave_invalida', 'A chave da Anthropic foi recusada.');
-      if (e instanceof Anthropic.RateLimitError)
-        throw new ErroProvedorIa('limite_do_provedor', 'A Anthropic limitou as chamadas agora.');
-      // Conta da Anthropic sem crédito (teste de 01/12/2026: vinha como "não respondeu").
-      if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message))
-        throw new ErroProvedorIa('sem_credito', 'A conta da Anthropic está sem crédito.');
-      if (e instanceof Anthropic.APIError || e instanceof Anthropic.APIConnectionError)
-        throw new ErroProvedorIa('indisponivel', 'A Anthropic não respondeu.');
-      throw e;
+      throw traduzirErro(e);
     }
     uso = somar(uso, resposta.usage);
 
