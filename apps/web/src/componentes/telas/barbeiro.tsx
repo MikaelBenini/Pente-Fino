@@ -13,6 +13,10 @@ import { SeletorMes } from '../indicadores';
 import { CabecalhoPagina, Estado } from '../pagina';
 import { TabelaExtrato } from './financeiro';
 
+/** O cliente avisou pelo WhatsApp que está a caminho (bot, 01/12/2026). */
+const textoACaminho = (min: number) =>
+  min ? `Avisou que está a caminho: uns ${min} min de atraso.` : 'Avisou que está a caminho.';
+
 export function TelaHoje() {
   const { usuario } = useApp();
   const hoje = useMeHoje();
@@ -56,6 +60,11 @@ export function TelaHoje() {
                     {formatarHora(proximo.inicio)}–{formatarHora(proximo.fim)} ·{' '}
                     {proximo.servicos.join(' + ')}
                   </span>
+                  {proximo.atrasoAvisadoMin !== null && (
+                    <span className="mt-1 font-semibold">
+                      {textoACaminho(proximo.atrasoAvisadoMin)}
+                    </span>
+                  )}
                   {proximo.atrasado && (
                     <span className="mt-1 font-semibold text-aviso-texto">
                       Passou da tolerância. O cliente chegou?
@@ -83,6 +92,11 @@ export function TelaHoje() {
                   <ul className="flex flex-col gap-2">
                     {h.agenda.map((a) => (
                       <li key={a.agendamentoId} className="flex flex-col gap-1">
+                        {a.atrasoAvisadoMin !== null && a.status === 'prevista' && (
+                          <span className="text-sm font-semibold">
+                            {textoACaminho(a.atrasoAvisadoMin)}
+                          </span>
+                        )}
                         {a.atrasado && (
                           <span className="text-sm font-semibold text-aviso-texto">
                             Não chegou? Abra a comanda para confirmar.

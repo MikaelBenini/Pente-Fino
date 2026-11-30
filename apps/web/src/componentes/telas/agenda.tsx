@@ -538,10 +538,18 @@ function VisaoDia({ agenda, dia }: { agenda: Agenda; dia: string }) {
               onClick={() => abrirComanda(router, i)}
               className={i.atrasado ? 'ring-2 ring-aviso-texto' : undefined}
             />
-            {i.atrasado && (
+            {i.atrasado ? (
               <span className="pointer-events-none absolute right-1 top-1 rounded-sm bg-aviso-texto px-1.5 font-denso text-xs font-semibold uppercase text-fundo">
-                Não chegou?
+                {i.atrasoAvisadoMin !== null ? 'Avisou atraso' : 'Não chegou?'}
               </span>
+            ) : (
+              i.atrasoAvisadoMin !== null &&
+              i.status === 'prevista' && (
+                // O cliente avisou pelo WhatsApp que está a caminho (bot, 01/12/2026).
+                <span className="pointer-events-none absolute right-1 top-1 rounded-sm bg-superficie-3 px-1.5 font-denso text-xs font-semibold uppercase text-tinta">
+                  A caminho{i.atrasoAvisadoMin ? ` · ${i.atrasoAvisadoMin} min` : ''}
+                </span>
+              )
             )}
           </Arrastavel>
         ))}

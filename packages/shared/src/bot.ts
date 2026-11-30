@@ -326,7 +326,18 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
     },
     {
       id: 'kw-agendar',
-      palavras: ['agendar', 'marcar', 'agenda', 'marcar horário', 'agendar horário', 'tem horário'],
+      palavras: [
+        'agendar',
+        'marcar',
+        'agenda',
+        'marcar horário',
+        'agendar horário',
+        'tem horário',
+        // Testes de 01/12/2026: "tem vaga hoje?" só mostrava o menu.
+        'tem vaga',
+        'horário livre',
+        'encaixe',
+      ],
       resposta: 'Para agendar, escolha o serviço, [[o profissional]] e o horário por aqui:',
       acao: 'agendar',
     },

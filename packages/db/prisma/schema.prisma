@@ -957,24 +957,27 @@ model NotaCliente {
 /// Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se
 /// sobrepõem (restrição de exclusão na migração "restricoes").
 model Agendamento {
-  id             String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  contaId        String            @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
-  unidadeId      String            @map("unidade_id") @db.Uuid
-  profissionalId String            @map("profissional_id") @db.Uuid
-  clienteId      String?           @map("cliente_id") @db.Uuid
-  inicio         DateTime          @db.Timestamptz(3)
-  fim            DateTime          @db.Timestamptz(3)
-  status         StatusAgendamento @default(agendado)
-  origem         OrigemAgendamento @default(balcao)
-  observacao     String?
-  criadoPorId    String?           @map("criado_por_id") @db.Uuid
+  id               String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId          String            @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId        String            @map("unidade_id") @db.Uuid
+  profissionalId   String            @map("profissional_id") @db.Uuid
+  clienteId        String?           @map("cliente_id") @db.Uuid
+  inicio           DateTime          @db.Timestamptz(3)
+  fim              DateTime          @db.Timestamptz(3)
+  status           StatusAgendamento @default(agendado)
+  origem           OrigemAgendamento @default(balcao)
+  observacao       String?
+  criadoPorId      String?           @map("criado_por_id") @db.Uuid
   /// Lembretes pelo WhatsApp já enviados (Etapa 11); null = ainda não.
-  lembrete24hEm  DateTime?         @map("lembrete_24h_em") @db.Timestamptz(3)
-  lembrete2hEm   DateTime?         @map("lembrete_2h_em") @db.Timestamptz(3)
+  lembrete24hEm    DateTime?         @map("lembrete_24h_em") @db.Timestamptz(3)
+  lembrete2hEm     DateTime?         @map("lembrete_2h_em") @db.Timestamptz(3)
   /// O cliente respondeu "Confirmo" ao lembrete.
-  confirmadoEm   DateTime?         @map("confirmado_em") @db.Timestamptz(3)
-  criadoEm       DateTime          @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm   DateTime          @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  confirmadoEm     DateTime?         @map("confirmado_em") @db.Timestamptz(3)
+  /// O cliente avisou pela conversa que vai atrasar (bot, 01/12/2026): quando e quantos minutos disse.
+  atrasoAvisadoEm  DateTime?         @map("atraso_avisado_em") @db.Timestamptz(3)
+  atrasoAvisadoMin Int?              @map("atraso_avisado_min")
+  criadoEm         DateTime          @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm     DateTime          @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   /// Falta por atraso ("Não veio" depois da tolerância): conta nas faltas, mas separada da comum.
   atrasou      Boolean      @default(false)

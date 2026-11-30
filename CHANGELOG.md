@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado e corrigido (bot de resposta automática, segunda rodada)
+
+- **O cliente avisa que vai atrasar:** "vou atrasar uns 10 minutos", "tô chegando" ou "estou a caminho", com horário perto, recebem "Avisei a equipe…" com a tolerância, e a agenda e a tela Hoje do profissional mostram "A caminho · 10 min" no horário.
+- **"Quero marcar com o Bruno sábado" e "tem vaga hoje?":** o bot guarda o profissional e o dia ditos e, depois do serviço, vai direto aos horários desse dia com esse profissional.
+- **Dia escrito fora da lista:** "16/12" no passo do dia vale mesmo quando o dia não está entre os primeiros da lista.
+- "Horários livres **no** sábado" (era "na sábado").
+
 ### Corrigido (bot de resposta automática, testado de ponta a ponta)
 
 - **O bot não fica mais mudo:** no terceiro "não entendi" seguido, ele avisa que vai chamar alguém da equipe e passa a conversa para a recepção (com o aviso de cliente esperando). Antes, simplesmente parava de responder.

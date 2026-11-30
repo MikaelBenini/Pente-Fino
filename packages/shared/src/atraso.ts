@@ -61,3 +61,41 @@ export function textoRemarcarAtraso(d: {
     'Responda o número que eu já marco.',
   ].join('\n');
 }
+
+// ─── O cliente avisa que vai atrasar (testes do bot de 01/12/2026) ──────────
+
+/**
+ * "vou atrasar uns 10 minutos", "tô chegando", "estou a caminho": o cliente avisa pela conversa.
+ * Devolve os minutos ditos (null se não disse) ou null se a mensagem não é um aviso. O texto já
+ * vem normalizado (sem acento, minúsculo).
+ */
+export function lerAvisoDeAtraso(texto: string): { minutos: number | null } | null {
+  const aviso =
+    /\b(atras(ar|ado|ada|ando|o|ei|ou)|vou chegar (um pouco )?(mais )?tarde|(to|estou|tou|ja to) chegando|chegando ja|a caminho|no caminho|no transito|chego em)\b/.test(
+      texto,
+    );
+  if (!aviso) return null;
+  if (/\bmeia hora\b/.test(texto)) return { minutos: 30 };
+  const m =
+    /\b(\d{1,2}) ?(min|mins|minuto|minutos)\b/.exec(texto) ?? /\bchego em (\d{1,2})\b/.exec(texto);
+  const minutos = m ? Number(m[1]) : null;
+  return { minutos: minutos && minutos > 0 && minutos <= 90 ? minutos : null };
+}
+
+/** Resposta ao aviso de atraso: a equipe sabe, e a tolerância da unidade, se houver. */
+export function textoAtrasoAvisado(d: {
+  cliente: string | null;
+  hora: string;
+  minutos: number | null;
+  toleranciaMin: number;
+}): string {
+  const ola = d.cliente ? `Tudo bem, ${d.cliente}!` : 'Tudo bem!';
+  const quanto = d.minutos ? ` (uns ${d.minutos} min de atraso)` : '';
+  const tolerancia =
+    d.toleranciaMin > 0
+      ? d.minutos && d.minutos > d.toleranciaMin
+        ? ` A tolerância é de ${d.toleranciaMin} minutos; se passar disso, o horário pode precisar ser remarcado.`
+        : ` A tolerância é de ${d.toleranciaMin} minutos.`
+      : '';
+  return `${ola} Avisei a equipe que você está a caminho para o horário das ${formatarHora(d.hora)}${quanto}.${tolerancia}`;
+}

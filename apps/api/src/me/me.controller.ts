@@ -190,6 +190,7 @@ export class MeController {
             agora,
             toleranciaMin: tolerancias.get(a.unidadeId) ?? 10,
           }),
+          atrasoAvisadoMin: a.atrasoAvisadoEm ? (a.atrasoAvisadoMin ?? 0) : null,
         })),
         comissaoDia: await soma(hoje),
         comissaoMes: await soma(`${mes}-01`),

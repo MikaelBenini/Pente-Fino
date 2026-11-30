@@ -163,6 +163,11 @@ export interface AgendaItem {
   confirmado: boolean;
   /** Passou da tolerância sem começar: "Cliente não chegou?". */
   atrasado: boolean;
+  /**
+   * O cliente avisou pela conversa que está a caminho (bot, 01/12/2026): os minutos que disse, 0
+   * se não disse quantos; null sem aviso.
+   */
+  atrasoAvisadoMin: number | null;
 }
 
 export interface AgendaProfissional {

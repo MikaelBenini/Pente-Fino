@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  profissionalCitado,
   servicosParaSomar,
   lerNumeros,
   rotuloDoDia,
@@ -132,5 +133,18 @@ describe('serviços para somar (testes de 01/12/2026)', () => {
     expect(ids(servicosParaSomar(todos, ['c']))).toEqual(['b', 'cb', 's']);
     expect(ids(servicosParaSomar(todos, ['b', 'c']))).toEqual(['s']);
     expect(ids(servicosParaSomar(todos, ['cb']))).toEqual(['s']);
+  });
+});
+
+describe('profissional citado na frase (01/12/2026)', () => {
+  const profs = [
+    { id: 'r', nome: 'Rafael Moura' },
+    { id: 'b', nome: 'Bruno Lima' },
+    { id: 'b2', nome: 'Bruna Souza' },
+  ];
+  it('pelo primeiro nome, só quando um combina', () => {
+    expect(profissionalCitado('quero marcar com o Bruno sábado', profs)?.id).toBe('b');
+    expect(profissionalCitado('com o rafael', profs)?.id).toBe('r');
+    expect(profissionalCitado('quero marcar sábado', profs)).toBeNull();
   });
 });

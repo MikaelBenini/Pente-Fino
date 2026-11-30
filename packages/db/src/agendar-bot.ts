@@ -154,7 +154,7 @@ export async function servicosParaAgendar(
   return r;
 }
 
-async function profissionaisDaUnidade(tx: Tx, unidadeId: string) {
+export async function profissionaisDaUnidade(tx: Tx, unidadeId: string) {
   const ps = await tx.profissional.findMany({
     where: { unidadeId, ativo: true },
     include: { usuario: { select: { nome: true } } },
@@ -252,6 +252,10 @@ async function precisaAniversario(tx: Tx, d: DadosDaConversa): Promise<boolean> 
 async function irParaProfissional(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa) {
   const profs = await profissionaisDaUnidade(tx, d.unidadeId);
   if (profs.length === 1) return irParaDias(tx, { ...a, profissionalId: profs[0]!.id }, d);
+  // Citou o profissional na frase ("com o Bruno"): não pergunta de novo.
+  const pedido = a.pedido?.profissionalId;
+  if (pedido && profs.some((p) => p.id === pedido))
+    return irParaDias(tx, { ...a, profissionalId: pedido }, d);
   return seguir({ ...a, passo: 'profissional', opcoes: profs.map((p) => p.id) }, [
     textoProfissionais(profs.map((p) => p.nome)),
   ]);
@@ -269,8 +273,27 @@ async function perguntarMaisServico(tx: Tx, a: AgendaNaConversa, d: DadosDaConve
 }
 
 /** Mostra os próximos dias com horário (só os que têm). */
-async function irParaDias(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa, aviso?: string) {
+async function irParaDias(
+  tx: Tx,
+  a: AgendaNaConversa,
+  d: DadosDaConversa,
+  aviso?: string,
+): Promise<PassoDaAgenda> {
   const hoje = dataLocal(d.agora);
+  // Citou o dia na frase ("sábado", "hoje"): vai direto aos horários dele, uma vez só ("0. Outro
+  // dia" volta para a lista de dias normal).
+  if (a.pedido?.dia && a.pedido.dia >= hoje) {
+    const dia = a.pedido.dia;
+    const semPedido: AgendaNaConversa = { ...a, pedido: { ...a.pedido, dia: null } };
+    if ((await horariosDoDia(tx, semPedido, d, dia)).length > 0)
+      return irParaHorarios(tx, semPedido, d, dia, 0, aviso);
+    return irParaDias(
+      tx,
+      semPedido,
+      d,
+      `${rotuloDoDia(dia, hoje)} não tem horário livre${a.profissionalId ? ' com esse profissional' : ''}. Estes dias têm:`,
+    );
+  }
   const duracao = await duracaoDosServicos(tx, a.servicoIds);
   const dias: string[] = [];
   for (
@@ -315,7 +338,7 @@ async function irParaHorarios(
   dia: string,
   pagina: number,
   aviso?: string,
-) {
+): Promise<PassoDaAgenda> {
   const todos = await horariosDoDia(tx, a, d, dia);
   if (todos.length === 0) return irParaDias(tx, a, d, 'Esse dia acabou de lotar. 😕');
   const inicioPagina = pagina * HORARIOS_POR_VEZ < todos.length ? pagina * HORARIOS_POR_VEZ : 0;
@@ -344,9 +367,15 @@ async function irParaHorarios(
 /** A lista de serviços de novo (mantém a remarcação, se houver). */
 async function listaDeServicos(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa, hoje: string) {
   const servicos = await servicosParaAgendar(tx, d.unidadeId, hoje);
-  return seguir({ ...agendaNova(), remarcarId: a.remarcarId, opcoes: servicos.map((s) => s.id) }, [
-    textoServicos(servicos, d.link),
-  ]);
+  return seguir(
+    {
+      ...agendaNova(),
+      remarcarId: a.remarcarId,
+      pedido: a.pedido,
+      opcoes: servicos.map((s) => s.id),
+    },
+    [textoServicos(servicos, d.link)],
+  );
 }
 
 /** VOLTAR: o passo anterior, sem perder o que já foi escolhido antes dele. */
@@ -548,9 +577,11 @@ export async function passoDaAgenda(
       if (um === 1) {
         await guardarCanal(tx, d, 'conversa');
         const servicos = await servicosParaAgendar(tx, d.unidadeId, hoje);
-        return seguir({ ...agendaNova(), opcoes: servicos.map((s) => s.id) }, [
-          textoServicos(servicos, d.link),
-        ]);
+        // O pedido da frase ("com o Bruno sábado") segue para depois do serviço.
+        return seguir(
+          { ...agendaNova(), pedido: agenda.pedido, opcoes: servicos.map((s) => s.id) },
+          [textoServicos(servicos, d.link)],
+        );
       }
       if (um === 2) {
         await guardarCanal(tx, d, 'site');
@@ -751,6 +782,15 @@ export async function passoDaAgenda(
       if (um === null) {
         const dito = lerDia(pedido, entrada ?? '', hoje);
         if (dito && agenda.opcoes.includes(dito)) return irParaHorarios(tx, agenda, d, dito, 0);
+        // Fora da lista curta (só os próximos dias livres), mas dentro da janela: confere o dia.
+        const limite = somarDias(hoje, d.regras.janelaDias);
+        if (
+          dito &&
+          dito >= hoje &&
+          dito <= limite &&
+          (await horariosDoDia(tx, agenda, d, dito)).length
+        )
+          return irParaHorarios(tx, agenda, d, dito, 0);
         if (dito)
           return naoServiu(
             agenda,

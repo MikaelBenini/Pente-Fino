@@ -25,7 +25,7 @@
 | [Produto](#produto) | `produto` | 11 | sim |  |
 | [Cliente](#cliente) | `cliente` | 16 | sim | Telefone em dígitos com DDI (5511999998888); único por conta quando informado. |
 | [NotaCliente](#notacliente) | `nota_cliente` | 8 | sim |  |
-| [Agendamento](#agendamento) | `agendamento` | 17 | sim | Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se sobrepõem (restrição de exclusão na migração "restricoes"). |
+| [Agendamento](#agendamento) | `agendamento` | 19 | sim | Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se sobrepõem (restrição de exclusão na migração "restricoes"). |
 | [Comanda](#comanda) | `comanda` | 20 | sim | Só comanda fechada entra em faturamento, comissão e indicadores. |
 | [ItemComanda](#itemcomanda) | `item_comanda` | 22 | sim | Grava preço, custo, peso e comissão do momento: mudanças futuras não reescrevem o passado. |
 | [Pagamento](#pagamento) | `pagamento` | 10 | sim |  |
@@ -857,6 +857,8 @@ Tabela `agendamento`. Cria a comanda prevista. Dois agendamentos ativos do mesmo
 | lembrete24hEm | DateTime | não | Lembretes pelo WhatsApp já enviados (Etapa 11); null = ainda não.; coluna `lembrete_24h_em` |
 | lembrete2hEm | DateTime | não | coluna `lembrete_2h_em` |
 | confirmadoEm | DateTime | não | O cliente respondeu "Confirmo" ao lembrete.; coluna `confirmado_em` |
+| atrasoAvisadoEm | DateTime | não | O cliente avisou pela conversa que vai atrasar (bot, 01/12/2026): quando e quantos minutos disse.; coluna `atraso_avisado_em` |
+| atrasoAvisadoMin | Int | não | coluna `atraso_avisado_min` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | atrasou | Boolean | sim | Falta por atraso ("Não veio" depois da tolerância): conta nas faltas, mas separada da comum.; padrão false |
