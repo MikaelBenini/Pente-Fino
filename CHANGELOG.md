@@ -7,6 +7,15 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (bot de resposta automática, testado de ponta a ponta)
+
+- **O bot não fica mais mudo:** no terceiro "não entendi" seguido, ele avisa que vai chamar alguém da equipe e passa a conversa para a recepção (com o aviso de cliente esperando). Antes, simplesmente parava de responder.
+- **Mensagens na ordem:** o convite para receber lembretes vem no fim da resposta, não no meio do agendamento, e a frase "Para agendar, escolha… por aqui:" saiu da conversa (ela era para vir antes do link).
+- **"sair" no meio do agendamento** só para o agendamento; para deixar de receber lembretes, o cliente responde SAIR de novo.
+- **Entende mais do jeito que o cliente escreve:** "amanhã de tarde" mostra os horários a partir das 12h ("de manhã" e "à noite" também); só o nome do serviço ("corte", "quero fazer a barba") já começa o agendamento; na lista, "hoje", "sexta" ou "17h" valem como o número; "vocês abrem domingo?" responde o endereço e o horário.
+- **Depois de marcar**, "obrigado" ou "ok" não trazem o menu inteiro de volta.
+- **Combo repetido:** escolhidos Barba e Corte, o bot não oferece mais o "Corte + Barba" para somar (e, com o combo, tira Corte e Barba sozinhos).
+
 ### Adicionado (academia: plano de acesso e check-in)
 
 - **Check-in na entrada** (função "Check-in", padrão de academia e personal; qualquer conta liga em Configurações → Funções): a recepção procura o aluno e toca em "Fazer check-in". A tela mostra quem entrou hoje e quantas entradas restam no mês.

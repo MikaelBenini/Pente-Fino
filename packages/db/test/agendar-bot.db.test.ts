@@ -34,6 +34,7 @@ import {
   instanciaDaUnidade,
   moverAgendamento,
   naConta,
+  TEXTO_SAIU_DO_AGENDAMENTO,
   type PrismaClient,
 } from '../src/index.js';
 
@@ -257,6 +258,42 @@ describe('agendar pela conversa', () => {
         });
     });
     expect(await fala(t4, '1')).toContain('Você já tem horários marcados com a gente');
+  });
+});
+
+describe('bot de ponta a ponta (testes de 01/12/2026)', () => {
+  it('o convite dos lembretes fecha a primeira resposta, depois do passo do agendamento', async () => {
+    const t = '5511977775001';
+    const r = (await fala(t, 'agendar')).split('\n---\n');
+    expect(r.at(-1)).toContain('Quer receber lembretes');
+    expect(r.join('\n')).not.toContain('Para agendar, escolha o serviço');
+    await fala(t, 'menu');
+  });
+
+  it('"sair" no meio do agendamento para o agendamento, não os lembretes', async () => {
+    const t = '5511977775002';
+    await fala(t, 'oi');
+    await comecarAgendar(t);
+    expect(await fala(t, 'sair')).toBe(TEXTO_SAIU_DO_AGENDAMENTO);
+    expect(await fala(t, 'sair')).toContain('você não vai mais receber lembretes');
+  });
+
+  it('na lista, o dia e a hora escritos valem como o número; o obrigado no fim não traz o menu', async () => {
+    const t = '5511977775003';
+    await fala(t, 'oi');
+    await comecarAgendar(t);
+    await escolherServico(t, '2'); // Corte
+    const lista = await fala(t, 'hoje');
+    expect(lista).toContain('Horários livres hoje');
+    // Escreve a hora do primeiro horário livre ("10:45" → "10h45") no lugar do número.
+    const [h, m] = /1\. (\d{2}):(\d{2})/.exec(lista)!.slice(1) as [string, string];
+    const conferir = await fala(t, `${Number(h)}h${m === '00' ? '' : m}`);
+    expect(conferir).toContain('Confere se está certo');
+    expect(conferir).toContain(`às ${h}:${m}`);
+    expect(await fala(t, '1')).toContain('Pronto, horário marcado!');
+    // Depois de marcar, "obrigado" nunca traz o menu inteiro de volta.
+    expect(await fala(t, 'obrigado!')).not.toContain('Como posso ajudar');
+    expect(await fala(t, 'valeu')).not.toContain('Como posso ajudar');
   });
 });
 

@@ -55,14 +55,42 @@ describe('pedido em uma frase (lista do dono em 16/11/2026)', () => {
       servicoIds: ['c'],
       dia: '2026-11-17',
       minuto: 15 * 60,
+      aPartirDe: null,
     });
     // Hora sem dia: hoje se ainda vai dar, senão amanhã.
     expect(lerPedidoNatural('barba às 9h', SERVICOS, HOJE, 10 * 60)?.dia).toBe('2026-11-17');
     expect(lerPedidoNatural('barba às 18h', SERVICOS, HOJE, 10 * 60)?.dia).toBe(HOJE);
     expect(lerPedidoNatural('quero marcar amanhã', SERVICOS, HOJE, 600)).toBeNull();
-    expect(lerPedidoNatural('quero cortar', SERVICOS, HOJE, 600)).toBeNull();
+    // Só o serviço (testes de 01/12/2026): começa o agendamento com ele anotado.
+    expect(lerPedidoNatural('quero cortar', SERVICOS, HOJE, 600)).toEqual({
+      servicoIds: ['c'],
+      dia: null,
+      minuto: null,
+      aPartirDe: null,
+    });
     // Pergunta de preço não é pedido para marcar.
     expect(lerPedidoNatural('quanto é o corte amanhã?', SERVICOS, HOJE, 600)).toBeNull();
+  });
+
+  it('período do dia e o serviço sozinho (testes de 01/12/2026)', () => {
+    expect(lerPedidoNatural('quero marcar um corte amanhã de tarde', SERVICOS, HOJE, 600)).toEqual({
+      servicoIds: ['c'],
+      dia: '2026-11-17',
+      minuto: null,
+      aPartirDe: 12 * 60,
+    });
+    expect(lerPedidoNatural('barba sexta a noite', SERVICOS, HOJE, 600)?.aPartirDe).toBe(18 * 60);
+    // Hora dita vale mais que o período.
+    expect(
+      lerPedidoNatural('corte amanhã de tarde às 15h', SERVICOS, HOJE, 600)?.aPartirDe,
+    ).toBeNull();
+    expect(lerPedidoNatural('corte', SERVICOS, HOJE, 600)?.servicoIds).toEqual(['c']);
+    expect(
+      lerPedidoNatural('Boa tarde, queria fazer a barba', SERVICOS, HOJE, 600)?.servicoIds,
+    ).toEqual(['b']);
+    // Dúvida sobre o serviço não é pedido para marcar.
+    expect(lerPedidoNatural('vocês fazem corte infantil', SERVICOS, HOJE, 600)).toBeNull();
+    expect(lerPedidoNatural('corte demora?', SERVICOS, HOJE, 600)).toBeNull();
   });
 
   it('pergunta de preço', () => {

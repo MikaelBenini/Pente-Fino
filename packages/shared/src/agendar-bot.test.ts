@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  servicosParaSomar,
   lerNumeros,
   rotuloDoDia,
   textoConfirmar,
@@ -116,5 +117,20 @@ describe('confirmação com a ficha (Fase 1d)', () => {
       'Antes de vir, responda umas perguntas rapidinho: https://x.dev/ficha?t=abc',
     );
     expect(textoMarcado(r, 'Clínica Bela')).not.toContain('perguntas');
+  });
+});
+
+describe('serviços para somar (testes de 01/12/2026)', () => {
+  const todos = [
+    { id: 'b', nome: 'Barba' },
+    { id: 'c', nome: 'Corte' },
+    { id: 'cb', nome: 'Corte + Barba' },
+    { id: 's', nome: 'Sobrancelha' },
+  ];
+  const ids = (l: { id: string }[]) => l.map((s) => s.id);
+  it('com Barba e Corte, o combo sai; com o combo, Corte e Barba sozinhos saem', () => {
+    expect(ids(servicosParaSomar(todos, ['c']))).toEqual(['b', 'cb', 's']);
+    expect(ids(servicosParaSomar(todos, ['b', 'c']))).toEqual(['s']);
+    expect(ids(servicosParaSomar(todos, ['cb']))).toEqual(['s']);
   });
 });

@@ -343,6 +343,14 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
         'abre hoje',
         'abre domingo',
         'funciona',
+        // Testes de 01/12/2026: "vocês abrem domingo?" caía no "não entendi".
+        'abrem',
+        'que horas abrem',
+        'que horas fecham',
+        'esta aberto',
+        'estao abertos',
+        'aberto hoje',
+        'feriado',
       ],
       resposta: 'Estamos em {endereco}.\n{mapa}\nFuncionamos {horario}.',
       acao: 'endereco',
@@ -610,8 +618,16 @@ export const TEXTO_BOT_PAUSADO =
 
 // A trava contra loop está em estado-conversa.ts (pareceLoop), refeita nos testes de 19/11/2026.
 
-/** A partir deste erro seguido, o bot para de responder até o cliente acertar. */
+/** Neste erro seguido, o bot passa a conversa para a equipe (e não responde mais sozinho). */
 export const ERROS_ATE_SILENCIO = 3;
+
+/** O texto que a opção "Agendar" traz de fábrica, em qualquer vocabulário (não personalizado). */
+const ehTextoPadraoDoAgendar = (t: string) =>
+  /^Para agendar, escolha o serviço, .{1,40} e o horário por aqui:$/.test(t.trim());
+
+/** O 3º "não entendi" seguido vira atendimento humano. */
+export const TEXTO_CHAMANDO_EQUIPE =
+  'Acho que não estou conseguindo ajudar por aqui. Vou chamar alguém da equipe para responder.';
 
 export interface ContextoConversa {
   agora: Date;
@@ -671,6 +687,11 @@ export interface ResultadoConversa {
   consentimento: boolean | null;
   /** Resposta da pesquisa depois do atendimento, para gravar na avaliação. */
   avaliacao: RespostaPesquisa | null;
+  /**
+   * A última resposta é o convite dos lembretes: quem acrescenta passos (a agenda) o mantém no
+   * fim, para ele não cortar o assunto no meio.
+   */
+  conviteNoFim?: boolean;
 }
 
 function menuNoCaminho(
@@ -883,7 +904,11 @@ export function responder(
   // Conversa nova de quem ainda não escolheu: o convite fecha a primeira resposta.
   const comConvite = (r: ResultadoConversa): ResultadoConversa =>
     expirou && ctx.pedirConsentimento && !sessao.comAtendente
-      ? { ...r, respostas: [...r.respostas, msg('convite_avisos')].filter((t) => t.trim()) }
+      ? {
+          ...r,
+          respostas: [...r.respostas, msg('convite_avisos')].filter((t) => t.trim()),
+          conviteNoFim: true,
+        }
       : r;
 
   // A pesquisa sobrevive à expiração da sessão (a resposta pode vir horas depois).
@@ -977,8 +1002,10 @@ export function responder(
         });
       }
       case 'agendar':
-        // Quem chamou começa o passo a passo (serviço → profissional → dia → horário).
-        if (ctx.agendarPelaConversa) return resultado([...abertura, corpo], { acao });
+        // Quem chamou começa o passo a passo (serviço → profissional → dia → horário). O texto
+        // padrão da opção ("...por aqui:") foi feito para vir antes do link: na conversa, sai.
+        if (ctx.agendarPelaConversa)
+          return resultado([...abertura, ehTextoPadraoDoAgendar(resposta) ? '' : corpo], { acao });
         return resultado(
           [
             ...abertura,
@@ -1062,10 +1089,13 @@ export function responder(
 
   const opcao = opcaoEscolhida(texto, posicao.menu, valores);
   if (!opcao) {
-    // Não repete o menu a cada erro: 1º, aviso curto com as opções numa linha; 2º, oferece
-    // ver o menu ou falar com alguém; do 3º em diante, silêncio até o cliente acertar.
+    // Não repete o menu a cada erro: 1º, aviso curto com as opções; 2º, oferece ver o menu ou
+    // falar com alguém; no 3º, chama a equipe (o cliente nunca fica falando sozinho; antes de
+    // 01/12/2026 o bot só se calava) e a recepção recebe o aviso de cliente esperando.
     sessao.erros = errosAntes + 1;
-    if (sessao.erros >= ERROS_ATE_SILENCIO) return resultado([]);
+    if (sessao.erros === ERROS_ATE_SILENCIO)
+      return executar(TEXTO_CHAMANDO_EQUIPE, 'falar_com_atendente');
+    if (sessao.erros > ERROS_ATE_SILENCIO) return resultado([]);
     if (sessao.erros === 2) return resultado([msg('nao_entendi_de_novo')]);
     return resultado([
       `${msg('nao_entendi')}\n\n${opcoesEmLista(posicao.menu, valores, sessao.caminho.length > 0)}`,
