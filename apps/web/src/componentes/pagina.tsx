@@ -2,6 +2,7 @@
 
 import { Botao, Carregando, cn, EstadoVazio } from '@pente-fino/ui';
 import { CloudOff } from 'lucide-react';
+import Link from 'next/link';
 import type { ComponentType, ReactNode } from 'react';
 import { ErroApi } from '@/lib/api';
 import { nomeDaUnidade, useApp } from './contexto-app';
@@ -185,5 +186,51 @@ export function AcoesDaTela({
       )}
       {principal}
     </div>
+  );
+}
+
+/**
+ * Arquivos para baixar de uma tela (relatório, planilha do contador). Ação de apoio, então fica
+ * discreta e numa linha só, também no celular.
+ */
+export function BaixarArquivos({
+  rotulo,
+  arquivos,
+}: {
+  rotulo: string;
+  arquivos: { rotulo: string; href: string; icone: ComponentType<{ className?: string }> }[];
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-sm">
+      <span className="text-tinta-suave">{rotulo}</span>
+      {arquivos.map((a) => (
+        <a
+          key={a.href}
+          href={a.href}
+          download
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 font-semibold underline-offset-4 hover:bg-superficie-2 hover:underline focus-visible:outline-2 focus-visible:outline-foco"
+        >
+          <a.icone aria-hidden className="size-4" />
+          {a.rotulo}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Próximo passo de um estado vazio que depende de outra tela ("Cadastre a equipe em Equipe"):
+ * vira um botão para lá, só para quem tem essa tela no menu.
+ */
+export function IrPara({ rota, children }: { rota: `/${string}`; children: ReactNode }) {
+  const { menu } = useApp();
+  if (!menu.some((i) => rota === i.rota || rota.startsWith(`${i.rota}?`))) return null;
+  return (
+    <Link
+      href={rota}
+      className="inline-flex min-h-11 items-center rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-foco"
+    >
+      {children}
+    </Link>
   );
 }

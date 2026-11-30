@@ -41,7 +41,7 @@ import { useVocabulario } from '@/lib/vocabulario';
 import { limitesDoMes, mesAtual, nomeDoMes } from '@/lib/periodo';
 import { useApp } from '../contexto-app';
 import { SoNoPlano } from '../convite-plano';
-import { CabecalhoPagina, Estado } from '../pagina';
+import { BaixarArquivos, CabecalhoPagina, Estado } from '../pagina';
 import { UnidadesDaRede } from '../unidades-da-rede';
 import {
   AgendaEAvaliacoes,
@@ -236,18 +236,14 @@ export function TelaResultados() {
 /** O mesmo relatório em arquivo, para guardar ou mandar ao sócio e ao contador. */
 function Baixar({ mes, unidade }: { mes: string; unidade: string | null }) {
   const base = `/api/relatorio/mes/arquivo?mes=${mes}${unidade ? `&unidadeId=${unidade}` : ''}`;
-  const classe =
-    'inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-superficie-2 px-4 font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco';
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-tinta-suave">Baixar este relatório:</span>
-      <a href={`${base}&formato=pdf`} className={classe} download>
-        <FileText aria-hidden className="size-4" /> PDF
-      </a>
-      <a href={`${base}&formato=csv`} className={classe} download>
-        <FileSpreadsheet aria-hidden className="size-4" /> Planilha (CSV)
-      </a>
-    </div>
+    <BaixarArquivos
+      rotulo="Baixar este relatório:"
+      arquivos={[
+        { rotulo: 'PDF', href: `${base}&formato=pdf`, icone: FileText },
+        { rotulo: 'Planilha (CSV)', href: `${base}&formato=csv`, icone: FileSpreadsheet },
+      ]}
+    />
   );
 }
 

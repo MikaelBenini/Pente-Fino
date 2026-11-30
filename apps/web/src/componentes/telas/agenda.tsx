@@ -53,7 +53,7 @@ import {
 } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
-import { AcoesDaTela, CabecalhoPagina, Estado } from '../pagina';
+import { AcoesDaTela, CabecalhoPagina, Estado, IrPara } from '../pagina';
 import { useMoverHorario } from '../mover-horario';
 import { useUnidadeTrabalho } from '../unidade-trabalho';
 import { BuscaCliente, clienteParaApi, type ClienteEscolhido } from './busca-cliente';
@@ -286,6 +286,7 @@ function ConteudoAgenda() {
               icone={CalendarDays}
               titulo="Nenhum profissional nesta unidade"
               texto="Cadastre a equipe em Equipe. Depois, os horários de cada um aparecem aqui."
+              acao={<IrPara rota="/equipe">Ir para Equipe</IrPara>}
             />
           ) : visao === 'dia' ? (
             <VisaoDia agenda={agenda.data!} dia={dia} />

@@ -49,6 +49,19 @@ test('convite para instalar: quem fecha não vê de novo', async ({ page }, info
   await expect(convite).toBeHidden();
 });
 
+test('convite para instalar: só na tela de entrada e no Perfil, não em todas', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'celular', 'o convite é só no celular');
+  await navegadorQueInstala(page);
+  await entrar(page, 'dono@demo.pentefino.dev');
+  const convite = page.getByRole('region', { name: 'Instale o Pente Fino no celular' });
+  await expect(convite).toBeVisible();
+  await page.goto('/resultados');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(convite).toBeHidden();
+});
+
 test('janela só de leitura fecha tocando fora; a de formulário não', async ({ page }, info) => {
   await entrar(page, 'dono@demo.pentefino.dev');
   await page.goto('/clientes');

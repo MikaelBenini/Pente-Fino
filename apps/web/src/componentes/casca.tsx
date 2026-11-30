@@ -221,7 +221,8 @@ export function Casca({ children }: { children: ReactNode }) {
           <AvisoConfirmarEmail />
           <AvisoAssinatura />
           <AvisoWhatsapp />
-          <ConviteInstalar />
+          {/* Fase 2 (I2): o convite fica na tela de entrada e no Perfil, não em todas as telas. */}
+          {(pathname === contexto.menu[0]?.rota || pathname === '/perfil') && <ConviteInstalar />}
           {/* As conversas do bot ficam fechadas no modo suporte (admin F5). */}
           {!usuario.data?.modoSuporte && <AvisoConversas />}
           <main

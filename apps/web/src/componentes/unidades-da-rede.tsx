@@ -13,7 +13,7 @@ import { Network } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { chavesResultados } from '@/lib/consultas';
-import { Estado, Tabela, td, th } from './pagina';
+import { Estado, IrPara, Tabela, td, th } from './pagina';
 
 const pct = (f: number) => `${Math.round(f * 100)}%`;
 const nota = (n: number | null) =>
@@ -63,6 +63,7 @@ export function UnidadesDaRede({ de, ate }: { de: string; ate: string }) {
                 icone={Network}
                 titulo="Nenhuma unidade ativa"
                 texto="Cadastre uma unidade em Configurações."
+                acao={<IrPara rota="/configuracoes">Ir para Configurações</IrPara>}
               />
             );
           const melhor = (id: string, m: MetricaRede) => p.destaques[m] === id;
