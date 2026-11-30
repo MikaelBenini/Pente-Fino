@@ -28,6 +28,8 @@ previa a IA opcional, com o menu como caminho principal e sem pagarmos o consumo
 - **Provedor:** um só no começo, a Anthropic, pela API de mensagens com o SDK oficial, no pacote
   `packages/ia` (único lugar com SDK de IA; `regras:conferir` confere). Modelo `claude-haiku-5-5`
   (barato e rápido para respostas curtas), esforço baixo, prompt da unidade em cache.
+- **Recado do dono:** texto curto que orienta o tom e as ofertas; vai no prompt depois das regras fixas
+  e como orientação que não as contraria (o limite continua nas ferramentas).
 - **O limite está nas ferramentas, não no texto:** a IA só age por ferramentas conferidas no
   servidor e presas ao telefone de quem conversa (serviços, profissionais, horários livres, marcar,
   meus horários, remarcar, cancelar, chamar a equipe). Marcar e remarcar passam pelo mesmo passo de

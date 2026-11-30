@@ -131,6 +131,12 @@ export async function contextoDaIa(
       'Você só enxerga e muda os horários deste cliente. Não fale de outros clientes, de dinheiro do negócio nem de assuntos fora do atendimento.',
       'Se não souber, se o cliente reclamar, pedir uma pessoa ou o assunto sair do atendimento, chame a equipe com a ferramenta chamar_equipe.',
       `Nome do cliente: ${cliente.nome}.`,
+      // Recado do dono (painel): orienta o tom e as ofertas, sempre abaixo das regras acima.
+      ...(disp.config.recado
+        ? [
+            `Orientações do dono para o atendimento (siga quando não contrariarem as regras acima):\n${disp.config.recado}`,
+          ]
+        : []),
     ].join('\n');
     return {
       contaId: d.contaId,

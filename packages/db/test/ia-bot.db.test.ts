@@ -170,6 +170,24 @@ describe('IA do bot no banco', () => {
     expect(c.historico.some((m) => m.texto === 'quero cortar o cabelo semana que vem')).toBe(true);
     expect(c.jaAvisou).toBe(false);
     expect(c.sistema).toContain('Barbearia Navalha');
+    expect(c.sistema).not.toContain('Orientações do dono');
+  });
+
+  it('recado do dono entra no prompt, abaixo das regras', async () => {
+    await ligarIa({ modo: 'chave_propria', recado: 'Sempre ofereça o combo corte + barba.' });
+    const c = await contextoDaIa(prisma, {
+      contaId: conta,
+      unidadeId,
+      telefone: '5511955550003',
+      agora,
+      appUrl: 'http://app.teste',
+      chavePlataforma,
+    });
+    if ('indisponivel' in c) throw new Error(c.indisponivel);
+    expect(c.sistema).toMatch(
+      /chame a equipe[\s\S]*Orientações do dono[\s\S]*combo corte \+ barba/,
+    );
+    await ligarIa({ modo: 'chave_propria' });
   });
 
   it('ferramentas: vê horários, marca, lista e cancela só o que é do cliente', async () => {

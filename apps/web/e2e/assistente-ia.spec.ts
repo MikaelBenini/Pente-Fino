@@ -30,6 +30,9 @@ test('assistente com IA: painel simples, ligar com a chave própria e desligar',
       .getByLabel(/^(Chave da Anthropic|Trocar a chave)/)
       .fill('sk-ant-api03-chave-de-teste-do-navegador');
     await page.getByLabel(/Gastar no máximo/).fill('30,00');
+    await page
+      .getByLabel('Recado para o assistente (opcional)')
+      .fill('Sempre ofereça o combo corte + barba.');
     // O resumo muda antes de salvar.
     await expect(resumo).toContainText(
       'O assistente vai responder quando o bot não entender a mensagem, só fora do horário de funcionamento, gastando no máximo R$ 30,00 por mês.',
@@ -39,6 +42,13 @@ test('assistente com IA: painel simples, ligar com a chave própria e desligar',
     await expect(page.getByText('Assistente salvo.')).toBeVisible();
     await expect(resumo).toContainText('Gasto neste mês');
     await expect(page.getByText('Sua chave está guardada e protegida.')).toBeVisible();
+    // O recado fica salvo na tela depois de recarregar.
+    await page.reload();
+    await page.getByRole('tab', { name: '2. Respostas' }).click();
+    await page.getByRole('tab', { name: 'Assistente com IA' }).click();
+    await expect(page.getByLabel('Recado para o assistente (opcional)')).toHaveValue(
+      'Sempre ofereça o combo corte + barba.',
+    );
     await expect(page.locator('body')).not.toContainText('sk-ant-api03');
   } finally {
     await page.getByLabel('Não, só o menu').check();

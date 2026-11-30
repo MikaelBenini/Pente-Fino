@@ -41,10 +41,22 @@ export type QuandoIa = (typeof QUANDO_IA)[number];
 export const HORARIO_IA = ['qualquer', 'fechado', 'aberto'] as const;
 export type HorarioIa = (typeof HORARIO_IA)[number];
 
+/** Tamanho máximo do recado do dono para o assistente. */
+export const RECADO_IA_MAXIMO = 600;
+
 export const configIaSchema = z.object({
   modo: z.enum(MODOS_IA).default('desligada'),
   quando: z.enum(QUANDO_IA).default('nao_entender_ou_pedido'),
   horario: z.enum(HORARIO_IA).default('qualquer'),
+  /**
+   * Recado do dono para o assistente seguir ("sempre ofereça o combo", "não atendemos criança"). Vale
+   * abaixo das regras fixas: nunca libera dados de outros clientes nem mudar horário sem confirmar.
+   */
+  recado: z
+    .string()
+    .trim()
+    .max(RECADO_IA_MAXIMO, { error: `No máximo ${RECADO_IA_MAXIMO} letras.` })
+    .default(''),
   /** Teto de gasto no mês, em centavos (chave própria e créditos); ao chegar, volta ao menu. */
   limiteMensalCentavos: z
     .number()

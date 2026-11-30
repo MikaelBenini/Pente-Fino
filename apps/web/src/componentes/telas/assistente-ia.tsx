@@ -7,6 +7,7 @@ import {
   formatarMoeda,
   lerMoeda,
   PACOTES_CREDITOS_IA,
+  RECADO_IA_MAXIMO,
   resumoDaConfigIa,
   valorParaCampo,
   type ConfigIa,
@@ -16,7 +17,7 @@ import {
   type SalvarConfigIa,
   type SituacaoIa,
 } from '@pente-fino/shared';
-import { Botao, Campo, cn } from '@pente-fino/ui';
+import { Botao, Campo, CampoTexto, cn } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/lib/api';
@@ -88,6 +89,7 @@ function Painel({ s }: { s: SituacaoIa }) {
   );
   const [quando, setQuando] = useState<QuandoIa>(s.config.quando);
   const [horario, setHorario] = useState<HorarioIa>(s.config.horario);
+  const [recado, setRecado] = useState(s.config.recado);
   const [limite, setLimite] = useState(valorParaCampo(s.config.limiteMensalCentavos));
   const [novaChave, setNovaChave] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -103,6 +105,7 @@ function Painel({ s }: { s: SituacaoIa }) {
     modo: usar === 'nao' ? 'desligada' : pagamento,
     quando,
     horario,
+    recado: recado.trim(),
     limiteMensalCentavos: limiteCentavos ?? s.config.limiteMensalCentavos,
   };
   const ligado = usar === 'sim';
@@ -306,6 +309,17 @@ function Painel({ s }: { s: SituacaoIa }) {
                 onChange={(e) => setLimite(e.target.value)}
               />
             </div>
+
+            <CampoTexto
+              id="ia-recado"
+              rotulo="Recado para o assistente (opcional)"
+              dica={`O jeito do seu negócio, em poucas frases. Ex.: “Sempre ofereça o combo corte + barba.” “Não atendemos criança.” Até ${RECADO_IA_MAXIMO} letras.`}
+              rows={3}
+              maxLength={RECADO_IA_MAXIMO}
+              disabled={!dono}
+              value={recado}
+              onChange={(e) => setRecado(e.target.value)}
+            />
 
             <p className="text-sm text-tinta-suave">
               As mensagens que chegam ao assistente vão para a Anthropic para gerar a resposta. Na
