@@ -19,6 +19,8 @@ import { ClubeController } from './clube/clube.controller.js';
 import { PacotesController } from './pacotes/pacotes.controller.js';
 import { CheckinController } from './checkin/checkin.controller.js';
 import { CheckinPublicoController } from './checkin/checkin-publico.controller.js';
+import { TurmasController } from './turmas/turmas.controller.js';
+import { TurmasPublicoController } from './turmas/turmas-publico.controller.js';
 import { FichasController } from './fichas/fichas.controller.js';
 import { FichaPublicaController } from './fichas/ficha-publica.controller.js';
 import { FotosClienteController } from './fichas/fotos-cliente.controller.js';
@@ -227,6 +229,8 @@ export class ComumModule {}
     PacotesController,
     CheckinController,
     CheckinPublicoController,
+    TurmasController,
+    TurmasPublicoController,
     FichasController,
     FichaPublicaController,
     FotosClienteController,

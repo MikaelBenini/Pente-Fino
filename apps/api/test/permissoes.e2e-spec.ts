@@ -60,6 +60,9 @@ const PUBLICAS = new Set([
   'POST /publico/confirmar-email',
   'POST /publico/contas',
   'POST /publico/checkin/:token', // o aluno entra pelo celular do cadastro; nunca libera
+  'POST /publico/turmas/:token/aulas', // aulas da unidade do QR, pelo celular do cadastro
+  'POST /publico/turmas/:token/cancelar',
+  'POST /publico/turmas/:token/reservar', // só com o plano de acesso em dia
   'POST /publico/ficha/:token',
   'POST /publico/horario/:token/antecipar',
   'POST /publico/horario/:token/cancelar',

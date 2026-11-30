@@ -22,6 +22,7 @@ import {
   TEXTO_SEM_CHECKIN,
   type CheckinDetalhe,
   type CheckinEntrada,
+  type ConferenciaCheckin,
   type DataISO,
   type FrequenciaDoAluno,
   type ResultadoCheckin,
@@ -76,6 +77,33 @@ function detalhe(c: {
   };
 }
 
+/** Confere o plano de acesso do aluno na unidade (usado no check-in e na reserva pelo link). */
+export async function conferirPlanoDoAluno(
+  tx: Transacao,
+  clienteId: string,
+  unidadeId: string,
+  hoje: DataISO,
+): Promise<ConferenciaCheckin> {
+  // O clube guarda um plano ativo por cliente; os vencidos ainda explicam o motivo.
+  const adesoes = await tx.adesaoClube.findMany({
+    where: { clienteId, status: { not: 'cancelada' }, itemClube: { tipo: 'acesso', unidadeId } },
+    orderBy: { vencimento: 'desc' },
+    include: { itemClube: { select: { limiteUsoMes: true } } },
+  });
+  const paraConferir = [];
+  for (const a of adesoes) {
+    const vencimento = dataTexto(a.vencimento) as DataISO;
+    paraConferir.push({
+      id: a.id,
+      status: a.status,
+      vencimento,
+      limite: a.itemClube.limiteUsoMes,
+      usadas: await checkinsDoCiclo(tx, a.id, vencimento),
+    });
+  }
+  return conferirCheckin(paraConferir, hoje);
+}
+
 /**
  * Registra a entrada de um aluno. Usado pela recepção e, na próxima etapa, pelo próprio aluno
  * (origem "aluno", sem poder liberar).
@@ -98,28 +126,7 @@ export async function registrarCheckin(
   });
   if (ja) return { checkin: detalhe(ja), repetido: true, restam: null };
 
-  // Planos de acesso do aluno nesta unidade (o clube guarda um plano ativo por cliente).
-  const adesoes = await tx.adesaoClube.findMany({
-    where: {
-      clienteId: d.clienteId,
-      status: { not: 'cancelada' },
-      itemClube: { tipo: 'acesso', unidadeId: d.unidadeId },
-    },
-    orderBy: { vencimento: 'desc' },
-  });
-  const paraConferir = [];
-  for (const a of adesoes) {
-    const vencimento = dataTexto(a.vencimento) as DataISO;
-    const plano = await tx.itemClube.findUniqueOrThrow({ where: { id: a.itemClubeId } });
-    paraConferir.push({
-      id: a.id,
-      status: a.status,
-      vencimento,
-      limite: plano.limiteUsoMes,
-      usadas: await checkinsDoCiclo(tx, a.id, vencimento),
-    });
-  }
-  const r = conferirCheckin(paraConferir, hoje);
+  const r = await conferirPlanoDoAluno(tx, d.clienteId, d.unidadeId, hoje);
   if (!r.ok && !d.liberar)
     throw new ErroApp(HttpStatus.CONFLICT, r.motivo, TEXTO_SEM_CHECKIN[r.motivo]);
   const criado = await tx.checkIn.create({

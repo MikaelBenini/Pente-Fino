@@ -132,7 +132,8 @@ export async function planosDaMentoria(
 ): Promise<PlanoParaSimular[]> {
   const desde = new Date(Date.now() - 90 * 86_400_000);
   const planos = await tx.itemClube.findMany({
-    where: { unidadeId, ativo: true },
+    // O plano de acesso (check-in) não cobre serviço: fica fora da simulação do clube.
+    where: { unidadeId, ativo: true, tipo: { not: 'acesso' } },
     orderBy: { nome: 'asc' },
     include: {
       servicos: {

@@ -157,6 +157,23 @@ enum OrigemCheckin {
   @@map("origem_checkin")
 }
 
+enum StatusReserva {
+  reservada
+  presente
+  faltou
+  cancelada
+
+  @@map("status_reserva")
+}
+
+enum OrigemReserva {
+  recepcao
+  link
+  bot
+
+  @@map("origem_reserva")
+}
+
 enum StatusAdesao {
   ativa
   vencida
@@ -400,6 +417,8 @@ model Conta {
   pacotes         Pacote[]
   pacotesClientes PacoteCliente[]
   checkins        CheckIn[]
+  turmas          Turma[]
+  reservasTurma   ReservaTurma[]
 
   fichaModelos   FichaModelo[]
   fichasClientes FichaCliente[]
@@ -496,6 +515,7 @@ model Unidade {
   pacotes         Pacote[]
   pacotesClientes PacoteCliente[]
   checkins        CheckIn[]
+  turmas          Turma[]
 
   @@index([contaId])
   @@map("unidade")
@@ -566,6 +586,7 @@ model Usuario {
 
   pacotesVendidos PacoteCliente[] @relation("PacoteVendidoPor")
   checkinsFeitos  CheckIn[]       @relation("CheckinFeitoPor")
+  reservasFeitas  ReservaTurma[]  @relation("ReservaFeitaPor")
 
   fichasPreenchidas FichaCliente[] @relation("FichaPreenchidaPor")
   leiturasFicha     LeituraFicha[] @relation("LeituraFichaPor")
@@ -688,6 +709,7 @@ model Profissional {
   listaEspera ListaEspera[]
 
   bloqueiosRecorrentes BloqueioRecorrente[]
+  turmas               Turma[]
 
   @@unique([usuarioId, unidadeId])
   @@index([contaId])
@@ -893,8 +915,9 @@ model Cliente {
 
   listaEspera ListaEspera[]
 
-  pacotes  PacoteCliente[]
-  checkins CheckIn[]
+  pacotes       PacoteCliente[]
+  checkins      CheckIn[]
+  reservasTurma ReservaTurma[]
 
   fichas FichaCliente[]
 
@@ -2422,4 +2445,56 @@ model CheckIn {
   @@index([unidadeId, dia])
   @@index([adesaoId, dia])
   @@map("check_in")
+}
+
+/// Turma (Fase 1c, A4): aula em grupo nos dias da semana, com horário, instrutor e vagas.
+model Turma {
+  id             String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId        String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId      String   @map("unidade_id") @db.Uuid
+  nome           String
+  /// O instrutor (um profissional da unidade); null = sem instrutor fixo.
+  profissionalId String?  @map("profissional_id") @db.Uuid
+  /// Dias da semana com aula: 0 = domingo ... 6 = sábado.
+  diasSemana     Int[]    @map("dias_semana")
+  /// Hora local de início (HH:MM).
+  horaInicio     String   @map("hora_inicio")
+  duracaoMin     Int      @map("duracao_min")
+  vagas          Int
+  ativa          Boolean  @default(true)
+  criadoEm       DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm   DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  conta        Conta          @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade      Unidade        @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  profissional Profissional?  @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  reservas     ReservaTurma[]
+
+  @@index([contaId])
+  @@index([unidadeId])
+  @@map("turma")
+}
+
+/// Vaga reservada numa aula (turma + dia); a lista de presença marca presente ou faltou.
+model ReservaTurma {
+  id           String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId      String        @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  turmaId      String        @map("turma_id") @db.Uuid
+  clienteId    String        @map("cliente_id") @db.Uuid
+  dia          DateTime      @db.Date
+  status       StatusReserva @default(reservada)
+  origem       OrigemReserva
+  criadoPorId  String?       @map("criado_por_id") @db.Uuid
+  criadoEm     DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  conta     Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  turma     Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  criadoPor Usuario? @relation("ReservaFeitaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+
+  @@unique([turmaId, clienteId, dia])
+  @@index([contaId])
+  @@index([turmaId, dia])
+  @@map("reserva_turma")
 }

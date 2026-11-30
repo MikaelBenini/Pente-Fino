@@ -150,6 +150,24 @@ Configurações → Funções).
   visita** em "Para recuperar": o aluno que passou do intervalo de costume (mínimo de 14 dias) sem
   entrar aparece como "sumiu" e entra no "clientes em risco" da Saúde dos clientes.
 
+## 5d. Turmas (Fase 1c, A4)
+
+Função "Turmas" (padrão da academia). ADR 0019.
+
+- A turma tem **dias da semana, hora de início, duração, vagas** e, se quiser, um instrutor da
+  unidade (`turmaSchema`). A aula é a turma num dia; **vaga = vagas − reservas não canceladas do
+  dia** (lidas das reservas, nunca de um contador).
+- **Reserva** (`conferirReserva`): só em dia com aula, antes do início, uma por aluno e aula, até
+  lotar. Pelo **link** (o mesmo QR fixo da unidade, em `/aulas`): até 7 dias à frente e só com o
+  **plano de acesso em dia** (`conferirPlanoDoAluno`); sem ele, o aluno vê as aulas e o motivo. O
+  **balcão** reserva para qualquer um e mais à frente (aula experimental). Cancelar devolve a vaga;
+  o aluno cancela a própria reserva até a aula começar.
+- **Lista de presença:** no dia da aula (ou depois), o balcão marca "Veio" ou "Faltou". Presença da
+  turma = presentes ÷ (presentes + faltas) nos últimos 30 dias (`presencaDaTurma`).
+  **(E16)** Turma de 2 vagas: a 1ª reserva deixa 1 vaga; com 2, está lotada; 2 presentes e 1 falta
+  no mês dão 67% de presença.
+- O plano de acesso fica fora da Mentoria (simulador do clube): ele não cobre serviço.
+
 ## 6. Sinal (receber adiantado)
 
 Pagamento com `sinal = true` na comanda aberta (só o balcão, com o caixa de hoje aberto, até o que

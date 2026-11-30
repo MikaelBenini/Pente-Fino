@@ -11,6 +11,7 @@ import { telefoneCanonico } from './whatsapp.js';
 import { dividirEmParcelas } from './esquemas-resultados.js';
 import { calcularFluxoDeCaixa } from './fluxo-caixa.js';
 import { conferirCheckin } from './checkin.js';
+import { conferirReserva, presencaDaTurma } from './turmas.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
@@ -256,6 +257,24 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
       ok: false,
       motivo: 'limite_do_ciclo',
     });
+  });
+
+  it('E16 turma de 2 vagas e a presença', () => {
+    const turma = { ativa: true, diasSemana: [3], horaInicio: '19:00', vagas: 2 };
+    const base = {
+      turma,
+      dia: '2027-03-10',
+      hoje: '2027-03-10',
+      horaAgora: '08:00',
+      jaReservou: false,
+      balcao: false,
+    };
+    expect(conferirReserva({ ...base, ocupadas: 0 })).toEqual({ ok: true, restam: 1 });
+    expect(conferirReserva({ ...base, ocupadas: 2 })).toEqual({ ok: false, motivo: 'lotada' });
+    expect(
+      presencaDaTurma([{ status: 'presente' }, { status: 'presente' }, { status: 'faltou' }])
+        .percentual,
+    ).toBe(67);
   });
 
   it('E8 automático da madrugada sai às 7h', () => {

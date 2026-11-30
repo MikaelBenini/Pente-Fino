@@ -73,3 +73,10 @@ export function periodoAnterior(
     Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86_400_000) + 1;
   return { de: somar(de, -n), ate: somar(de, -1) };
 }
+
+/** Soma dias a uma data AAAA-MM-DD (negativo volta). */
+export function somarDias(dia: string, n: number): DataISO {
+  return new Date(Date.parse(`${dia}T12:00:00Z`) + n * 86_400_000)
+    .toISOString()
+    .slice(0, 10) as DataISO;
+}

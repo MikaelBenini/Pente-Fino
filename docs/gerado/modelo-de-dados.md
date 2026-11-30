@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-74 entidades e 32 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+76 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -82,6 +82,8 @@
 | [LinkFicha](#linkficha) | `link_ficha` | 7 | sim | Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade). |
 | [FotoCliente](#fotocliente) | `foto_cliente` | 10 | sim | Foto de antes e depois do cliente (Fase 1d, E3; ADR 0017). O arquivo fica cifrado com a chave da conta em FOTOS_PRIVADAS_DIR (<id>-<tamanho>.bin), nunca em endereço público. |
 | [CheckIn](#checkin) | `check_in` | 10 | sim | Entrada do aluno (Fase 1c, A2): uma por dia e unidade, conferida contra o plano de acesso. |
+| [Turma](#turma) | `turma` | 12 | sim | Turma (Fase 1c, A4): aula em grupo nos dias da semana, com horário, instrutor e vagas. |
+| [ReservaTurma](#reservaturma) | `reserva_turma` | 10 | sim | Vaga reservada numa aula (turma + dia); a lista de presença marca presente ou faltou. |
 
 ## Relações
 
@@ -264,6 +266,13 @@ erDiagram
   Cliente ||--o{ CheckIn : "cliente"
   AdesaoClube |o--o{ CheckIn : "adesao"
   Usuario |o--o{ CheckIn : "criadoPor"
+  Conta ||--o{ Turma : "conta"
+  Unidade ||--o{ Turma : "unidade"
+  Profissional |o--o{ Turma : "profissional"
+  Conta ||--o{ ReservaTurma : "conta"
+  Turma ||--o{ ReservaTurma : "turma"
+  Cliente ||--o{ ReservaTurma : "cliente"
+  Usuario |o--o{ ReservaTurma : "criadoPor"
 ```
 
 ## Campos por entidade
@@ -365,6 +374,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | pacotes | Pacote[] | não | lista de Pacote |
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
 | checkins | CheckIn[] | não | lista de CheckIn |
+| turmas | Turma[] | não | lista de Turma |
+| reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
 | fichaModelos | FichaModelo[] | não | lista de FichaModelo |
 | fichasClientes | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
@@ -434,6 +445,7 @@ Tabela `unidade`.
 | pacotes | Pacote[] | não | lista de Pacote |
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
 | checkins | CheckIn[] | não | lista de CheckIn |
+| turmas | Turma[] | não | lista de Turma |
 
 Restrições: índice (contaId).
 
@@ -499,6 +511,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | eventosDeConversa | BotSessaoEvento[] | não | lista de BotSessaoEvento |
 | pacotesVendidos | PacoteCliente[] | não | lista de PacoteCliente |
 | checkinsFeitos | CheckIn[] | não | lista de CheckIn |
+| reservasFeitas | ReservaTurma[] | não | lista de ReservaTurma |
 | fichasPreenchidas | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
 | fotosEnviadas | FotoCliente[] | não | lista de FotoCliente |
@@ -604,6 +617,7 @@ Tabela `profissional`. Barbeiro é cadastro, não coluna: um usuário pode atend
 | precosProprios | PrecoProfissional[] | não | lista de PrecoProfissional |
 | listaEspera | ListaEspera[] | não | lista de ListaEspera |
 | bloqueiosRecorrentes | BloqueioRecorrente[] | não | lista de BloqueioRecorrente |
+| turmas | Turma[] | não | lista de Turma |
 
 Restrições: único (usuarioId, unidadeId) · índice (contaId) · índice (unidadeId).
 
@@ -794,6 +808,7 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | listaEspera | ListaEspera[] | não | lista de ListaEspera |
 | pacotes | PacoteCliente[] | não | lista de PacoteCliente |
 | checkins | CheckIn[] | não | lista de CheckIn |
+| reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
 | fichas | FichaCliente[] | não | lista de FichaCliente |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
 | fotos | FotoCliente[] | não | lista de FotoCliente |
@@ -2106,6 +2121,54 @@ Tabela `check_in`. Entrada do aluno (Fase 1c, A2): uma por dia e unidade, confer
 
 Restrições: único (clienteId, unidadeId, dia) · índice (contaId) · índice (unidadeId, dia) · índice (adesaoId, dia).
 
+### Turma
+
+Tabela `turma`. Turma (Fase 1c, A4): aula em grupo nos dias da semana, com horário, instrutor e vagas.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | coluna `unidade_id` |
+| nome | String | sim |  |
+| profissionalId | String | não | O instrutor (um profissional da unidade); null = sem instrutor fixo.; coluna `profissional_id` |
+| diasSemana | Int[] | não | Dias da semana com aula: 0 = domingo ... 6 = sábado.; coluna `dias_semana` |
+| horaInicio | String | sim | Hora local de início (HH:MM).; coluna `hora_inicio` |
+| duracaoMin | Int | sim | coluna `duracao_min` |
+| vagas | Int | sim |  |
+| ativa | Boolean | sim | padrão true |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+| profissional | Profissional | não | relação com Profissional |
+| reservas | ReservaTurma[] | não | lista de ReservaTurma |
+
+Restrições: índice (contaId) · índice (unidadeId).
+
+### ReservaTurma
+
+Tabela `reserva_turma`. Vaga reservada numa aula (turma + dia); a lista de presença marca presente ou faltou.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| turmaId | String | sim | coluna `turma_id` |
+| clienteId | String | sim | coluna `cliente_id` |
+| dia | DateTime | sim |  |
+| status | StatusReserva | sim | enum StatusReserva; padrão reservada |
+| origem | OrigemReserva | sim | enum OrigemReserva |
+| criadoPorId | String | não | coluna `criado_por_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| turma | Turma | sim | relação com Turma |
+| cliente | Cliente | sim | relação com Cliente |
+| criadoPor | Usuario | não | relação com Usuario |
+
+Restrições: único (turmaId, clienteId, dia) · índice (contaId) · índice (turmaId, dia).
+
 ## Enums
 
 | Enum | Valores |
@@ -2124,6 +2187,8 @@ Restrições: único (clienteId, unidadeId, dia) · índice (contaId) · índice
 | FormaPagamento | dinheiro, pix, debito, credito, clube, @@map("forma_pagamento") |
 | TipoItemClube | assinatura, combo, convenio, acesso, @@map("tipo_item_clube") |
 | OrigemCheckin | recepcao, aluno, @@map("origem_checkin") |
+| StatusReserva | reservada, presente, faltou, cancelada, @@map("status_reserva") |
+| OrigemReserva | recepcao, link, bot, @@map("origem_reserva") |
 | StatusAdesao | ativa, vencida, cancelada, @@map("status_adesao") |
 | StatusEspera | aguardando, oferecido, atendido, cancelado, @@map("status_espera") |
 | OrigemEspera | balcao, bot, site, antecipar, @@map("origem_espera") |

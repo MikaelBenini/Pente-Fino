@@ -37,6 +37,7 @@ export const ROTAS_DO_APP = [
   'relatorio',
   'resultados',
   'servicos',
+  'turmas',
   'unidade',
 ] as const;
 

@@ -2,7 +2,7 @@
 
 # Telas
 
-82 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+84 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -44,6 +44,7 @@
 | `/relatorio` | na própria página | `apps/web/src/app/(app)/relatorio/page.tsx` |
 | `/resultados` | TelaResultados (`componentes/telas/resultados.tsx`) | `apps/web/src/app/(app)/resultados/page.tsx` |
 | `/servicos` | TelaServicos (`componentes/telas/servicos.tsx`) | `apps/web/src/app/(app)/servicos/page.tsx` |
+| `/turmas` | TelaTurmas (`componentes/telas/turmas.tsx`) | `apps/web/src/app/(app)/turmas/page.tsx` |
 | `/unidade` | useApp (`componentes/contexto-app.tsx`) | `apps/web/src/app/(app)/unidade/page.tsx` |
 
 ## Páginas públicas
@@ -52,6 +53,7 @@
 | --- | --- | --- |
 | `/agendar` | TelaAgendar (`componentes/telas/agendar.tsx`) | `apps/web/src/app/agendar/page.tsx` |
 | `/assinar` | AssinarClube (`componentes/assinar-clube.tsx`) | `apps/web/src/app/(publico)/assinar/page.tsx` |
+| `/aulas` | TelaAulasPublica (`componentes/telas/aulas-publica.tsx`) | `apps/web/src/app/aulas/page.tsx` |
 | `/b/[slug]` | TelaAgendar (`componentes/telas/agendar.tsx`) | `apps/web/src/app/b/[slug]/page.tsx` |
 | `/b/[slug]/agendar` | na própria página | `apps/web/src/app/b/[slug]/agendar/page.tsx` |
 | `/cadastro` | AvisoCookies (`componentes/site/tag-google.tsx`) | `apps/web/src/app/(publico)/cadastro/page.tsx` |

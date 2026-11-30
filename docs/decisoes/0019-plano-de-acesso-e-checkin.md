@@ -28,6 +28,11 @@ ciclo, mensalidade no balcão e online (Asaas com split) e o faturamento no dia 
 - A entrada comum não passa pela auditoria (o próprio check-in guarda quem e quando): é o evento
   mais frequente do negócio.
 
+- **Turmas** (A4): a vaga é lida das reservas do dia; o aluno reserva pelo link da unidade (o mesmo
+  token do QR, em `/aulas`) só com o plano de acesso em dia, e o balcão reserva para qualquer um
+  (aula experimental). A presença é marcada na lista ("Veio" ou "Faltou"); a reserva pelo bot vem
+  depois (A4b).
+
 ## Consequências
 
 - Uma conta tem um plano ativo por cliente (regra do clube): o aluno não soma um plano de serviços
