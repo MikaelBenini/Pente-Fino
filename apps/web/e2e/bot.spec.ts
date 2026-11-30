@@ -110,9 +110,15 @@ test('dono conecta o WhatsApp pelo QR Code e desconecta', async ({ page }, info)
     page
       .getByRole('listitem')
       .filter({ hasText: 'Centro' })
-      .filter({ has: page.getByRole('button', { name: /Conectar pelo QR Code|Reconectar/ }) }),
+      .filter({
+        has: page.getByRole('button', {
+          name: /Conectar pelo QR Code|Reconectar|Gerar outro QR Code/,
+        }),
+      }),
   ).first();
-  await centro.getByRole('button', { name: /Conectar pelo QR Code|Reconectar/ }).click();
+  await centro
+    .getByRole('button', { name: /Conectar pelo QR Code|Reconectar|Gerar outro QR Code/ })
+    .click();
   const qr = centro.getByAltText(/QR Code para conectar o WhatsApp/);
   await expect(qr).toBeVisible();
   await expect(centro.getByText('Aparelhos conectados')).toBeVisible();
@@ -140,4 +146,53 @@ test('automações: o dono vê os números do mês e o que liga; o gestor só v�
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(sobra).toBeLessThanOrEqual(0);
+});
+
+test('QR Code que expira sem leitura: gera outro sozinho, sem "a conexão caiu"', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'celular', 'conexão é da conta: um projeto basta');
+  // O serviço do WhatsApp simulado: o 1º QR expira (desconectado) e o pedido seguinte traz outro.
+  const qr = (n: number) =>
+    `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text y="9">${n}</text></svg>`)}`;
+  let pedidos = 0;
+  let consultas = 0;
+  const caiuAntes = '2026-11-20T12:00:00.000Z';
+  await page.route('**/api/bot/conexao/*', (r) => {
+    if (r.request().method() === 'POST') {
+      pedidos++;
+      return r.fulfill({
+        json: { status: 'aguardando_qr', numero: null, caiuEm: caiuAntes, qr: qr(pedidos) },
+      });
+    }
+    consultas++;
+    // Depois do 1º QR, a sessão fecha uma vez (expirou); depois do 2º, segue aguardando.
+    const expirou = pedidos === 1 && consultas >= 2;
+    return r.fulfill({
+      json: expirou
+        ? { status: 'desconectado', numero: null, caiuEm: caiuAntes, qr: null }
+        : { status: 'aguardando_qr', numero: null, caiuEm: caiuAntes, qr: qr(pedidos) },
+    });
+  });
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/bot?aba=conexao');
+  const centro = visivel(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: 'Centro' })
+      .filter({
+        has: page.getByRole('button', {
+          name: /Conectar pelo QR Code|Reconectar|Gerar outro QR Code/,
+        }),
+      }),
+  ).first();
+  await centro
+    .getByRole('button', { name: /Conectar pelo QR Code|Reconectar|Gerar outro QR Code/ })
+    .click();
+  await expect(centro.getByText('O QR Code expirou e já geramos outro. Leia este.')).toBeVisible({
+    timeout: 20_000,
+  });
+  expect(pedidos).toBe(2);
+  await expect(centro.getByAltText(/QR Code para conectar o WhatsApp/)).toBeVisible();
+  await expect(centro.getByText(/A conexão caiu/)).toHaveCount(0);
 });
