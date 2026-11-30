@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (implantação guiada)
+
+- **Modo implantação:** quem acabou de contratar vê, no alto de toda tela, o próximo passo para atender hoje ("Para atender hoje: passo 2 de 4 · Cadastrar os barbeiros") com o botão "Fazer agora". Na tela do passo, a faixa explica o que fazer ali e quando fica pronto; o passo se marca sozinho e aparece "Feito!". São quatro passos: serviços com preço, equipe, WhatsApp e o primeiro horário.
+- **Roteiro do primeiro dia:** ao terminar, o sistema mostra como usar no dia a dia: abrir o caixa, atender pela agenda, fechar a comanda e fechar o caixa.
+- Os passos seguintes (convidar a equipe, meta, avisos...) continuam no cartão do Início e aparecem na tela de cada um, sem faixa nas outras.
+
 ### Adicionado (assistente com IA)
 
 - **Recado para o assistente:** no painel do assistente, o dono escreve em poucas frases o jeito do negócio ("sempre ofereça o combo corte + barba", "não atendemos criança") e o assistente segue nas conversas. O recado nunca passa por cima das regras de segurança.
