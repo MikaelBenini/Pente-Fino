@@ -6,6 +6,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { cifrarChaveIa, gastoESaldoDaIa, type Transacao } from '@pente-fino/db';
 import {
   estimativaMensalIa,
+  FRACAO_PARA_IA,
+  QUANDO_IA,
   lerConfigIa,
   comprarCreditosIaSchema,
   salvarConfigIaSchema,
@@ -23,10 +25,6 @@ import { CreditosIaService } from './creditos-ia.service.js';
 import { z } from 'zod';
 
 const comprarSchema = comprarCreditosIaSchema.extend({ documento: z.string().max(20).optional() });
-
-/** Parte das mensagens que chega à IA em cada uso (estimativa conservadora, IA3). */
-const FRACAO_NAO_ENTENDER = 0.1;
-const FRACAO_CONVERSA = 0.5;
 
 @ApiTags('Assistente com IA')
 @ApiBearerAuth()
@@ -55,10 +53,12 @@ export class IaController {
       gastoMesCentavos,
       saldoCentavos: Math.max(0, Math.floor(saldoMilesimos / 1000)),
       mensagensMes,
-      estimativa: {
-        soNaoEntender: estimativaMensalIa({ mensagensMes, fracaoParaIa: FRACAO_NAO_ENTENDER }),
-        conversa: estimativaMensalIa({ mensagensMes, fracaoParaIa: FRACAO_CONVERSA }),
-      },
+      estimativa: Object.fromEntries(
+        QUANDO_IA.map((q) => [
+          q,
+          estimativaMensalIa({ mensagensMes, fracaoParaIa: FRACAO_PARA_IA[q] }),
+        ]),
+      ) as SituacaoIa['estimativa'],
     };
   }
 

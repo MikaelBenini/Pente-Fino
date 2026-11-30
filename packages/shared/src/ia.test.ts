@@ -6,6 +6,8 @@ import {
   custoEmMilesimos,
   estimativaMensalIa,
   faixaDeAlertaIa,
+  iaNoMomento,
+  resumoDaConfigIa,
   lerConfigIa,
   milesimosParaCentavos,
   salvarConfigIaSchema,
@@ -17,8 +19,8 @@ describe('IA do bot (Fase 4)', () => {
     expect(lerConfigIa({ modo: 'outra' }).modo).toBe('desligada');
     expect(lerConfigIa({ modo: 'creditos' })).toMatchObject({
       modo: 'creditos',
-      quandoNaoEntender: true,
-      quandoClientePedir: true,
+      quando: 'nao_entender_ou_pedido',
+      horario: 'qualquer',
       limiteMensalCentavos: 5000,
     });
   });
@@ -65,5 +67,34 @@ describe('IA do bot (Fase 4)', () => {
     expect(cobradoEmMilesimos(1000, 'chave_propria')).toBe(1000);
     expect(comprarCreditosIaSchema.safeParse({ valorCentavos: 5000 }).success).toBe(true);
     expect(comprarCreditosIaSchema.safeParse({ valorCentavos: 1234 }).success).toBe(false);
+  });
+
+  it('painel simples: o formato antigo vira o "quando" certo', () => {
+    expect(
+      lerConfigIa({ modo: 'creditos', quandoNaoEntender: true, quandoClientePedir: false }).quando,
+    ).toBe('nao_entender');
+    expect(
+      lerConfigIa({ modo: 'creditos', quandoNaoEntender: true, quandoClientePedir: true }).quando,
+    ).toBe('nao_entender_ou_pedido');
+  });
+
+  it('quando e em que horário a IA entra', () => {
+    const c = lerConfigIa({ modo: 'creditos', quando: 'sempre', horario: 'fechado' });
+    expect(iaNoMomento(c, true)).toBeNull();
+    expect(iaNoMomento(c, false)).toEqual({ naoEntender: true, pedido: true, sempre: true });
+    expect(iaNoMomento(lerConfigIa({ modo: 'creditos', quando: 'nao_entender' }), true)).toEqual({
+      naoEntender: true,
+      pedido: false,
+      sempre: false,
+    });
+    expect(iaNoMomento(lerConfigIa({}), false)).toBeNull();
+  });
+
+  it('o resumo em uma frase', () => {
+    expect(
+      resumoDaConfigIa(lerConfigIa({ modo: 'creditos', horario: 'fechado' }), 'R$ 50,00'),
+    ).toBe(
+      'O assistente vai responder quando o bot não entender ou o cliente pedir, só fora do horário de funcionamento, gastando no máximo R$ 50,00 por mês.',
+    );
   });
 });

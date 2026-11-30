@@ -16,9 +16,10 @@ previa a IA opcional, com o menu como caminho principal e sem pagarmos o consumo
 - **Desligada por padrão**; o dono liga na tela Bot → Respostas → Assistente com IA. O menu continua
   sendo o caminho principal. Só nos planos em que o bot já responde sozinho (recurso
   `automacoes`: Pro, Premium, Licença Atendimento e quem contratou as Automações).
-- **Quando entra:** no lugar do "não entendi" (`quandoNaoEntender`) e quando o cliente responde
-  ASSISTENTE (`quandoClientePedir`, a sessão fica `comIa` até MENU, ATENDENTE ou vencer). O menu
-  principal oferece o assistente quando o dono liberou.
+- **Quando entra (escolha do dono, painel simples):** só no lugar do "não entendi", também quando o
+  cliente responde ASSISTENTE (a sessão fica `comIa` até MENU, ATENDENTE ou vencer; o menu principal
+  oferece o assistente) ou sempre, no lugar do menu. **Em que horário:** a qualquer hora, só fora ou
+  só dentro do horário de funcionamento da unidade (`iaNoMomento`).
 - **Quem paga (os dois modos desde o início, decisão do dono):** a **chave própria** da barbearia
   (guardada cifrada com `chaveDaConta(..., 'ia')`, nunca devolvida nem gravada na auditoria; ela
   paga direto ao provedor) ou os **créditos** comprados de nós (extrato em `credito_ia`; o saldo é a

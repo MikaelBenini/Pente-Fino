@@ -34,14 +34,17 @@ describe('assistente com IA', () => {
     const s = (await dono.get('/conta/ia').expect(200)).body as SituacaoIa;
     expect(s.config.modo).toBe('desligada');
     expect(s.temChave).toBe(false);
-    expect(s.estimativa).toMatchObject({ soNaoEntender: expect.any(Number) });
+    expect(s.estimativa).toMatchObject({
+      nao_entender: expect.any(Number),
+      sempre: expect.any(Number),
+    });
   });
 
   it('chave própria exige a chave; guardada, nunca volta na resposta', async () => {
     const corpo = {
       modo: 'chave_propria',
-      quandoNaoEntender: true,
-      quandoClientePedir: true,
+      quando: 'nao_entender_ou_pedido',
+      horario: 'qualquer',
       limiteMensalCentavos: 5000,
     };
     await dono.put('/conta/ia', corpo).expect(400);

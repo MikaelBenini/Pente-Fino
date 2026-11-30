@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-// Fase 4 (ADR 0020): o dono liga o assistente com IA pela chave própria em Bot → Respostas, vê que
-// está ligado e a chave não volta para a tela. No fim desliga, para a demonstração voltar como estava.
-test('assistente com IA: ligar com a chave própria e desligar', async ({ page }, info) => {
+// Fase 4 (ADR 0020; painel simples): o dono responde as perguntas do assistente com IA em Bot →
+// Respostas, o resumo em uma frase acompanha as escolhas e a chave não volta para a tela. No fim
+// desliga, para a demonstração voltar como estava.
+test('assistente com IA: painel simples, ligar com a chave própria e desligar', async ({
+  page,
+}, info) => {
   test.skip(info.project.name === 'celular', 'configuração no computador');
+  test.setTimeout(90_000);
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
   await page.getByLabel('Senha').fill('pentefino123');
@@ -13,25 +17,32 @@ test('assistente com IA: ligar com a chave própria e desligar', async ({ page }
   await page.goto('/bot');
   await page.getByRole('tab', { name: '2. Respostas' }).click();
   await page.getByRole('tab', { name: 'Assistente com IA' }).click();
-  const situacao = page.getByRole('region', { name: 'Situação do assistente' });
-  await expect(situacao).toContainText('Desligado');
-  await expect(page.getByRole('region', { name: 'Estimativa de gasto' })).toContainText(
-    'mensagens que o bot recebeu',
-  );
+  const resumo = page.getByRole('region', { name: 'Como o assistente está agora' });
+  await expect(resumo).toContainText('O assistente está desligado');
 
   try {
-    await page.getByLabel('Quem paga o assistente').selectOption('chave_propria');
-    await page.getByLabel('Chave da Anthropic').fill('sk-ant-api03-chave-de-teste-do-navegador');
-    await page.getByLabel(/Limite de gasto no mês/).fill('30,00');
+    await page.getByLabel('Sim, usar o assistente').check();
+    await page.getByLabel('Só quando o bot não entender').check();
+    await page.getByLabel('Só fora do horário de funcionamento').check();
+    await page.getByLabel('Minha chave da Anthropic').check();
+    await page
+      // Rodada anterior pode ter deixado a chave salva: o campo vira "Trocar a chave".
+      .getByLabel(/^(Chave da Anthropic|Trocar a chave)/)
+      .fill('sk-ant-api03-chave-de-teste-do-navegador');
+    await page.getByLabel(/Gastar no máximo/).fill('30,00');
+    // O resumo muda antes de salvar.
+    await expect(resumo).toContainText(
+      'O assistente vai responder quando o bot não entender a mensagem, só fora do horário de funcionamento, gastando no máximo R$ 30,00 por mês.',
+    );
+    await expect(resumo).toContainText('Salve para valer.');
     await page.getByRole('button', { name: 'Salvar assistente' }).click();
     await expect(page.getByText('Assistente salvo.')).toBeVisible();
-    await expect(situacao).toContainText('Ligado · Chave própria');
-    await expect(situacao).toContainText('de R$ 30,00');
-    await expect(page.getByText('Chave da Anthropic guardada (protegida).')).toBeVisible();
+    await expect(resumo).toContainText('Gasto neste mês');
+    await expect(page.getByText('Sua chave está guardada e protegida.')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('sk-ant-api03');
   } finally {
-    await page.getByLabel('Quem paga o assistente').selectOption('desligada');
+    await page.getByLabel('Não, só o menu').check();
     await page.getByRole('button', { name: 'Salvar assistente' }).click();
-    await expect(situacao).toContainText('Desligado');
+    await expect(resumo).toContainText('O assistente está desligado');
   }
 });
