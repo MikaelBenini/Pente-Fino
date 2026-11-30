@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-390 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+391 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -338,6 +338,7 @@
 | POST | `/conta/assinatura` | dono | Assinar: cria a assinatura no Asaas e devolve a página de pagamento (Pix, boleto ou cartão) |
 | GET | `/conta/plano/previa` | dono | Prévia da troca de plano: valor novo, o que impede e o que deixa de usar |
 | PUT | `/conta/plano` | dono | Trocar de plano (subir vale na hora; descer só cabendo no plano novo) |
+| PUT | `/conta/assinatura/agenda` | dono | Bot de WhatsApp (Licença Atendimento): contratar ou cancelar a Agenda adicional |
 | POST | `/conta/experimentar` | dono | Plano Agenda: experimentar os recursos do Básico por 7 dias (uma vez por conta) |
 | POST | `/conta/assinatura/conferir` | dono | "Já paguei": busca as cobranças no Asaas e atualiza as faturas |
 | GET | `/conta/primeiros-passos` | dono,gestor | Tutorial do Início: quais primeiros passos a barbearia já fez |

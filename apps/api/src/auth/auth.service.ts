@@ -8,7 +8,7 @@ import type {
   TrocarSenhaEntrada,
   UsuarioSessao,
 } from '@pente-fino/shared';
-import { funcoesDaConta, VALIDADE_CONFIRMAR_EMAIL_H } from '@pente-fino/shared';
+import { funcoesDaConta, temAgenda, VALIDADE_CONFIRMAR_EMAIL_H } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -196,13 +196,21 @@ export class AuthService {
       const conta = await this.banco.daConta((tx) =>
         tx.conta.findUniqueOrThrow({
           where: { id: contaId },
-          select: { segmento: true, funcoes: true, licenca: true, nome: true, logoUrl: true },
+          select: {
+            segmento: true,
+            funcoes: true,
+            licenca: true,
+            agendaContratada: true,
+            nome: true,
+            logoUrl: true,
+          },
         }),
       );
       return {
         id,
         segmento: conta.segmento,
         licenca: conta.licenca,
+        agenda: temAgenda(conta.licenca, conta.agendaContratada),
         nomeConta: conta.nome,
         logoConta: conta.logoUrl,
         outrasContas: [],
@@ -472,7 +480,14 @@ export class AuthService {
       include: {
         papeis: true,
         conta: {
-          select: { segmento: true, funcoes: true, licenca: true, nome: true, logoUrl: true },
+          select: {
+            segmento: true,
+            funcoes: true,
+            licenca: true,
+            agendaContratada: true,
+            nome: true,
+            logoUrl: true,
+          },
         },
       },
     });
@@ -480,6 +495,7 @@ export class AuthService {
     return {
       segmento: u.conta.segmento,
       licenca: u.conta.licenca,
+      agenda: temAgenda(u.conta.licenca, u.conta.agendaContratada),
       nomeConta: u.conta.nome,
       logoConta: u.conta.logoUrl,
       outrasContas,

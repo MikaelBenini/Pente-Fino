@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (bot de WhatsApp para qualquer negócio)
+
+- **O bot de WhatsApp serve a qualquer negócio**, não só a quem marca horário. A conta nova recebe um menu geral: "Produtos e preços", "Fazer um pedido ou orçamento" (vai direto para a equipe), "Endereço e horário" e "Falar com um atendente". Continua R$ 49,90 por número.
+- **Agenda adicional (R$ 10/mês):** quem quer que o cliente marque horário contrata a Agenda em Configurações → Assinatura. Sem ela, o bot não oferece "Agendar" e o link de agendamento não abre. Quem já tinha o bot continua com a Agenda, sem pagar a mais.
+- **Serviços e Equipe opcionais:** no bot sem a Agenda, essas telas saem do menu; dá para ligar em Configurações → Funções.
+- "Agendar" numa unidade que ainda não marca horário agora responde "Ainda não dá para marcar horário por aqui", em vez de mandar para a fila do atendente como se o cliente tivesse pedido.
+
 ### Corrigido (relatório de testes em produção)
 
 - **Um número de WhatsApp, um lugar só:** ler o QR Code com um número que já está conectado em outra unidade ou em outro negócio não conecta mais (antes as conversas apareciam nos dois). A conexão nova é desfeita na hora e a tela avisa: "Este número já está conectado em outro lugar do Pente Fino. Desconecte lá primeiro ou use outro número."

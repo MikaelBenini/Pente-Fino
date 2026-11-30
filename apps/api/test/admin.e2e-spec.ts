@@ -924,12 +924,24 @@ describe('configurações e saúde do sistema', () => {
       precoPorMes: 4990,
     });
     expect((await atendimento.get('/conta/situacao').expect(200)).body.automacoes).toBe(true);
+    // ADR 0021: o bot atende qualquer negócio; a Agenda é adicional (R$ 10 a mais).
+    expect((await atendimento.get('/auth/eu').expect(200)).body.agenda).toBe(false);
+    expect((await atendimento.get('/conta/assinatura').expect(200)).body.agenda).toEqual({
+      contratada: false,
+      cortesia: false,
+    });
+    await atendimento.put('/conta/assinatura/agenda').send({ contratar: true }).expect(204);
+    await atendimento.put('/conta/assinatura/agenda').send({ contratar: true }).expect(409);
+    expect((await atendimento.get('/conta/assinatura').expect(200)).body.precoPorMes).toBe(5990);
+    expect((await atendimento.get('/auth/eu').expect(200)).body.agenda).toBe(true);
     const agenda = await cadastrar(`site-agenda-${sufixo}@e2e.pentefino.dev`, {
       plano: 'agenda',
       automacoes: true,
     });
     expect((await agenda.get('/conta/situacao').expect(200)).body.automacoes).toBe(false);
     expect((await agenda.get('/conta/assinatura').expect(200)).body.precoPorMes).toBe(1000);
+    // Nas licenças completas a agenda já vem: não há o que contratar.
+    await agenda.put('/conta/assinatura/agenda').send({ contratar: true }).expect(409);
   });
 
   it('primeiro acesso: serviços do segmento e o tipo de negócio confirmado dentro da licença', async () => {

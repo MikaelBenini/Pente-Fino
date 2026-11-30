@@ -7,7 +7,7 @@ import {
   TIPOS_MENSAGEM_BOT,
   type DataISO,
 } from '@pente-fino/shared';
-import { vocabularioDaConta } from './vocabulario.js';
+import { agendaDaConta, vocabularioDaConta } from './vocabulario.js';
 import type { GrupoDespesa, Prisma, TipoModeloMensagem } from './generated/prisma/client.js';
 
 type Tx = Prisma.TransactionClient;
@@ -212,7 +212,7 @@ export async function aplicarModelosIniciais(
   await tx.botMenu.create({
     data: {
       status: 'publicado',
-      menu: menuBotPadrao(vocab) as unknown as Prisma.InputJsonValue,
+      menu: menuBotPadrao(vocab, await agendaDaConta(tx)) as unknown as Prisma.InputJsonValue,
       publicadoEm: new Date(),
     },
   });

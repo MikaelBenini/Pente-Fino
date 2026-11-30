@@ -24,7 +24,7 @@ Fonte: `packages/shared/src/licencas.ts`. Barbearia e Beleza usam a tabela acima
 | Estética | clínicas de estética | sim | R$ 14,90 / R$ 12,40 | R$ 89,90 / R$ 74,90 | R$ 169,90 / R$ 141,90 | R$ 279,90 / R$ 232,90 |
 | Tatuagem | estúdios de tatuagem e piercing | sim | R$ 10,00 / R$ 8,25 | R$ 69,90 / R$ 57,90 | R$ 129,90 / R$ 107,90 | R$ 219,90 / R$ 182,90 |
 | Fitness | academias, estúdios e personal trainers | não | — | R$ 149,90 / R$ 124,90 | R$ 249,90 / R$ 207,90 | R$ 349,90 / R$ 290,90 |
-| Atendimento | qualquer negócio que só quer o atendimento no WhatsApp | sim | R$ 49,90 / R$ 41,90 | — | — | — |
+| Atendimento | qualquer negócio que quer atender no WhatsApp (loja, restaurante, serviço, clínica...) | sim | R$ 49,90 / R$ 41,90 | — | — | — |
 
 Licença Atendimento: as Automações vêm no preço, 3 profissionais por número de WhatsApp e número extra a R$ 29,90 por mês (R$ 24,90 no anual).
 

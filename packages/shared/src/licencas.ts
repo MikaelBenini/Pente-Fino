@@ -32,7 +32,8 @@ export const PARA_QUEM_LICENCA: Readonly<Record<Licenca, string>> = {
   estetica: 'clínicas de estética',
   tatuagem: 'estúdios de tatuagem e piercing',
   fitness: 'academias, estúdios e personal trainers',
-  atendimento: 'qualquer negócio que só quer o atendimento no WhatsApp',
+  atendimento:
+    'qualquer negócio que quer atender no WhatsApp (loja, restaurante, serviço, clínica...)',
 };
 
 /** Os segmentos (vocabulário) que cada licença aceita. */
@@ -43,7 +44,8 @@ export const SEGMENTOS_DA_LICENCA: Readonly<Record<Licenca, readonly Segmento[]>
   estetica: ['estetica'],
   tatuagem: ['tatuagem'],
   fitness: ['academia', 'personal'],
-  atendimento: SEGMENTOS,
+  // Bot para qualquer negócio (ADR 0021): começa em "outro", com palavras neutras.
+  atendimento: ['outro', ...SEGMENTOS.filter((s) => s !== 'outro')],
 };
 
 /** A licença de quem já tinha um segmento (migração de 27/11/2026). */
@@ -113,6 +115,24 @@ export const PRECOS_LICENCA: Readonly<
   atendimento: { agenda: { mensal: 4990, anualPorMes: 4190 } },
 };
 
+/**
+ * Agenda como adicional do bot (ADR 0021, decisão do dono em 30/11/2026): o bot atende qualquer
+ * negócio; quem quer marcar horário contrata a Agenda à parte (link, marcar pela conversa,
+ * lembretes, remarcar e cancelar). Quem já tinha a Licença Atendimento ficou com ela de cortesia.
+ */
+export const PRECO_AGENDA_ATENDIMENTO: PrecoPlano = { mensal: 1000, anualPorMes: 825 };
+
+/** A conta tem agenda? Nas licenças completas, sempre; no Atendimento, só com o adicional. */
+export const temAgenda = (licenca: Licenca, agendaContratada: boolean) =>
+  licenca !== 'atendimento' || agendaContratada;
+
+/** A Agenda adicional entra no valor da assinatura? (a cortesia de quem já tinha não paga) */
+export const agendaCobrada = (c: {
+  licenca: Licenca;
+  agendaContratada: boolean;
+  agendaCortesia: boolean;
+}) => c.licenca === 'atendimento' && c.agendaContratada && !c.agendaCortesia;
+
 /** Número de WhatsApp (unidade) além do primeiro na Licença Atendimento. */
 export const PRECO_NUMERO_EXTRA_ATENDIMENTO: PrecoPlano = { mensal: 2990, anualPorMes: 2490 };
 
@@ -121,7 +141,7 @@ export const PROFISSIONAIS_POR_NUMERO_ATENDIMENTO = 3;
 
 /**
  * Telas que a licença não traz: saem do menu e não aparecem com cadeado (dentro da licença não há
- * plano que as libere). Atendimento é o bot com a agenda simples.
+ * plano que as libere). Atendimento é o bot; a agenda é adicional (`menuDaLicenca`).
  */
 export const TELAS_FORA_DA_LICENCA: Partial<Record<Licenca, readonly string[]>> = {
   atendimento: [
@@ -141,9 +161,31 @@ export const TELAS_FORA_DA_LICENCA: Partial<Record<Licenca, readonly string[]>> 
   ],
 };
 
-/** O menu sem as telas que a licença não traz. */
-export function menuDaLicenca<T extends { id: string }>(menu: readonly T[], licenca: Licenca): T[] {
-  const fora = TELAS_FORA_DA_LICENCA[licenca] ?? [];
+/** No Atendimento sem a Agenda: as telas de marcar horário saem do menu. */
+export const TELAS_DA_AGENDA = ['agenda', 'hoje'] as const;
+
+/**
+ * Atendimento sem a Agenda (pedido do dono em 30/11/2026: "talvez não vá usar, deixe opcional"):
+ * Serviços e Equipe só aparecem com a função ligada em Configurações (`catalogo`, `equipe`).
+ * Com a Agenda, as duas voltam sozinhas (a agenda precisa delas).
+ */
+const TELAS_OPCIONAIS_DO_BOT: Readonly<Record<string, string>> = {
+  servicos: 'catalogo',
+  equipe: 'equipe',
+};
+
+/** O menu sem as telas que a licença (e, no Atendimento, a Agenda e as funções) não traz. */
+export function menuDaLicenca<T extends { id: string }>(
+  menu: readonly T[],
+  licenca: Licenca,
+  conta: { agenda?: boolean; funcoes?: readonly string[] } = {},
+): T[] {
+  const fora: string[] = [...(TELAS_FORA_DA_LICENCA[licenca] ?? [])];
+  if (licenca === 'atendimento' && !conta.agenda) {
+    fora.push(...TELAS_DA_AGENDA);
+    for (const [tela, funcao] of Object.entries(TELAS_OPCIONAIS_DO_BOT))
+      if (!conta.funcoes?.includes(funcao)) fora.push(tela);
+  }
   return menu.filter((i) => !fora.includes(i.id));
 }
 
@@ -198,7 +240,7 @@ export const NOME_PRODUTO: Readonly<Record<Produto, string>> = {
   unhas: 'Unhas e sobrancelhas',
   estetica: 'Clínica de estética',
   tatuagem: 'Tatuagem e piercing',
-  atendimento: 'Atendimento (só o bot de WhatsApp)',
+  atendimento: 'Bot de WhatsApp (qualquer negócio)',
 };
 
 const LICENCA_DO_PRODUTO: Readonly<Record<Produto, Licenca>> = {
@@ -212,14 +254,14 @@ const LICENCA_DO_PRODUTO: Readonly<Record<Produto, Licenca>> = {
 
 /**
  * Licença e tipo de negócio do produto. No Atendimento, o tipo é o que a conta já tem
- * (`segmentoAtual`); sem ele, barbearia (o dono confirma no primeiro acesso).
+ * (`segmentoAtual`); sem ele, "outro" (palavras neutras; o dono confirma no primeiro acesso).
  */
 export function licencaDoProduto(
   produto: Produto,
   segmentoAtual?: Segmento | null,
 ): { licenca: Licenca; segmento: Segmento } {
   const licenca = LICENCA_DO_PRODUTO[produto];
-  if (licenca === 'atendimento') return { licenca, segmento: segmentoAtual ?? 'barbearia' };
+  if (licenca === 'atendimento') return { licenca, segmento: segmentoAtual ?? 'outro' };
   return { licenca, segmento: produto === 'barbearia' ? 'barbearia' : (produto as Segmento) };
 }
 

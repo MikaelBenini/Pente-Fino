@@ -4,6 +4,7 @@ import {
   automacoesIncluidasNaLicenca,
   NOME_LICENCA,
   PLANOS_DA_LICENCA,
+  PRECO_AGENDA_ATENDIMENTO,
   PRECO_NUMERO_EXTRA_ATENDIMENTO,
   PRECOS_LICENCA,
   PROFISSIONAIS_POR_NUMERO_ATENDIMENTO,
@@ -249,6 +250,8 @@ export function precoPorMes(
   automacoes = false,
   /** Licença da conta (ADR 0015): Barbearia e Beleza usam a tabela; as demais, PRECOS_LICENCA. */
   licenca: Licenca = 'barbearia',
+  /** Agenda adicional cobrada (só na Licença Atendimento, ADR 0021). */
+  agenda = false,
 ): number {
   const chave = ciclo === 'mensal' ? 'mensal' : 'anualPorMes';
   if (licenca !== 'barbearia' && licenca !== 'beleza') {
@@ -263,7 +266,8 @@ export function precoPorMes(
       automacoes && automacoesAParte(plano) && !automacoesIncluidasNaLicenca(licenca)
         ? tabela.automacoes[chave]
         : 0;
-    return base[chave] + extrasLicenca + aParte;
+    const comAgenda = licenca === 'atendimento' && agenda ? PRECO_AGENDA_ATENDIMENTO[chave] : 0;
+    return base[chave] + extrasLicenca + aParte + comAgenda;
   }
   const extras = plano === 'premium' ? Math.max(0, unidades - 1) : 0;
   const adicional = automacoes && automacoesAParte(plano) ? tabela.automacoes[chave] : 0;

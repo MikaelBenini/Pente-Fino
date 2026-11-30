@@ -12,6 +12,8 @@ import {
   PLANOS_DA_LICENCA,
   segmentoNaLicenca,
   segmentoPadraoDaLicenca,
+  agendaCobrada,
+  temAgenda,
 } from './licencas.js';
 import { limitesDaConta, podeContratarAutomacoes, precoPorMes, verificarLimite } from './planos.js';
 import { menuPara } from './menu.js';
@@ -94,14 +96,47 @@ describe('conta nova com licença', () => {
     expect(licencaDaContaNova({ licenca: 'atendimento', plano: 'pro' })).toHaveProperty('erro');
     expect(licencaDaContaNova({ licenca: 'atendimento', plano: 'agenda' })).toEqual({
       licenca: 'atendimento',
-      segmento: 'barbearia',
+      // Bot para qualquer negócio (ADR 0021): palavras neutras até o dono escolher.
+      segmento: 'outro',
     });
   });
 });
 
 describe('Licença Atendimento: menu enxuto e Automações', () => {
-  it('sem comanda, caixa, resultados, financeiro, clube e site; agenda, bot e conversas ficam', () => {
+  it('sem a Agenda (ADR 0021): sem agenda, serviços e equipe, até o dono ligar', () => {
     const ids = menuDaLicenca(menuPara(['dono']), 'atendimento').map((i) => i.id);
+    for (const fora of ['agenda', 'servicos', 'equipe', 'comandas', 'caixa'])
+      expect(ids).not.toContain(fora);
+    for (const fica of ['inicio', 'clientes', 'bot', 'conversas', 'configuracoes'])
+      expect(ids).toContain(fica);
+    const comFuncoes = menuDaLicenca(menuPara(['dono']), 'atendimento', {
+      funcoes: ['catalogo', 'equipe'],
+    }).map((i) => i.id);
+    expect(comFuncoes).toContain('servicos');
+    expect(comFuncoes).toContain('equipe');
+    expect(comFuncoes).not.toContain('agenda');
+  });
+
+  it('Agenda adicional: R$ 10 a mais no bot; a cortesia de quem já tinha não paga', () => {
+    expect(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento')).toBe(4990);
+    expect(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento', true)).toBe(5990);
+    expect(precoPorMes('agenda', 'anual', 1, undefined, false, 'atendimento', true)).toBe(
+      4190 + 825,
+    );
+    // Só no bot: nas licenças completas a agenda já vem.
+    expect(precoPorMes('agenda', 'mensal', 1, undefined, false, 'barbearia', true)).toBe(1000);
+    expect(
+      agendaCobrada({ licenca: 'atendimento', agendaContratada: true, agendaCortesia: true }),
+    ).toBe(false);
+    expect(
+      agendaCobrada({ licenca: 'atendimento', agendaContratada: true, agendaCortesia: false }),
+    ).toBe(true);
+    expect(temAgenda('barbearia', false)).toBe(true);
+    expect(temAgenda('atendimento', false)).toBe(false);
+  });
+
+  it('com a Agenda: sem comanda, caixa, resultados, financeiro, clube e site; agenda, bot e conversas ficam', () => {
+    const ids = menuDaLicenca(menuPara(['dono']), 'atendimento', { agenda: true }).map((i) => i.id);
     for (const fora of ['comandas', 'caixa', 'resultados', 'financeiro', 'clube', 'pagina'])
       expect(ids).not.toContain(fora);
     for (const fica of ['inicio', 'agenda', 'clientes', 'bot', 'conversas', 'configuracoes'])
@@ -126,7 +161,7 @@ describe('produto: um campo só no lugar de licença e tipo de negócio', () => 
     });
     expect(licencaDoProduto('atendimento')).toEqual({
       licenca: 'atendimento',
-      segmento: 'barbearia',
+      segmento: 'outro',
     });
     for (const p of PRODUTOS) {
       const { licenca, segmento } = licencaDoProduto(p, 'estetica');
