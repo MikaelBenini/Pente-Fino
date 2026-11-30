@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (relatório de testes em produção)
+
+- **Um número de WhatsApp, um lugar só:** ler o QR Code com um número que já está conectado em outra unidade ou em outro negócio não conecta mais (antes as conversas apareciam nos dois). A conexão nova é desfeita na hora e a tela avisa: "Este número já está conectado em outro lugar do Pente Fino. Desconecte lá primeiro ou use outro número."
+
 ### Adicionado (implantação guiada)
 
 - **Modo implantação:** quem acabou de contratar vê, no alto de toda tela, o próximo passo para atender hoje ("Para atender hoje: passo 2 de 4 · Cadastrar os barbeiros") com o botão "Fazer agora". Na tela do passo, a faixa explica o que fazer ali e quando fica pronto; o passo se marca sozinho e aparece "Feito!". São quatro passos: serviços com preço, equipe, WhatsApp e o primeiro horário.

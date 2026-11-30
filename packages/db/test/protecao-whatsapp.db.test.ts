@@ -230,6 +230,45 @@ describe('proteção dos números de WhatsApp', () => {
   });
 });
 
+describe('número exclusivo (relatório de produção, 30/11/2026)', () => {
+  it('o número conectado num negócio não conecta em outro nem em outra unidade', async () => {
+    const outra = randomUUID();
+    const numero = '55119' + String(Date.now()).slice(-8);
+    const u = await novaUnidade();
+    await naMinha((tx) => registrarEstadoConexao(tx, u, { status: 'conectado', numero }, agora));
+    try {
+      const v = await naConta(prisma, outra, async (tx) => {
+        await tx.conta.create({ data: { id: outra, nome: 'Outro negócio', plano: 'pro' } });
+        const u2 = await tx.unidade.create({ data: { nome: 'Outra' } });
+        await tx.botConexao.create({
+          data: { unidadeId: u2.id, instancia: instanciaDaUnidade(u2.id), status: 'aguardando_qr' },
+        });
+        // Sem o nono dígito: a mesma pessoa.
+        const semNono = numero.slice(0, 4) + numero.slice(5);
+        return registrarEstadoConexao(tx, u2.id, { status: 'conectado', numero: semNono }, agora);
+      });
+      expect(v).toMatchObject({ numeroEmUso: true, status: 'desconectado' });
+      // Na mesma conta, outra unidade também não.
+      const u3 = await novaUnidade();
+      const r = await naMinha(async (tx) => {
+        await tx.botConexao.update({
+          where: { unidadeId: u3 },
+          data: { status: 'aguardando_qr', numero: null },
+        });
+        return registrarEstadoConexao(tx, u3, { status: 'conectado', numero }, agora);
+      });
+      expect(r?.numeroEmUso).toBe(true);
+      // Reconectar a própria unidade continua valendo.
+      const p = await naMinha((tx) =>
+        registrarEstadoConexao(tx, u, { status: 'conectado', numero }, agora),
+      );
+      expect(p).toMatchObject({ numeroEmUso: false, status: 'conectado' });
+    } finally {
+      await naConta(prisma, outra, (tx) => tx.conta.deleteMany({ where: { id: outra } }));
+    }
+  });
+});
+
 describe('semana do número por e-mail (segunda às 9 h)', () => {
   it('sai para o dono na segunda às 9 h, com os números da semana; quem desligou não recebe', async () => {
     const u = await novaUnidade();

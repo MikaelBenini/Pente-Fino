@@ -367,23 +367,47 @@ export async function registrarEstadoConexao(
 ) {
   const atual = await tx.botConexao.findUnique({ where: { unidadeId } });
   if (!atual) return null;
-  if (atual.status === 'conectado' && novo.status === 'aguardando_qr') return atual;
+  if (atual.status === 'conectado' && novo.status === 'aguardando_qr')
+    return { ...atual, numeroEmUso: false as const };
+  // Número exclusivo (relatório de produção, 30/11/2026): já conectado em outra unidade, desta
+  // ou de outra conta, não conecta aqui; quem chamou desfaz a sessão no provedor e avisa.
+  if (novo.status === 'conectado' && novo.numero) {
+    const [r] = await tx.$queryRaw<{ emUso: boolean }[]>`
+      SELECT numero_conectado_em_outra_unidade(${variantesTelefone(novo.numero)}::text[], ${unidadeId}::uuid) AS "emUso"`;
+    if (r?.emUso) {
+      const linha = await tx.botConexao.update({
+        where: { unidadeId },
+        data: {
+          status: 'desconectado',
+          numero: atual.status === 'conectado' ? null : atual.numero,
+          numeroEmUsoEm: agora,
+        },
+      });
+      return { ...linha, numeroEmUso: true as const };
+    }
+  }
   const caiu = atual.status === 'conectado' && novo.status === 'desconectado';
   // Aquecimento (protecao-whatsapp.ts): conta de quando este número foi conectado. Reconectar
   // o mesmo número mantém a contagem; número novo começa de novo, sem a pausa do anterior.
   const numeroNovo =
     novo.status === 'conectado' &&
     (atual.conectadoEm === null || (!!novo.numero && novo.numero !== atual.numero));
-  return tx.botConexao.update({
+  const linha = await tx.botConexao.update({
     where: { unidadeId },
     data: {
       status: novo.status,
       numero: novo.numero ?? atual.numero,
+      // Nova tentativa (QR novo) ou conectou: some o aviso de número em uso.
+      ...(novo.status !== 'desconectado' ? { numeroEmUsoEm: null } : {}),
       caiuEm: novo.status === 'conectado' ? null : caiu ? agora : atual.caiuEm,
       ...(numeroNovo ? { conectadoEm: agora, pausadoAte: null, pausaMotivo: null } : {}),
     },
   });
+  return { ...linha, numeroEmUso: false as const };
 }
+
+export const TEXTO_NUMERO_EM_USO =
+  'Este número já está conectado em outro lugar do Pente Fino. Desconecte lá primeiro ou use outro número.';
 
 // ─── Agendamento pela conversa ────────────────────────────────────────────
 
