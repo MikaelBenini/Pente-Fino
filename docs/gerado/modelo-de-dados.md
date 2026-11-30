@@ -8,7 +8,7 @@
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 37 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 38 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 29 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -301,6 +301,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | testeAte | DateTime | não | Fim do teste grátis (null = não está em teste).; coluna `teste_ate` |
 | pesquisaPosAtendimento | Boolean | sim | Pesquisa de 1 a 5 pelo WhatsApp depois do atendimento (o dono pode desligar).; padrão true; coluna `pesquisa_pos_atendimento` |
 | automacoes | Json | sim | Automações do pós-atendimento (retorno, aniversário); JSON validado em packages/shared/src/automacoes.ts.; padrão "{}" |
+| checkinCarenciaDias | Int | sim | Fase 1c (A5): dias depois do vencimento em que o aluno ainda faz check-in (0 = bloqueia no vencimento).; padrão 0; coluna `checkin_carencia_dias` |
 | pix | Json | não | Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe). |
 | documento | String | não | CPF ou CNPJ de quem paga a assinatura (só dígitos); o Asaas exige. |
 | asaasClienteId | String | não | Cliente e assinatura no Asaas (cobrança automática, Etapa 10.1 em teste e 23).; único; coluna `asaas_cliente_id` |

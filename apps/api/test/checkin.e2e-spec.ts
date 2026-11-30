@@ -154,6 +154,7 @@ describe('plano de acesso e check-in', () => {
       hora: expect.any(String),
       repetido: false,
       restam: 2,
+      vencidaEm: null,
     });
     const dia = (await recepcao.get(`/checkins?unidadeId=${a.unidadeA}`).expect(200)).body as {
       cliente: { nome: string };
@@ -181,5 +182,29 @@ describe('plano de acesso e check-in', () => {
     expect(f.semanas.at(-1)).toBe(1);
     const barbeiro = await como(app, a.emails.barbeiro);
     await barbeiro.get(`/checkins/cliente/${aluno}`).expect(403);
+  });
+
+  it('tolerância (A5): só o dono configura; com 3 dias, o vencido hoje entra e a resposta avisa', async () => {
+    await recepcao.put('/conta/checkin', { carenciaDias: 3 }).expect(403);
+    await dono.put('/conta/checkin', { carenciaDias: 16 }).expect(400);
+    await dono.put('/conta/checkin', { carenciaDias: 3 }).expect(200);
+    const aluno = await novoCliente('Aluno Tolerância', '11977009005');
+    await recepcao
+      .post('/clube/adesoes', {
+        clienteId: aluno,
+        itemClubeId: plano,
+        inicio: somarMeses(hoje, -1),
+        vencimento: hoje,
+      })
+      .expect(201);
+    const r = (
+      await recepcao.post('/checkins', { unidadeId: a.unidadeA, clienteId: aluno }).expect(200)
+    ).body as ResultadoCheckin;
+    expect(r).toMatchObject({
+      repetido: false,
+      vencidaEm: hoje,
+      checkin: { liberadoMotivo: null },
+    });
+    await dono.put('/conta/checkin', { carenciaDias: 0 }).expect(200);
   });
 });

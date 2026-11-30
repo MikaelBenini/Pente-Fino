@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-385 rotas em 57 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+386 rotas em 57 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -346,6 +346,7 @@
 | PUT | `/conta/suporte` | dono | Liberar por 24 h (ou cancelar) o acesso de suporte, só leitura (admin F5) |
 | POST | `/conta/outro-negocio` | dono | Abrir outro negócio com o mesmo login (20% de desconto na segunda conta) |
 | PUT | `/conta/funcoes` | dono | Funções ligadas (pacotes, anamnese...); licença e segmento só a administração troca |
+| PUT | `/conta/checkin` | dono | Tolerância do check-in: dias depois do vencimento em que o aluno ainda entra |
 | PATCH | `/conta` | dono | Alterar o nome da barbearia |
 | POST | `/conta/logo` | dono | Enviar a logo do negócio (topo do menu); refeita aqui sem os dados da câmera |
 | DELETE | `/conta/logo` | dono | Tirar a logo (volta a inicial na cor do negócio) |

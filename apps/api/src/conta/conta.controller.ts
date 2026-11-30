@@ -49,6 +49,7 @@ import {
   NOME_ARQUIVO_FOTO,
   urlDaFoto,
   type EnvioFoto,
+  carenciaCheckinSchema,
 } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -315,6 +316,7 @@ export class ContaController {
           conta.segmento,
           Array.isArray(conta.funcoes) ? (conta.funcoes as string[]) : null,
         ),
+        checkinCarenciaDias: conta.checkinCarenciaDias,
         ciclo: conta.ciclo,
         status: conta.status,
         testeAte: conta.testeAte?.toISOString() ?? null,
@@ -438,6 +440,28 @@ export class ContaController {
       return {
         funcoes: funcoesDaConta(depois.segmento, d.funcoes),
       };
+    });
+  }
+
+  @Put('checkin')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({
+    summary: 'Tolerância do check-in: dias depois do vencimento em que o aluno ainda entra',
+  })
+  carenciaCheckin(@Corpo(carenciaCheckinSchema) d: { carenciaDias: number }) {
+    return this.banco.daConta(async (tx) => {
+      const id = Contexto.usuario().contaId;
+      const antes = await tx.conta.findUniqueOrThrow({ where: { id } });
+      await tx.conta.update({ where: { id }, data: { checkinCarenciaDias: d.carenciaDias } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: id,
+        acao: 'carencia_checkin',
+        antes: { carenciaDias: antes.checkinCarenciaDias },
+        depois: d,
+      });
+      return { carenciaDias: d.carenciaDias };
     });
   }
 

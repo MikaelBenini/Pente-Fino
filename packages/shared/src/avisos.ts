@@ -22,6 +22,8 @@ export const TIPOS_AVISO = [
   'whatsapp_protegido',
   // Mentoria financeira (Fase 3, F5): serviço no prejuízo, clube arriscado, despesa subindo.
   'mentoria',
+  // Academia (Fase 1c, A5): alunos com a mensalidade do plano de acesso vencida.
+  'mensalidade_vencida',
 ] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 
@@ -35,6 +37,7 @@ export const NOME_TIPO_AVISO: Readonly<Record<TipoAviso, string>> = {
   whatsapp_caiu: 'WhatsApp da unidade desconectado (o bot parou)',
   whatsapp_protegido: 'Mensagens automáticas pausadas para proteger o número',
   mentoria: 'Alerta da mentoria (preço, clube ou despesa)',
+  mensalidade_vencida: 'Alunos com a mensalidade vencida',
   cliente_esperando: 'Cliente esperando resposta no WhatsApp',
   contato_anuncio: 'Contato novo que veio de anúncio',
   nota_baixa: 'Avaliação baixa (nota 1 ou 2)',
@@ -51,6 +54,7 @@ export const ASSUNTO_AVISO: Readonly<Record<TipoAviso, string>> = {
   whatsapp_caiu: 'WhatsApp',
   whatsapp_protegido: 'WhatsApp',
   mentoria: 'Mentoria',
+  mensalidade_vencida: 'Clube',
   cliente_esperando: 'WhatsApp',
   contato_anuncio: 'Anúncio',
   nota_baixa: 'Avaliação',
@@ -70,6 +74,8 @@ export const QUEM_RECEBE: Readonly<Record<TipoAviso, readonly (readonly Papel[])
   whatsapp_caiu: [['dono', 'gestor']],
   whatsapp_protegido: [['dono', 'gestor']],
   mentoria: [['dono', 'gestor']],
+  // A recepção cobra quando o aluno chega; dono e gestor acompanham.
+  mensalidade_vencida: [['recepcao', 'gestor', 'dono']],
   // Quem responde as conversas: a recepção; sem ela, o gestor; sem ele, o dono.
   cliente_esperando: [['recepcao'], ['gestor'], ['dono']],
   contato_anuncio: [['recepcao', 'gestor', 'dono']],
@@ -102,6 +108,28 @@ export interface AvisoNovo {
 }
 
 const primeiro = (n: string | null) => (n ? (n.trim().split(/\s+/)[0] ?? n) : 'Cliente');
+
+/**
+ * Uma vez por dia e unidade: quem está com a mensalidade do plano de acesso vencida nos últimos 30
+ * dias (Fase 1c, A5). Sem ninguém, nada.
+ */
+export function avisoMensalidadesVencidas(d: {
+  unidadeId: string;
+  dia: string;
+  alunos: readonly string[];
+}): AvisoNovo | null {
+  if (d.alunos.length === 0) return null;
+  const nomes = d.alunos.slice(0, 3).map(primeiro);
+  const mais = d.alunos.length > 3 ? ` e mais ${d.alunos.length - 3}` : '';
+  const n = d.alunos.length;
+  return {
+    tipo: 'mensalidade_vencida',
+    titulo: n === 1 ? '1 aluno com a mensalidade vencida' : `${n} alunos com a mensalidade vencida`,
+    texto: `${nomes.join(', ')}${mais}. Cobre quando chegarem ou mande o Pix pelo Clube.`,
+    link: '/clube',
+    chave: `mensalidade_vencida:${d.unidadeId}:${d.dia}`,
+  };
+}
 
 export function avisoComandasPendentes(d: {
   unidadeId: string;

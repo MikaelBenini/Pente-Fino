@@ -90,6 +90,7 @@ export class CheckinPublicoController {
           hora: r.checkin.hora,
           repetido: r.repetido,
           restam: r.restam,
+          vencidaEm: r.vencidaEm,
         };
       } catch (e) {
         if (e instanceof ErroApp && e.getStatus() === HttpStatus.CONFLICT)

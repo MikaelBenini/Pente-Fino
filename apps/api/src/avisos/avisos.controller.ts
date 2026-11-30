@@ -15,6 +15,7 @@ import {
   PAPEIS,
   preferenciasAvisosSchema,
   tiposDoPapel,
+  funcoesDaConta,
   type CaixaDeAvisos,
   type PreferenciasAvisos,
   type TipoAviso,
@@ -73,10 +74,18 @@ export class AvisosController {
       const usuario = await tx.usuario.findUniqueOrThrow({ where: { id: u.id } });
       const profissional =
         (await tx.profissional.count({ where: { usuarioId: u.id, ativo: true } })) > 0;
+      // O aviso de mensalidade vencida só existe para quem usa o check-in (Fase 1c, A5).
+      const conta = await tx.conta.findFirstOrThrow({ select: { segmento: true, funcoes: true } });
+      const checkin = funcoesDaConta(
+        conta.segmento,
+        Array.isArray(conta.funcoes) ? (conta.funcoes as string[]) : null,
+      ).includes('checkin');
       return {
         profissional,
         ...lerPreferenciasAvisos(usuario.preferenciasAvisos),
-        tipos: tiposDoPapel(u.papeis.map((p) => p.papel)),
+        tipos: tiposDoPapel(u.papeis.map((p) => p.papel)).filter(
+          (t) => checkin || t !== 'mensalidade_vencida',
+        ),
       };
     });
   }

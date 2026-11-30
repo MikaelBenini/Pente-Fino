@@ -94,6 +94,7 @@ export function TelaCheckin() {
   const [recusa, setRecusa] = useState<{ clienteId: string; texto: string } | null>(null);
   const [motivo, setMotivo] = useState('');
   const [feito, setFeito] = useState<string | null>(null);
+  const [vencida, setVencida] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const registrar = useAcao(
     (corpo: { clienteId: string; liberar?: { motivo: string } }) =>
@@ -112,6 +113,12 @@ export function TelaCheckin() {
             ? `${nome} entrou.`
             : `${nome} entrou. ${r.restam === 1 ? 'Resta 1 entrada' : `Restam ${r.restam} entradas`} neste mês.`,
     );
+    // A5: entrou na tolerância depois do vencimento; a recepção cobra.
+    setVencida(
+      r.vencidaEm
+        ? `A mensalidade de ${nome.split(' ')[0]} venceu em ${r.vencidaEm.slice(8, 10)}/${r.vencidaEm.slice(5, 7)}. Entrou pela tolerância: cobre hoje.`
+        : null,
+    );
     setAluno(null);
     setRecusa(null);
     setMotivo('');
@@ -121,6 +128,7 @@ export function TelaCheckin() {
     if (!aluno) return;
     setErro(null);
     setFeito(null);
+    setVencida(null);
     try {
       // Pessoa nova na recepção (aula experimental): cadastra antes e segue para o check-in.
       const clienteId =
@@ -174,6 +182,7 @@ export function TelaCheckin() {
             setAluno(c);
             setRecusa(null);
             setFeito(null);
+            setVencida(null);
           }}
         />
         {recusa ? (
@@ -210,6 +219,7 @@ export function TelaCheckin() {
           </Botao>
         )}
         {feito && <Aviso tom="sucesso">{feito}</Aviso>}
+        {vencida && <Aviso tom="aviso">{vencida}</Aviso>}
         {erro && <Aviso tom="erro">{erro}</Aviso>}
       </section>
       <section aria-labelledby="checkin-hoje" className="flex flex-col gap-3">

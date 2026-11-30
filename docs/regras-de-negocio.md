@@ -140,6 +140,13 @@ Configurações → Funções).
   amanhã): fica gravado no check-in e na auditoria, e não conta no limite.
   **(E15)** Plano de 3 entradas, 2 já usadas no ciclo: a terceira entra e avisa que não resta
   nenhuma; a quarta é recusada ("Já usou todas as entradas do plano neste mês").
+- **Inadimplência** (A5): o dono escolhe a **tolerância depois do vencimento** (0 a 15 dias;
+  padrão 0 = a entrada para no dia do vencimento). Na tolerância, o aluno entra e a resposta traz
+  o dia em que venceu (`vencidaEm`): a recepção vê "cobre hoje" e o aluno, no QR, "acerte na
+  recepção". As entradas da tolerância contam no ciclo seguinte, quando a mensalidade é paga. O
+  aviso pelo WhatsApp é o do clube (antes de vencer, com o Pix), e a **central de avisos** traz uma
+  vez por dia, no expediente, os alunos com a mensalidade vencida nos últimos 30 dias (recepção,
+  gestor e dono).
 - **Pelo próprio aluno:** um **QR fixo por unidade** (decisão do dono em 30/11/2026: para imprimir
   e colar no balcão) abre `/entrada`; o aluno digita o celular do cadastro (com ou sem o nono
   dígito) e entra com a mesma conferência. Ele **nunca libera** fora da regra: a resposta manda

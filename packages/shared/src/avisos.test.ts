@@ -4,6 +4,7 @@ import {
   avisoCaixaFechado,
   avisoCaixaSemFechar,
   avisoComandasPendentes,
+  avisoMensalidadesVencidas,
   avisoResumoDoDia,
   destinatariosDoAviso,
   emailResumoDoDia,
@@ -150,6 +151,7 @@ describe('preferências de avisos', () => {
       'comandas_pendentes',
       'cliente_esperando',
       'contato_anuncio',
+      'mensalidade_vencida',
     ]);
     expect(tiposDoPapel(['profissional'])).toEqual([]);
     expect(tiposDoPapel(['gestor'])).toEqual([
@@ -165,6 +167,7 @@ describe('preferências de avisos', () => {
       'nota_baixa',
       'whatsapp_protegido',
       'mentoria',
+      'mensalidade_vencida',
     ]);
   });
 
@@ -353,5 +356,27 @@ describe('caixa conferido no aviso (Fase 2, I4)', () => {
         outras: [{ forma: 'pix', diferenca: 0 }],
       }),
     ).toBeNull();
+  });
+});
+
+describe('mensalidades vencidas (Fase 1c, A5)', () => {
+  it('ninguém vencido: sem aviso; com 5, três nomes e "mais 2", uma vez por dia', () => {
+    expect(avisoMensalidadesVencidas({ unidadeId: 'u', dia: '2027-03-10', alunos: [] })).toBeNull();
+    const a = avisoMensalidadesVencidas({
+      unidadeId: 'u',
+      dia: '2027-03-10',
+      alunos: ['Ana Lima', 'Bia Souza', 'Caio Reis', 'Davi Melo', 'Eva Dias'],
+    })!;
+    expect(a.titulo).toBe('5 alunos com a mensalidade vencida');
+    expect(a.texto).toBe(
+      'Ana, Bia, Caio e mais 2. Cobre quando chegarem ou mande o Pix pelo Clube.',
+    );
+    expect(a.chave).toBe('mensalidade_vencida:u:2027-03-10');
+    expect(
+      destinatariosDoAviso('mensalidade_vencida', [
+        { usuarioId: 'r', papeis: ['recepcao'] },
+        { usuarioId: 'd', papeis: ['dono'] },
+      ]),
+    ).toEqual(['r', 'd']);
   });
 });
