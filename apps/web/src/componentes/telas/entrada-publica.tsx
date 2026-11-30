@@ -77,6 +77,14 @@ export function TelaEntradaPublica() {
                 ? `Entrada às ${r.hora} na ${qr.data.unidade}.`
                 : `Entrada às ${r.hora}. ${r.restam === 1 ? 'Resta 1 entrada' : `Restam ${r.restam} entradas`} neste mês.`
           }
+          acao={
+            r.vencidaEm ? (
+              <Aviso tom="aviso">
+                Sua mensalidade venceu em {r.vencidaEm.slice(8, 10)}/{r.vencidaEm.slice(5, 7)}.
+                Acerte na recepção para continuar entrando.
+              </Aviso>
+            ) : undefined
+          }
         />
       </Moldura>
     );

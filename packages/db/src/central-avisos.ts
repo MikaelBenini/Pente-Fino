@@ -2,6 +2,7 @@
 // do celular (push) para o worker mandar. A regra de quem recebe está em packages/shared.
 import {
   avisoCaixaSemFechar,
+  avisoMensalidadesVencidas,
   linkDoAviso,
   avisoClienteEsperando,
   avisoNotaBaixa,
@@ -205,6 +206,32 @@ async function clientesEsperando(tx: Tx, contaId: string, unidadeId: string, ago
 }
 
 /**
+ * Academia (Fase 1c, A5): uma vez por dia e unidade, quem está com a mensalidade do plano de
+ * acesso vencida nos últimos 30 dias. Roda no expediente; a chave do dia evita repetir.
+ */
+async function mensalidadesVencidas(tx: Tx, contaId: string, unidadeId: string, agora: Date) {
+  const hoje = dataLocal(agora);
+  const chave = `mensalidade_vencida:${unidadeId}:${hoje}`;
+  if (await tx.aviso.findFirst({ where: { chave }, select: { id: true } })) return [];
+  const desde = new Date(Date.parse(`${hoje}T00:00:00Z`) - 30 * 86_400_000);
+  const vencidas = await tx.adesaoClube.findMany({
+    where: {
+      status: 'ativa',
+      vencimento: { lte: new Date(`${hoje}T00:00:00Z`), gte: desde },
+      itemClube: { tipo: 'acesso', unidadeId },
+    },
+    orderBy: { vencimento: 'asc' },
+    select: { cliente: { select: { nome: true } } },
+  });
+  const aviso = avisoMensalidadesVencidas({
+    unidadeId,
+    dia: hoje,
+    alunos: vencidas.map((v) => v.cliente.nome),
+  });
+  return aviso ? gravarAviso(tx, contaId, unidadeId, aviso) : [];
+}
+
+/**
  * Nota 1 ou 2 também na central de avisos (com a notificação do celular), além da mensagem para a
  * equipe no WhatsApp. Uma vez por avaliação (a chave é a avaliação).
  */
@@ -390,6 +417,7 @@ export async function rotinaDosAvisos(
       if (podeAvisarAgora(turnos, minuto)) {
         saida.notificacoes.push(...(await comandasPendentes(tx, contaId, u.id, agora)));
         saida.notificacoes.push(...(await clientesEsperando(tx, contaId, u.id, agora)));
+        saida.notificacoes.push(...(await mensalidadesVencidas(tx, contaId, u.id, agora)));
       }
       const fim = fimDoDiaDaUnidade(turnos);
       if (fim !== null && minuto >= fim) {

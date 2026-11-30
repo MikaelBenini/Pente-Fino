@@ -65,6 +65,8 @@ export interface ContaResumo {
   licenca: Licenca;
   segmento: Segmento;
   funcoes: Funcao[];
+  /** Fase 1c (A5): tolerância do check-in depois do vencimento, em dias. */
+  checkinCarenciaDias: number;
   id: string;
   nome: string;
   plano: PlanoConta;

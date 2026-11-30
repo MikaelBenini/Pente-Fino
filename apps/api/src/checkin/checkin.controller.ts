@@ -101,7 +101,8 @@ export async function conferirPlanoDoAluno(
       usadas: await checkinsDoCiclo(tx, a.id, vencimento),
     });
   }
-  return conferirCheckin(paraConferir, hoje);
+  const conta = await tx.conta.findFirstOrThrow({ select: { checkinCarenciaDias: true } });
+  return conferirCheckin(paraConferir, hoje, conta.checkinCarenciaDias);
 }
 
 /**
@@ -124,7 +125,7 @@ export async function registrarCheckin(
     },
     include: INCLUIR,
   });
-  if (ja) return { checkin: detalhe(ja), repetido: true, restam: null };
+  if (ja) return { checkin: detalhe(ja), repetido: true, restam: null, vencidaEm: null };
 
   const r = await conferirPlanoDoAluno(tx, d.clienteId, d.unidadeId, hoje);
   if (!r.ok && !d.liberar)
@@ -148,7 +149,12 @@ export async function registrarCheckin(
       acao: 'liberar',
       depois: { motivo: r.motivo, liberado: d.liberar!.motivo },
     });
-  return { checkin: detalhe(criado), repetido: false, restam: r.ok ? r.restam : null };
+  return {
+    checkin: detalhe(criado),
+    repetido: false,
+    restam: r.ok ? r.restam : null,
+    vencidaEm: r.ok ? r.vencidaEm : null,
+  };
 }
 
 @ApiTags('Check-in')

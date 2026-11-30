@@ -25,7 +25,12 @@ describe('conferirCheckin', () => {
   });
 
   it('plano livre em dia entra, sem contar o que resta', () => {
-    expect(conferirCheckin([plano()], hoje)).toEqual({ ok: true, adesaoId: 'a1', restam: null });
+    expect(conferirCheckin([plano()], hoje)).toEqual({
+      ok: true,
+      adesaoId: 'a1',
+      restam: null,
+      vencidaEm: null,
+    });
   });
 
   it('no dia do vencimento, sem baixa, está vencido', () => {
@@ -41,6 +46,7 @@ describe('conferirCheckin', () => {
       ok: true,
       adesaoId: 'a1',
       restam: 0,
+      vencidaEm: null,
     });
     expect(conferirCheckin([plano({ limite: 3, usadas: 3 })], hoje)).toMatchObject({
       ok: false,
@@ -57,7 +63,21 @@ describe('conferirCheckin', () => {
       ],
       hoje,
     );
-    expect(r).toEqual({ ok: true, adesaoId: 'livre', restam: null });
+    expect(r).toEqual({ ok: true, adesaoId: 'livre', restam: null, vencidaEm: null });
+  });
+});
+
+describe('tolerância depois do vencimento (A5)', () => {
+  it('com 3 dias, entra até o 3º dia depois de vencer e avisa o dia; no 4º, não', () => {
+    const vencido = [plano({ vencimento: '2027-03-08' })];
+    expect(conferirCheckin(vencido, '2027-03-10', 3)).toEqual({
+      ok: true,
+      adesaoId: 'a1',
+      restam: null,
+      vencidaEm: '2027-03-08',
+    });
+    expect(conferirCheckin(vencido, '2027-03-11', 3)).toMatchObject({ motivo: 'plano_vencido' });
+    expect(conferirCheckin(vencido, '2027-03-10', 0)).toMatchObject({ motivo: 'plano_vencido' });
   });
 });
 

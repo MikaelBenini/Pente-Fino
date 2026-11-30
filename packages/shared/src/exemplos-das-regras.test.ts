@@ -252,7 +252,12 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
     const plano = (usadas: number) => [
       { id: 'a', status: 'ativa' as const, vencimento: '2027-03-20', limite: 3, usadas },
     ];
-    expect(conferirCheckin(plano(2), '2027-03-10')).toEqual({ ok: true, adesaoId: 'a', restam: 0 });
+    expect(conferirCheckin(plano(2), '2027-03-10')).toEqual({
+      ok: true,
+      adesaoId: 'a',
+      restam: 0,
+      vencidaEm: null,
+    });
     expect(conferirCheckin(plano(3), '2027-03-10')).toMatchObject({
       ok: false,
       motivo: 'limite_do_ciclo',

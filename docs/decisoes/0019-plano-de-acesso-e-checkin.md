@@ -33,6 +33,11 @@ ciclo, mensalidade no balcão e online (Asaas com split) e o faturamento no dia 
   (aula experimental). A presença é marcada na lista ("Veio" ou "Faltou"); a reserva pelo bot vem
   depois (A4b).
 
+- **Inadimplência** (A5): o bloqueio é configurável pela tolerância depois do vencimento
+  (`conta.checkin_carencia_dias`, 0 a 15). Não há mensagem nova no WhatsApp: o aviso do clube antes
+  do vencimento, com o Pix, já cobre o plano de acesso; depois de vencer, quem cobra é a recepção,
+  com o aviso diário da central.
+
 ## Consequências
 
 - Uma conta tem um plano ativo por cliente (regra do clube): o aluno não soma um plano de serviços

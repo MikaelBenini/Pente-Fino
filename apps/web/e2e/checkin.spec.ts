@@ -21,6 +21,8 @@ test('check-in: entra com o plano de acesso; aula experimental é liberada com m
   const funcao = page.getByLabel(/Check-in na entrada/);
   if (!(await funcao.isChecked())) await funcao.click();
   await expect(funcao).toBeChecked();
+  // A5: com o check-in ligado, aparece a tolerância depois do vencimento.
+  await expect(page.getByLabel('Tolerância depois do vencimento (dias)')).toHaveValue(/\d/);
 
   try {
     // Plano de acesso de 8 entradas e um aluno nele, pela API do painel.

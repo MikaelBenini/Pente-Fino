@@ -155,7 +155,7 @@ function Barbearia() {
               <div className="flex flex-col gap-8">
                 <NomeConta nome={c.nome} />
                 <LogoDoNegocio nome={c.nome} />
-                <FuncoesDaConta ligadas={c.funcoes} />
+                <FuncoesDaConta ligadas={c.funcoes} carenciaDias={c.checkinCarenciaDias} />
               </div>
             ) : (
               <p className="text-xl font-semibold">{c.nome}</p>
@@ -220,7 +220,54 @@ const DICA_FUNCAO: Partial<Record<Funcao, string>> = {
     'Aulas em grupo com horário e vagas; o aluno reserva pelo link e a presença fica na lista.',
 };
 
-function FuncoesDaConta({ ligadas }: { ligadas: Funcao[] }) {
+/** Fase 1c (A5): dias depois do vencimento em que o aluno ainda entra. */
+function CarenciaCheckin({ atual }: { atual: number }) {
+  const [dias, setDias] = useState(String(atual));
+  const [feito, setFeito] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const salvar = useAcao(
+    (carenciaDias: number) => api('conta/checkin', { metodo: 'PUT', corpo: { carenciaDias } }),
+    [chaves.conta],
+  );
+  return (
+    <div className="ml-8 flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-2">
+        <Campo
+          id="checkin-carencia"
+          rotulo="Tolerância depois do vencimento (dias)"
+          dica="0 = a entrada para no dia em que a mensalidade vence. Na tolerância, a recepção vê o aviso para cobrar."
+          inputMode="numeric"
+          className="w-40"
+          value={dias}
+          onChange={(e) => {
+            setFeito(false);
+            setDias(e.target.value.replace(/\D/g, '').slice(0, 2));
+          }}
+        />
+        <Botao
+          variante="secundario"
+          carregando={salvar.isPending}
+          disabled={dias === '' || Number(dias) === atual}
+          onClick={async () => {
+            setErro(null);
+            try {
+              await salvar.mutateAsync(Number(dias));
+              setFeito(true);
+            } catch (e) {
+              setErro(e instanceof ErroApi ? e.message : 'Não foi possível salvar agora.');
+            }
+          }}
+        >
+          Salvar tolerância
+        </Botao>
+      </div>
+      {feito && <Aviso tom="sucesso">Tolerância salva.</Aviso>}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </div>
+  );
+}
+
+function FuncoesDaConta({ ligadas, carenciaDias }: { ligadas: Funcao[]; carenciaDias: number }) {
   const [erro, setErro] = useState<string | null>(null);
   const salvar = useAcao(
     (funcoes: Funcao[]) => api('conta/funcoes', { metodo: 'PUT', corpo: { funcoes } }),
@@ -247,6 +294,7 @@ function FuncoesDaConta({ ligadas }: { ligadas: Funcao[] }) {
           }}
         />
       ))}
+      {ligadas.includes('checkin') && <CarenciaCheckin atual={carenciaDias} />}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
     </fieldset>
   );

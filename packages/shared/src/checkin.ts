@@ -29,27 +29,55 @@ export interface AdesaoParaCheckin {
 }
 
 export type ConferenciaCheckin =
-  | { ok: true; adesaoId: string; restam: number | null }
+  | {
+      ok: true;
+      adesaoId: string;
+      restam: number | null;
+      /** Entrou na tolerância depois do vencimento: o dia em que venceu (para a recepção cobrar). */
+      vencidaEm: DataISO | null;
+    }
   | { ok: false; motivo: MotivoSemCheckin; adesaoId: string | null };
+
+/** Dias de tolerância depois do vencimento em que o aluno ainda entra (Fase 1c, A5). */
+export const CARENCIA_MAXIMA_DIAS = 15;
+
+export const carenciaCheckinSchema = z.object({
+  carenciaDias: z
+    .number()
+    .int()
+    .min(0)
+    .max(CARENCIA_MAXIMA_DIAS, { error: `No máximo ${CARENCIA_MAXIMA_DIAS} dias.` }),
+});
+
+const somarDiasData = (dia: DataISO, n: number) =>
+  new Date(Date.parse(`${dia}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10) as DataISO;
 
 /**
  * Confere a entrada contra os planos de acesso do aluno na unidade. Vale o primeiro plano em dia e
- * com entrada sobrando; sem nenhum, explica o motivo mais útil (vencido antes de limite).
+ * com entrada sobrando; sem nenhum, explica o motivo mais útil (vencido antes de limite). Com
+ * tolerância (`carenciaDias`, escolha do dono), a mensalidade vencida há menos dias ainda entra,
+ * e a resposta traz o dia em que venceu para a recepção cobrar.
  */
 export function conferirCheckin(
   adesoes: readonly AdesaoParaCheckin[],
   hoje: DataISO,
+  carenciaDias = 0,
 ): ConferenciaCheckin {
   const vivas = adesoes.filter((a) => a.status !== 'cancelada');
   if (vivas.length === 0) return { ok: false, motivo: 'sem_plano', adesaoId: null };
-  const emDia = vivas.filter((a) => situacaoDaAdesao(a.status, a.vencimento, hoje) === 'ativa');
-  if (emDia.length === 0) return { ok: false, motivo: 'plano_vencido', adesaoId: vivas[0]!.id };
-  const comVaga = emDia.find((a) => a.limite === null || a.usadas < a.limite);
-  if (!comVaga) return { ok: false, motivo: 'limite_do_ciclo', adesaoId: emDia[0]!.id };
+  const valendo = vivas.filter(
+    (a) =>
+      situacaoDaAdesao(a.status, a.vencimento, hoje) === 'ativa' ||
+      (a.status === 'ativa' && hoje < somarDiasData(a.vencimento, carenciaDias)),
+  );
+  if (valendo.length === 0) return { ok: false, motivo: 'plano_vencido', adesaoId: vivas[0]!.id };
+  const comVaga = valendo.find((a) => a.limite === null || a.usadas < a.limite);
+  if (!comVaga) return { ok: false, motivo: 'limite_do_ciclo', adesaoId: valendo[0]!.id };
   return {
     ok: true,
     adesaoId: comVaga.id,
     restam: comVaga.limite === null ? null : comVaga.limite - comVaga.usadas - 1,
+    vencidaEm: hoje >= comVaga.vencimento ? comVaga.vencimento : null,
   };
 }
 
@@ -85,6 +113,8 @@ export interface ResultadoCheckin {
   repetido: boolean;
   /** Entradas que sobram no ciclo; null = livre ou liberado fora da regra. */
   restam: number | null;
+  /** Entrou na tolerância: o dia em que a mensalidade venceu. */
+  vencidaEm: DataISO | null;
 }
 
 // ─── Check-in pelo próprio aluno (QR fixo no balcão) ──────────────────────────
@@ -110,6 +140,8 @@ export interface CheckinDoAluno {
   hora: string;
   repetido: boolean;
   restam: number | null;
+  /** Entrou na tolerância: o dia em que a mensalidade venceu (o aluno vê para pagar). */
+  vencidaEm: DataISO | null;
 }
 
 // ─── Frequência (Fase 1c, A3) ────────────────────────────────────────────────

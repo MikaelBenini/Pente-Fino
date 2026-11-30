@@ -15,6 +15,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Frequência do aluno:** na ficha do cliente, as entradas dos últimos 30 dias, a média por semana e as últimas 8 semanas. O aluno que parou de vir aparece em Clientes → "Para recuperar" e no "clientes em risco" dos Resultados.
 - **Turmas** (função "Turmas", padrão da academia): cadastro com dias, horário, instrutor e vagas; em "Aulas do dia", a recepção reserva a vaga (também de quem chega para aula experimental), tira e marca na lista quem veio e quem faltou. Cada turma mostra a presença dos últimos 30 dias.
 - **O aluno reserva pelo link:** em Turmas → "Copiar link para os alunos", o link da unidade vai pelo WhatsApp; o aluno digita o celular, vê as aulas dos próximos 7 dias com as vagas e reserva ou cancela (com o plano em dia).
+- **Mensalidade vencida:** em Configurações → Funções, o dono escolhe quantos dias de tolerância o aluno ainda entra depois do vencimento (padrão: nenhum). Na tolerância, a recepção vê o aviso para cobrar e o aluno, no QR, o pedido para acertar. Todo dia, a central de avisos lista os alunos com a mensalidade vencida.
 - **Liberar com motivo:** sem plano, com a mensalidade vencida ou sem entradas sobrando, a entrada é recusada com o motivo, e o balcão pode liberar contando por quê (por exemplo, aula experimental). Fica registrado.
 
 ### Mudado (telas do dia a dia mais simples no celular)
