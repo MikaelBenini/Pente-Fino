@@ -5,6 +5,7 @@ import {
   descreverHorario,
   ehSaudacao,
   MENSAGENS_BOT_PADRAO,
+  TEXTO_CHAMANDO_EQUIPE,
   MENU_BOT_PADRAO,
   NOTA_NAO_ENTENDIDA,
   normalizar,
@@ -151,26 +152,30 @@ describe('conversa', () => {
     expect(r.sessao.erros).toBe(1);
   });
 
-  it('erros seguidos: o 2º oferece o menu e o atendente, do 3º em diante o bot fica quieto', () => {
+  it('erros seguidos: o 2º oferece o menu e o atendente; no 3º, chama a equipe', () => {
     let s = fala(null, 'oi').sessao;
     s = fala(s, 'kkkk').sessao;
     const segundo = fala(s, 'xpto');
     expect(segundo.respostas).toEqual([MENSAGENS_BOT_PADRAO.nao_entendi_de_novo]);
     const terceiro = fala(segundo.sessao, 'hein');
-    expect(terceiro.respostas).toEqual([]);
-    expect(fala(terceiro.sessao, '???').respostas).toEqual([]);
-    // Acertou: volta a responder e a conta zera.
-    const acertou = fala(terceiro.sessao, '3');
-    expect(acertou.respostas.join('\n')).toContain('Rua A, 10');
-    expect(acertou.sessao.erros).toBe(0);
-    expect(fala(acertou.sessao, 'xyz').respostas).toHaveLength(1);
+    expect(terceiro.acao).toBe('falar_com_atendente');
+    expect(terceiro.respostas[0]).toBe(TEXTO_CHAMANDO_EQUIPE);
+    expect(terceiro.sessao.comAtendente).toBe(true);
   });
 
-  it('0 e palavra-chave tiram do silêncio', () => {
+  it('acertar antes do 3º erro zera a conta', () => {
+    let s = fala(null, 'oi').sessao;
+    s = fala(s, 'kkkk').sessao;
+    const acertou = fala(s, '3');
+    expect(acertou.respostas.join('\n')).toContain('Rua A, 10');
+    expect(acertou.sessao.erros).toBe(0);
+  });
+
+  it('depois de chamar a equipe pelos erros, o bot espera a recepção (não responde sozinho)', () => {
     let s = fala(null, 'oi').sessao;
     for (const t of ['a', 'b', 'c']) s = fala(s, t).sessao;
-    expect(fala(s, '0').respostas[0]).toMatch(/^Como posso ajudar\?/);
-    expect(fala(s, 'menu').respostas.join('\n')).toMatch(/Como posso ajudar\?/);
+    expect(s.comAtendente).toBe(true);
+    expect(fala(s, 'qualquer coisa').respostas).toEqual([]);
   });
 
   it('entende o número escrito de outros jeitos e o nome da opção', () => {

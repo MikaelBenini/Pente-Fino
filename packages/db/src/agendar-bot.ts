@@ -3,6 +3,9 @@
 import {
   agendaNova,
   normalizar,
+  ehAgradecimento,
+  ehConfirmacaoSolta,
+  TEXTO_POR_NADA,
   respostaSimNao,
   dataLocal,
   DIAS_POR_VEZ,
@@ -23,6 +26,7 @@ import {
   textoProfissionais,
   textoServicos,
   textoMaisServico,
+  servicosParaSomar,
   type AgendaNaConversa,
   type PedidoNatural,
   type RegrasAgendamento,
@@ -38,6 +42,8 @@ import {
   TEXTO_PERGUNTA_ANTECIPAR,
   TEXTO_PERGUNTA_ANIVERSARIO,
   lerAniversario,
+  lerDia,
+  lerHora,
 } from '@pente-fino/shared';
 import {
   calcularLivres,
@@ -217,6 +223,12 @@ const sair = (respostas: string[]): PassoDaAgenda => ({
   agenda: null,
   voltarAoMenu: true,
 });
+/** Termina o passo a passo sem mostrar o menu de novo (a conversa acabou bem). */
+const encerrar = (respostas: string[]): PassoDaAgenda => ({
+  respostas,
+  agenda: null,
+  voltarAoMenu: false,
+});
 const seguir = (a: AgendaNaConversa, respostas: string[]): PassoDaAgenda => ({
   respostas,
   agenda: a,
@@ -249,7 +261,7 @@ async function irParaProfissional(tx: Tx, a: AgendaNaConversa, d: DadosDaConvers
 async function perguntarMaisServico(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa, hoje: string) {
   const todos = await servicosParaAgendar(tx, d.unidadeId, hoje);
   const escolhidos = todos.filter((s) => a.servicoIds.includes(s.id));
-  const restantes = todos.filter((s) => !a.servicoIds.includes(s.id));
+  const restantes = servicosParaSomar(todos, a.servicoIds);
   if (restantes.length === 0) return irParaProfissional(tx, a, d);
   return seguir({ ...a, passo: 'mais_servico', opcoes: restantes.map((s) => s.id) }, [
     textoMaisServico(escolhidos, restantes),
@@ -605,26 +617,34 @@ export async function passoDaAgenda(
             fim,
             TEXTO_PERGUNTA_ANIVERSARIO,
           ]);
-        return sair([fim]);
+        return encerrar([fim]);
       }
       if (await precisaAniversario(tx, d))
         return seguir({ ...agenda, passo: 'aniversario', opcoes: [], erros: 0 }, [
           'Tudo bem! Te esperamos.',
           TEXTO_PERGUNTA_ANIVERSARIO,
         ]);
-      return sair(['Tudo bem! Te esperamos.']);
+      return encerrar(['Tudo bem! Te esperamos.']);
     }
     case 'aniversario': {
-      if (um === 0) return sair(['Sem problema! Te esperamos.']);
+      // O horário já está marcado: daqui em diante, nada de menu nem "vamos recomeçar"
+      // (testes de 01/12/2026: "obrigado!" depois de marcar voltava com o menu inteiro).
+      if (um === 0) return encerrar(['Sem problema! Te esperamos.']);
+      const falou = normalizar(entrada ?? '');
+      if (ehAgradecimento(falou) || ehConfirmacaoSolta(falou)) return encerrar([TEXTO_POR_NADA]);
       const data = lerAniversario(entrada ?? '');
       if (!data)
-        return naoServiu(agenda, 'Mande o dia e o mês, por exemplo 15/03, ou 0 para pular.');
+        return agenda.erros >= 1
+          ? encerrar([])
+          : seguir({ ...agenda, erros: agenda.erros + 1 }, [
+              'Mande o dia e o mês, por exemplo 15/03, ou 0 para pular.',
+            ]);
       if (!d.simulacao && d.clienteId)
         await tx.cliente.update({
           where: { id: d.clienteId },
           data: { aniversario: new Date(`${data}T00:00:00Z`) },
         });
-      return sair(['Anotado! 🎉 Te esperamos.']);
+      return encerrar(['Anotado! 🎉 Te esperamos.']);
     }
     case 'meus': {
       if (um === 0) return sair([]);
@@ -727,6 +747,16 @@ export async function passoDaAgenda(
     }
     case 'dia': {
       if (um === 0) return sair([]);
+      // "hoje", "amanhã", "sexta", "05/12" valem como o número (testes de 01/12/2026).
+      if (um === null) {
+        const dito = lerDia(pedido, entrada ?? '', hoje);
+        if (dito && agenda.opcoes.includes(dito)) return irParaHorarios(tx, agenda, d, dito, 0);
+        if (dito)
+          return naoServiu(
+            agenda,
+            'Nesse dia não tenho horário. Responda com o número de um dos dias.',
+          );
+      }
       if (um === null || um > agenda.opcoes.length)
         return naoServiu(agenda, 'Responda com o número do dia.');
       return irParaHorarios(tx, agenda, d, agenda.opcoes[um - 1]!, 0);
@@ -742,6 +772,10 @@ export async function passoDaAgenda(
           'Combinado! Se vagar um horário nesse dia, eu te aviso por aqui. Quem responder primeiro leva. 😉',
         ]);
       }
+      // "17h", "às 15:30": a hora dita no lugar do número (testes de 01/12/2026).
+      const minutoDito = lerHora(pedido, entrada ?? '');
+      if (minutoDito !== null && (um === null || um > agenda.opcoes.length + 2))
+        return horarioPedido(tx, agenda, d, agenda.dia!, minutoDito, '');
       if (um === null || um > agenda.opcoes.length)
         return naoServiu(agenda, 'Responda com o número do horário (ou 0 para outro dia).');
       const [inicio, profissionalId] = agenda.opcoes[um - 1]!.split('|') as [string, string];
@@ -932,6 +966,63 @@ async function primeiroHorarioDoDia(tx: Tx, d: DadosDaConversa, a: AgendaNaConve
  * direto para o que falta. Hora livre: vai para a confirmação. Ocupada: os livres mais perto
  * dela. Sem hora: os horários do dia. As mesmas travas do começo (faltas, horários demais) valem.
  */
+/**
+ * A hora pedida num dia: livre, vai direto para a confirmação; ocupada, os livres mais perto (do
+ * pedido em frase e da hora escrita na lista de horários).
+ */
+async function horarioPedido(
+  tx: Tx,
+  base: AgendaNaConversa,
+  d: DadosDaConversa,
+  dia: string,
+  minuto: number,
+  prefixo: string,
+): Promise<PassoDaAgenda> {
+  const hoje = dataLocal(d.agora);
+  const todos = await horariosDoDia(tx, base, d, dia);
+  if (todos.length === 0) return irParaDias(tx, base, d, 'Esse dia acabou de lotar. 😕');
+  const exato = todos.find((h) => minutoLocal(new Date(h.inicio)) === minuto);
+  if (exato) {
+    const a: AgendaNaConversa = {
+      ...base,
+      passo: 'confirmar',
+      dia,
+      opcoes: [],
+      erros: 0,
+      escolha: { inicio: exato.inicio, profissionalId: exato.profissionalId },
+    };
+    return seguir(a, [textoConfirmar(await resumo(tx, a, d))]);
+  }
+  // Ocupado: os horários livres mais perto do pedido, em ordem.
+  const pertos = [...todos]
+    .sort(
+      (x, y) =>
+        Math.abs(minutoLocal(new Date(x.inicio)) - minuto) -
+        Math.abs(minutoLocal(new Date(y.inicio)) - minuto),
+    )
+    .slice(0, HORARIOS_POR_VEZ)
+    .sort((x, y) => x.inicio.localeCompare(y.inicio));
+  const prox: AgendaNaConversa = {
+    ...base,
+    passo: 'horario',
+    dia,
+    pagina: 0,
+    erros: 0,
+    opcoes: pertos.map((h) => `${h.inicio}|${h.profissionalId}`),
+    temMais: false,
+  };
+  const pedida = `${Math.floor(minuto / 60)}h${minuto % 60 ? String(minuto % 60).padStart(2, '0') : ''}`;
+  return seguir(prox, [
+    `${prefixo}Às ${pedida} já está ocupado. Os horários livres mais perto:`,
+    textoHorarios(
+      rotuloDoDia(dia, hoje),
+      pertos.map((h) => h.inicio),
+      false,
+      true,
+    ),
+  ]);
+}
+
 export async function agendarPeloPedido(
   tx: Tx,
   pedido: PedidoNatural,
@@ -955,42 +1046,12 @@ export async function agendarPeloPedido(
   const todos = await horariosDoDia(tx, base, d, pedido.dia);
   if (todos.length === 0)
     return irParaDias(tx, base, d, `${anotado} Nesse dia não tenho horário livre. Estes dias têm:`);
-  if (pedido.minuto === null) return irParaHorarios(tx, base, d, pedido.dia, 0, anotado);
-  const exato = todos.find((h) => minutoLocal(new Date(h.inicio)) === pedido.minuto);
-  if (exato) {
-    const a: AgendaNaConversa = {
-      ...base,
-      passo: 'confirmar',
-      dia: pedido.dia,
-      escolha: { inicio: exato.inicio, profissionalId: exato.profissionalId },
-    };
-    return seguir(a, [textoConfirmar(await resumo(tx, a, d))]);
+  if (pedido.minuto === null) {
+    // "de tarde": abre na página do primeiro horário do período (testes de 01/12/2026).
+    const desde = pedido.aPartirDe ?? 0;
+    const i = todos.findIndex((h) => minutoLocal(new Date(h.inicio)) >= desde);
+    const pagina = i <= 0 ? 0 : Math.floor(i / HORARIOS_POR_VEZ);
+    return irParaHorarios(tx, base, d, pedido.dia, pagina, anotado);
   }
-  // Ocupado: os horários livres mais perto do pedido, em ordem.
-  const pertos = [...todos]
-    .sort(
-      (x, y) =>
-        Math.abs(minutoLocal(new Date(x.inicio)) - pedido.minuto!) -
-        Math.abs(minutoLocal(new Date(y.inicio)) - pedido.minuto!),
-    )
-    .slice(0, HORARIOS_POR_VEZ)
-    .sort((x, y) => x.inicio.localeCompare(y.inicio));
-  const prox: AgendaNaConversa = {
-    ...base,
-    passo: 'horario',
-    dia: pedido.dia,
-    pagina: 0,
-    opcoes: pertos.map((h) => `${h.inicio}|${h.profissionalId}`),
-    temMais: false,
-  };
-  const pedida = `${Math.floor(pedido.minuto / 60)}h${pedido.minuto % 60 ? String(pedido.minuto % 60).padStart(2, '0') : ''}`;
-  return seguir(prox, [
-    `${anotado} Às ${pedida} já está ocupado. Os horários livres mais perto:`,
-    textoHorarios(
-      rotuloDoDia(pedido.dia, hoje),
-      pertos.map((h) => h.inicio),
-      false,
-      true,
-    ),
-  ]);
+  return horarioPedido(tx, base, d, pedido.dia, pedido.minuto, `${anotado} `);
 }

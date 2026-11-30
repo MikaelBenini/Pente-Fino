@@ -2,6 +2,7 @@
 // confirmação. Aqui só o que é puro (ler a resposta, montar as listas e o resumo); quem
 // consulta a agenda e grava é packages/db/src/agendar-bot.ts.
 import { textoTolerancia } from './atraso.js';
+import { normalizar } from './bot.js';
 import { formatarHora, formatarMoeda } from './formatacao.js';
 
 /** Quantos dias com horário livre o bot mostra de uma vez. */
@@ -168,6 +169,30 @@ export function textoServicos(
     '',
     DICA_VOLTAR_MENU,
   ].join('\n');
+}
+
+const palavrasDoServico = (nome: string) =>
+  normalizar(nome)
+    .split(' ')
+    .filter((p) => p.length >= 4);
+
+/**
+ * Os serviços que ainda fazem sentido somar: tira os escolhidos e os que já estão cobertos por
+ * eles (testes de 01/12/2026: com Barba e Corte, o "Corte + Barba" virava "Barba + Corte + Corte +
+ * Barba"; com o combo, Corte e Barba sozinhos também saem).
+ */
+export function servicosParaSomar<T extends { id: string; nome: string }>(
+  todos: readonly T[],
+  escolhidosIds: readonly string[],
+): T[] {
+  const ditas = new Set(
+    todos.filter((s) => escolhidosIds.includes(s.id)).flatMap((s) => palavrasDoServico(s.nome)),
+  );
+  return todos.filter((s) => {
+    if (escolhidosIds.includes(s.id)) return false;
+    const palavras = palavrasDoServico(s.nome);
+    return palavras.length === 0 || !palavras.every((p) => ditas.has(p));
+  });
 }
 
 /** Depois de escolher: o que já está anotado e os outros serviços para somar (0 segue). */

@@ -386,6 +386,9 @@ const venceu = (s: SessaoBot, agora: Date) =>
  * resposta vai para ele, salvo SAIR/RECEBER e palavras-chave ("atendente", "menu"), que
  * largam o agendamento. "Agendar" no menu começa o passo a passo.
  */
+export const TEXTO_SAIU_DO_AGENDAMENTO =
+  'Tudo bem, parei o agendamento. Quando quiser, é só mandar AGENDAR. Para não receber mais lembretes, responda SAIR de novo.';
+
 export async function responderComAgenda(
   tx: Tx,
   d: {
@@ -507,6 +510,24 @@ export async function responderComAgenda(
     (['voltar', 'menu', 'inicio'].includes(texto) ||
       !(lerNumeros(d.entrada).length === 0 && grupoDaPalavraChave(d.menu, d.entrada)));
 
+  // "sair" no meio do agendamento é sair da conversa, não dos lembretes (testes de 01/12/2026: o
+  // cliente perdia os lembretes sem querer). Um segundo SAIR, já fora do passo a passo, para.
+  if (
+    texto === 'sair' &&
+    agenda &&
+    !!d.sessao &&
+    !d.sessao.comAtendente &&
+    !d.sessao.pesquisa &&
+    !venceu(d.sessao, d.dados.agora)
+  )
+    return {
+      respostas: [TEXTO_SAIU_DO_AGENDAMENTO],
+      sessao: { ...base!, caminho: [], ultimaEm: agoraIso, erros: 0 },
+      acao: null,
+      consentimento: null,
+      avaliacao: null,
+    };
+
   if (emAndamento) {
     const p = await passoDaAgenda(tx, agenda, d.entrada, d.dados);
     const sessao: SessaoBot = {
@@ -584,9 +605,12 @@ export async function responderComAgenda(
     porAqui ? { ...d.dados, canalPreferido: 'conversa' } : d.dados,
     r.acao,
   );
+  // O convite dos lembretes fecha a resposta: depois do passo da agenda, não no meio.
+  const convite = r.conviteNoFim ? r.respostas.slice(-1) : [];
+  const antes = r.conviteNoFim ? r.respostas.slice(0, -1) : r.respostas;
   return {
     ...r,
-    respostas: [...r.respostas, ...p.respostas],
+    respostas: [...antes, ...p.respostas, ...convite],
     sessao: { ...r.sessao, ...(p.agenda ? { agenda: p.agenda } : {}) },
   };
 }

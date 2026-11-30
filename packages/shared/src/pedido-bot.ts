@@ -111,7 +111,44 @@ export interface PedidoNatural {
   dia: string | null;
   /** Minutos do dia ou null (o bot mostra os horários). */
   minuto: number | null;
+  /** "de tarde": os horários começam daqui (minutos do dia); null = desde o primeiro. */
+  aPartirDe?: number | null;
 }
+
+/** Começo de cada período do dia citado (testes de 01/12/2026: "amanhã de tarde"). */
+const PERIODOS: readonly [RegExp, number][] = [
+  [/\b(de manha|pela manha|manha|cedo)\b/, 0],
+  [/\b(de tarde|a tarde|tarde|depois do almoco)\b/, 12 * 60],
+  [/\b(de noite|a noite|noite|noitinha)\b/, 18 * 60],
+];
+
+/** O período do dia citado, em minutos do começo dele; null sem período. */
+export function lerPeriodo(texto: string): number | null {
+  for (const [re, min] of PERIODOS) if (re.test(texto)) return min;
+  return null;
+}
+
+/** Palavras de quem pede para marcar: o resto da frase é o serviço ("quero fazer a barba"). */
+const PALAVRAS_DO_PEDIDO = new Set([
+  'quero',
+  'queria',
+  'gostaria',
+  'marcar',
+  'agendar',
+  'fazer',
+  'um',
+  'uma',
+  'pra',
+  'por',
+  'favor',
+  'oi',
+  'ola',
+  'bom',
+  'dia',
+  'boa',
+  'tarde',
+  'noite',
+]);
 
 /**
  * "Quero cortar amanhã às 15h": o serviço e pelo menos o dia ou a hora. Sem serviço, ou sem dia
@@ -129,9 +166,24 @@ export function lerPedidoNatural(
   if (citados.length === 0) return null;
   const minuto = lerHora(texto, original);
   let dia = lerDia(texto, original, hoje);
-  if (!dia && minuto === null) return null;
+  const aPartirDe = minuto === null ? lerPeriodo(texto) : null;
+  if (!dia && minuto === null) {
+    // Só o serviço ("corte", "quero fazer a barba"): começa o agendamento com ele anotado. Frase
+    // com mais assunto que isso (uma dúvida) segue o menu.
+    const resto = texto
+      .split(' ')
+      .filter((t) => t && !PALAVRAS_FRACAS.has(t) && !PALAVRAS_DO_PEDIDO.has(t));
+    const doServico = new Set(normalizar(citados.map((s) => s.nome).join(' ')).split(' '));
+    const sobra = resto.filter(
+      (t) =>
+        !doServico.has(t) &&
+        ![...doServico].some((p) => p.length >= 4 && t.startsWith(p.slice(0, 4))),
+    );
+    if (sobra.length > 0 || /\?/.test(original)) return null;
+    return { servicoIds: citados.map((s) => s.id), dia: null, minuto: null, aPartirDe: null };
+  }
   if (!dia) dia = minuto! > minutoAgora ? hoje : somarDias(hoje, 1);
-  return { servicoIds: citados.map((s) => s.id), dia, minuto };
+  return { servicoIds: citados.map((s) => s.id), dia, minuto, aPartirDe };
 }
 
 const NOME_DIA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
