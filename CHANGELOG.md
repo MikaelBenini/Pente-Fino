@@ -12,6 +12,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **QR Code que expira:** se ninguém lê o QR a tempo, a tela gera outro sozinha (até 4 vezes) e avisa "O QR Code expirou e já geramos outro". Depois disso, pede com calma para gerar outro com o celular na mão, no botão "Gerar outro QR Code". Antes, a tela parava sem QR e às vezes mostrava "a conexão caiu" com a data de uma queda antiga.
 - Um tropeço passageiro do serviço do WhatsApp com o QR na tela vira "Tentando de novo…", sem alarme.
 
+### Adicionado (implantação guiada)
+
+- **Modo implantação:** quem acabou de contratar vê, no alto de toda tela, o próximo passo para atender hoje ("Para atender hoje: passo 2 de 4 · Cadastrar os barbeiros") com o botão "Fazer agora". Na tela do passo, a faixa explica o que fazer ali e quando fica pronto; o passo se marca sozinho e aparece "Feito!". São quatro passos: serviços com preço, equipe, WhatsApp e o primeiro horário.
+- **Roteiro do primeiro dia:** ao terminar, o sistema mostra como usar no dia a dia: abrir o caixa, atender pela agenda, fechar a comanda e fechar o caixa.
+- Os passos seguintes (convidar a equipe, meta, avisos...) continuam no cartão do Início e aparecem na tela de cada um, sem faixa nas outras.
+
 ### Adicionado (assistente com IA)
 
 - **Recado para o assistente:** no painel do assistente, o dono escreve em poucas frases o jeito do negócio ("sempre ofereça o combo corte + barba", "não atendemos criança") e o assistente segue nas conversas. O recado nunca passa por cima das regras de segurança.

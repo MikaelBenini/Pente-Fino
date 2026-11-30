@@ -15,6 +15,7 @@ import {
 } from '@pente-fino/shared';
 import { BotaoSuporte, PainelSuporte } from './chat-flutuante';
 import { ConviteInstalar } from './instalar-app';
+import { FaixaImplantacao, useImplantacao } from './implantacao';
 import { Botao, Carregando, cn, EstadoVazio } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -217,6 +218,8 @@ export function Casca({ children }: { children: ReactNode }) {
           {!!usuario.data?.outrasContas?.length && <FaixaNegocio nome={usuario.data.nomeConta} />}
           <AvisoConexao />
           <AvisoGeral />
+          {/* Modo implantação: o próximo passo em toda tela até o negócio estar pronto. */}
+          <FaixaImplantacao />
           <AvisoMenuNovo />
           <AvisoConfirmarEmail />
           <AvisoAssinatura />
@@ -928,6 +931,8 @@ const CHAVE_MENU_NOVO = 'pf-menu-bolinhas-visto';
 
 /** Fase 2: na primeira vez neste aparelho, conta que o menu mudou (e que nada mudou de endereço). */
 function AvisoMenuNovo() {
+  // Quem ainda está na etapa 1 da implantação nunca viu o menu antigo: o aviso só atrapalha.
+  const { imp } = useImplantacao();
   // A casca só aparece no navegador (depois de carregar a sessão): dá para ler o aparelho já.
   const [visto, setVisto] = useState(() => {
     try {
@@ -936,7 +941,7 @@ function AvisoMenuNovo() {
       return true;
     }
   });
-  if (visto) return null;
+  if (visto || imp?.etapa === 1) return null;
   const fechar = () => {
     try {
       localStorage.setItem(CHAVE_MENU_NOVO, '1');
