@@ -2,7 +2,7 @@
 
 # Telas
 
-81 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+82 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -57,6 +57,7 @@
 | `/cadastro` | AvisoCookies (`componentes/site/tag-google.tsx`) | `apps/web/src/app/(publico)/cadastro/page.tsx` |
 | `/confirmar-email` | ConfirmarEmail (`componentes/confirmar-email.tsx`) | `apps/web/src/app/(publico)/confirmar-email/page.tsx` |
 | `/convite` | FormularioNovaSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/convite/page.tsx` |
+| `/entrada` | TelaEntradaPublica (`componentes/telas/entrada-publica.tsx`) | `apps/web/src/app/entrada/page.tsx` |
 | `/entrar` | FormularioEntrar (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/entrar/page.tsx` |
 | `/esqueci-senha` | FormularioEsqueciSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/esqueci-senha/page.tsx` |
 | `/ficha` | TelaFichaPublica (`componentes/telas/ficha-publica.tsx`) | `apps/web/src/app/ficha/page.tsx` |

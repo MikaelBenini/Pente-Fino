@@ -68,6 +68,36 @@ export function lerLinkFicha(
   };
 }
 
+const assinaturaQr = (chave: Buffer, dados: Buffer) =>
+  createHmac('sha256', chaveDaConta(chave, 'plataforma', 'qr-checkin'))
+    .update(dados)
+    .digest()
+    .subarray(0, 16);
+
+/**
+ * QR do check-in na recepção (Fase 1c, A2; decisão do dono em 30/11/2026: fixo, para imprimir e
+ * colar no balcão). Conta e unidade no token, com HMAC: quem não tem a chave não forja o QR de
+ * outra unidade. Cada entrada fica registrada com o aluno, então o uso fora do balcão aparece.
+ */
+export function assinarQrCheckin(chave: Buffer, contaId: string, unidadeId: string): string {
+  const dados = Buffer.concat([uuidParaBytes(contaId), uuidParaBytes(unidadeId)]);
+  return Buffer.concat([dados, assinaturaQr(chave, dados)]).toString('base64url');
+}
+
+export function lerQrCheckin(
+  chave: Buffer,
+  token: string,
+): { contaId: string; unidadeId: string } | null {
+  const b = Buffer.from(token, 'base64url');
+  if (b.length !== 48) return null;
+  const dados = b.subarray(0, 32);
+  if (!timingSafeEqual(b.subarray(32), assinaturaQr(chave, dados))) return null;
+  return {
+    contaId: bytesParaUuid(dados.subarray(0, 16)),
+    unidadeId: bytesParaUuid(dados.subarray(16)),
+  };
+}
+
 /** Cifra de arquivo (foto do cliente, E3): AES-256-GCM, iv(12) + tag(16) + conteúdo, em bytes. */
 export function cifrarBytes(dados: Buffer, chave: Buffer): Buffer {
   const iv = randomBytes(12);

@@ -86,3 +86,28 @@ export interface ResultadoCheckin {
   /** Entradas que sobram no ciclo; null = livre ou liberado fora da regra. */
   restam: number | null;
 }
+
+// ─── Check-in pelo próprio aluno (QR fixo no balcão) ──────────────────────────
+
+/** O aluno lê o QR da unidade e digita o celular do cadastro. */
+export const checkinAlunoSchema = z.object({
+  telefone: z
+    .string()
+    .transform((t) => t.replace(/\D/g, ''))
+    .pipe(z.string().min(10, { error: 'Digite o celular com DDD.' }).max(13)),
+});
+export type CheckinAlunoEntrada = z.infer<typeof checkinAlunoSchema>;
+
+/** O que a página do QR mostra antes de entrar. */
+export interface QrDoCheckin {
+  negocio: string;
+  unidade: string;
+}
+
+/** Resposta para o aluno: só o primeiro nome, nada do cadastro. */
+export interface CheckinDoAluno {
+  primeiroNome: string;
+  hora: string;
+  repetido: boolean;
+  restam: number | null;
+}

@@ -1,6 +1,7 @@
 // Fase 1c (A1 e A2): plano de acesso no clube e check-in na entrada, conferido contra o plano.
 import type { INestApplication } from '@nestjs/common';
 import { dataLocal, somarMeses, type DataISO, type ResultadoCheckin } from '@pente-fino/shared';
+import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
 
@@ -123,5 +124,50 @@ describe('plano de acesso e check-in', () => {
   it('o profissional não registra check-in', async () => {
     const barbeiro = await como(app, a.emails.barbeiro);
     await barbeiro.post('/checkins', { unidadeId: a.unidadeA, clienteId: a.unidadeA }).expect(403);
+  });
+
+  it('QR fixo do balcão: o aluno entra pelo celular do cadastro; sem plano, manda à recepção', async () => {
+    const http = () => request(app.getHttpServer());
+    await recepcao.get(`/checkins/qr?unidadeId=${a.unidadeA}`).expect(403);
+    const { link } = (await dono.get(`/checkins/qr?unidadeId=${a.unidadeA}`).expect(200)).body as {
+      link: string;
+    };
+    const token = link.split('/entrada?t=')[1]!;
+    expect((await http().get(`/publico/checkin/${token}`).expect(200)).body).toMatchObject({
+      unidade: expect.any(String),
+    });
+    // O mesmo link sempre (fixo, para imprimir).
+    expect((await dono.get(`/checkins/qr?unidadeId=${a.unidadeA}`)).body.link).toBe(link);
+
+    const aluno = await novoCliente('Maria Aluna Silva', '11977009004');
+    await recepcao
+      .post('/clube/adesoes', { clienteId: aluno, itemClubeId: plano, inicio: hoje })
+      .expect(201);
+    const r = (
+      await http()
+        .post(`/publico/checkin/${token}`)
+        .send({ telefone: '(11) 7700-9004' })
+        .expect(200)
+    ).body;
+    expect(r).toEqual({
+      primeiroNome: 'Maria',
+      hora: expect.any(String),
+      repetido: false,
+      restam: 2,
+    });
+    const dia = (await recepcao.get(`/checkins?unidadeId=${a.unidadeA}`).expect(200)).body as {
+      cliente: { nome: string };
+      origem: string;
+    }[];
+    expect(dia.find((c) => c.cliente.nome === 'Maria Aluna Silva')?.origem).toBe('aluno');
+
+    const semPlano = await http()
+      .post(`/publico/checkin/${token}`)
+      .send({ telefone: '11977009002' })
+      .expect(409);
+    expect(semPlano.body.erro.mensagem).toMatch(/Fale com a recepção\.$/);
+    await http().post(`/publico/checkin/${token}`).send({ telefone: '11900000000' }).expect(404);
+    const adulterado = token.slice(0, 5) + (token[5] === 'A' ? 'B' : 'A') + token.slice(6);
+    await http().get(`/publico/checkin/${adulterado}`).expect(404);
   });
 });

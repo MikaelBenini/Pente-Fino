@@ -4,22 +4,84 @@
 // o plano de acesso; fora da regra (sem plano, vencido, no limite), o balcão pode liberar com
 // motivo, por exemplo uma aula experimental.
 import { TEXTO_SEM_CHECKIN, type CheckinDetalhe, type ResultadoCheckin } from '@pente-fino/shared';
-import { Botao, Campo, EstadoVazio } from '@pente-fino/ui';
-import { DoorOpen } from 'lucide-react';
+import { Botao, Campo, Dialogo, EstadoVazio } from '@pente-fino/ui';
+import { Download, DoorOpen, QrCode } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { useAcao } from '@/lib/consultas';
 import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
-import { CabecalhoPagina, Estado } from '../pagina';
+import { useApp } from '../contexto-app';
+import { AcoesDaTela, CabecalhoPagina, Estado } from '../pagina';
 import { useUnidadeTrabalho } from '../unidade-trabalho';
 import { BuscaCliente, type ClienteEscolhido } from './busca-cliente';
 
 const MOTIVOS = Object.keys(TEXTO_SEM_CHECKIN);
 
+/**
+ * QR fixo do balcão (decisão do dono em 30/11/2026): o aluno lê, digita o celular e entra sozinho.
+ * Baixa como imagem para imprimir e colar na recepção.
+ */
+function QrDoBalcao({ unidadeId, onFechar }: { unidadeId: string; onFechar: () => void }) {
+  const { unidades } = useApp();
+  const nome = unidades.find((u) => u.id === unidadeId)?.nome ?? '';
+  const q = useQuery({
+    queryKey: ['checkins', 'qr', unidadeId],
+    queryFn: () => api<{ link: string }>(`checkins/qr?unidadeId=${unidadeId}`),
+  });
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!q.data) return;
+    let vivo = true;
+    void QRCode.toDataURL(q.data.link, { margin: 2, width: 720 }).then((u) => vivo && setSrc(u));
+    return () => {
+      vivo = false;
+    };
+  }, [q.data]);
+  return (
+    <Dialogo
+      aberto
+      titulo="QR do balcão"
+      descricao="Imprima e cole na recepção. O aluno aponta a câmera, digita o celular do cadastro e entra, conferido pelo plano como aqui."
+      onFechar={onFechar}
+    >
+      <div className="flex flex-col items-start gap-4">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element -- QR gerado no aparelho (data URL)
+          <img
+            src={src}
+            alt={`QR do check-in da unidade ${nome}`}
+            width={240}
+            height={240}
+            className="rounded-md bg-white p-2"
+          />
+        ) : (
+          <div className="size-60 animate-pulse rounded-md bg-superficie-2" aria-hidden />
+        )}
+        <a
+          href={src ?? undefined}
+          download={`check-in-${nome.toLowerCase().replace(/\s+/g, '-') || 'unidade'}.png`}
+          aria-disabled={!src || undefined}
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-foco aria-disabled:pointer-events-none aria-disabled:opacity-40"
+        >
+          <Download aria-hidden className="size-5" /> Baixar para imprimir
+        </a>
+        <p className="text-sm text-tinta-suave">
+          O QR é fixo: cada entrada fica registrada com o nome do aluno, e quem entrou pelo próprio
+          celular aparece marcado na lista do dia.
+        </p>
+      </div>
+    </Dialogo>
+  );
+}
+
 export function TelaCheckin() {
   const v = useVocabulario();
+  const { papeis } = useApp();
+  const gestao = papeis.some((p) => p === 'dono' || p === 'gestor');
+  const [verQr, setVerQr] = useState(false);
   const { unidadeId, seletor } = useUnidadeTrabalho();
   const chave = ['checkins', unidadeId];
   const doDia = useQuery({
@@ -89,8 +151,21 @@ export function TelaCheckin() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CabecalhoPagina titulo="Check-in" pergunta={v.t('Quem está entrando agora?')} />
+      <CabecalhoPagina
+        titulo="Check-in"
+        pergunta={v.t('Quem está entrando agora?')}
+        acao={
+          gestao && unidadeId ? (
+            <AcoesDaTela
+              secundarias={[
+                { rotulo: 'QR do balcão', icone: QrCode, onClick: () => setVerQr(true) },
+              ]}
+            />
+          ) : undefined
+        }
+      />
       {seletor}
+      {verQr && unidadeId && <QrDoBalcao unidadeId={unidadeId} onFechar={() => setVerQr(false)} />}
       <section aria-label="Registrar entrada" className="flex max-w-xl flex-col gap-3">
         <BuscaCliente
           id="checkin-aluno"

@@ -21,6 +21,10 @@ ciclo, mensalidade no balcão e online (Asaas com split) e o faturamento no dia 
   liberar com motivo**: aula experimental e "vai pagar amanhã" são o dia a dia de academia. A
   liberação vai para a auditoria e não conta no limite. O bloqueio configurável por inadimplência,
   com aviso pelo WhatsApp, fica para o A5.
+- O check-in pelo próprio aluno usa um **QR fixo por unidade** (token assinado com conta e
+  unidade, `assinarQrCheckin`), decisão do dono em 30/11/2026: dá para imprimir e colar. Um QR que
+  trocasse todo dia evitaria a foto do QR usada de casa, mas exigiria uma tela ligada na recepção;
+  o risco fica visível porque cada entrada guarda o aluno e a origem. O aluno não libera nada.
 - A entrada comum não passa pela auditoria (o próprio check-in guarda quem e quando): é o evento
   mais frequente do negócio.
 
@@ -28,5 +32,5 @@ ciclo, mensalidade no balcão e online (Asaas com split) e o faturamento no dia 
 
 - Uma conta tem um plano ativo por cliente (regra do clube): o aluno não soma um plano de serviços
   e um de acesso ao mesmo tempo. Se o personal pedir as duas coisas, revemos.
-- O check-in pelo próprio aluno (QR na recepção), a frequência por turma e o aluno sumido no
+- A frequência por turma e o aluno sumido no
   "clientes em risco" vêm nas próximas etapas da 1c.

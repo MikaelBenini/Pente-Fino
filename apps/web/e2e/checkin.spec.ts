@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 // libera, com motivo, quem chega para uma aula experimental. No fim desliga a função, para a
 // demonstração voltar como estava.
 const sufixo = Date.now().toString(36);
+const celular = `119${String(Date.now()).slice(-8)}`;
 
 test('check-in: entra com o plano de acesso; aula experimental é liberada com motivo', async ({
   page,
@@ -42,7 +43,7 @@ test('check-in: entra com o plano de acesso; aula experimental é liberada com m
     expect(plano.status()).toBe(201);
     const aluno = await page.request.post('/api/clientes', {
       headers: origem,
-      data: { nome: `Aluno ${sufixo}` },
+      data: { nome: `Aluno ${sufixo}`, telefone: celular },
     });
     expect(aluno.status()).toBe(201);
     const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
@@ -81,6 +82,20 @@ test('check-in: entra com o plano de acesso; aula experimental é liberada com m
     await expect(
       hojeLista.getByRole('listitem').filter({ hasText: `Visitante ${sufixo}` }),
     ).toContainText('Liberado: Aula experimental');
+
+    // QR fixo do balcão: o dono vê para imprimir; o aluno abre o link e entra pelo celular.
+    await page.getByRole('button', { name: 'QR do balcão' }).filter({ visible: true }).click();
+    const dialogo = page.getByRole('dialog', { name: 'QR do balcão' });
+    await expect(dialogo.getByRole('img', { name: /QR do check-in/ })).toBeVisible();
+    await expect(dialogo.getByRole('link', { name: 'Baixar para imprimir' })).toBeVisible();
+    const { link } = (await (
+      await page.request.get(`/api/checkins/qr?unidadeId=${centro.id}`)
+    ).json()) as { link: string };
+    await page.goto(new URL(link).pathname + new URL(link).search);
+    await expect(page.getByRole('heading', { name: 'Check-in' })).toBeVisible();
+    await page.getByLabel('Seu celular (o do cadastro)').fill(celular);
+    await page.getByRole('button', { name: 'Fazer check-in' }).click();
+    await expect(page.getByText(/você já entrou hoje/)).toBeVisible();
   } finally {
     await page.goto('/configuracoes');
     const marcada = page.getByLabel(/Check-in na entrada/);

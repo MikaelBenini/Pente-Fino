@@ -2,7 +2,7 @@
 // contra o plano de acesso dele na unidade (regra em packages/shared/src/checkin.ts).
 import { Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { checkinsDoCiclo, type Transacao } from '@pente-fino/db';
+import { assinarQrCheckin, checkinsDoCiclo, type Transacao } from '@pente-fino/db';
 import {
   checkinSchema,
   conferirCheckin,
@@ -23,6 +23,7 @@ import { Contexto } from '../comum/contexto.js';
 import { ErroApp, Erros } from '../comum/erros.js';
 import { data, dataTexto, exigirUnidade } from '../comum/escopo.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
+import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 
 const BALCAO = ['dono', 'gestor', 'recepcao'] as const;
 const consultaDia = z.object({ unidadeId: z.uuid(), data: z.iso.date().optional() });
@@ -136,7 +137,24 @@ export async function registrarCheckin(
 @ApiBearerAuth()
 @Controller('checkins')
 export class CheckinController {
-  constructor(@Inject(BancoService) private readonly banco: BancoService) {}
+  constructor(
+    @Inject(BancoService) private readonly banco: BancoService,
+    @Inject(CONFIGURACAO) private readonly config: Configuracao,
+  ) {}
+
+  @Get('qr')
+  @Papeis('dono', 'gestor')
+  @ApiOperation({ summary: 'Link fixo do QR do balcão (para imprimir): o aluno entra sozinho' })
+  qr(@Consulta(consultaDia) q: z.infer<typeof consultaDia>): Promise<{ link: string }> {
+    exigirUnidade(q.unidadeId, ['dono', 'gestor']);
+    return this.banco.daConta(async (tx) => {
+      await exigirFuncaoCheckin(tx);
+      const u = await tx.unidade.findUnique({ where: { id: q.unidadeId } });
+      if (!u) throw Erros.naoEncontrado('Unidade não encontrada.');
+      const token = assinarQrCheckin(this.config.plataforma.chave, u.contaId, u.id);
+      return { link: `${this.config.appUrl}/entrada?t=${token}` };
+    });
+  }
 
   @Get()
   @Papeis(...BALCAO)

@@ -140,6 +140,11 @@ Configurações → Funções).
   amanhã): fica gravado no check-in e na auditoria, e não conta no limite.
   **(E15)** Plano de 3 entradas, 2 já usadas no ciclo: a terceira entra e avisa que não resta
   nenhuma; a quarta é recusada ("Já usou todas as entradas do plano neste mês").
+- **Pelo próprio aluno:** um **QR fixo por unidade** (decisão do dono em 30/11/2026: para imprimir
+  e colar no balcão) abre `/entrada`; o aluno digita o celular do cadastro (com ou sem o nono
+  dígito) e entra com a mesma conferência. Ele **nunca libera** fora da regra: a resposta manda
+  falar com a recepção. A resposta mostra só o primeiro nome; na lista do dia, a entrada aparece
+  como "pelo próprio celular".
 
 ## 6. Sinal (receber adiantado)
 
