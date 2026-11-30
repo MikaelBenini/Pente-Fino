@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (assistente com IA mais fácil de configurar)
+
+- **Painel em perguntas simples:** usar ou não, quando ele responde (só quando o bot não entender, também quando o cliente pedir, ou sempre, no lugar do menu), em que horário (a qualquer hora, só fora ou só dentro do horário de funcionamento), quem paga e até quanto gastar. No topo, uma frase resume como vai ficar antes de salvar, e cada opção de "quando" mostra quanto deve custar pelo movimento da conta.
+
 ### Corrigido (assistente com IA)
 
 - **Chave recusada ou conta da Anthropic sem crédito:** o bot volta ao menu e o dono e o gestor recebem um aviso na central dizendo o que fazer (antes, a falha ficava silenciosa).

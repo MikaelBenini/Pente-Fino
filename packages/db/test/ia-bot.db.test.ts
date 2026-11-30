@@ -143,6 +143,17 @@ describe('IA do bot no banco', () => {
     expect(menu.texto).toContain('Como posso ajudar?');
   });
 
+  it('"sempre" (painel simples): toda mensagem vai para a IA; MENU continua com o bot', async () => {
+    await ligarIa({ modo: 'chave_propria', quando: 'sempre' });
+    const t = '5511955550010';
+    expect((await fala(t, 'oi')).r.paraIa).toBeDefined();
+    expect((await fala(t, 'tem horário amanhã?')).r.paraIa).toBeDefined();
+    const menu = await fala(t, 'menu');
+    expect(menu.r.paraIa).toBeUndefined();
+    expect(menu.texto).toContain('Como posso ajudar?');
+    await ligarIa({ modo: 'chave_propria' });
+  });
+
   it('contexto: a chave decifrada, o histórico e o aviso de IA ainda não dado', async () => {
     const t = '5511955550003';
     const c = await contextoDaIa(prisma, {

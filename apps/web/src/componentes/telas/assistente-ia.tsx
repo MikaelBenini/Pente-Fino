@@ -1,24 +1,27 @@
 'use client';
 
-// Bot → Respostas → Assistente com IA (Fase 4, ADR 0020): desligado por padrão. O dono escolhe
-// quem paga (a própria chave da Anthropic ou os créditos), quando a IA entra e o teto do mês,
-// vendo antes a estimativa pelo volume de mensagens da própria conta. O gestor só vê.
+// Bot → Respostas → Assistente com IA (Fase 4, ADR 0020; painel simples, pedido do dono em
+// 01/12/2026): perguntas em linguagem simples, uma de cada vez — usar ou não, quando responde, em
+// que horário, quem paga e até quanto gastar —, com o resumo em uma frase no topo. O gestor só vê.
 import {
   formatarMoeda,
   lerMoeda,
-  MODOS_IA,
   PACOTES_CREDITOS_IA,
-  NOME_MODO_IA,
+  resumoDaConfigIa,
   valorParaCampo,
+  type ConfigIa,
+  type HorarioIa,
   type ModoIa,
+  type QuandoIa,
   type SalvarConfigIa,
   type SituacaoIa,
 } from '@pente-fino/shared';
-import { Botao, Campo, Marcador, Selecao } from '@pente-fino/ui';
+import { Botao, Campo, cn } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { useAcao } from '@/lib/consultas';
+import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { Estado } from '../pagina';
@@ -27,15 +30,64 @@ const chave = ['conta', 'ia'];
 
 export function AssistenteIa() {
   const s = useQuery({ queryKey: chave, queryFn: () => api<SituacaoIa>('conta/ia') });
-  return <Estado consulta={s}>{() => <Formulario s={s.data!} />}</Estado>;
+  return <Estado consulta={s}>{() => <Painel s={s.data!} />}</Estado>;
 }
 
-function Formulario({ s }: { s: SituacaoIa }) {
+/** Uma pergunta com as opções em linhas grandes (fáceis de tocar no celular). */
+function Pergunta<T extends string>({
+  id,
+  titulo,
+  opcoes,
+  valor,
+  onEscolher,
+  desabilitada,
+}: {
+  id: string;
+  titulo: string;
+  opcoes: { valor: T; titulo: string; detalhe: ReactNode }[];
+  valor: T;
+  onEscolher: (v: T) => void;
+  desabilitada?: boolean;
+}) {
+  return (
+    <fieldset disabled={desabilitada} className="flex min-w-0 flex-col gap-2">
+      <legend className="mb-2 text-lg font-semibold">{titulo}</legend>
+      {opcoes.map((o) => (
+        <label
+          key={o.valor}
+          className={cn(
+            'flex min-h-14 cursor-pointer items-start gap-3 rounded-md border px-3 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco has-[:disabled]:cursor-default',
+            valor === o.valor ? 'border-modulo bg-superficie-2' : 'border-borda',
+          )}
+        >
+          <input
+            type="radio"
+            name={id}
+            value={o.valor}
+            checked={valor === o.valor}
+            onChange={() => onEscolher(o.valor)}
+            className="mt-0.5 size-5 accent-[var(--modulo)]"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold">{o.titulo}</span>
+            <span className="text-sm text-tinta-suave">{o.detalhe}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function Painel({ s }: { s: SituacaoIa }) {
   const { papeis } = useApp();
+  const v = useVocabulario();
   const dono = papeis.includes('dono');
-  const [modo, setModo] = useState<ModoIa>(s.config.modo);
-  const [naoEntender, setNaoEntender] = useState(s.config.quandoNaoEntender);
-  const [pedido, setPedido] = useState(s.config.quandoClientePedir);
+  const [usar, setUsar] = useState<'sim' | 'nao'>(s.config.modo === 'desligada' ? 'nao' : 'sim');
+  const [pagamento, setPagamento] = useState<Exclude<ModoIa, 'desligada'>>(
+    s.config.modo === 'chave_propria' ? 'chave_propria' : 'creditos',
+  );
+  const [quando, setQuando] = useState<QuandoIa>(s.config.quando);
+  const [horario, setHorario] = useState<HorarioIa>(s.config.horario);
   const [limite, setLimite] = useState(valorParaCampo(s.config.limiteMensalCentavos));
   const [novaChave, setNovaChave] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -45,55 +97,55 @@ function Formulario({ s }: { s: SituacaoIa }) {
     [chave],
   );
   const apagar = useAcao(() => api<SituacaoIa>('conta/ia/chave', { metodo: 'DELETE' }), [chave]);
-  const ligada = s.config.modo !== 'desligada';
+
+  const limiteCentavos = lerMoeda(limite);
+  const rascunho: ConfigIa = {
+    modo: usar === 'nao' ? 'desligada' : pagamento,
+    quando,
+    horario,
+    limiteMensalCentavos: limiteCentavos ?? s.config.limiteMensalCentavos,
+  };
+  const ligado = usar === 'sim';
+  const mudou = JSON.stringify(rascunho) !== JSON.stringify(s.config) || !!novaChave.trim();
+  // Estimativa pelo movimento da conta; abaixo de R$ 1, "R$ 0,00" confundia (teste de 01/12/2026).
+  const custo = (q: QuandoIa) =>
+    s.mensagensMes === 0
+      ? ''
+      : s.estimativa[q] < 100
+        ? 'Pelo seu movimento, menos de R$ 1 por mês.'
+        : `Pelo seu movimento, cerca de ${formatarMoeda(s.estimativa[q])} por mês.`;
+
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <section aria-label="Situação do assistente" className="flex flex-col gap-1">
-        <p className="text-lg font-semibold">
-          {ligada ? `Ligado · ${NOME_MODO_IA[s.config.modo]}` : 'Desligado'}
+    <div className="flex max-w-2xl flex-col gap-8">
+      <section
+        aria-label="Como o assistente está agora"
+        className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4"
+      >
+        <p className="text-lg font-semibold text-balance">
+          {resumoDaConfigIa(rascunho, formatarMoeda(rascunho.limiteMensalCentavos))}
         </p>
-        <p className="text-sm text-tinta-suave">
-          Gasto neste mês:{' '}
-          <span className="font-semibold text-tinta tabular-nums">
-            {formatarMoeda(s.gastoMesCentavos)}
-          </span>{' '}
-          de {formatarMoeda(s.config.limiteMensalCentavos)}
-          {s.config.modo === 'creditos' && (
-            <>
-              {' '}
-              · Saldo de créditos:{' '}
-              <span className="font-semibold text-tinta tabular-nums">
-                {formatarMoeda(s.saldoCentavos)}
-              </span>
-            </>
-          )}
-        </p>
+        {s.config.modo !== 'desligada' && (
+          <p className="text-sm text-tinta-suave">
+            Gasto neste mês: {formatarMoeda(s.gastoMesCentavos)} de{' '}
+            {formatarMoeda(s.config.limiteMensalCentavos)}
+            {s.config.modo === 'creditos' && <> · Créditos: {formatarMoeda(s.saldoCentavos)}</>}
+          </p>
+        )}
+        {mudou && dono && <p className="text-sm font-semibold">Salve para valer.</p>}
       </section>
-
-      {s.config.modo === 'creditos' && dono && <ComprarCreditos />}
-
-      <p className="text-tinta-suave">
-        O menu continua sendo o caminho principal. O assistente entra quando o bot não entende a
-        mensagem ou quando o cliente pede para conversar. Ele vê horários, marca, remarca e cancela
-        só os horários de quem está conversando, e passa para a equipe quando não sabe.
-      </p>
 
       <form
         method="post"
         noValidate
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-8"
         onSubmit={async (e) => {
           e.preventDefault();
           setErro(null);
           setSalvo(false);
-          const centavos = lerMoeda(limite);
-          if (centavos === null) return setErro('Informe o limite do mês.');
+          if (limiteCentavos === null) return setErro('Informe até quanto gastar por mês.');
           try {
             await salvar.mutateAsync({
-              modo,
-              quandoNaoEntender: naoEntender,
-              quandoClientePedir: pedido,
-              limiteMensalCentavos: centavos,
+              ...rascunho,
               ...(novaChave.trim() ? { chave: novaChave.trim() } : {}),
             });
             setNovaChave('');
@@ -103,86 +155,166 @@ function Formulario({ s }: { s: SituacaoIa }) {
           }
         }}
       >
-        <fieldset disabled={!dono} className="flex flex-col gap-4">
-          <Selecao
-            id="ia-modo"
-            rotulo="Quem paga o assistente"
-            value={modo}
-            onChange={(e) => setModo(e.target.value as ModoIa)}
-            opcoes={MODOS_IA.map((m) => ({ valor: m, rotulo: NOME_MODO_IA[m] }))}
-          />
-          {modo === 'chave_propria' && (
+        <Pergunta
+          id="ia-usar"
+          titulo="Usar o assistente com IA?"
+          desabilitada={!dono}
+          valor={usar}
+          onEscolher={setUsar}
+          opcoes={[
+            {
+              valor: 'nao',
+              titulo: 'Não, só o menu',
+              detalhe: 'O bot responde com as opções que você escreveu. Sem custo.',
+            },
+            {
+              valor: 'sim',
+              titulo: 'Sim, usar o assistente',
+              detalhe: `Ele entende o que o cliente escreve, mostra horários, marca, remarca e cancela. Quando não sabe, chama a equipe ${v.t('[[do estabelecimento]]')}.`,
+            },
+          ]}
+        />
+
+        {ligado && (
+          <>
+            <Pergunta
+              id="ia-quando"
+              titulo="Quando ele responde?"
+              desabilitada={!dono}
+              valor={quando}
+              onEscolher={setQuando}
+              opcoes={[
+                {
+                  valor: 'nao_entender',
+                  titulo: 'Só quando o bot não entender',
+                  detalhe: (
+                    <>
+                      No lugar do “não entendi”. O menu continua igual. Mais barato.{' '}
+                      {custo('nao_entender')}
+                    </>
+                  ),
+                },
+                {
+                  valor: 'nao_entender_ou_pedido',
+                  titulo: 'Quando o bot não entender ou o cliente pedir',
+                  detalhe: (
+                    <>
+                      O menu ganha a opção de conversar com o assistente (o cliente responde
+                      ASSISTENTE). {custo('nao_entender_ou_pedido')}
+                    </>
+                  ),
+                },
+                {
+                  valor: 'sempre',
+                  titulo: 'Sempre, no lugar do menu',
+                  detalhe: (
+                    <>
+                      Toda conversa começa com o assistente; o cliente ainda pode mandar MENU. Gasta
+                      mais. {custo('sempre')}
+                    </>
+                  ),
+                },
+              ]}
+            />
+
+            <Pergunta
+              id="ia-horario"
+              titulo="Em que horário?"
+              desabilitada={!dono}
+              valor={horario}
+              onEscolher={setHorario}
+              opcoes={[
+                {
+                  valor: 'qualquer',
+                  titulo: 'A qualquer hora',
+                  detalhe: 'De dia e de noite, aberto ou fechado.',
+                },
+                {
+                  valor: 'fechado',
+                  titulo: 'Só fora do horário de funcionamento',
+                  detalhe:
+                    'À noite, nas folgas e nos feriados. No horário de funcionamento, o bot de sempre.',
+                },
+                {
+                  valor: 'aberto',
+                  titulo: 'Só no horário de funcionamento',
+                  detalhe: 'Fora do horário de funcionamento, o bot de sempre.',
+                },
+              ]}
+            />
+
+            <Pergunta
+              id="ia-pagamento"
+              titulo="Quem paga?"
+              desabilitada={!dono}
+              valor={pagamento}
+              onEscolher={setPagamento}
+              opcoes={[
+                {
+                  valor: 'creditos',
+                  titulo: 'Créditos do Pente Fino',
+                  detalhe: 'O jeito mais fácil: compre créditos aqui, por Pix, boleto ou cartão.',
+                },
+                {
+                  valor: 'chave_propria',
+                  titulo: 'Minha chave da Anthropic',
+                  detalhe:
+                    'Para quem já tem conta na Anthropic: o consumo é cobrado direto por ela.',
+                },
+              ]}
+            />
+
+            {pagamento === 'chave_propria' && (
+              <div className="flex flex-col gap-2">
+                {s.temChave && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm">Sua chave está guardada e protegida.</p>
+                    {dono && (
+                      <Botao
+                        type="button"
+                        variante="fantasma"
+                        carregando={apagar.isPending}
+                        onClick={() => apagar.mutate()}
+                      >
+                        Apagar a chave
+                      </Botao>
+                    )}
+                  </div>
+                )}
+                <Campo
+                  id="ia-chave"
+                  rotulo={s.temChave ? 'Trocar a chave (opcional)' : 'Chave da Anthropic'}
+                  dica="Em console.anthropic.com → API Keys. Ela não aparece de novo depois de salva."
+                  type="password"
+                  autoComplete="off"
+                  disabled={!dono}
+                  value={novaChave}
+                  onChange={(e) => setNovaChave(e.target.value)}
+                />
+              </div>
+            )}
+
             <div className="flex flex-col gap-2">
-              {s.temChave && !novaChave ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm">Chave da Anthropic guardada (protegida).</p>
-                  {dono && (
-                    <Botao
-                      type="button"
-                      variante="fantasma"
-                      carregando={apagar.isPending}
-                      onClick={() => apagar.mutate()}
-                    >
-                      Apagar a chave
-                    </Botao>
-                  )}
-                </div>
-              ) : null}
-              <Campo
-                id="ia-chave"
-                rotulo={s.temChave ? 'Trocar a chave (opcional)' : 'Chave da Anthropic'}
-                dica="Crie em console.anthropic.com → API Keys. Ela fica cifrada e não aparece de novo."
-                type="password"
-                autoComplete="off"
-                value={novaChave}
-                onChange={(e) => setNovaChave(e.target.value)}
-              />
-            </div>
-          )}
-          {modo !== 'desligada' && (
-            <>
-              <Marcador
-                id="ia-nao-entender"
-                rotulo="Responder quando o bot não entender a mensagem (no lugar do “não entendi”)"
-                checked={naoEntender}
-                onChange={(e) => setNaoEntender(e.target.checked)}
-              />
-              <Marcador
-                id="ia-pedido"
-                rotulo="O cliente pode pedir para conversar com o assistente (responde ASSISTENTE)"
-                checked={pedido}
-                onChange={(e) => setPedido(e.target.checked)}
-              />
               <Campo
                 id="ia-limite"
-                rotulo="Limite de gasto no mês (R$)"
-                dica="Ao chegar nele, o bot volta ao menu de sempre até o mês virar. Avisamos em 50%, 80% e 100%."
+                rotulo="Gastar no máximo, por mês (R$)"
+                dica="Chegou nele, o bot volta ao menu até o mês virar. Avisamos em 50%, 80% e 100%."
                 inputMode="decimal"
                 className="w-48"
+                disabled={!dono}
                 value={limite}
                 onChange={(e) => setLimite(e.target.value)}
               />
-            </>
-          )}
-        </fieldset>
+            </div>
 
-        <section
-          aria-label="Estimativa de gasto"
-          className="rounded-md border border-borda p-3 text-sm"
-        >
-          <p className="font-semibold">Quanto deve custar por mês</p>
-          <p className="text-tinta-suave">
-            Pelas {s.mensagensMes} mensagens que o bot recebeu nos últimos 30 dias: só no “não
-            entendi”, cerca de {formatarMoeda(s.estimativa.soNaoEntender)}; com muitos clientes
-            conversando com o assistente, cerca de {formatarMoeda(s.estimativa.conversa)}.
-          </p>
-        </section>
+            <p className="text-sm text-tinta-suave">
+              As mensagens que chegam ao assistente vão para a Anthropic para gerar a resposta. Na
+              primeira resposta, o cliente vê que fala com uma IA e como voltar ao menu ou chamar a
+              equipe.
+            </p>
+          </>
+        )}
 
-        <p className="text-sm text-tinta-suave">
-          As mensagens que chegam ao assistente são enviadas à Anthropic para gerar a resposta. Na
-          primeira resposta, o cliente vê que está falando com uma IA e como voltar ao menu ou falar
-          com a equipe.
-        </p>
         {salvo && <Aviso tom="sucesso">Assistente salvo.</Aviso>}
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         {dono && (
@@ -191,6 +323,8 @@ function Formulario({ s }: { s: SituacaoIa }) {
           </Botao>
         )}
       </form>
+
+      {s.config.modo === 'creditos' && dono && <ComprarCreditos />}
     </div>
   );
 }
@@ -226,7 +360,7 @@ function ComprarCreditos() {
       aria-labelledby="ia-comprar"
       className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
     >
-      <h3 id="ia-comprar" className="font-semibold">
+      <h3 id="ia-comprar" className="text-lg font-semibold">
         Comprar créditos
       </h3>
       <p className="text-sm text-tinta-suave">
@@ -243,14 +377,14 @@ function ComprarCreditos() {
         />
       )}
       <div className="flex flex-wrap gap-2">
-        {PACOTES_CREDITOS_IA.map((v) => (
+        {PACOTES_CREDITOS_IA.map((valor) => (
           <Botao
-            key={v}
+            key={valor}
             variante="secundario"
-            carregando={comprar.isPending && comprar.variables?.valorCentavos === v}
-            onClick={() => void pedir(v)}
+            carregando={comprar.isPending && comprar.variables?.valorCentavos === valor}
+            onClick={() => void pedir(valor)}
           >
-            {formatarMoeda(v)}
+            {formatarMoeda(valor)}
           </Botao>
         ))}
       </div>

@@ -30,12 +30,21 @@ export const PRECO_IA_USD_POR_MTOK: Readonly<
 /** Cotação usada para converter o custo em reais quando a administração não definiu outra. */
 export const COTACAO_DOLAR_PADRAO = 5.5;
 
+/**
+ * Quando o assistente responde (painel simples, pedido do dono em 01/12/2026): só no "não entendi"
+ * (mais barato), também quando o cliente pede (ASSISTENTE) ou sempre (no lugar do menu; gasta mais).
+ */
+export const QUANDO_IA = ['nao_entender', 'nao_entender_ou_pedido', 'sempre'] as const;
+export type QuandoIa = (typeof QUANDO_IA)[number];
+
+/** Em que horário: a qualquer hora, só com o negócio fechado ou só aberto (funcionamento da unidade). */
+export const HORARIO_IA = ['qualquer', 'fechado', 'aberto'] as const;
+export type HorarioIa = (typeof HORARIO_IA)[number];
+
 export const configIaSchema = z.object({
   modo: z.enum(MODOS_IA).default('desligada'),
-  /** IA no lugar do "não entendi" (antes de chamar a equipe). */
-  quandoNaoEntender: z.boolean().default(true),
-  /** O cliente pode pedir para conversar com o assistente ("ASSISTENTE"). */
-  quandoClientePedir: z.boolean().default(true),
+  quando: z.enum(QUANDO_IA).default('nao_entender_ou_pedido'),
+  horario: z.enum(HORARIO_IA).default('qualquer'),
   /** Teto de gasto no mês, em centavos (chave própria e créditos); ao chegar, volta ao menu. */
   limiteMensalCentavos: z
     .number()
@@ -50,8 +59,57 @@ export const CONFIG_IA_PADRAO: ConfigIa = configIaSchema.parse({});
 
 /** Lê a configuração gravada na conta (JSON); inválida ou ausente, a padrão (desligada). */
 export function lerConfigIa(valor: unknown): ConfigIa {
-  const r = configIaSchema.safeParse(valor ?? {});
+  const bruto = (valor ?? {}) as Record<string, unknown>;
+  // Gravado antes do painel simples (duas caixinhas): vira a opção de "quando" equivalente.
+  const antigo =
+    bruto.quando === undefined && typeof bruto.quandoNaoEntender === 'boolean'
+      ? {
+          quando:
+            bruto.quandoNaoEntender && bruto.quandoClientePedir === false
+              ? 'nao_entender'
+              : 'nao_entender_ou_pedido',
+        }
+      : {};
+  const r = configIaSchema.safeParse({ ...bruto, ...antigo });
   return r.success ? r.data : CONFIG_IA_PADRAO;
+}
+
+/** Em que momentos a IA entra agora, pela configuração e pelo funcionamento da unidade. */
+export function iaNoMomento(
+  c: ConfigIa,
+  dentroDoHorario: boolean,
+): { naoEntender: boolean; pedido: boolean; sempre: boolean } | null {
+  if (c.modo === 'desligada') return null;
+  if (c.horario === 'fechado' && dentroDoHorario) return null;
+  if (c.horario === 'aberto' && !dentroDoHorario) return null;
+  return {
+    naoEntender: true,
+    pedido: c.quando !== 'nao_entender',
+    sempre: c.quando === 'sempre',
+  };
+}
+
+/** Parte das mensagens que chega à IA em cada escolha (estimativa conservadora, IA3). */
+export const FRACAO_PARA_IA: Readonly<Record<QuandoIa, number>> = {
+  nao_entender: 0.1,
+  nao_entender_ou_pedido: 0.25,
+  sempre: 0.9,
+};
+
+/** A configuração em uma frase, para o topo do painel. */
+export function resumoDaConfigIa(c: ConfigIa, limiteTexto: string): string {
+  if (c.modo === 'desligada') return 'O assistente está desligado: o bot responde só com o menu.';
+  const quando = {
+    nao_entender: 'quando o bot não entender a mensagem',
+    nao_entender_ou_pedido: 'quando o bot não entender ou o cliente pedir',
+    sempre: 'todas as conversas, no lugar do menu',
+  }[c.quando];
+  const horario = {
+    qualquer: 'a qualquer hora',
+    fechado: 'só fora do horário de funcionamento',
+    aberto: 'só no horário de funcionamento',
+  }[c.horario];
+  return `O assistente vai responder ${quando}, ${horario}, gastando no máximo ${limiteTexto} por mês.`;
 }
 
 /** Entrada da tela: a configuração e, só quando muda, a chave (nunca devolvida depois). */
@@ -165,8 +223,8 @@ export interface SituacaoIa {
   saldoCentavos: number;
   /** Mensagens que o bot recebeu nos últimos 30 dias (base da estimativa). */
   mensagensMes: number;
-  /** Estimativa do gasto no mês (centavos): só no "não entendi" e conversando com o assistente. */
-  estimativa: { soNaoEntender: number; conversa: number };
+  /** Estimativa do gasto no mês (centavos) para cada escolha de "quando". */
+  estimativa: Record<QuandoIa, number>;
 }
 
 // ─── Créditos (Fase 4, modo "creditos") ─────────────────────────────────────

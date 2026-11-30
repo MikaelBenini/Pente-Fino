@@ -4,6 +4,7 @@ import { temNaConta } from './assinatura.js';
 import {
   dataLocal,
   PALAVRAS_ASSISTENTE_IA,
+  iaNoMomento,
   TEXTO_OFERTA_ASSISTENTE,
   lerAvisoDeAtraso,
   lerDia,
@@ -409,7 +410,7 @@ export async function responderComAgenda(
     /** Fluxo de quem vem de anúncio e se esta mensagem veio de um (pedido do dono em 16/11). */
     anuncio?: { fluxo: FluxoAnuncio; chegada: ChegadaDoAnuncio | boolean };
     /** IA da conta liberada agora (Fase 4): quando ela entra. null/ausente = sem IA. */
-    ia?: { naoEntender: boolean; pedido: boolean } | null;
+    ia?: { naoEntender: boolean; pedido: boolean; sempre?: boolean } | null;
   },
 ): Promise<
   ResultadoConversa & {
@@ -603,6 +604,31 @@ export async function responderComAgenda(
       };
     }
   }
+
+  // IA "sempre" (escolha do dono no painel): o assistente conversa no lugar do menu. MENU,
+  // ATENDENTE, SAIR, RECEBER e o passo a passo em andamento continuam com o bot.
+  if (
+    d.ia?.sempre &&
+    !base?.comAtendente &&
+    !base?.pesquisa &&
+    !agenda &&
+    !['menu', 'inicio', '0', 'atendente', 'sair', 'receber'].includes(texto)
+  )
+    return {
+      respostas: [],
+      sessao: {
+        ...(base ?? {}),
+        caminho: [],
+        comAtendente: false,
+        comIa: true,
+        ultimaEm: agoraIso,
+        erros: 0,
+      },
+      acao: null,
+      consentimento: null,
+      avaliacao: null,
+      paraIa: true,
+    };
 
   // "sair" no meio do agendamento é sair da conversa, não dos lembretes (testes de 01/12/2026: o
   // cliente perdia os lembretes sem querer). Um segundo SAIR, já fora do passo a passo, para.
@@ -955,9 +981,8 @@ export async function atenderMensagem(
         });
         // Fase 4: a IA da conta, se o dono ligou e ela pode responder agora (chave, saldo, limite).
         const disp = await iaDisponivel(tx, agora);
-        const ia = disp.pode
-          ? { naoEntender: disp.config.quandoNaoEntender, pedido: disp.config.quandoClientePedir }
-          : null;
+        // Quando e em que horário (painel simples): fora da escolha do dono, o bot de sempre.
+        const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
         if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
         const menu = lerMenu((await menuPublicado(tx, unidadeId)).menu);
         // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
