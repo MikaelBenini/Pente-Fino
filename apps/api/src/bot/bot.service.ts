@@ -13,6 +13,7 @@ import {
   Prisma,
   protecaoDoNumero,
   registrarEstadoConexao,
+  TEXTO_NUMERO_EM_USO,
   servicosParaAgendar,
   situacaoDaUnidade,
   unidadeDoBot,
@@ -541,7 +542,12 @@ export class BotService {
 
   private resposta(
     unidadeId: string,
-    linha: { status: ConexaoBot['status']; numero: string | null; caiuEm: Date | null } | null,
+    linha: {
+      status: ConexaoBot['status'];
+      numero: string | null;
+      caiuEm: Date | null;
+      numeroEmUsoEm?: Date | null;
+    } | null,
     extra: { qr?: string | null; erro?: string | null } = {},
   ): ConexaoBot {
     return {
@@ -550,7 +556,9 @@ export class BotService {
       numero: linha?.numero ?? null,
       qr: linha?.status === 'aguardando_qr' ? (extra.qr ?? null) : null,
       caiuEm: linha?.caiuEm?.toISOString() ?? null,
-      erro: extra.erro ?? null,
+      erro:
+        extra.erro ??
+        (linha?.numeroEmUsoEm && linha.status !== 'conectado' ? TEXTO_NUMERO_EM_USO : null),
       teste: this.provedor.nome === 'falso',
     };
   }
@@ -559,6 +567,10 @@ export class BotService {
   private async gravar(unidadeId: string, e: EstadoConexao): Promise<ConexaoBot> {
     const agora = new Date();
     const linha = await this.banco.daConta((tx) => registrarEstadoConexao(tx, unidadeId, e, agora));
+    if (linha?.numeroEmUso) {
+      await this.provedor.desconectar(linha.instancia).catch(() => undefined);
+      return this.resposta(unidadeId, linha);
+    }
     // A consulta da tela também descobre a queda (se o webhook não chegou).
     if (this.alerta.caiuAgora(linha, agora))
       await this.alerta.avisar(Contexto.usuario().contaId, unidadeId, agora);
