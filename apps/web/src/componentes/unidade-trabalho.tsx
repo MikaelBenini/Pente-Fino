@@ -1,6 +1,6 @@
 'use client';
 
-import { Selecao } from '@pente-fino/ui';
+import { cn, Selecao } from '@pente-fino/ui';
 import { useState, useSyncExternalStore } from 'react';
 import { useApp } from './contexto-app';
 
@@ -44,23 +44,52 @@ export function useUnidadeTrabalho(): { unidadeId: string | null; seletor: React
     ativas[0]?.id ??
     null;
   const nome = ativas.find((u) => u.id === unidadeId)?.nome ?? '';
+  // Fase 2 (I2): uma faixa compacta no lugar do campo grande com explicação longa. Diz a mesma
+  // coisa (qual unidade a tela mostra e onde o lançamento fica) em uma linha.
+  const escolher = (id: string) => {
+    setEscolhida(id);
+    guardarEscolha(id);
+  };
   return {
     unidadeId,
     seletor:
-      ativas.length > 1 ? (
-        <div className="w-full max-w-sm">
+      ativas.length < 2 ? null : ativas.length <= 4 ? (
+        <div
+          role="radiogroup"
+          aria-label="Unidade desta tela"
+          className="flex flex-wrap items-center gap-2 text-sm"
+        >
+          <span className="text-tinta-suave">Nesta tela:</span>
+          {ativas.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              role="radio"
+              aria-checked={u.id === unidadeId}
+              onClick={() => escolher(u.id)}
+              className={cn(
+                'min-h-9 rounded-full border px-3 font-semibold focus-visible:outline-2 focus-visible:outline-foco',
+                u.id === unidadeId
+                  ? 'border-modulo bg-modulo text-sobre-modulo'
+                  : 'border-borda-forte text-tinta-suave hover:text-tinta',
+              )}
+            >
+              {u.nome}
+            </button>
+          ))}
+          <span className="sr-only">O que você lançar aqui fica na {nome}.</span>
+        </div>
+      ) : (
+        <div className="w-full max-w-xs">
           <Selecao
             id="unidade-trabalho"
             rotulo="Unidade desta tela"
-            dica={`No alto está "Todas as unidades"; esta tela mostra a ${nome}, e o que você lançar aqui fica nela.`}
+            dica={`O que você lançar aqui fica na ${nome}.`}
             value={unidadeId ?? ''}
-            onChange={(e) => {
-              setEscolhida(e.target.value);
-              guardarEscolha(e.target.value);
-            }}
+            onChange={(e) => escolher(e.target.value)}
             opcoes={ativas.map((u) => ({ valor: u.id, rotulo: u.nome }))}
           />
         </div>
-      ) : null,
+      ),
   };
 }

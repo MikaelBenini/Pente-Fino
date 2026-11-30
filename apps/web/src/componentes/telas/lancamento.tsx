@@ -19,7 +19,7 @@ import { chavesOperacao, useAcao, usePrecos, useProfissionais, useServicos } fro
 import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
-import { CabecalhoPagina, Estado } from '../pagina';
+import { CabecalhoPagina, Estado, IrPara } from '../pagina';
 import { AbrirCaixa } from './comandas';
 
 type Forma = (typeof FORMAS_PAGAMENTO)[number];
@@ -126,7 +126,13 @@ export function TelaLancamento() {
       <Estado consulta={servicos}>
         {() =>
           lista.length === 0 ? (
-            <p className="text-tinta-suave">Nenhum serviço com preço nesta unidade.</p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-tinta-suave">
+                Nenhum serviço com preço nesta unidade. Cadastre os serviços e o preço de cada um em
+                Serviços.
+              </p>
+              <IrPara rota="/servicos">Ir para Serviços</IrPara>
+            </div>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Serviços">
               {lista.map((s) => {

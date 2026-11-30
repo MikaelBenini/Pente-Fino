@@ -7,6 +7,15 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (telas do dia a dia mais simples no celular)
+
+- **Unidade da tela em uma linha:** com "Todas as unidades" no topo, Agenda, Comandas e Caixa mostram "Nesta tela: [Centro] [Jardins]" no lugar do campo grande com explicação.
+- **Uma ação principal por tela:** na Agenda, "Novo agendamento"; em Comandas, "Abrir comanda". As outras ações (lista de espera, bloquear horário, modo recepção e impressão) ficam discretas no computador e em "Mais ações" no celular.
+- **Clientes no celular:** uma lista com o nome, o telefone, as visitas e a última visita; tocar abre a ficha.
+- **Menos avisos no alto:** o convite "Instale o Pente Fino no celular" aparece só na tela de entrada e no Perfil, e não mais em cima de todas as telas.
+- **Baixar arquivos numa linha:** em Resultados do mês e no Financeiro, PDF e planilha viram links discretos numa linha só.
+- **Tela vazia leva ao próximo passo:** Agenda sem equipe ganha "Ir para Equipe"; Lançamento rápido sem serviço com preço, "Ir para Serviços"; a comparação de unidades sem unidade ativa, "Ir para Configurações" (só para quem tem a tela).
+
 ### Mudado (primeiros passos por tipo de negócio)
 
 - **Primeiros passos do Início conforme o negócio:** na Licença Atendimento saem "Fechar a primeira comanda" e "Definir a meta do mês"; com a ficha e anamnese ligada entra "Montar a ficha do cliente"; com pacotes, "Cadastrar o primeiro pacote".

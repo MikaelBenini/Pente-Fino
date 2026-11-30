@@ -56,7 +56,13 @@ test('modo recepção: a comanda anda de "na cadeira" para "receber"', async ({ 
   criada = id;
 
   await page.goto('/comandas');
-  await page.getByRole('link', { name: 'Modo recepção' }).click();
+  // Fase 2 (I2): no celular, as ações secundárias ficam em "Mais".
+  const mais = page.getByText('Mais ações', { exact: true });
+  const link = page.getByRole('link', { name: 'Modo recepção' }).filter({ visible: true });
+  // Espera a tela carregar antes de decidir (isVisible não espera).
+  await expect(mais.filter({ visible: true }).or(link)).toBeVisible();
+  if (await mais.isVisible()) await mais.click();
+  await page.getByRole('link', { name: 'Modo recepção' }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/modo=recepcao/);
   await expect(page.getByRole('heading', { name: 'Próximo' })).toBeVisible();
   const naCadeira = page.getByRole('region', { name: 'Na cadeira' });

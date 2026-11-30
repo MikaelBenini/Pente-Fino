@@ -44,7 +44,7 @@ import { limitesDoMes, mesAtual } from '@/lib/periodo';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { SeletorMes } from '../indicadores';
-import { CabecalhoPagina, Estado, Ficha, Tabela, td, th } from '../pagina';
+import { BaixarArquivos, CabecalhoPagina, Estado, Ficha, Tabela, td, th } from '../pagina';
 import { SoNoPlano } from '../convite-plano';
 import { useVocabulario } from '@/lib/vocabulario';
 
@@ -88,18 +88,15 @@ export function TelaFinanceiro() {
 function Exportar({ mes }: { mes: string }) {
   const { unidadeAtiva } = useApp();
   const unidade = unidadeAtiva !== 'todas' ? `&unidadeId=${unidadeAtiva}` : '';
-  const classe =
-    'inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-superficie-2 px-4 font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco';
+  const base = `/api/exportacao?mes=${mes}${unidade}`;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-tinta-suave">Para o contador:</span>
-      <a href={`/api/exportacao?mes=${mes}&formato=csv${unidade}`} className={classe}>
-        <FileSpreadsheet aria-hidden className="size-4" /> Planilha do mês (CSV)
-      </a>
-      <a href={`/api/exportacao?mes=${mes}&formato=pdf${unidade}`} className={classe}>
-        <FileText aria-hidden className="size-4" /> Resumo (PDF)
-      </a>
-    </div>
+    <BaixarArquivos
+      rotulo="Para o contador:"
+      arquivos={[
+        { rotulo: 'Planilha do mês (CSV)', href: `${base}&formato=csv`, icone: FileSpreadsheet },
+        { rotulo: 'Resumo (PDF)', href: `${base}&formato=pdf`, icone: FileText },
+      ]}
+    />
   );
 }
 

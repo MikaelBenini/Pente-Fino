@@ -2,7 +2,8 @@
 
 import { Botao, Carregando, cn, EstadoVazio } from '@pente-fino/ui';
 import { CloudOff } from 'lucide-react';
-import type { ReactNode } from 'react';
+import Link from 'next/link';
+import type { ComponentType, ReactNode } from 'react';
 import { ErroApi } from '@/lib/api';
 import { nomeDaUnidade, useApp } from './contexto-app';
 
@@ -112,5 +113,124 @@ export function Ficha({
     >
       {children}
     </span>
+  );
+}
+
+export interface AcaoSecundaria {
+  rotulo: string;
+  icone?: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  onClick?: () => void;
+  href?: string;
+  /** Link que abre em outra aba (arquivo, impressão). */
+  novaAba?: boolean;
+  desabilitada?: boolean;
+}
+
+/**
+ * Ações de uma tela (Fase 2, I2: uma ação principal por tela). No computador, as secundárias
+ * ficam em linha, discretas, antes da principal; no celular aparece só a principal, e as outras
+ * ficam em "Mais".
+ */
+export function AcoesDaTela({
+  principal,
+  secundarias = [],
+}: {
+  principal?: ReactNode;
+  secundarias?: AcaoSecundaria[];
+}) {
+  const classe =
+    'inline-flex min-h-11 items-center gap-2 rounded-md px-3 font-semibold text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco aria-disabled:pointer-events-none aria-disabled:opacity-40';
+  const item = (a: AcaoSecundaria, extra = '') => {
+    const conteudo = (
+      <>
+        {a.icone && <a.icone aria-hidden className="size-5" />}
+        {a.rotulo}
+      </>
+    );
+    return a.href ? (
+      <a
+        key={a.rotulo}
+        href={a.desabilitada ? undefined : a.href}
+        aria-disabled={a.desabilitada || undefined}
+        {...(a.novaAba ? { target: '_blank', rel: 'noopener' } : {})}
+        className={cn(classe, extra)}
+      >
+        {conteudo}
+      </a>
+    ) : (
+      <button
+        key={a.rotulo}
+        type="button"
+        disabled={a.desabilitada}
+        onClick={a.onClick}
+        className={cn(classe, 'disabled:opacity-40', extra)}
+      >
+        {conteudo}
+      </button>
+    );
+  };
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <div className="hidden flex-wrap items-center gap-1 sm:flex">
+        {secundarias.map((a) => item(a))}
+      </div>
+      {secundarias.length > 0 && (
+        <details className="relative sm:hidden">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-borda px-3 font-semibold focus-visible:outline-2 focus-visible:outline-foco">
+            Mais ações
+          </summary>
+          <div className="absolute right-0 z-20 mt-1 flex min-w-56 flex-col rounded-md border border-borda bg-superficie p-1 shadow-lg">
+            {secundarias.map((a) => item(a, 'justify-start'))}
+          </div>
+        </details>
+      )}
+      {principal}
+    </div>
+  );
+}
+
+/**
+ * Arquivos para baixar de uma tela (relatório, planilha do contador). Ação de apoio, então fica
+ * discreta e numa linha só, também no celular.
+ */
+export function BaixarArquivos({
+  rotulo,
+  arquivos,
+}: {
+  rotulo: string;
+  arquivos: { rotulo: string; href: string; icone: ComponentType<{ className?: string }> }[];
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-sm">
+      <span className="text-tinta-suave">{rotulo}</span>
+      {arquivos.map((a) => (
+        <a
+          key={a.href}
+          href={a.href}
+          download
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 font-semibold underline-offset-4 hover:bg-superficie-2 hover:underline focus-visible:outline-2 focus-visible:outline-foco"
+        >
+          <a.icone aria-hidden className="size-4" />
+          {a.rotulo}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Próximo passo de um estado vazio que depende de outra tela ("Cadastre a equipe em Equipe"):
+ * vira um botão para lá, só para quem tem essa tela no menu.
+ */
+export function IrPara({ rota, children }: { rota: `/${string}`; children: ReactNode }) {
+  const { menu } = useApp();
+  if (!menu.some((i) => rota === i.rota || rota.startsWith(`${i.rota}?`))) return null;
+  return (
+    <Link
+      href={rota}
+      className="inline-flex min-h-11 items-center rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-foco"
+    >
+      {children}
+    </Link>
   );
 }

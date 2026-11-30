@@ -80,24 +80,21 @@ test('com "Todas as unidades" no alto, a agenda diz qual unidade mostra e a esco
   await page.waitForURL(/inicio|agenda|hoje/);
 
   await page.goto('/agenda');
-  const seletor = page.getByLabel('Unidade desta tela');
+  // Fase 2 (I2): uma faixa compacta "Nesta tela:" com um botão por unidade (a marcada é a da tela).
+  const seletor = page.getByRole('radiogroup', { name: 'Unidade desta tela' });
   await expect(seletor).toBeVisible();
-  await expect(
-    page.getByText(/No alto está "Todas as unidades"; esta tela mostra a /),
-  ).toBeVisible();
-  const opcoes = await seletor.locator('option').allTextContents();
-  const outra = opcoes[opcoes.length - 1]!;
-  await seletor.selectOption({ label: outra });
-  await expect(page.getByText(`esta tela mostra a ${outra}`, { exact: false })).toBeVisible();
+  const opcoes = seletor.getByRole('radio');
+  const outra = (await opcoes.last().innerText()).trim();
+  await opcoes.last().click();
+  await expect(seletor.getByRole('radio', { name: outra })).toHaveAttribute('aria-checked', 'true');
 
+  // A escolha vale nas outras telas do dia a dia enquanto a aba estiver aberta.
   await page.goto('/comandas');
-  await expect(page.getByLabel('Unidade desta tela')).toHaveValue(
-    await page
-      .getByLabel('Unidade desta tela')
-      .locator('option', { hasText: outra })
-      .getAttribute('value')
-      .then((v) => v ?? ''),
-  );
+  await expect(
+    page
+      .getByRole('radiogroup', { name: 'Unidade desta tela' })
+      .getByRole('radio', { name: outra }),
+  ).toHaveAttribute('aria-checked', 'true');
 });
 
 test('Configurações → Unidades: copiar de outra unidade, escolhendo o que vem', async ({
