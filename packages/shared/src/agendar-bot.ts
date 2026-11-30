@@ -53,6 +53,24 @@ export interface AgendaNaConversa {
   remarcarId: string | null;
   /** A lista de horários tem a opção "Ver mais" (o "me avise" vem depois dela). */
   temMais?: boolean;
+  /**
+   * Dito na frase que abriu o agendamento sem citar o serviço ("com o Bruno sábado", "tem vaga
+   * hoje?"): depois do serviço, pula a escolha do profissional e vai direto aos horários do dia.
+   */
+  pedido?: { dia: string | null; profissionalId: string | null };
+}
+
+/** O profissional citado pelo primeiro nome ("com o Bruno"); só quando um único combina. */
+export function profissionalCitado<T extends { id: string; nome: string }>(
+  texto: string,
+  profissionais: readonly T[],
+): T | null {
+  const palavras = new Set(normalizar(texto).split(' '));
+  const achados = profissionais.filter((p) => {
+    const primeiro = normalizar(p.nome).split(' ')[0] ?? '';
+    return primeiro.length >= 3 && palavras.has(primeiro);
+  });
+  return achados.length === 1 ? achados[0]! : null;
 }
 
 export const agendaNova = (): AgendaNaConversa => ({
@@ -236,7 +254,7 @@ export function textoHorarios(
   avisar = false,
 ): string {
   return [
-    `Horários livres ${diaRotulo.startsWith('Hoje') || diaRotulo.startsWith('Amanhã') ? diaRotulo.toLowerCase() : `na ${diaRotulo.toLowerCase()}`}:`,
+    `Horários livres ${diaRotulo.startsWith('Hoje') || diaRotulo.startsWith('Amanhã') ? diaRotulo.toLowerCase() : `${/^(sábado|domingo)/i.test(diaRotulo) ? 'no' : 'na'} ${diaRotulo.toLowerCase()}`}:`,
     '',
     lista(inicios.map((i) => formatarHora(i))),
     ...(temMais ? [`${inicios.length + 1}. Ver mais horários`] : []),

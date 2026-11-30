@@ -3,6 +3,10 @@
 import { temNaConta } from './assinatura.js';
 import {
   dataLocal,
+  lerAvisoDeAtraso,
+  lerDia,
+  profissionalCitado,
+  textoAtrasoAvisado,
   dataParaBanco,
   dentroDoHorario,
   proximaAbertura,
@@ -81,6 +85,7 @@ import {
   mudarHorarioDoLembrete,
   passoDaAgenda,
   podeAgendarPelaConversa,
+  profissionaisDaUnidade,
   servicosParaAgendar,
   type DadosDaConversa,
   type PassoDaAgenda,
@@ -510,6 +515,51 @@ export async function responderComAgenda(
     (['voltar', 'menu', 'inicio'].includes(texto) ||
       !(lerNumeros(d.entrada).length === 0 && grupoDaPalavraChave(d.menu, d.entrada)));
 
+  // "Vou atrasar uns 10 minutos", "tô chegando": com horário perto, avisa a equipe pelo próprio
+  // agendamento (a agenda mostra) e responde com a tolerância (testes do bot de 01/12/2026).
+  // Vale também logo depois de marcar (a pergunta do aniversário ou da lista de espera ainda
+  // aberta), não no meio de escolher serviço, dia ou horário.
+  const atraso =
+    d.dados.clienteId &&
+    !base?.comAtendente &&
+    !base?.pesquisa &&
+    (!agenda || agenda.passo === 'aniversario' || agenda.passo === 'antecipar')
+      ? lerAvisoDeAtraso(texto)
+      : null;
+  if (atraso) {
+    const agoraMs = d.dados.agora.getTime();
+    const ag = await tx.agendamento.findFirst({
+      where: {
+        clienteId: d.dados.clienteId,
+        unidadeId: d.dados.unidadeId,
+        status: { in: ['agendado', 'confirmado'] },
+        inicio: { gte: new Date(agoraMs - 60 * 60_000), lte: new Date(agoraMs + 3 * 3_600_000) },
+      },
+      orderBy: { inicio: 'asc' },
+    });
+    if (ag) {
+      if (!d.dados.simulacao)
+        await tx.agendamento.update({
+          where: { id: ag.id },
+          data: { atrasoAvisadoEm: d.dados.agora, atrasoAvisadoMin: atraso.minutos },
+        });
+      return {
+        respostas: [
+          textoAtrasoAvisado({
+            cliente: d.ctx.cliente,
+            hora: ag.inicio.toISOString(),
+            minutos: atraso.minutos,
+            toleranciaMin: d.dados.regras.toleranciaAtrasoMin,
+          }),
+        ],
+        sessao: { ...(base ?? {}), caminho: [], comAtendente: false, ultimaEm: agoraIso, erros: 0 },
+        acao: null,
+        consentimento: null,
+        avaliacao: null,
+      };
+    }
+  }
+
   // "sair" no meio do agendamento é sair da conversa, não dos lembretes (testes de 01/12/2026: o
   // cliente perdia os lembretes sem querer). Um segundo SAIR, já fora do passo a passo, para.
   if (
@@ -605,6 +655,13 @@ export async function responderComAgenda(
     porAqui ? { ...d.dados, canalPreferido: 'conversa' } : d.dados,
     r.acao,
   );
+  // "Quero marcar com o Bruno sábado", "tem vaga hoje?": guarda o dia e o profissional da frase
+  // para depois do serviço (testes do bot de 01/12/2026).
+  if (p.agenda && r.acao === 'agendar') {
+    const diaDito = lerDia(texto, d.entrada, dataLocal(d.dados.agora));
+    const prof = profissionalCitado(d.entrada, await profissionaisDaUnidade(tx, d.dados.unidadeId));
+    if (diaDito || prof) p.agenda.pedido = { dia: diaDito, profissionalId: prof?.id ?? null };
+  }
   // O convite dos lembretes fecha a resposta: depois do passo da agenda, não no meio.
   const convite = r.conviteNoFim ? r.respostas.slice(-1) : [];
   const antes = r.conviteNoFim ? r.respostas.slice(0, -1) : r.respostas;

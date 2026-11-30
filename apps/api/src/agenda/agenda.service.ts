@@ -181,6 +181,7 @@ export class AgendaService {
             agora,
             toleranciaMin: tolerancia,
           }),
+          atrasoAvisadoMin: a.atrasoAvisadoEm ? (a.atrasoAvisadoMin ?? 0) : null,
         })),
         bloqueios: [
           ...bloqueios.map((b) => ({

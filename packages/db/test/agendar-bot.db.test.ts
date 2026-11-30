@@ -297,6 +297,43 @@ describe('bot de ponta a ponta (testes de 01/12/2026)', () => {
   });
 });
 
+describe('bot de ponta a ponta, rodada 2 (01/12/2026)', () => {
+  it('"tem vaga sábado?" guarda o dia: depois do serviço, vai direto aos horários dele', async () => {
+    const t = '5511977775101';
+    const r = await fala(t, 'tem vaga sábado?');
+    const servicos = r.includes('Como você prefere marcar?') ? await fala(t, '1') : r;
+    expect(servicos).toContain('Qual serviço você quer?');
+    const horarios = await escolherServico(t, '2'); // Corte
+    expect(horarios).toContain('Horários livres no sábado, 05/12');
+    await fala(t, 'menu');
+  });
+
+  it('"vou atrasar uns 10 minutos" com horário perto avisa a equipe pelo agendamento', async () => {
+    const t = '5511977775102';
+    await fala(t, 'oi');
+    // Marca na quarta, 16/12, às 10:00 (horário que os outros testes não usam).
+    await comecarAgendar(t);
+    await escolherServico(t, '2'); // Corte
+    expect(await fala(t, '16/12')).toContain('Horários livres');
+    expect(await fala(t, '10h')).toContain('Confere se está certo');
+    expect(await fala(t, '1')).toContain('Pronto, horário marcado!');
+    await fala(t, '0');
+    // No dia, às 9:30, o cliente avisa.
+    const noDia = new Date('2026-12-16T12:30:00Z');
+    const resposta = await fala(t, 'vou atrasar uns 10 minutos', noDia);
+    expect(resposta).toContain('Avisei a equipe que você está a caminho');
+    expect(resposta).toContain('horário das 10:00 (uns 10 min de atraso)');
+    const ag = await naMinhaConta((tx) =>
+      tx.agendamento.findFirstOrThrow({
+        where: { cliente: { telefone: t } },
+        orderBy: { criadoEm: 'desc' },
+      }),
+    );
+    expect(ag.atrasoAvisadoMin).toBe(10);
+    expect(ag.atrasoAvisadoEm).toBeInstanceOf(Date);
+  });
+});
+
 describe('meus horários', () => {
   /** Cliente com um horário marcado (pelo balcão) no instante informado. */
   async function comHorario(telefone: string, iso: string) {
