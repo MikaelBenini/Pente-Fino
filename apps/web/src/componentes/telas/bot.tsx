@@ -54,7 +54,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { createContext, useContext, useEffect, useState, type FormEvent } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { chaveBot, useAcao, useBot, useConexaoBot, useUnidadesDetalhe } from '@/lib/consultas';
 import { useVocabulario } from '@/lib/vocabulario';
@@ -1594,6 +1594,9 @@ function RetomarAutomaticas({ unidadeId }: { unidadeId: string }) {
   );
 }
 
+/** Quantas vezes o QR que expira sem leitura é renovado sozinho (cada um vale ~1 minuto). */
+const RENOVACOES_QR = 4;
+
 function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
   const [aberta, setAberta] = useState(u.conexao?.status === 'aguardando_qr');
   const [confirmar, setConfirmar] = useState(false);
@@ -1604,15 +1607,24 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
     cliente.setQueryData(chave, c);
     void cliente.invalidateQueries({ predicate: estadoDoBot });
   };
-  const conectar = useMutation({
+  // Sessão de conexão aberta pelo botão: o QR que expira sem leitura é renovado sozinho (até
+  // RENOVACOES_QR vezes) e a tela nunca mostra "caiu" com a data de uma queda antiga.
+  const [sessaoQr, setSessaoQr] = useState(u.conexao?.status === 'aguardando_qr');
+  const [renovacoes, setRenovacoes] = useState(0);
+  const conectar = useMutation<ConexaoBot, Error, { automatico: boolean }>({
     mutationFn: () => api<ConexaoBot>(`bot/conexao/${u.id}`, { metodo: 'POST' }),
+    onMutate: (d) => setRenovacoes((n) => (d.automatico ? n + 1 : 0)),
     onSuccess: (c) => {
       setAberta(true);
+      setSessaoQr(true);
       guardar(c);
     },
   });
+  const gerarQr = () => conectar.mutate({ automatico: false });
   const desconectar = useMutation({
     mutationFn: () => api<ConexaoBot>(`bot/conexao/${u.id}`, { metodo: 'DELETE' }),
+    // Quem desconecta encerra a sessão: o QR não se renova sozinho.
+    onMutate: () => setSessaoQr(false),
     onSuccess: (c) => {
       setConfirmar(false);
       guardar(c);
@@ -1624,12 +1636,26 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
     consulta.data ??
     (u.conexao ? { ...u.conexao } : { status: 'desconectado', numero: null, caiuEm: null });
   const conectado = c.status === 'conectado';
-  const caiu = !conectado && !!c.caiuEm;
+  const emSessao = sessaoQr && !conectado;
+  const caiu = !conectado && !!c.caiuEm && !emSessao;
+  // Renovou as vezes que dava e ninguém leu: pede para gerar outro com o celular na mão.
+  const expirou =
+    emSessao && c.status === 'desconectado' && renovacoes >= RENOVACOES_QR && !conectar.isPending;
   // Conectou com o QR na tela: o resto do painel (estado das unidades) se atualiza.
   const status = consulta.data?.status;
+  const statusAntes = useRef(status);
   useEffect(() => {
     if (status === 'conectado') void cliente.invalidateQueries({ predicate: estadoDoBot });
-  }, [status, cliente]);
+    // O QR expirou sem ser lido (o WhatsApp fecha a sessão depois de algumas trocas): gera outro.
+    if (
+      sessaoQr &&
+      statusAntes.current === 'aguardando_qr' &&
+      status === 'desconectado' &&
+      renovacoes < RENOVACOES_QR
+    )
+      conectar.mutate({ automatico: true });
+    statusAntes.current = status;
+  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <li className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
@@ -1679,8 +1705,14 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
           </div>
           <div className="flex flex-col gap-3">
             <PassosParaConectar />
+            {renovacoes > 0 && (
+              <p role="status" className="text-sm font-semibold">
+                O QR Code expirou e já geramos outro. Leia este.
+              </p>
+            )}
             <p className="text-sm text-tinta-suave">
-              O QR Code muda sozinho a cada poucos segundos. Esta tela avisa quando conectar.
+              O QR Code muda sozinho a cada 20 segundos. Se ninguém ler, geramos outro. Esta tela
+              avisa quando conectar.
             </p>
             <p className="text-sm text-tinta-suave">
               Use um chip só para o bot. Número novo começa com poucas mensagens automáticas por dia
@@ -1705,14 +1737,32 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
         </Aviso>
       )}
 
-      {(c.erro || conectar.error || desconectar.error) && (
-        <Aviso tom="erro">{c.erro ?? mensagemDe(conectar.error ?? desconectar.error)}</Aviso>
+      {expirou && (
+        <Aviso tom="aviso">
+          Ninguém leu o QR Code a tempo. Pegue o celular com o WhatsApp do número e toque em “Gerar
+          outro QR Code”.
+        </Aviso>
+      )}
+
+      {/* Tropeço passageiro com o QR na tela: segue tentando, sem alarme. */}
+      {c.erro && c.status === 'aguardando_qr' && emSessao && !conectar.error ? (
+        <p role="status" className="text-sm text-tinta-suave">
+          O serviço do WhatsApp demorou a responder. Tentando de novo…
+        </p>
+      ) : (
+        (c.erro || conectar.error || desconectar.error) && (
+          <Aviso tom="erro">{c.erro ?? mensagemDe(conectar.error ?? desconectar.error)}</Aviso>
+        )
       )}
 
       <div className="flex flex-wrap gap-2">
         {!conectado && (
-          <Botao carregando={conectar.isPending} onClick={() => conectar.mutate()}>
-            {caiu || c.status === 'aguardando_qr' ? 'Reconectar' : 'Conectar pelo QR Code'}
+          <Botao carregando={conectar.isPending} onClick={gerarQr}>
+            {expirou || c.status === 'aguardando_qr'
+              ? 'Gerar outro QR Code'
+              : caiu
+                ? 'Reconectar'
+                : 'Conectar pelo QR Code'}
           </Botao>
         )}
         {conectado && !aberta && (
