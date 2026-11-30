@@ -979,16 +979,25 @@ describe('configurações e saúde do sistema', () => {
     await beleza.post('/configuracao/concluir').expect(200);
     await beleza.put('/configuracao/segmento', { segmento: 'salao' }).expect(409);
 
-    // Atendimento começa como barbearia; ao confirmar estética, o bot pronto troca o vocabulário.
+    // Bot de WhatsApp (ADR 0021): começa no menu geral, sem marcar horário; com a Agenda, ao
+    // confirmar estética, o bot pronto troca o vocabulário.
     const atendimento = await cadastrar(`fase1b-atend-${sufixo}@e2e.pentefino.dev`, {
       licenca: 'atendimento',
       plano: 'agenda',
     });
-    expect(JSON.stringify((await atendimento.get('/bot').expect(200)).body)).toContain(
-      'o barbeiro',
+    const geral = JSON.stringify((await atendimento.get('/bot').expect(200)).body);
+    expect(geral).toContain('Fazer um pedido ou orçamento');
+    expect(geral).not.toContain('Agendar horário');
+    const comAgenda = await cadastrar(`fase1b-atend-ag-${sufixo}@e2e.pentefino.dev`, {
+      licenca: 'atendimento',
+      plano: 'agenda',
+      agenda: true,
+    });
+    expect(JSON.stringify((await comAgenda.get('/bot').expect(200)).body)).toContain(
+      'Agendar horário',
     );
-    await atendimento.put('/configuracao/segmento', { segmento: 'estetica' }).expect(200);
-    const bot = JSON.stringify((await atendimento.get('/bot').expect(200)).body);
+    await comAgenda.put('/configuracao/segmento', { segmento: 'estetica' }).expect(200);
+    const bot = JSON.stringify((await comAgenda.get('/bot').expect(200)).body);
     expect(bot).toContain('a esteticista');
     expect(bot).not.toContain('o barbeiro');
   });
