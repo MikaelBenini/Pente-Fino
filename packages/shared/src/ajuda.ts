@@ -416,6 +416,10 @@ export interface DefinicaoPasso {
   porque: string;
   rota: `/${string}`;
   artigo: string;
+  /** Modo implantação: o que fazer nesta tela, em uma frase. */
+  faca: string;
+  /** Modo implantação: quando o passo fica pronto (ele se marca sozinho). */
+  pronto: string;
 }
 
 const MODELO_PASSOS: Readonly<Record<PassoInicial, DefinicaoPasso>> = {
@@ -424,60 +428,80 @@ const MODELO_PASSOS: Readonly<Record<PassoInicial, DefinicaoPasso>> = {
     porque: 'Sem preço não tem agenda nem lucro.',
     rota: '/servicos',
     artigo: 'servicos-e-precos',
+    faca: 'Toque em “Novo serviço”, ponha o nome e a duração; depois, o preço na aba Tabela de preços.',
+    pronto: 'Pronto quando tiver pelo menos um serviço com preço.',
   },
   equipe: {
     titulo: 'Cadastrar [[os profissionais]]',
     porque: 'Cada um com a agenda e a comissão dele.',
     rota: '/equipe',
     artigo: 'equipe-e-acessos',
+    faca: 'Toque em “Adicionar [[profissional]]”, ponha o nome, a comissão e os dias e horários de trabalho.',
+    pronto: 'Pronto quando tiver [[um profissional]] cadastrado.',
   },
   convite: {
     titulo: 'Convidar a equipe para usar o sistema',
     porque: '[[O profissional]] confirma a comanda pelo celular.',
     rota: '/equipe',
     artigo: 'equipe-e-acessos',
+    faca: 'Em “Acessos ao sistema”, convide cada pessoa pelo e-mail; ela cria a senha pelo link.',
+    pronto: 'Pronto quando alguém da equipe aceitar o convite.',
   },
   whatsapp: {
     titulo: 'Conectar o WhatsApp [[da estabelecimento]]',
     porque: 'O bot agenda, lembra o horário e reduz as faltas.',
     rota: '/bot',
     artigo: 'conectar-whatsapp',
+    faca: 'Na aba Conexão, toque em “Conectar” e leia o QR Code com o WhatsApp do celular [[da estabelecimento]].',
+    pronto: 'Pronto quando aparecer “Conectado”.',
   },
   agendamento: {
     titulo: 'Marcar o primeiro horário',
     porque: 'A comanda nasce pronta com serviço e preço.',
     rota: '/agenda',
     artigo: 'agenda',
+    faca: 'Toque em “Novo agendamento” e marque um cliente (pode ser você, para testar).',
+    pronto: 'Pronto quando houver o primeiro horário na agenda.',
   },
   comanda: {
     titulo: 'Fechar a primeira comanda',
     porque: 'É aqui que entram faturamento, comissão e lucro.',
     rota: '/comandas',
     artigo: 'comanda',
+    faca: 'Abra a comanda do atendimento, confira os serviços e toque em “Fechar” com a forma de pagamento.',
+    pronto: 'Pronto quando a primeira comanda for fechada.',
   },
   meta: {
     titulo: 'Definir a meta do mês',
     porque: 'O Início mostra se o ritmo vai bater.',
     rota: '/resultados',
     artigo: 'lucro-e-indicadores',
+    faca: 'Toque em “Definir meta” e ponha quanto quer faturar no mês.',
+    pronto: 'Pronto quando a meta do mês estiver salva.',
   },
   notificacoes: {
     titulo: 'Instalar no celular e ligar os avisos',
     porque: 'Caixa com diferença ou WhatsApp caído chegam na hora.',
     rota: '/avisos',
     artigo: 'notificacoes',
+    faca: 'Instale o app no celular (no Perfil) e ligue os avisos que quer receber.',
+    pronto: 'Pronto quando os avisos estiverem ligados em um aparelho.',
   },
   ficha: {
     titulo: 'Montar a ficha [[do cliente]]',
     porque: 'As perguntas de sempre, respondidas antes do atendimento.',
     rota: '/fichas',
     artigo: 'servicos-e-precos',
+    faca: 'Escolha uma ficha pronta ou monte as perguntas que [[o cliente]] responde antes do atendimento.',
+    pronto: 'Pronto quando houver uma ficha ativa.',
   },
   pacote: {
     titulo: 'Cadastrar o primeiro pacote',
     porque: '[[O cliente]] paga antes e usa as sessões com saldo.',
     rota: '/pacotes',
     artigo: 'servicos-e-precos',
+    faca: 'Toque em “Novo pacote”, escolha o serviço, as sessões, a validade e o preço.',
+    pronto: 'Pronto quando houver um pacote à venda.',
   },
 };
 
@@ -519,3 +543,73 @@ export function progressoPrimeirosPassos(
     proximo: passos.find((p) => !e[p]) ?? null,
   };
 }
+
+// ─── Modo implantação (pedido do dono em 01/12/2026) ──────────────────────────
+// "Abro os menus e não sei o que fazer": duas etapas com um passo de cada vez. A primeira deixa o
+// negócio pronto para atender hoje; a segunda é para tirar o máximo do sistema.
+
+/** Etapa 1: o mínimo para atender pelo sistema hoje (uns 15 minutos). */
+export const PASSOS_ATENDER_HOJE: readonly PassoInicial[] = [
+  'servicos',
+  'equipe',
+  'whatsapp',
+  'agendamento',
+];
+
+export interface Implantacao {
+  etapa: 1 | 2 | null;
+  /** O próximo passo da etapa atual (null quando a implantação acabou). */
+  passo: PassoInicial | null;
+  /** Posição do passo (1, 2...) e o total da etapa. */
+  numero: number;
+  total: number;
+  feitosEtapa: number;
+}
+
+/** Em que ponto da implantação a conta está, pelos passos que já se marcaram sozinhos. */
+export function implantacaoDaConta(
+  e: Partial<EstadoPrimeirosPassos>,
+  passos: readonly PassoInicial[],
+): Implantacao {
+  const etapa1 = PASSOS_ATENDER_HOJE.filter((p) => passos.includes(p));
+  const etapa2 = passos.filter((p) => !etapa1.includes(p));
+  for (const [n, lista] of [
+    [1, etapa1],
+    [2, etapa2],
+  ] as const) {
+    const proximo = lista.find((p) => !e[p]);
+    if (proximo)
+      return {
+        etapa: n,
+        passo: proximo,
+        numero: lista.indexOf(proximo) + 1,
+        total: lista.length,
+        feitosEtapa: lista.filter((p) => e[p]).length,
+      };
+  }
+  return { etapa: null, passo: null, numero: 0, total: 0, feitosEtapa: 0 };
+}
+
+/** Roteiro do primeiro dia de uso, depois da etapa 1 (a ordem do dia de trabalho). */
+export const ROTEIRO_PRIMEIRO_DIA = [
+  {
+    titulo: 'Abra o caixa',
+    texto: 'Em Caixa do dia, ponha o troco que está na gaveta.',
+    rota: '/caixa',
+  },
+  {
+    titulo: 'Atenda pela agenda',
+    texto: 'Os horários do dia estão na Agenda; cada um já tem a comanda com serviço e preço.',
+    rota: '/agenda',
+  },
+  {
+    titulo: 'Feche a comanda ao receber',
+    texto: 'Confira extras e produtos, escolha a forma de pagamento e feche.',
+    rota: '/comandas',
+  },
+  {
+    titulo: 'Feche o caixa no fim do dia',
+    texto: 'Conte a gaveta e confira Pix e cartão; o sistema mostra se bateu.',
+    rota: '/caixa',
+  },
+] as const;

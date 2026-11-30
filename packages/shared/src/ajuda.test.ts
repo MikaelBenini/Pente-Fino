@@ -4,11 +4,15 @@ import {
   artigosPara,
   buscarAjuda,
   DEFINICAO_PASSOS,
+  definicaoPassos,
+  implantacaoDaConta,
+  passosDaConta,
   PASSOS_INICIAIS,
   PERGUNTAS_AJUDA,
   progressoPrimeirosPassos,
 } from './ajuda.js';
 import { ITENS_MENU } from './menu.js';
+import { vocabulario } from './vocabulario.js';
 
 describe('central de ajuda', () => {
   it('ids únicos; perguntas e passos apontam para artigos que existem', () => {
@@ -69,5 +73,37 @@ describe('primeiros passos por conta (Fase 2, I9)', () => {
     const p = progressoPrimeirosPassos({ servicos: true, ficha: true }, estetica);
     expect(p).toMatchObject({ feitos: 2, total: 10, proximo: 'equipe' });
     expect(definicaoPassos(vocabulario('estetica')).ficha.titulo).toBe('Montar a ficha do cliente');
+  });
+});
+
+describe('modo implantação (01/12/2026)', () => {
+  const todos = passosDaConta('barbearia', []);
+  it('etapa 1 primeiro, um passo de cada vez; depois a etapa 2; no fim, nada', () => {
+    expect(implantacaoDaConta({}, todos)).toEqual({
+      etapa: 1,
+      passo: 'servicos',
+      numero: 1,
+      total: 4,
+      feitosEtapa: 0,
+    });
+    expect(implantacaoDaConta({ servicos: true, equipe: true }, todos)).toMatchObject({
+      etapa: 1,
+      passo: 'whatsapp',
+      numero: 3,
+    });
+    const etapa1 = { servicos: true, equipe: true, whatsapp: true, agendamento: true };
+    expect(implantacaoDaConta(etapa1, todos)).toMatchObject({ etapa: 2, passo: 'convite' });
+    const tudo = Object.fromEntries(todos.map((p) => [p, true]));
+    expect(implantacaoDaConta(tudo, todos).etapa).toBeNull();
+  });
+
+  it('cada passo diz o que fazer e quando fica pronto, no vocabulário do negócio', () => {
+    const d = definicaoPassos(vocabulario('salao'));
+    for (const p of todos) {
+      expect(d[p].faca.length).toBeGreaterThan(10);
+      expect(d[p].pronto).toMatch(/^Pronto quando/);
+      expect(d[p].faca + d[p].pronto).not.toMatch(/\[\[/);
+    }
+    expect(definicaoPassos(vocabulario('barbearia')).equipe.faca).toContain('Adicionar barbeiro');
   });
 });
