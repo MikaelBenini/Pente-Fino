@@ -279,6 +279,7 @@ export class PublicoController {
             d.automacoes &&
             podeContratarAutomacoes(d.plano) &&
             !automacoesIncluidasNaLicenca(licencaNova.licenca),
+          agendaContratada: licencaNova.licenca === 'atendimento' && d.agenda,
           testeAte,
           cupom: desconto.cupom,
           descontoBp: desconto.descontoBp,
