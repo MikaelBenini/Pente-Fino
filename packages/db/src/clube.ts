@@ -43,6 +43,22 @@ export async function usosDoCiclo(
   return { total, porServico };
 }
 
+/** Check-ins do ciclo de um plano de acesso (Fase 1c): o "uso" do plano é a entrada. */
+export async function checkinsDoCiclo(
+  tx: Tx,
+  adesaoId: string,
+  vencimento: DataISO,
+): Promise<number> {
+  const { de, ate } = cicloDaAdesao(vencimento);
+  return tx.checkIn.count({
+    where: {
+      adesaoId,
+      liberadoMotivo: null,
+      dia: { gte: new Date(`${de}T00:00:00Z`), lte: new Date(`${ate}T00:00:00Z`) },
+    },
+  });
+}
+
 const incluir = {
   cliente: { select: { id: true, nome: true } },
   itemClube: { include: { servicos: { include: { servico: { select: { nome: true } } } } } },
@@ -62,7 +78,10 @@ export async function detalharAdesao(
   hoje: DataISO,
 ): Promise<AdesaoDetalhe> {
   const vencimento = iso(a.vencimento);
-  const usos = await usosDoCiclo(tx, a.id, vencimento);
+  const usos =
+    a.itemClube.tipo === 'acesso'
+      ? { total: await checkinsDoCiclo(tx, a.id, vencimento), porServico: {} }
+      : await usosDoCiclo(tx, a.id, vencimento);
   const plano = {
     limiteUsoMes: a.itemClube.limiteUsoMes,
     servicos: a.itemClube.servicos.map((s) => ({

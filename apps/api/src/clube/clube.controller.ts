@@ -41,6 +41,7 @@ import { Erros } from '../comum/erros.js';
 import { exigirNaUnidade } from '../comum/catalogo.js';
 import { data, exigirUnidade, filtroUnidade } from '../comum/escopo.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
+import { exigirFuncaoCheckin } from '../checkin/checkin.controller.js';
 import { ClubeOnlineService } from './clube-online.service.js';
 
 /** Quem vê o clube e cuida das adesões no balcão. */
@@ -126,6 +127,7 @@ export class ClubeController {
     exigirUnidade(d.unidadeId, ['dono']);
     return this.banco.daConta(async (tx) => {
       const { servicos, ...dados } = d;
+      if (d.tipo === 'acesso') await exigirFuncaoCheckin(tx);
       await this.servicosNaUnidade(tx, servicos, d.unidadeId);
       const p = await tx.itemClube.create({
         data: { ...dados, servicos: { create: servicos.map((s) => ({ ...s })) } },
@@ -150,6 +152,11 @@ export class ClubeController {
       if (d.unidadeId !== antes.unidadeId)
         throw Erros.requisicaoInvalida('unidade', 'O plano não muda de unidade. Crie outro.');
       const { servicos, ...dados } = d;
+      if ((d.tipo === 'acesso') !== (antes.tipo === 'acesso'))
+        throw Erros.requisicaoInvalida(
+          'tipo',
+          'Um plano de acesso não vira plano de serviços, nem o contrário. Crie outro.',
+        );
       await this.servicosNaUnidade(tx, servicos, d.unidadeId);
       await tx.itemClubeServico.deleteMany({ where: { itemClubeId: id } });
       await tx.itemClube.update({

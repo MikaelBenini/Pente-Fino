@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   assinarLinkFicha,
+  assinarQrCheckin,
   chaveDaConta,
   cifrar,
   cifrarBytes,
   decifrar,
   decifrarBytes,
   lerLinkFicha,
+  lerQrCheckin,
 } from './cifra.js';
 
 const chave = Buffer.alloc(32, 7);
@@ -30,6 +32,16 @@ describe('cifra da ficha clínica (ADR 0017)', () => {
     expect(lerLinkFicha(chave, trocado)).toBeNull();
     expect(lerLinkFicha(Buffer.alloc(32, 8), token)).toBeNull();
     expect(lerLinkFicha(chave, 'curto')).toBeNull();
+  });
+
+  it('o QR do check-in leva conta e unidade; o link da ficha não passa por QR', () => {
+    const contaId = randomUUID();
+    const unidadeId = randomUUID();
+    const token = assinarQrCheckin(chave, contaId, unidadeId);
+    expect(lerQrCheckin(chave, token)).toEqual({ contaId, unidadeId });
+    // Mesmo tamanho, outra assinatura: um token não vale pelo outro.
+    expect(lerQrCheckin(chave, assinarLinkFicha(chave, contaId, unidadeId))).toBeNull();
+    expect(lerLinkFicha(chave, token)).toBeNull();
   });
 
   it('a foto cifrada volta igual só com a chave da conta', () => {

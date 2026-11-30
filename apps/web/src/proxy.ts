@@ -57,6 +57,8 @@ const PUBLICAS = [
   '/f',
   '/horario',
   '/ficha',
+  '/entrada',
+  '/aulas',
   '/assinar',
   '/planos',
   '/termos',

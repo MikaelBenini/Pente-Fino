@@ -19,6 +19,8 @@ describe('menu por papel', () => {
       'Agenda',
       'Comandas',
       'Lançamento rápido',
+      'Check-in',
+      'Turmas',
       'Caixa do dia',
       'Clientes',
       'Resultados do mês',
@@ -52,6 +54,8 @@ describe('menu por papel', () => {
       'Agenda',
       'Comandas',
       'Lançamento rápido',
+      'Check-in',
+      'Turmas',
       'Caixa do dia',
       'Clientes',
       'Conversas do bot',
@@ -152,5 +156,15 @@ describe('bolinhas por papel (Fase 2, I1)', () => {
     const { bolinhas } = bolinhasDoMenu(menuPara(['dono']), ['dono']);
     expect(bolinhaDaRota(bolinhas, '/comandas/123')?.id).toBe('lancar');
     expect(bolinhaDaRota(bolinhas, '/mentoria')?.id).toBe('financeiro');
+  });
+});
+
+describe('check-in (Fase 1c)', () => {
+  it('a tela só aparece com a função ligada e fica em "Lançar o dia"', () => {
+    const menu = menuPara(['recepcao']);
+    expect(menuDasFuncoes(menu, []).some((i) => i.id === 'checkin')).toBe(false);
+    expect(menuDasFuncoes(menu, ['checkin']).some((i) => i.id === 'checkin')).toBe(true);
+    const { bolinhas } = bolinhasDoMenu(menuDasFuncoes(menu, ['checkin']), ['recepcao']);
+    expect(bolinhas.find((b) => b.id === 'lancar')?.itens.map((i) => i.id)).toContain('checkin');
   });
 });

@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-368 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+385 rotas em 57 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -201,6 +201,24 @@
 | POST | `/chat/:id/assumir` | plataforma: ...PAPEIS_CHAT | Assumir a conversa |
 | POST | `/chat/:id/mensagens` | plataforma: ...PAPEIS_CHAT | Responder (assume a conversa se ninguém assumiu) |
 | POST | `/chat/:id/encerrar` | plataforma: ...PAPEIS_CHAT | Encerrar a conversa (o histórico fica guardado) |
+
+## checkin
+
+`apps/api/src/checkin/checkin-publico.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/publico/checkin/:token` | público | O negócio e a unidade do QR do balcão |
+| POST | `/publico/checkin/:token` | público | O aluno faz o próprio check-in pelo celular do cadastro |
+
+`apps/api/src/checkin/checkin.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/checkins/qr` | dono,gestor | Link fixo do QR do balcão (para imprimir): o aluno entra sozinho |
+| GET | `/checkins/cliente/:clienteId` | BALCAO | Frequência do aluno: entradas nos últimos 30 dias e por semana |
+| GET | `/checkins` | BALCAO | Quem entrou na unidade no dia (padrão: hoje) |
+| POST | `/checkins` | BALCAO | Registrar a entrada do aluno (conferida contra o plano de acesso; o balcão libera) |
 
 ## clientes
 
@@ -649,6 +667,29 @@
 | PUT | `/publico/depoimentos/:id` | plataforma: admin | Alterar o depoimento (texto, data, mostrar ou esconder) |
 | PUT | `/publico/depoimentos/:id/foto` | plataforma: admin | Enviar a foto (quando o Instagram não deixa puxar) |
 | DELETE | `/publico/depoimentos/:id` | plataforma: admin | Apagar o depoimento |
+
+## turmas
+
+`apps/api/src/turmas/turmas-publico.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| POST | `/publico/turmas/:token/aulas` | público | Aulas dos próximos 7 dias, com as vagas e as reservas do aluno |
+| POST | `/publico/turmas/:token/reservar` | público | O aluno reserva a vaga (com o plano de acesso em dia) |
+| POST | `/publico/turmas/:token/cancelar` | público | O aluno cancela a própria reserva (antes da aula) |
+
+`apps/api/src/turmas/turmas.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/turmas/link` | BALCAO | Link fixo da unidade para o aluno reservar a vaga (mandar no WhatsApp) |
+| GET | `/turmas` | BALCAO | Turmas por unidade, com a presença dos últimos 30 dias |
+| POST | `/turmas` | CADASTRO | Nova turma |
+| PUT | `/turmas/:id` | CADASTRO | Alterar a turma (as reservas feitas continuam) |
+| GET | `/turmas/aulas` | BALCAO | Aulas do dia na unidade, com as reservas e a presença |
+| POST | `/turmas/reservas` | BALCAO | Reservar a vaga do aluno numa aula (o balcão reserva sem plano) |
+| POST | `/turmas/reservas/:id/cancelar` | BALCAO | Cancelar a reserva (a vaga volta para a turma) |
+| PUT | `/turmas/reservas/:id/presenca` | BALCAO | Lista de presença: presente, faltou ou volta para reservada |
 
 ## unidades
 

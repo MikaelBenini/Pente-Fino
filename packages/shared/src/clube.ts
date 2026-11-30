@@ -4,13 +4,20 @@ import { z } from 'zod';
 import { comissaoItem, type RegraComissao } from './dinheiro.js';
 import type { DataISO } from './vigencia.js';
 
-export const TIPOS_ITEM_CLUBE = ['assinatura', 'combo', 'convenio'] as const;
+export const TIPOS_ITEM_CLUBE = ['assinatura', 'combo', 'convenio', 'acesso'] as const;
 export type TipoItemClube = (typeof TIPOS_ITEM_CLUBE)[number];
 export const NOME_TIPO_CLUBE: Readonly<Record<TipoItemClube, string>> = {
   assinatura: 'Assinatura',
   combo: 'Combo',
   convenio: 'Convênio',
+  acesso: 'Acesso (check-in)',
 };
+
+/**
+ * Plano de acesso (Fase 1c, A1): a mensalidade dá entrada (check-in), não serviços na comanda. Não
+ * leva serviço; o limite de usos vira o limite de entradas no ciclo. Só com a função "checkin".
+ */
+export const ehPlanoDeAcesso = (tipo: TipoItemClube) => tipo === 'acesso';
 
 export type SituacaoAdesao = 'ativa' | 'vencida' | 'cancelada';
 
@@ -118,27 +125,41 @@ export function comissaoDoClube(d: {
 
 const centavos = z.number().int().min(0).max(10_000_000);
 
-export const itemClubeSchema = z.object({
-  unidadeId: z.uuid(),
-  tipo: z.enum(TIPOS_ITEM_CLUBE),
-  nome: z.string().trim().min(2, { error: 'Dê um nome ao plano.' }).max(80),
-  descricao: z.string().trim().max(300).nullable().default(null),
-  valor: centavos,
-  limiteUsoMes: z.number().int().min(1).max(100).nullable(),
-  ativo: z.boolean().default(true),
-  servicos: z
-    .array(
-      z.object({
-        servicoId: z.uuid(),
-        quantidade: z.number().int().min(1).max(100).nullable(),
-        comissaoValorFixo: centavos.nullable(),
+export const itemClubeSchema = z
+  .object({
+    unidadeId: z.uuid(),
+    tipo: z.enum(TIPOS_ITEM_CLUBE),
+    nome: z.string().trim().min(2, { error: 'Dê um nome ao plano.' }).max(80),
+    descricao: z.string().trim().max(300).nullable().default(null),
+    valor: centavos,
+    limiteUsoMes: z.number().int().min(1).max(100).nullable(),
+    ativo: z.boolean().default(true),
+    servicos: z
+      .array(
+        z.object({
+          servicoId: z.uuid(),
+          quantidade: z.number().int().min(1).max(100).nullable(),
+          comissaoValorFixo: centavos.nullable(),
+        }),
+      )
+      .refine((s) => new Set(s.map((x) => x.servicoId)).size === s.length, {
+        error: 'O mesmo serviço apareceu duas vezes.',
       }),
-    )
-    .min(1, { error: 'Inclua pelo menos um serviço.' })
-    .refine((s) => new Set(s.map((x) => x.servicoId)).size === s.length, {
-      error: 'O mesmo serviço apareceu duas vezes.',
-    }),
-});
+  })
+  .superRefine((d, ctx) => {
+    if (d.tipo === 'acesso' && d.servicos.length > 0)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['servicos'],
+        message: 'O plano de acesso não leva serviço: ele dá entrada.',
+      });
+    if (d.tipo !== 'acesso' && d.servicos.length === 0)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['servicos'],
+        message: 'Inclua pelo menos um serviço.',
+      });
+  });
 export type ItemClubeEntrada = z.infer<typeof itemClubeSchema>;
 
 export const adesaoClubeSchema = z.object({

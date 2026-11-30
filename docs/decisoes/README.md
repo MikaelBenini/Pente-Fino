@@ -22,3 +22,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0016 | [Pacotes de sessões: igual ao clube nos números](0016-pacotes-de-sessoes.md) | Aceita | 2026-11-28 |
 | 0017 | [Ficha e anamnese: dado sensível cifrado, permissão própria e registro de leitura](0017-ficha-clinica-e-lgpd.md) | Aceita | 2026-11-28 |
 | 0018 | [Fase 2: bolinhas por papel, a comanda continua e a identidade de cada negócio](0018-fase-2-bolinhas-e-identidade.md) | Aceita | 2026-11-29 |
+| 0019 | [Plano de acesso e check-in: o clube dá entrada](0019-plano-de-acesso-e-checkin.md) | Aceita | 2026-11-30 |

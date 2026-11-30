@@ -2,7 +2,7 @@
 
 # Telas
 
-80 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+84 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -14,6 +14,7 @@
 | `/avisos` | TelaAvisos (`componentes/telas/avisos.tsx`) | `apps/web/src/app/(app)/avisos/page.tsx` |
 | `/bot` | TelaBot (`componentes/telas/bot.tsx`) | `apps/web/src/app/(app)/bot/page.tsx` |
 | `/caixa` | TelaCaixa (`componentes/telas/caixa.tsx`) | `apps/web/src/app/(app)/caixa/page.tsx` |
+| `/checkin` | TelaCheckin (`componentes/telas/checkin.tsx`) | `apps/web/src/app/(app)/checkin/page.tsx` |
 | `/clientes` | TelaClientes (`componentes/telas/clientes.tsx`) | `apps/web/src/app/(app)/clientes/page.tsx` |
 | `/clube` | TelaClube (`componentes/telas/clube.tsx`) | `apps/web/src/app/(app)/clube/page.tsx` |
 | `/comandas` | TelaComandas (`componentes/telas/comandas.tsx`) | `apps/web/src/app/(app)/comandas/page.tsx` |
@@ -43,6 +44,7 @@
 | `/relatorio` | na própria página | `apps/web/src/app/(app)/relatorio/page.tsx` |
 | `/resultados` | TelaResultados (`componentes/telas/resultados.tsx`) | `apps/web/src/app/(app)/resultados/page.tsx` |
 | `/servicos` | TelaServicos (`componentes/telas/servicos.tsx`) | `apps/web/src/app/(app)/servicos/page.tsx` |
+| `/turmas` | TelaTurmas (`componentes/telas/turmas.tsx`) | `apps/web/src/app/(app)/turmas/page.tsx` |
 | `/unidade` | useApp (`componentes/contexto-app.tsx`) | `apps/web/src/app/(app)/unidade/page.tsx` |
 
 ## Páginas públicas
@@ -51,11 +53,13 @@
 | --- | --- | --- |
 | `/agendar` | TelaAgendar (`componentes/telas/agendar.tsx`) | `apps/web/src/app/agendar/page.tsx` |
 | `/assinar` | AssinarClube (`componentes/assinar-clube.tsx`) | `apps/web/src/app/(publico)/assinar/page.tsx` |
+| `/aulas` | TelaAulasPublica (`componentes/telas/aulas-publica.tsx`) | `apps/web/src/app/aulas/page.tsx` |
 | `/b/[slug]` | TelaAgendar (`componentes/telas/agendar.tsx`) | `apps/web/src/app/b/[slug]/page.tsx` |
 | `/b/[slug]/agendar` | na própria página | `apps/web/src/app/b/[slug]/agendar/page.tsx` |
 | `/cadastro` | AvisoCookies (`componentes/site/tag-google.tsx`) | `apps/web/src/app/(publico)/cadastro/page.tsx` |
 | `/confirmar-email` | ConfirmarEmail (`componentes/confirmar-email.tsx`) | `apps/web/src/app/(publico)/confirmar-email/page.tsx` |
 | `/convite` | FormularioNovaSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/convite/page.tsx` |
+| `/entrada` | TelaEntradaPublica (`componentes/telas/entrada-publica.tsx`) | `apps/web/src/app/entrada/page.tsx` |
 | `/entrar` | FormularioEntrar (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/entrar/page.tsx` |
 | `/esqueci-senha` | FormularioEsqueciSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/esqueci-senha/page.tsx` |
 | `/ficha` | TelaFichaPublica (`componentes/telas/ficha-publica.tsx`) | `apps/web/src/app/ficha/page.tsx` |

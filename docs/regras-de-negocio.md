@@ -122,6 +122,52 @@ estética e em unhas; qualquer conta liga em Configurações → Funções).
   pacotes + R$ 150,00 de serviços), 1 cliente, 2 atendimentos, ticket médio R$ 150,00 e comissão
   da sessão R$ 40,00.
 
+## 5c. Plano de acesso e check-in (Fase 1c)
+
+ADR 0019. Função "Check-in" da conta (padrão na academia e no personal; qualquer conta liga em
+Configurações → Funções).
+
+- O **plano de acesso** é um plano do clube do tipo "Acesso (check-in)": a mensalidade dá
+  **entrada**, não serviços na comanda (não leva serviço; `ehPlanoDeAcesso`). A mensalidade entra
+  no faturamento como a do clube, no dia em que é paga. O plano não troca de natureza depois.
+- O limite de usos do plano vira o limite de **entradas no ciclo** (o mesmo ciclo da
+  mensalidade); vazio = livre.
+- **Um check-in por dia e unidade** (`check_in (cliente, unidade, dia)` única); repetir no mesmo
+  dia devolve o que já existe e não conta de novo.
+- A entrada é conferida contra os planos de acesso do aluno **na unidade** (`conferirCheckin`):
+  sem plano, mensalidade vencida (no dia do vencimento sem baixa) ou sem entrada sobrando, é
+  recusada com o motivo. O **balcão pode liberar com motivo** (aula experimental, vai pagar
+  amanhã): fica gravado no check-in e na auditoria, e não conta no limite.
+  **(E15)** Plano de 3 entradas, 2 já usadas no ciclo: a terceira entra e avisa que não resta
+  nenhuma; a quarta é recusada ("Já usou todas as entradas do plano neste mês").
+- **Pelo próprio aluno:** um **QR fixo por unidade** (decisão do dono em 30/11/2026: para imprimir
+  e colar no balcão) abre `/entrada`; o aluno digita o celular do cadastro (com ou sem o nono
+  dígito) e entra com a mesma conferência. Ele **nunca libera** fora da regra: a resposta manda
+  falar com a recepção. A resposta mostra só o primeiro nome; na lista do dia, a entrada aparece
+  como "pelo próprio celular".
+- **Frequência** (A3, `frequenciaDoAluno`): na ficha do aluno, entradas nos últimos 30 dias, média
+  por semana nas últimas 4 semanas e as últimas 8 semanas em barras. O **check-in conta como
+  visita** em "Para recuperar": o aluno que passou do intervalo de costume (mínimo de 14 dias) sem
+  entrar aparece como "sumiu" e entra no "clientes em risco" da Saúde dos clientes.
+
+## 5d. Turmas (Fase 1c, A4)
+
+Função "Turmas" (padrão da academia). ADR 0019.
+
+- A turma tem **dias da semana, hora de início, duração, vagas** e, se quiser, um instrutor da
+  unidade (`turmaSchema`). A aula é a turma num dia; **vaga = vagas − reservas não canceladas do
+  dia** (lidas das reservas, nunca de um contador).
+- **Reserva** (`conferirReserva`): só em dia com aula, antes do início, uma por aluno e aula, até
+  lotar. Pelo **link** (o mesmo QR fixo da unidade, em `/aulas`): até 7 dias à frente e só com o
+  **plano de acesso em dia** (`conferirPlanoDoAluno`); sem ele, o aluno vê as aulas e o motivo. O
+  **balcão** reserva para qualquer um e mais à frente (aula experimental). Cancelar devolve a vaga;
+  o aluno cancela a própria reserva até a aula começar.
+- **Lista de presença:** no dia da aula (ou depois), o balcão marca "Veio" ou "Faltou". Presença da
+  turma = presentes ÷ (presentes + faltas) nos últimos 30 dias (`presencaDaTurma`).
+  **(E16)** Turma de 2 vagas: a 1ª reserva deixa 1 vaga; com 2, está lotada; 2 presentes e 1 falta
+  no mês dão 67% de presença.
+- O plano de acesso fica fora da Mentoria (simulador do clube): ele não cobre serviço.
+
 ## 6. Sinal (receber adiantado)
 
 Pagamento com `sinal = true` na comanda aberta (só o balcão, com o caixa de hoje aberto, até o que
