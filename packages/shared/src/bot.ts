@@ -598,6 +598,13 @@ export interface SessaoBot {
   avisouAudio?: boolean;
   /** Já respondeu "por nada" nesta conversa. */
   agradeceu?: boolean;
+  /**
+   * Conversando com o assistente (IA, Fase 4): o cliente pediu ASSISTENTE. As mensagens vão para a
+   * IA até MENU, ATENDENTE ou a sessão vencer.
+   */
+  comIa?: boolean;
+  /** A IA já se apresentou nesta conversa (o aviso de que é uma IA sai uma vez). */
+  iaAvisou?: boolean;
   /** Conversa automática de quem veio de anúncio, em andamento (pedido do dono em 16/11/2026). */
   anuncio?: { etapa: number; respostas: string[] };
   /** Respostas do fluxo do anúncio, para a equipe ver depois da passagem. */
@@ -667,6 +674,8 @@ export interface ContextoConversa {
   clube?: ClubeNoBot;
   /** Texto, áudio ou outra mídia sem texto (figurinha, foto) (cenários de 19/11/2026). */
   conteudo?: 'texto' | 'audio' | 'midia';
+  /** Fase 4: linha do menu principal que oferece o assistente (IA), quando o dono liberou. */
+  ofertaAssistente?: string;
 }
 
 /** Áudio no meio da conversa: avisa uma vez que o bot só lê texto. */
@@ -983,8 +992,17 @@ export function responder(
     : [];
   const posicao = menuNoCaminho(m.menu, sessao.caminho);
   sessao.caminho = posicao.caminho;
-  const menuAtual = () =>
-    textoDoMenu(menuNoCaminho(m.menu, sessao.caminho).menu, valores, sessao.caminho.length > 0);
+  const menuAtual = () => {
+    const texto = textoDoMenu(
+      menuNoCaminho(m.menu, sessao.caminho).menu,
+      valores,
+      sessao.caminho.length > 0,
+    );
+    // Fase 4: com a IA liberada para quem pedir, o menu principal oferece o assistente.
+    return ctx.ofertaAssistente && sessao.caminho.length === 0
+      ? `${texto}\n\n${ctx.ofertaAssistente}`
+      : texto;
+  };
 
   const executar = (resposta: string, acao: AcaoBot | null): ResultadoConversa => {
     const corpo = preencher(resposta, valores);

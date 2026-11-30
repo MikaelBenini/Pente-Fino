@@ -1,6 +1,6 @@
 # 0007 · Bot sem IA
 
-- **Status:** Em revisão (Fase 4 do plano multissegmento)
+- **Status:** Substituída pela [0020](0020-ia-opcional-no-bot.md) em 2026-12-01
 - **Data:** 2026-11-03
 
 ## Contexto

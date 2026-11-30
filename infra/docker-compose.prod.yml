@@ -41,6 +41,8 @@ x-ambiente-app: &ambiente-app
   COBRANCA_PROVEDOR: ${COBRANCA_PROVEDOR:-asaas}
   ASAAS_API_URL: ${ASAAS_API_URL:-https://api.asaas.com/v3}
   ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+  # Fase 4 (ADR 0020): nossa chave da Anthropic para os créditos de IA; vazia, só a chave própria.
+  ANTHROPIC_API_KEY_CREDITOS: ${ANTHROPIC_API_KEY_CREDITOS:-}
   ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
   VAPID_CHAVE_PUBLICA: ${VAPID_CHAVE_PUBLICA:-}
   VAPID_CHAVE_PRIVADA: ${VAPID_CHAVE_PRIVADA:-}

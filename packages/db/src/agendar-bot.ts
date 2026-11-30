@@ -171,7 +171,7 @@ export async function podeAgendarPelaConversa(tx: Tx, unidadeId: string, dia: st
 }
 
 /** Horários livres do dia; em "sem preferência", cada horário fica com o primeiro livre. */
-async function horariosDoDia(
+export async function horariosDoDia(
   tx: Tx,
   a: AgendaNaConversa,
   d: DadosDaConversa,
@@ -414,7 +414,7 @@ function naoServiu(a: AgendaNaConversa, dica: string): PassoDaAgenda {
 }
 
 /** Horários futuros do cliente na unidade (os que ainda podem mudar), em ordem. */
-async function horariosDoCliente(tx: Tx, d: DadosDaConversa) {
+export async function horariosDoCliente(tx: Tx, d: DadosDaConversa) {
   if (!d.clienteId) return [];
   const ags = await tx.agendamento.findMany({
     where: {

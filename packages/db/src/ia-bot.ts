@@ -1,0 +1,472 @@
+// IA opcional do bot no banco (Fase 4, ADR 0020): se pode responder agora (modo, chave ou saldo,
+// limite do mês), o contexto da conversa, as ferramentas presas ao telefone do cliente e o registro
+// do uso. As ferramentas reaproveitam o passo a passo do bot (passoDaAgenda): marcar e remarcar
+// passam pelas mesmas regras, a comanda prevista e o link do horário de sempre.
+import {
+  agendaNova,
+  cobradoEmMilesimos,
+  custoEmMilesimos,
+  dataLocal,
+  faixaDeAlertaIa,
+  HISTORICO_IA,
+  lerRegrasAgendamento,
+  MODELO_IA_BOT,
+  rotuloDoDia,
+  type AgendaNaConversa,
+  type ConfigIa,
+  type UsoTokens,
+  type VagaLiberada,
+  variantesTelefone,
+} from '@pente-fino/shared';
+import { z } from 'zod';
+import {
+  horariosDoCliente,
+  horariosDoDia,
+  passoDaAgenda,
+  profissionaisDaUnidade,
+  servicosParaAgendar,
+  type DadosDaConversa,
+  type PassoDaAgenda,
+} from './agendar-bot.js';
+import { cancelarPeloCliente } from './agenda.js';
+import { vagaDe } from './espera.js';
+import { gravarAviso } from './central-avisos.js';
+import { chaveDaConta, cifrar, decifrar } from './cifra.js';
+import { contextoDaConversa, origemDaConversa, unidadeDoBot } from './bot.js';
+import type { Prisma, PrismaClient } from './generated/prisma/client.js';
+import { naConta } from './index.js';
+import { gastoESaldoDaIa, iaDisponivel } from './ia-conta.js';
+
+type Tx = Prisma.TransactionClient;
+
+/** A chave própria guardada, cifrada com a chave da conta (uso "ia"). */
+export function cifrarChaveIa(chavePlataforma: Buffer, contaId: string, chave: string): string {
+  return cifrar(chave, chaveDaConta(chavePlataforma, contaId, 'ia'));
+}
+
+/** O efeito de uma ferramenta que o worker precisa tratar (lembretes, aviso à equipe, vaga). */
+export interface EfeitoDaIa {
+  agendamento?: { id: string; inicio: string };
+  mudanca?: PassoDaAgenda['mudanca'];
+  vaga?: VagaLiberada;
+}
+
+export interface ContextoDaIa {
+  contaId: string;
+  unidadeId: string;
+  clienteId: string;
+  config: ConfigIa;
+  modo: 'chave_propria' | 'creditos';
+  /** A chave para chamar o provedor: a da barbearia ou a nossa (créditos). */
+  chave: string;
+  sistema: string;
+  historico: { de: 'cliente' | 'bot'; texto: string }[];
+  /** A IA já se apresentou nesta conversa. */
+  jaAvisou: boolean;
+  dados: DadosDaConversa;
+}
+
+/**
+ * Tudo o que a IA precisa para responder este telefone, ou o motivo de não poder. A chave dos
+ * créditos é a da plataforma (`chaveCreditos`), nunca gravada no banco.
+ */
+export async function contextoDaIa(
+  prisma: PrismaClient,
+  d: {
+    contaId: string;
+    unidadeId: string;
+    telefone: string;
+    agora: Date;
+    appUrl: string;
+    chavePlataforma?: Buffer;
+    chaveCreditos?: string;
+  },
+): Promise<ContextoDaIa | { indisponivel: string }> {
+  return naConta(prisma, d.contaId, async (tx) => {
+    const disp = await iaDisponivel(tx, d.agora);
+    if (!disp.pode) return { indisponivel: disp.motivo };
+    const conta = await tx.conta.findFirstOrThrow({ select: { iaChaveCifrada: true } });
+    let chave: string | undefined;
+    if (disp.config.modo === 'chave_propria') {
+      if (!d.chavePlataforma || !conta.iaChaveCifrada) return { indisponivel: 'sem_chave' };
+      chave = decifrar(conta.iaChaveCifrada, chaveDaConta(d.chavePlataforma, d.contaId, 'ia'));
+    } else chave = d.chaveCreditos;
+    if (!chave) return { indisponivel: 'sem_chave' };
+
+    const sessao = await tx.botSessao.findUnique({
+      where: { unidadeId_telefone: { unidadeId: d.unidadeId, telefone: d.telefone } },
+    });
+    const cliente = sessao?.clienteId
+      ? await tx.cliente.findUnique({
+          where: { id: sessao.clienteId },
+          select: { id: true, nome: true },
+        })
+      : await tx.cliente.findFirst({
+          where: { telefone: { in: variantesTelefone(d.telefone) } },
+          select: { id: true, nome: true },
+        });
+    if (!cliente) return { indisponivel: 'sem_cliente' };
+    const u = await unidadeDoBot(tx, d.unidadeId);
+    if (!u) return { indisponivel: 'sem_unidade' };
+    const ctx = await contextoDaConversa(tx, u, d.agora, d.appUrl, {
+      cliente: cliente.nome,
+      clienteId: cliente.id,
+    });
+    const mensagens = await tx.mensagem.findMany({
+      where: {
+        unidadeId: d.unidadeId,
+        telefone: d.telefone,
+        criadoEm: { gte: new Date(d.agora.getTime() - 24 * 3_600_000) },
+      },
+      orderBy: { criadoEm: 'desc' },
+      take: HISTORICO_IA,
+      select: { direcao: true, texto: true },
+    });
+    const hoje = dataLocal(d.agora);
+    const sistema = [
+      `Você é o assistente de WhatsApp da ${ctx.barbearia} (unidade ${ctx.unidade}). Responda em português do Brasil, curto e simpático, como numa conversa de WhatsApp (1 a 3 frases, sem markdown).`,
+      `Hoje é ${rotuloDoDia(hoje, hoje)}, ${hoje}. Endereço: ${ctx.endereco ?? 'não informado'}. Funcionamento: ${ctx.horario}.`,
+      'Use sempre as ferramentas para serviços, preços, horários e agendamentos; nunca invente preço, horário ou nome de profissional.',
+      'Só marque, remarque ou cancele depois que o cliente confirmar o serviço, o dia e a hora. Mostre poucas opções de horário por vez.',
+      'Você só enxerga e muda os horários deste cliente. Não fale de outros clientes, de dinheiro do negócio nem de assuntos fora do atendimento.',
+      'Se não souber, se o cliente reclamar, pedir uma pessoa ou o assunto sair do atendimento, chame a equipe com a ferramenta chamar_equipe.',
+      `Nome do cliente: ${cliente.nome}.`,
+    ].join('\n');
+    return {
+      contaId: d.contaId,
+      unidadeId: d.unidadeId,
+      clienteId: cliente.id,
+      config: disp.config,
+      modo: disp.config.modo as 'chave_propria' | 'creditos',
+      chave,
+      sistema,
+      historico: mensagens
+        .reverse()
+        .map((m) => ({ de: m.direcao === 'entrada' ? 'cliente' : 'bot', texto: m.texto }) as const),
+      jaAvisou: (sessao?.sessao as { iaAvisou?: boolean } | null)?.iaAvisou === true,
+      dados: {
+        unidadeId: d.unidadeId,
+        clienteId: cliente.id,
+        barbearia: ctx.barbearia,
+        link: ctx.link,
+        canalPreferido: 'conversa',
+        appUrl: d.appUrl,
+        agora: d.agora,
+        regras: lerRegrasAgendamento(u.regrasAgendamento),
+      },
+    };
+  });
+}
+
+/** Uma ferramenta no formato do pacote da IA (estrutural: o banco não depende dele). */
+export interface FerramentaDoBanco {
+  nome: string;
+  descricao: string;
+  entrada: z.ZodType;
+  executar: (entrada: never) => Promise<unknown>;
+}
+
+const uuid = z.uuid();
+const minutosLocal = (iso: string) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(11, 16);
+};
+
+/**
+ * As ferramentas da IA, presas a este cliente e a esta unidade. Os efeitos (lembretes, aviso à
+ * equipe, vaga) ficam em `efeitos` para o worker tratar depois da resposta.
+ */
+export function ferramentasDaIa(
+  prisma: PrismaClient,
+  c: ContextoDaIa,
+  efeitos: EfeitoDaIa[],
+): FerramentaDoBanco[] {
+  const naMinhaConta = <T>(fn: (tx: Tx) => Promise<T>) =>
+    naConta(prisma, c.contaId, fn, { timeout: 15_000 });
+  const hoje = dataLocal(c.dados.agora);
+  const agendaBase = (servicoIds: string[], profissionalId: string | null): AgendaNaConversa => ({
+    ...agendaNova(),
+    servicoIds,
+    profissionalId,
+  });
+  /** Confirma pelo passo a passo do bot (mesmas regras, comanda prevista e link). */
+  const confirmar = (a: AgendaNaConversa) =>
+    naMinhaConta(async (tx) => {
+      const p = await passoDaAgenda(tx, { ...a, passo: 'confirmar' }, '1', c.dados);
+      if (p.agendamento)
+        efeitos.push({ agendamento: p.agendamento, mudanca: p.mudanca, vaga: p.vaga });
+      if (!p.agendamento)
+        throw new Error(p.respostas.join(' ') || 'Não deu para marcar esse horário.');
+      return { ok: true, confirmacao: p.respostas[0] };
+    });
+
+  return [
+    {
+      nome: 'servicos',
+      descricao: 'Serviços da unidade com preço e duração (use os ids nas outras ferramentas).',
+      entrada: z.object({}),
+      executar: async () =>
+        naMinhaConta(async (tx) =>
+          (await servicosParaAgendar(tx, c.unidadeId, hoje)).map((s) => ({
+            id: s.id,
+            nome: s.nome,
+            preco: `R$ ${(s.preco / 100).toFixed(2).replace('.', ',')}`,
+            duracaoMin: s.duracaoMin,
+          })),
+        ),
+    },
+    {
+      nome: 'profissionais',
+      descricao: 'Profissionais que atendem na unidade.',
+      entrada: z.object({}),
+      executar: async () =>
+        naMinhaConta(async (tx) =>
+          (await profissionaisDaUnidade(tx, c.unidadeId)).map((p) => ({ id: p.id, nome: p.nome })),
+        ),
+    },
+    {
+      nome: 'horarios_livres',
+      descricao:
+        'Horários livres num dia (AAAA-MM-DD) para os serviços escolhidos. profissional_id nulo = qualquer profissional. Devolve inicio e profissional_id para marcar.',
+      entrada: z.object({
+        dia: z.iso.date(),
+        servico_ids: z.array(uuid).min(1).max(5),
+        profissional_id: uuid.nullable(),
+      }),
+      executar: async (e: { dia: string; servico_ids: string[]; profissional_id: string | null }) =>
+        naMinhaConta(async (tx) => {
+          if (e.dia < hoje) throw new Error('Esse dia já passou.');
+          const profs = await profissionaisDaUnidade(tx, c.unidadeId);
+          const livres = await horariosDoDia(
+            tx,
+            agendaBase(e.servico_ids, e.profissional_id),
+            c.dados,
+            e.dia,
+          );
+          return {
+            dia: rotuloDoDia(e.dia, hoje),
+            horarios: livres.slice(0, 16).map((h) => ({
+              hora: minutosLocal(h.inicio),
+              inicio: h.inicio,
+              profissional_id: h.profissionalId,
+              profissional: profs.find((p) => p.id === h.profissionalId)?.nome ?? '',
+            })),
+          };
+        }),
+    },
+    {
+      nome: 'marcar',
+      descricao:
+        'Marca o horário (só depois de o cliente confirmar). inicio e profissional_id vêm de horarios_livres.',
+      entrada: z.object({
+        servico_ids: z.array(uuid).min(1).max(5),
+        inicio: z.iso.datetime(),
+        profissional_id: uuid,
+      }),
+      executar: async (e: { servico_ids: string[]; inicio: string; profissional_id: string }) => {
+        const dia = dataLocal(new Date(e.inicio));
+        return confirmar({
+          ...agendaBase(e.servico_ids, e.profissional_id),
+          dia,
+          escolha: { inicio: new Date(e.inicio).toISOString(), profissionalId: e.profissional_id },
+        });
+      },
+    },
+    {
+      nome: 'meus_horarios',
+      descricao: 'Horários futuros deste cliente (para remarcar ou cancelar).',
+      entrada: z.object({}),
+      executar: async () =>
+        naMinhaConta(async (tx) =>
+          (await horariosDoCliente(tx, c.dados)).map((h) => ({
+            agendamento_id: h.id,
+            quando: `${rotuloDoDia(dataLocal(new Date(h.texto.inicio)), hoje)} às ${minutosLocal(h.texto.inicio)}`,
+            servicos: h.texto.servicos,
+            profissional: h.texto.profissional,
+          })),
+        ),
+    },
+    {
+      nome: 'remarcar',
+      descricao:
+        'Remarca um horário do cliente para outro inicio (de horarios_livres, com o mesmo profissional), depois de ele confirmar.',
+      entrada: z.object({ agendamento_id: uuid, inicio: z.iso.datetime() }),
+      executar: async (e: { agendamento_id: string; inicio: string }) => {
+        const h = await naMinhaConta(async (tx) =>
+          (await horariosDoCliente(tx, c.dados)).find((x) => x.id === e.agendamento_id),
+        );
+        if (!h) throw new Error('Esse horário não é deste cliente ou já passou.');
+        return confirmar({
+          ...agendaBase(h.servicoIds, h.profissionalId),
+          remarcarId: h.id,
+          dia: dataLocal(new Date(e.inicio)),
+          escolha: { inicio: new Date(e.inicio).toISOString(), profissionalId: h.profissionalId },
+        });
+      },
+    },
+    {
+      nome: 'cancelar',
+      descricao: 'Cancela um horário deste cliente, depois de ele confirmar.',
+      entrada: z.object({ agendamento_id: uuid }),
+      executar: async (e: { agendamento_id: string }) =>
+        naMinhaConta(async (tx) => {
+          const h = (await horariosDoCliente(tx, c.dados)).find((x) => x.id === e.agendamento_id);
+          if (!h) throw new Error('Esse horário não é deste cliente ou já passou.');
+          const liberado = await cancelarPeloCliente(tx, h.id, 'WhatsApp (assistente)');
+          efeitos.push({
+            mudanca: { agendamentoId: h.id, tipo: 'cancelado' },
+            vaga: vagaDe(liberado.contaId, liberado),
+          });
+          return { ok: true };
+        }),
+    },
+    {
+      nome: 'chamar_equipe',
+      descricao:
+        'Passa a conversa para a equipe (dúvida que você não resolve, reclamação ou pedido de falar com uma pessoa).',
+      entrada: z.object({ motivo: z.string().max(200) }),
+      executar: async () => ({ ok: true, aviso: 'A equipe vai responder por aqui.' }),
+    },
+  ];
+}
+
+/**
+ * Grava o uso de uma resposta (e o consumo dos créditos) e avisa dono e gestor quando o gasto do
+ * mês passa de 50, 80 e 100% do limite (uma vez por faixa no mês).
+ */
+export async function registrarUsoDaIa(
+  prisma: PrismaClient,
+  d: {
+    contaId: string;
+    unidadeId: string;
+    modo: 'chave_propria' | 'creditos';
+    uso: UsoTokens;
+    ferramentas: string[];
+    limiteMensalCentavos: number;
+    agora?: Date;
+    cotacao?: number;
+  },
+) {
+  const agora = d.agora ?? new Date();
+  return naConta(prisma, d.contaId, async (tx) => {
+    const custo = custoEmMilesimos(d.uso, MODELO_IA_BOT, d.cotacao);
+    const cobrado = cobradoEmMilesimos(custo, d.modo);
+    const uso = await tx.usoIa.create({
+      data: {
+        unidadeId: d.unidadeId,
+        modo: d.modo,
+        modelo: MODELO_IA_BOT,
+        tokensEntrada: d.uso.entrada,
+        tokensSaida: d.uso.saida,
+        tokensCacheLeitura: d.uso.cacheLeitura,
+        tokensCacheEscrita: d.uso.cacheEscrita,
+        custoMilesimos: custo,
+        cobradoMilesimos: cobrado,
+        ferramentas: d.ferramentas,
+        criadoEm: agora,
+      },
+    });
+    if (d.modo === 'creditos')
+      await tx.creditoIa.create({
+        data: {
+          tipo: 'consumo',
+          valorMilesimos: -cobrado,
+          descricao: 'Resposta do assistente no WhatsApp',
+          usoIaId: uso.id,
+          criadoEm: agora,
+        },
+      });
+    const { gastoMesCentavos } = await gastoESaldoDaIa(tx, agora);
+    const faixa = faixaDeAlertaIa(gastoMesCentavos, d.limiteMensalCentavos);
+    if (!faixa) return { custo, cobrado, notificacoes: [] };
+    const mes = dataLocal(agora).slice(0, 7);
+    const notificacoes = await gravarAviso(tx, d.contaId, d.unidadeId, {
+      tipo: 'ia_limite',
+      titulo:
+        faixa === 100
+          ? 'O assistente parou: chegou ao limite do mês'
+          : `O assistente usou ${faixa}% do limite do mês`,
+      texto:
+        faixa === 100
+          ? 'O bot voltou ao menu de sempre. Aumente o limite em Configurações → Assistente com IA, se quiser.'
+          : `Gasto do mês: R$ ${(gastoMesCentavos / 100).toFixed(2).replace('.', ',')} de R$ ${(d.limiteMensalCentavos / 100).toFixed(2).replace('.', ',')}.`,
+      link: '/configuracoes',
+      chave: `ia_limite:${mes}:${faixa}`,
+    });
+    return { custo, cobrado, notificacoes };
+  });
+}
+
+/**
+ * Grava a resposta da IA para sair pela fila de sempre. Se o cliente mandou outra mensagem enquanto
+ * a IA pensava, descarta (a mensagem nova é respondida com tudo no histórico). Passou para a
+ * equipe: a conversa entra em "aguardando", como no "falar com atendente".
+ */
+export async function gravarRespostaDaIa(
+  prisma: PrismaClient,
+  d: {
+    contaId: string;
+    unidadeId: string;
+    telefone: string;
+    mensagemId: string;
+    textos: string[];
+    paraEquipe: boolean;
+    agora?: Date;
+  },
+): Promise<{ saidas: string[]; esperaAtendente?: string } | null> {
+  const agora = d.agora ?? new Date();
+  return naConta(prisma, d.contaId, async (tx) => {
+    const respondida = await tx.mensagem.findUnique({
+      where: { id: d.mensagemId },
+      select: { criadoEm: true, clienteId: true },
+    });
+    if (!respondida) return null;
+    const nova = await tx.mensagem.findFirst({
+      where: {
+        unidadeId: d.unidadeId,
+        telefone: d.telefone,
+        direcao: 'entrada',
+        criadoEm: { gt: respondida.criadoEm },
+      },
+      select: { id: true },
+    });
+    if (nova) return null;
+    const salva = await tx.botSessao.findUnique({
+      where: { unidadeId_telefone: { unidadeId: d.unidadeId, telefone: d.telefone } },
+    });
+    // A recepção assumiu enquanto a IA pensava: quem responde é ela.
+    const sessaoAntes = (salva?.sessao ?? {}) as Record<string, unknown>;
+    if (sessaoAntes.comAtendente === true) return null;
+    const sessao = { ...sessaoAntes, iaAvisou: true, ultimaEm: agora.toISOString() };
+    let esperaAtendente: string | undefined;
+    if (d.paraEquipe) {
+      await origemDaConversa(tx, 'ia_chamou_equipe');
+      Object.assign(sessao, { comAtendente: true, comIa: false });
+      esperaAtendente = agora.toISOString();
+    }
+    if (salva)
+      await tx.botSessao.update({
+        where: { id: salva.id },
+        data: {
+          sessao: sessao as Prisma.InputJsonValue,
+          ...(d.paraEquipe ? { atendenteDesde: salva.atendenteDesde ?? agora } : {}),
+        },
+      });
+    const saidas: string[] = [];
+    for (const texto of d.textos.filter((t) => t.trim())) {
+      const m = await tx.mensagem.create({
+        data: {
+          unidadeId: d.unidadeId,
+          clienteId: respondida.clienteId,
+          telefone: d.telefone,
+          direcao: 'saida',
+          texto,
+          status: 'pendente',
+        },
+        select: { id: true },
+      });
+      saidas.push(m.id);
+    }
+    return { saidas, ...(esperaAtendente && !salva?.atendenteDesde ? { esperaAtendente } : {}) };
+  });
+}

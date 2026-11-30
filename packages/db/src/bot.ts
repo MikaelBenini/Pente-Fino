@@ -3,6 +3,8 @@
 import { temNaConta } from './assinatura.js';
 import {
   dataLocal,
+  PALAVRAS_ASSISTENTE_IA,
+  TEXTO_OFERTA_ASSISTENTE,
   lerAvisoDeAtraso,
   lerDia,
   profissionalCitado,
@@ -80,6 +82,7 @@ import {
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
+import { iaDisponivel } from './ia-conta.js';
 import {
   agendarPeloPedido,
   mudarHorarioDoLembrete,
@@ -405,11 +408,15 @@ export async function responderComAgenda(
     dados: DadosDaConversa;
     /** Fluxo de quem vem de anúncio e se esta mensagem veio de um (pedido do dono em 16/11). */
     anuncio?: { fluxo: FluxoAnuncio; chegada: ChegadaDoAnuncio | boolean };
+    /** IA da conta liberada agora (Fase 4): quando ela entra. null/ausente = sem IA. */
+    ia?: { naoEntender: boolean; pedido: boolean } | null;
   },
 ): Promise<
   ResultadoConversa & {
     /** Começou agora a conversa automática do anúncio (marca a conversa). */
     anuncioComecou?: boolean;
+    /** Fase 4: a resposta fica com a IA (o worker chama o provedor fora da transação). */
+    paraIa?: boolean;
     agendamento?: { id: string; inicio: string };
     mudanca?: PassoDaAgenda['mudanca'];
     /** Lista de espera: "já foi preenchido" para os outros que receberam a vaga. */
@@ -503,6 +510,43 @@ export async function responderComAgenda(
       };
     }
   }
+
+  // ─── IA (Fase 4, ADR 0020) ───────────────────────────────────────────────
+  // Conversando com o assistente: tudo vai para a IA, menos MENU (volta ao menu) e ATENDENTE.
+  if (base?.comIa && !base.comAtendente && !base.pesquisa && !venceu(base, d.dados.agora)) {
+    if (d.ia && !['menu', 'inicio', '0', 'atendente', 'sair'].includes(texto))
+      return {
+        respostas: [],
+        sessao: { ...base, ultimaEm: agoraIso, erros: 0 },
+        acao: null,
+        consentimento: null,
+        avaliacao: null,
+        paraIa: true,
+      };
+  }
+  // Pediu o assistente ("ASSISTENTE") com a IA liberada para isso.
+  if (
+    d.ia?.pedido &&
+    !base?.comAtendente &&
+    !base?.pesquisa &&
+    !agenda &&
+    (PALAVRAS_ASSISTENTE_IA as readonly string[]).includes(texto)
+  )
+    return {
+      respostas: [],
+      sessao: {
+        ...(base ?? {}),
+        caminho: [],
+        comAtendente: false,
+        comIa: true,
+        ultimaEm: agoraIso,
+        erros: 0,
+      },
+      acao: null,
+      consentimento: null,
+      avaliacao: null,
+      paraIa: true,
+    };
   const emAndamento =
     !!agenda &&
     !!d.sessao &&
@@ -639,7 +683,21 @@ export async function responderComAgenda(
 
   // "Prefere pelo WhatsApp?" do site: começa o agendamento já pela conversa.
   const porAqui = texto === normalizar(TEXTO_AGENDAR_POR_AQUI);
-  const r = responder(d.menu, d.mensagens, base, porAqui ? 'agendar' : d.entrada, d.ctx);
+  const r = responder(
+    d.menu,
+    d.mensagens,
+    base ? { ...base, comIa: false } : base,
+    porAqui ? 'agendar' : d.entrada,
+    d.ctx,
+  );
+  // Fase 4: no lugar do "não entendi", a IA responde (com o menu de volta se ela não puder).
+  if (
+    d.ia?.naoEntender &&
+    (r.sessao.erros ?? 0) > (base?.erros ?? 0) &&
+    !r.sessao.comAtendente &&
+    !agenda
+  )
+    return { ...r, respostas: [], sessao: { ...r.sessao, erros: 0 }, paraIa: true };
   // Pediu atendente no meio do agendamento: o que já escolheu fica para a equipe ver.
   if (r.acao === 'falar_com_atendente' && agenda) r.sessao.pedido = agenda;
   if ((r.acao !== 'agendar' && r.acao !== 'meus_horarios') || !d.ctx.agendarPelaConversa) return r;
@@ -707,6 +765,8 @@ export type ResultadoAtendimento =
       vaga?: VagaLiberada;
       /** Avisos da central (contato novo de anúncio): o worker põe as notificações na fila. */
       notificacoes?: TrabalhoNotificacao[];
+      /** Fase 4: a IA responde esta mensagem (o worker põe na fila da IA). */
+      paraIa?: { mensagemId: string };
     };
 
 const NOME_PADRAO_CLIENTE = 'Cliente do WhatsApp';
@@ -808,7 +868,7 @@ export async function atenderMensagem(
           where: { telefone: { in: variantes }, direcao: 'entrada' },
           select: { id: true },
         });
-        await tx.mensagem.create({
+        const recebida = await tx.mensagem.create({
           data: {
             unidadeId,
             clienteId: cliente.id,
@@ -819,6 +879,7 @@ export async function atenderMensagem(
             idExterno: evento.idExterno,
             criadoEm: new Date(evento.recebidaEm),
           },
+          select: { id: true },
         });
 
         const u = await unidadeDoBot(tx, unidadeId);
@@ -892,6 +953,12 @@ export async function atenderMensagem(
           conteudo: evento.conteudo ?? (evento.texto.trim() ? 'texto' : 'midia'),
           agendarPelaConversa: await podeAgendarPelaConversa(tx, unidadeId, dataLocal(agora)),
         });
+        // Fase 4: a IA da conta, se o dono ligou e ela pode responder agora (chave, saldo, limite).
+        const disp = await iaDisponivel(tx, agora);
+        const ia = disp.pode
+          ? { naoEntender: disp.config.quandoNaoEntender, pedido: disp.config.quandoClientePedir }
+          : null;
+        if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
         const menu = lerMenu((await menuPublicado(tx, unidadeId)).menu);
         // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
         const sessaoSalva = await pesquisaValida(
@@ -923,6 +990,7 @@ export async function atenderMensagem(
             agora,
             regras: lerRegrasAgendamento(u.regrasAgendamento),
           },
+          ia,
           anuncio: {
             fluxo: await fluxoAnuncioDaUnidade(tx, u),
             chegada: {
@@ -1080,6 +1148,8 @@ export async function atenderMensagem(
           ...(notificacao ? { notificacao } : {}),
           ...(r.vaga ? { vaga: r.vaga } : {}),
           ...(notificacoes.length ? { notificacoes } : {}),
+          // Fase 4: a resposta fica com a IA, fora desta transação (o worker chama o provedor).
+          ...(r.paraIa ? { paraIa: { mensagemId: recebida.id } } : {}),
           ...(notaBaixa
             ? { notaBaixa: { avaliacaoId: notaBaixa.id, concluida: r.avaliacao!.concluida } }
             : {}),

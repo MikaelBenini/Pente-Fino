@@ -39,6 +39,8 @@ import {
 import {
   FILA_NOTIFICACOES,
   FILA_WHATSAPP_ENTRADA,
+  FILA_WHATSAPP_IA,
+  type TrabalhoIa,
   FILA_WHATSAPP_ROTINAS,
   FILA_WHATSAPP_SAIDA,
   ESPERA_ATENDENTE_MAX_MIN,
@@ -60,6 +62,7 @@ import { ProvedorEvolution, ProvedorFalso, type ProvedorWhatsApp } from '@pente-
 import { DelayedError, type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { Banco } from './banco.js';
+import { processadorDaIa } from './ia.processor.js';
 import { Batimento, rotinaDoTrabalho } from './batimento.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
@@ -210,6 +213,8 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
   private filaEntrada?: Queue<TrabalhoWhatsappEntrada>;
   private filaNotificacoes?: Queue<TrabalhoNotificacao>;
   private filaEmails?: Queue<TrabalhoEmail>;
+  private ia?: Worker<TrabalhoIa>;
+  private filaIa?: Queue<TrabalhoIa>;
   private redis?: Redis;
 
   constructor(
@@ -239,6 +244,11 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       defaultJobOptions: { removeOnComplete: { count: 1_000 }, removeOnFail: { count: 5_000 } },
     });
     this.filaEntrada = filaEntrada;
+    const filaIa = new Queue<TrabalhoIa>(FILA_WHATSAPP_IA, {
+      connection,
+      defaultJobOptions: { removeOnComplete: { count: 1_000 }, removeOnFail: { count: 5_000 } },
+    });
+    this.filaIa = filaIa;
     const filaNotificacoes = new Queue<TrabalhoNotificacao>(FILA_NOTIFICACOES, {
       connection,
       defaultJobOptions: {
@@ -566,6 +576,19 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       });
       if (r.tipo !== 'respondida') return r.tipo;
       await agendarRespostas(r, { relogio, adicionar });
+      // Fase 4: a IA responde fora desta fila (1,5 s de espera junta mensagens seguidas).
+      if (r.paraIa)
+        await filaIa.add(
+          'ia',
+          {
+            contaId: r.contaId,
+            unidadeId: r.unidadeId,
+            instancia: r.instancia,
+            telefone: job.data.telefone,
+            mensagemId: r.paraIa.mensagemId,
+          },
+          { delay: 1_500, jobId: `ia_${r.paraIa.mensagemId}` },
+        );
       if (r.agendamento) {
         const trabalhos = await naConta(this.banco.prisma, r.contaId, (tx) =>
           lembretesDoAgendamento(tx, r.contaId, r.agendamento!.id),
@@ -640,6 +663,28 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       );
     }
 
+    // Fase 4: as respostas da IA, algumas ao mesmo tempo (cada uma espera o provedor).
+    this.ia = new Worker<TrabalhoIa>(
+      FILA_WHATSAPP_IA,
+      processadorDaIa({
+        prisma: this.banco.prisma,
+        appUrl: this.config.APP_URL,
+        chavePlataforma: this.config.PLATAFORMA_CHAVE
+          ? Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64')
+          : undefined,
+        chaveCreditos: this.config.ANTHROPIC_API_KEY_CREDITOS || undefined,
+        agendar: (r) => agendarRespostas(r, { relogio, adicionar }),
+        adicionarEntrada: (nome, dados, opcoes) => filaEntrada.add(nome, dados, opcoes),
+        adicionarNotificacao: (n) => filaNotificacoes.add('push', n),
+      }),
+      { connection, concurrency: 4 },
+    );
+    this.ia.on('failed', (job, erro) =>
+      this.logger.error(
+        `Resposta da IA falhou (mensagem ${job?.data.mensagemId}): ${erro.message}`,
+      ),
+    );
+
     this.saida = new Worker<TrabalhoWhatsappSaida>(
       FILA_WHATSAPP_SAIDA,
       processadorDeSaida(this.banco.prisma, provedor, { relogio }),
@@ -653,7 +698,13 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
   }
 
   async onApplicationShutdown(): Promise<void> {
-    await Promise.all([this.entrada?.close(), this.rotinas?.close(), this.saida?.close()]);
+    await Promise.all([
+      this.entrada?.close(),
+      this.rotinas?.close(),
+      this.saida?.close(),
+      this.ia?.close(),
+    ]);
+    await this.filaIa?.close();
     await this.filaRotinas?.close();
     await this.filaSaida?.close();
     await this.filaEntrada?.close();

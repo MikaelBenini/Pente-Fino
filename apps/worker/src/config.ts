@@ -23,6 +23,11 @@ const esquema = z.object({
   DATABASE_URL: z.string().startsWith('postgresql://'),
   /** Admin F3: conexão da administração, para os alertas da equipe; sem ela, sem alertas. */
   DATABASE_PLATAFORMA_URL: z.string().startsWith('postgresql://').optional(),
+  /**
+   * Fase 4 (ADR 0020): nossa chave da Anthropic, para as contas que usam os créditos do Pente Fino.
+   * Sem ela, só a chave própria de cada barbearia funciona.
+   */
+  ANTHROPIC_API_KEY_CREDITOS: z.string().default(''),
   /** Endereço do painel, para o link de agendamento nas respostas do bot. */
   APP_URL: z.url().transform((u) => u.replace(/\/$/, '')),
   WHATSAPP_PROVEDOR: z.enum(['evolution', 'falso']).default('evolution'),

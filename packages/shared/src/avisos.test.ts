@@ -168,6 +168,7 @@ describe('preferências de avisos', () => {
       'whatsapp_protegido',
       'mentoria',
       'mensalidade_vencida',
+      'ia_limite',
     ]);
   });
 

@@ -10,7 +10,7 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0004 | [Lançamento único: a comanda nasce do agendamento](0004-lancamento-unico.md) | Aceita | 2026-11-03 |
 | 0005 | [Preço e comissão com vigência, gravados no item](0005-vigencia-gravada-no-item.md) | Aceita | 2026-11-03 |
 | 0006 | [WhatsApp pela Evolution API (QR Code)](0006-whatsapp-evolution-api.md) | Aceita | 2026-11-03 |
-| 0007 | [Bot sem IA](0007-bot-sem-ia.md) | Em revisão (Fase 4 do plano multissegmento) | 2026-11-03 |
+| 0007 | [Bot sem IA](0007-bot-sem-ia.md) | Substituída pela 0020 | 2026-11-03 |
 | 0008 | [Hospedagem numa VPS com Docker Compose](0008-vps-docker-compose.md) | Aceita | 2026-11-03 |
 | 0009 | [Regras de cálculo em packages/shared, com teste](0009-regras-no-shared.md) | Aceita | 2026-11-03 |
 | 0010 | [Sem páginas repetidas](0010-sem-paginas-repetidas.md) | Aceita | 2026-11-11 |
@@ -23,3 +23,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0017 | [Ficha e anamnese: dado sensível cifrado, permissão própria e registro de leitura](0017-ficha-clinica-e-lgpd.md) | Aceita | 2026-11-28 |
 | 0018 | [Fase 2: bolinhas por papel, a comanda continua e a identidade de cada negócio](0018-fase-2-bolinhas-e-identidade.md) | Aceita | 2026-11-29 |
 | 0019 | [Plano de acesso e check-in: o clube dá entrada](0019-plano-de-acesso-e-checkin.md) | Aceita | 2026-11-30 |
+| 0020 | [IA opcional no bot (substitui a 0007)](0020-ia-opcional-no-bot.md) | Aceita | 2026-12-01 |

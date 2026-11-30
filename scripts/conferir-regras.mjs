@@ -94,8 +94,8 @@ for (const p of fontes.filter((f) => /apps\/api|packages\/db/.test(f))) {
   }
 }
 
-// 4. Nada de IA no produto (ADR 0007), até a ADR que a substitui na Fase 4 ser aceita: nenhum SDK
-//    de provedor de IA nas dependências.
+// 4. IA (ADR 0007, substituída pela 0020): sem a ADR nova, nenhum SDK de IA; com ela, o SDK só em
+//    packages/ia.
 {
   const adrSubstituida = /Status:\*\*\s*Substituída/.test(
     ler(join(RAIZ, 'docs/decisoes/0007-bot-sem-ia.md')),
@@ -106,14 +106,22 @@ for (const p of fontes.filter((f) => /apps\/api|packages\/db/.test(f))) {
   );
   const sdk =
     /"(openai|@anthropic-ai\/[\w-]+|@google\/(genai|generative-ai)|ai|@ai-sdk\/[\w-]+)"\s*:/;
-  if (!adrSubstituida)
-    for (const p of pacotes)
-      if (sdk.test(ler(p)))
-        falhar(
-          'SDK de IA com a ADR 0007 (bot sem IA) em vigor',
-          rel(p),
-          'a IA entra na Fase 4: aceite a ADR nova (que substitui a 0007) antes',
-        );
+  for (const p of pacotes) {
+    if (!sdk.test(ler(p))) continue;
+    if (!adrSubstituida)
+      falhar(
+        'SDK de IA com a ADR 0007 (bot sem IA) em vigor',
+        rel(p),
+        'a IA entra na Fase 4: aceite a ADR nova (que substitui a 0007) antes',
+      );
+    // ADR 0020: o SDK de IA fica só em packages/ia (o resto usa o pacote, com as ferramentas).
+    else if (!rel(p).startsWith('packages/ia/'))
+      falhar(
+        'SDK de IA fora de packages/ia',
+        rel(p),
+        'use o @pente-fino/ia (ADR 0020): o provedor fica atrás dele, com o limite e a medição',
+      );
+  }
 }
 
 // 5. Dinheiro em centavos: nada de parseFloat/toFixed sobre valores monetários nas regras e na API.

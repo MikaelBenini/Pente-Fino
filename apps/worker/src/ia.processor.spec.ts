@@ -1,0 +1,116 @@
+import { TEXTO_AVISO_IA, TEXTO_IA_INDISPONIVEL, type TrabalhoIa } from '@pente-fino/shared';
+import type { Job } from 'bullmq';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => ({
+  contextoDaIa: vi.fn(),
+  ferramentasDaIa: vi.fn(() => []),
+  gravarRespostaDaIa: vi.fn(),
+  registrarUsoDaIa: vi.fn(async () => ({ custo: 10, notificacoes: [] })),
+  lembretesDoAgendamento: vi.fn(async () => []),
+  avisarEquipeSobreHorario: vi.fn(async () => null),
+  notificacaoDoHorario: vi.fn(async () => null),
+  naConta: vi.fn(async (_p: unknown, _c: string, fn: (tx: unknown) => unknown) => fn({})),
+}));
+vi.mock('@pente-fino/db', () => db);
+
+const { processadorDaIa } = await import('./ia.processor.js');
+
+const job = {
+  data: {
+    contaId: 'c',
+    unidadeId: 'u',
+    instancia: 'i',
+    telefone: '5511999990000',
+    mensagemId: 'm',
+  },
+} as Job<TrabalhoIa>;
+
+const contexto = {
+  contaId: 'c',
+  unidadeId: 'u',
+  clienteId: 'cl',
+  config: { limiteMensalCentavos: 5000 },
+  modo: 'chave_propria',
+  chave: 'sk-ant-x',
+  sistema: 's',
+  historico: [{ de: 'cliente', texto: 'oi' }],
+  jaAvisou: false,
+  dados: {},
+};
+
+function deps(responder = vi.fn()) {
+  const agendar = vi.fn(async () => undefined);
+  return {
+    d: {
+      prisma: {} as never,
+      appUrl: 'http://app',
+      agendar,
+      adicionarEntrada: vi.fn(async () => undefined),
+      adicionarNotificacao: vi.fn(async () => undefined),
+      responder,
+    },
+    agendar,
+    responder,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.gravarRespostaDaIa.mockResolvedValue({ saidas: ['s1', 's2'] });
+});
+
+describe('processador da IA', () => {
+  it('sem IA agora: o aviso de assistente indisponível, sem chamar o provedor', async () => {
+    db.contextoDaIa.mockResolvedValue({ indisponivel: 'limite_do_mes' });
+    const { d, responder } = deps();
+    expect(await processadorDaIa(d)(job)).toContain('indisponível');
+    expect(responder).not.toHaveBeenCalled();
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ textos: [TEXTO_IA_INDISPONIVEL], paraEquipe: false }),
+    );
+  });
+
+  it('responde com o aviso de IA na primeira vez, mede o uso e põe na fila de saída', async () => {
+    db.contextoDaIa.mockResolvedValue(contexto);
+    const { d, agendar } = deps(
+      vi.fn(async () => ({
+        texto: 'Tenho 10:00 amanhã. Marco?',
+        paraEquipe: false,
+        uso: { entrada: 100, saida: 20, cacheLeitura: 0, cacheEscrita: 0 },
+        chamadas: ['horarios_livres'],
+      })),
+    );
+    await processadorDaIa(d)(job);
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ textos: [TEXTO_AVISO_IA, 'Tenho 10:00 amanhã. Marco?'] }),
+    );
+    expect(db.registrarUsoDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ modo: 'chave_propria', ferramentas: ['horarios_livres'] }),
+    );
+    expect(agendar).toHaveBeenCalledWith({ contaId: 'c', instancia: 'i', saidas: ['s1', 's2'] });
+  });
+
+  it('a IA chamou a equipe: a conversa passa para a recepção', async () => {
+    db.contextoDaIa.mockResolvedValue({ ...contexto, jaAvisou: true });
+    const { d } = deps(
+      vi.fn(async () => ({
+        texto: null,
+        paraEquipe: true,
+        uso: { entrada: 50, saida: 5, cacheLeitura: 0, cacheEscrita: 0 },
+        chamadas: ['chamar_equipe'],
+      })),
+    );
+    await processadorDaIa(d)(job);
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({
+        textos: ['Certo! Alguém da equipe vai responder por aqui.'],
+        paraEquipe: true,
+      }),
+    );
+  });
+});

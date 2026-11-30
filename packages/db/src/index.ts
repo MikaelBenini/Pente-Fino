@@ -53,6 +53,8 @@ export async function naConta<T>(
 }
 export * from './agenda.js';
 export * from './agendar-bot.js';
+export * from './ia-bot.js';
+export * from './ia-conta.js';
 export * from './lembretes.js';
 export * from './despesas-fixas.js';
 export * from './equipe-whatsapp.js';

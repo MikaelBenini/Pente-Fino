@@ -29,6 +29,8 @@ export interface PagamentoWebhook {
   clientPaymentDate?: string | null;
   /** Valor depois da taxa do Asaas (o split usa este). */
   netValue?: number | null;
+  /** Referência nossa na cobrança (créditos de IA: "credito_ia:<conta>:<valor>"). */
+  externalReference?: string | null;
   /** Quando o Asaas prevê o crédito na conta. */
   estimatedCreditDate?: string | null;
   /** Split da cobrança (clube online): quanto foi para cada carteira, em reais. */
@@ -68,6 +70,14 @@ export interface ProvedorCobranca {
     split?: { walletId: string; percentual: number };
   }): Promise<{ id: string }>;
   cobrancasDaAssinatura(assinatura: string): Promise<CobrancaExterna[]>;
+  /** Cobrança avulsa (créditos de IA): o cliente escolhe Pix, boleto ou cartão na página. */
+  criarCobranca(d: {
+    cliente: string;
+    valor: number;
+    vencimento: DataISO;
+    descricao: string;
+    referencia: string;
+  }): Promise<{ id: string; link: string | null }>;
   /**
    * A cobrança como está agora no Asaas; null se não existe. O webhook usa isto em vez do corpo
    * recebido (segurança W1): nem com o token vazado dá para inventar pagamento.
@@ -193,6 +203,18 @@ export class ProvedorAsaas implements ProvedorCobranca {
         : {}),
     });
     return { id: r.id };
+  }
+
+  async criarCobranca(d: Parameters<ProvedorCobranca['criarCobranca']>[0]) {
+    const r = await this.pedir<{ id: string; invoiceUrl?: string | null }>('POST', '/payments', {
+      customer: d.cliente,
+      billingType: 'UNDEFINED',
+      value: d.valor / 100,
+      dueDate: d.vencimento,
+      description: d.descricao,
+      externalReference: d.referencia,
+    });
+    return { id: r.id, link: r.invoiceUrl ?? null };
   }
 
   async configurarNotaAssinatura(assinatura: string, c: ConfigNotaFiscal) {
@@ -375,6 +397,15 @@ export class ProvedorCobrancaFalso implements ProvedorCobranca {
 
   async cobrancasDaAssinatura(assinatura: string) {
     return this.assinaturas.get(assinatura) ?? [];
+  }
+
+  /** Teste: as cobranças avulsas criadas (créditos de IA). */
+  readonly avulsas = new Map<string, Parameters<ProvedorCobranca['criarCobranca']>[0]>();
+
+  async criarCobranca(d: Parameters<ProvedorCobranca['criarCobranca']>[0]) {
+    const id = `pay_falso_${this.rodada}_${++this.seq}`;
+    this.avulsas.set(id, d);
+    return { id, link: `https://sandbox.asaas.com/i/${id}` };
   }
 
   /** Teste: o que o "Asaas" devolve em GET /payments/{id} e GET /invoices/{id}. */

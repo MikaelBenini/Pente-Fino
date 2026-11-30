@@ -1,0 +1,201 @@
+// IA opcional do bot (Fase 4, ADR 0020; decisões do dono em 01/12/2026): desligada por padrão, o
+// menu continua sendo o caminho principal. Liga em dois momentos: quando o bot não entende (no
+// lugar de chamar a equipe) e quando o cliente pede para conversar com o assistente. Quem paga:
+// a chave própria da barbearia (paga direto ao provedor) ou os créditos comprados de nós. Regras
+// puras; o banco mede e o worker chama o provedor.
+import { z } from 'zod';
+
+export const MODOS_IA = ['desligada', 'chave_propria', 'creditos'] as const;
+export type ModoIa = (typeof MODOS_IA)[number];
+
+export const NOME_MODO_IA: Readonly<Record<ModoIa, string>> = {
+  desligada: 'Desligada',
+  chave_propria: 'Chave própria (você paga direto à Anthropic)',
+  creditos: 'Créditos do Pente Fino',
+};
+
+/** O modelo do bot: barato e rápido para respostas curtas (escolha do dono em 01/12/2026). */
+export const MODELO_IA_BOT = 'claude-haiku-5-5';
+
+/**
+ * Preço por milhão de tokens, em dólar, da tabela do provedor quando foi implementado
+ * (01/12/2026). O custo de cada conversa sai daqui; revisar quando o provedor mudar o preço.
+ */
+export const PRECO_IA_USD_POR_MTOK: Readonly<
+  Record<string, { entrada: number; saida: number; cacheLeitura: number; cacheEscrita: number }>
+> = {
+  'claude-haiku-5-5': { entrada: 0.1, saida: 0.5, cacheLeitura: 0.01, cacheEscrita: 0.125 },
+};
+
+/** Cotação usada para converter o custo em reais quando a administração não definiu outra. */
+export const COTACAO_DOLAR_PADRAO = 5.5;
+
+export const configIaSchema = z.object({
+  modo: z.enum(MODOS_IA).default('desligada'),
+  /** IA no lugar do "não entendi" (antes de chamar a equipe). */
+  quandoNaoEntender: z.boolean().default(true),
+  /** O cliente pode pedir para conversar com o assistente ("ASSISTENTE"). */
+  quandoClientePedir: z.boolean().default(true),
+  /** Teto de gasto no mês, em centavos (chave própria e créditos); ao chegar, volta ao menu. */
+  limiteMensalCentavos: z
+    .number()
+    .int()
+    .min(500, { error: 'O limite mínimo é R$ 5,00.' })
+    .max(500_000)
+    .default(5_000),
+});
+export type ConfigIa = z.infer<typeof configIaSchema>;
+
+export const CONFIG_IA_PADRAO: ConfigIa = configIaSchema.parse({});
+
+/** Lê a configuração gravada na conta (JSON); inválida ou ausente, a padrão (desligada). */
+export function lerConfigIa(valor: unknown): ConfigIa {
+  const r = configIaSchema.safeParse(valor ?? {});
+  return r.success ? r.data : CONFIG_IA_PADRAO;
+}
+
+/** Entrada da tela: a configuração e, só quando muda, a chave (nunca devolvida depois). */
+export const salvarConfigIaSchema = configIaSchema.extend({
+  chave: z
+    .string()
+    .trim()
+    .regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, {
+      error: 'Cole a chave da Anthropic (começa com sk-ant-).',
+    })
+    .optional(),
+});
+export type SalvarConfigIa = z.infer<typeof salvarConfigIaSchema>;
+
+export interface UsoTokens {
+  entrada: number;
+  saida: number;
+  cacheLeitura: number;
+  cacheEscrita: number;
+}
+
+/**
+ * Custo de uma chamada em milésimos de centavo (inteiro: dinheiro nunca em float no banco). Um
+ * milésimo de centavo é R$ 0,00001.
+ */
+export function custoEmMilesimos(
+  uso: UsoTokens,
+  modelo: string = MODELO_IA_BOT,
+  cotacao = COTACAO_DOLAR_PADRAO,
+): number {
+  const p = PRECO_IA_USD_POR_MTOK[modelo] ?? PRECO_IA_USD_POR_MTOK[MODELO_IA_BOT]!;
+  const usd =
+    (uso.entrada * p.entrada +
+      uso.saida * p.saida +
+      uso.cacheLeitura * p.cacheLeitura +
+      uso.cacheEscrita * p.cacheEscrita) /
+    1_000_000;
+  // usd × cotação = reais; × 100 = centavos; × 1000 = milésimos de centavo.
+  // Arredonda o ruído do float (55000,000000001) antes de subir para o milésimo inteiro.
+  return Math.ceil(Math.round(usd * cotacao * 100_000 * 1e6) / 1e6);
+}
+
+/** Milésimos de centavo → centavos (arredonda para cima: o cliente nunca vê gasto a menos). */
+export const milesimosParaCentavos = (m: number) => Math.ceil(m / 1000);
+
+/** Faixa de alerta do gasto no mês: 50, 80 ou 100% do limite (null abaixo de 50%). */
+export function faixaDeAlertaIa(
+  gastoCentavos: number,
+  limiteCentavos: number,
+): 50 | 80 | 100 | null {
+  if (limiteCentavos <= 0) return null;
+  const p = (gastoCentavos / limiteCentavos) * 100;
+  return p >= 100 ? 100 : p >= 80 ? 80 : p >= 50 ? 50 : null;
+}
+
+/** Tokens médios de uma resposta do bot com IA (prompt com o catálogo + histórico curto). */
+export const TOKENS_MEDIOS_POR_RESPOSTA_IA: UsoTokens = {
+  entrada: 1_500,
+  saida: 150,
+  cacheLeitura: 2_500,
+  cacheEscrita: 0,
+};
+
+/**
+ * Estimativa de gasto no mês antes de ligar (IA3): as mensagens que o bot recebeu nos últimos 30
+ * dias × a parte que chegaria à IA × o custo médio de uma resposta. Em centavos.
+ */
+export function estimativaMensalIa(d: {
+  mensagensMes: number;
+  /** Parte das mensagens que vai para a IA (0 a 1): só o "não entendi" é pouco; conversa, mais. */
+  fracaoParaIa: number;
+  cotacao?: number;
+}): number {
+  const respostas = Math.round(d.mensagensMes * Math.min(1, Math.max(0, d.fracaoParaIa)));
+  return milesimosParaCentavos(
+    respostas * custoEmMilesimos(TOKENS_MEDIOS_POR_RESPOSTA_IA, MODELO_IA_BOT, d.cotacao),
+  );
+}
+
+/** O cliente pediu para conversar com o assistente (palavras exatas, já normalizadas). */
+export const PALAVRAS_ASSISTENTE_IA = [
+  'assistente',
+  'falar com o assistente',
+  'falar com assistente',
+  'conversar',
+  'ia',
+] as const;
+
+/** Linha que o menu ganha quando o cliente pode pedir a IA. */
+export const TEXTO_OFERTA_ASSISTENTE =
+  'Prefere escrever do seu jeito? Responda ASSISTENTE para conversar com o nosso assistente automático.';
+
+/** Aviso na primeira resposta da IA (LGPD: o cliente sabe que é uma IA). */
+export const TEXTO_AVISO_IA =
+  '🤖 Aqui é o assistente automático (IA). Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.';
+
+/** A IA não pôde responder (limite, chave inválida, provedor fora): o menu de sempre. */
+export const TEXTO_IA_INDISPONIVEL =
+  'O assistente não está disponível agora. Mande MENU para ver as opções ou ATENDENTE para falar com a equipe.';
+
+/** Quantas idas e voltas de ferramenta uma resposta pode ter (ver horários, marcar...). */
+export const PASSOS_MAXIMOS_IA = 6;
+/** Mensagens do histórico que vão para a IA (as mais recentes, das últimas 24 h). */
+export const HISTORICO_IA = 16;
+
+/** O que a tela Configurações → Assistente com IA mostra. */
+export interface SituacaoIa {
+  config: ConfigIa;
+  temChave: boolean;
+  gastoMesCentavos: number;
+  saldoCentavos: number;
+  /** Mensagens que o bot recebeu nos últimos 30 dias (base da estimativa). */
+  mensagensMes: number;
+  /** Estimativa do gasto no mês (centavos): só no "não entendi" e conversando com o assistente. */
+  estimativa: { soNaoEntender: number; conversa: number };
+}
+
+// ─── Créditos (Fase 4, modo "creditos") ─────────────────────────────────────
+
+/**
+ * Margem sobre o custo do provedor nos créditos (padrão a confirmar com o dono): uma resposta que nos
+ * custa R$ 0,01 desconta R$ 0,015 dos créditos. Na chave própria não há margem (a barbearia paga
+ * direto ao provedor).
+ */
+export const MARGEM_CREDITOS_IA = 0.5;
+
+/** Pacotes de créditos à venda, em centavos. */
+export const PACOTES_CREDITOS_IA = [2_000, 5_000, 10_000] as const;
+
+export const comprarCreditosIaSchema = z.object({
+  valorCentavos: z
+    .number()
+    .int()
+    .refine((v) => (PACOTES_CREDITOS_IA as readonly number[]).includes(v), {
+      error: 'Escolha um dos pacotes de créditos.',
+    }),
+});
+
+/** O que a resposta conta para o cliente: o custo, ou o custo com a margem nos créditos. */
+export function cobradoEmMilesimos(custoMilesimos: number, modo: 'chave_propria' | 'creditos') {
+  return modo === 'creditos'
+    ? Math.ceil(custoMilesimos * (1 + MARGEM_CREDITOS_IA))
+    : custoMilesimos;
+}
+
+/** Referência da cobrança de créditos no Asaas (o webhook reconhece pelo começo). */
+export const PREFIXO_COBRANCA_CREDITOS_IA = 'credito_ia:';

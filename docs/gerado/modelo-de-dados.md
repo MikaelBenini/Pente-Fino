@@ -2,13 +2,13 @@
 
 # Modelo de dados
 
-76 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+78 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 38 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 40 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 29 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -84,6 +84,8 @@
 | [CheckIn](#checkin) | `check_in` | 10 | sim | Entrada do aluno (Fase 1c, A2): uma por dia e unidade, conferida contra o plano de acesso. |
 | [Turma](#turma) | `turma` | 12 | sim | Turma (Fase 1c, A4): aula em grupo nos dias da semana, com horário, instrutor e vagas. |
 | [ReservaTurma](#reservaturma) | `reserva_turma` | 10 | sim | Vaga reservada numa aula (turma + dia); a lista de presença marca presente ou faltou. |
+| [UsoIa](#usoia) | `uso_ia` | 13 | sim | Cada resposta da IA do bot (Fase 4, ADR 0020): tokens e custo, para o limite do mês e o extrato. |
+| [CreditoIa](#creditoia) | `credito_ia` | 8 | sim | Extrato dos créditos de IA (Fase 4): compra soma, consumo subtrai. O saldo é a soma, nunca um contador. |
 
 ## Relações
 
@@ -273,6 +275,8 @@ erDiagram
   Turma ||--o{ ReservaTurma : "turma"
   Cliente ||--o{ ReservaTurma : "cliente"
   Usuario |o--o{ ReservaTurma : "criadoPor"
+  Conta ||--o{ UsoIa : "conta"
+  Conta ||--o{ CreditoIa : "conta"
 ```
 
 ## Campos por entidade
@@ -302,6 +306,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | pesquisaPosAtendimento | Boolean | sim | Pesquisa de 1 a 5 pelo WhatsApp depois do atendimento (o dono pode desligar).; padrão true; coluna `pesquisa_pos_atendimento` |
 | automacoes | Json | sim | Automações do pós-atendimento (retorno, aniversário); JSON validado em packages/shared/src/automacoes.ts.; padrão "{}" |
 | checkinCarenciaDias | Int | sim | Fase 1c (A5): dias depois do vencimento em que o aluno ainda faz check-in (0 = bloqueia no vencimento).; padrão 0; coluna `checkin_carencia_dias` |
+| ia | Json | sim | Fase 4 (ADR 0020): configuração da IA do bot (modo, quando entra, limite mensal).; padrão "{}" |
+| iaChaveCifrada | String | não | Chave própria da Anthropic, cifrada com a chave da conta (nunca em claro nem devolvida).; coluna `ia_chave_cifrada` |
 | pix | Json | não | Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe). |
 | documento | String | não | CPF ou CNPJ de quem paga a assinatura (só dígitos); o Asaas exige. |
 | asaasClienteId | String | não | Cliente e assinatura no Asaas (cobrança automática, Etapa 10.1 em teste e 23).; único; coluna `asaas_cliente_id` |
@@ -375,6 +381,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | pacotes | Pacote[] | não | lista de Pacote |
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
 | checkins | CheckIn[] | não | lista de CheckIn |
+| usosIa | UsoIa[] | não | lista de UsoIa |
+| creditosIa | CreditoIa[] | não | lista de CreditoIa |
 | turmas | Turma[] | não | lista de Turma |
 | reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
 | fichaModelos | FichaModelo[] | não | lista de FichaModelo |
@@ -2171,6 +2179,47 @@ Tabela `reserva_turma`. Vaga reservada numa aula (turma + dia); a lista de prese
 | criadoPor | Usuario | não | relação com Usuario |
 
 Restrições: único (turmaId, clienteId, dia) · índice (contaId) · índice (turmaId, dia).
+
+### UsoIa
+
+Tabela `uso_ia`. Cada resposta da IA do bot (Fase 4, ADR 0020): tokens e custo, para o limite do mês e o extrato.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | não | coluna `unidade_id` |
+| modo | String | sim | chave_propria ou creditos (quem pagou). |
+| modelo | String | sim |  |
+| tokensEntrada | Int | sim | coluna `tokens_entrada` |
+| tokensSaida | Int | sim | coluna `tokens_saida` |
+| tokensCacheLeitura | Int | sim | padrão 0; coluna `tokens_cache_leitura` |
+| tokensCacheEscrita | Int | sim | padrão 0; coluna `tokens_cache_escrita` |
+| custoMilesimos | Int | sim | Custo em milésimos de centavo (R$ 0,00001), pela tabela de preço e a cotação do dia.; coluna `custo_milesimos` |
+| cobradoMilesimos | Int | sim | O que conta para o cliente (limite do mês e créditos): o custo, ou o custo com a margem nos créditos.; padrão 0; coluna `cobrado_milesimos` |
+| ferramentas | String[] | não | Ferramentas que a IA chamou nesta resposta (ver horários, marcar...).; padrão [] |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+
+Restrições: índice (contaId, criadoEm).
+
+### CreditoIa
+
+Tabela `credito_ia`. Extrato dos créditos de IA (Fase 4): compra soma, consumo subtrai. O saldo é a soma, nunca um contador.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| tipo | String | sim | compra, consumo ou ajuste (administração). |
+| valorMilesimos | Int | sim | Milésimos de centavo: positivo na compra, negativo no consumo.; coluna `valor_milesimos` |
+| descricao | String | sim |  |
+| usoIaId | String | não | único; coluna `uso_ia_id` |
+| cobrancaId | String | não | Cobrança da compra no Asaas (quando foi paga online).; único; coluna `cobranca_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+
+Restrições: índice (contaId, criadoEm).
 
 ## Enums
 
