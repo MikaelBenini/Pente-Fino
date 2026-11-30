@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (conectar o WhatsApp)
+
+- **QR Code que expira:** se ninguém lê o QR a tempo, a tela gera outro sozinha (até 4 vezes) e avisa "O QR Code expirou e já geramos outro". Depois disso, pede com calma para gerar outro com o celular na mão, no botão "Gerar outro QR Code". Antes, a tela parava sem QR e às vezes mostrava "a conexão caiu" com a data de uma queda antiga.
+- Um tropeço passageiro do serviço do WhatsApp com o QR na tela vira "Tentando de novo…", sem alarme.
+
 ### Adicionado (assistente com IA)
 
 - **Recado para o assistente:** no painel do assistente, o dono escreve em poucas frases o jeito do negócio ("sempre ofereça o combo corte + barba", "não atendemos criança") e o assistente segue nas conversas. O recado nunca passa por cima das regras de segurança.
