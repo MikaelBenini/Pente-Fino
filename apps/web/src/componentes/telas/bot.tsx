@@ -1623,6 +1623,8 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
   const gerarQr = () => conectar.mutate({ automatico: false });
   const desconectar = useMutation({
     mutationFn: () => api<ConexaoBot>(`bot/conexao/${u.id}`, { metodo: 'DELETE' }),
+    // Quem desconecta encerra a sessão: o QR não se renova sozinho.
+    onMutate: () => setSessaoQr(false),
     onSuccess: (c) => {
       setConfirmar(false);
       guardar(c);
