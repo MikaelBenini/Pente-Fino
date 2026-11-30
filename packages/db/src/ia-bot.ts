@@ -470,3 +470,37 @@ export async function gravarRespostaDaIa(
     return { saidas, ...(esperaAtendente && !salva?.atendenteDesde ? { esperaAtendente } : {}) };
   });
 }
+
+/**
+ * Problema na conta do provedor que só o dono resolve (chave recusada, sem crédito na Anthropic):
+ * aviso na central para dono e gestor, uma vez por dia e motivo. O bot volta ao menu enquanto isso.
+ */
+export async function avisarProblemaDaIa(
+  prisma: PrismaClient,
+  d: {
+    contaId: string;
+    unidadeId: string;
+    motivo: 'chave_invalida' | 'sem_credito';
+    modo: 'chave_propria' | 'creditos';
+    agora?: Date;
+  },
+) {
+  const agora = d.agora ?? new Date();
+  return naConta(prisma, d.contaId, (tx) =>
+    gravarAviso(tx, d.contaId, d.unidadeId, {
+      tipo: 'ia_limite',
+      titulo:
+        d.motivo === 'chave_invalida'
+          ? 'O assistente parou: a chave da Anthropic foi recusada'
+          : 'O assistente parou: a conta da Anthropic está sem crédito',
+      texto:
+        d.modo === 'creditos'
+          ? 'O bot voltou ao menu de sempre. A equipe do Pente Fino já foi avisada.'
+          : d.motivo === 'chave_invalida'
+            ? 'O bot voltou ao menu de sempre. Confira ou troque a chave em Bot → Respostas → Assistente com IA.'
+            : 'O bot voltou ao menu de sempre. Ponha crédito na sua conta da Anthropic (console.anthropic.com → Plans & Billing).',
+      link: '/bot',
+      chave: `ia_problema:${d.motivo}:${dataLocal(agora)}`,
+    }),
+  );
+}

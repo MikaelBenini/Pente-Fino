@@ -51,7 +51,8 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] F5: alertas (margem negativa, clube no prejuízo, despesa subindo 3 meses)
 - [ ] **Fase 4 · IA opcional** (aprovada em 01/12/2026; ADR 0020 substitui a 0007)
   - [x] IA no bot: no lugar do "não entendi" e quando o cliente pede (ASSISTENTE), chave própria ou créditos, limite mensal e avisos
-  - [ ] Confirmar a margem dos créditos (hoje 50% sobre o custo do provedor, `MARGEM_CREDITOS_IA`) e a cotação do dólar (`COTACAO_DOLAR_PADRAO`)
+  - [x] Margem dos créditos confirmada pelo dono em 01/12/2026: 50% sobre o custo do provedor (`MARGEM_CREDITOS_IA`)
+  - [ ] Cotação do dólar (`COTACAO_DOLAR_PADRAO`, hoje R$ 5,50): revisar de tempos em tempos
   - [ ] Pôr a `ANTHROPIC_API_KEY_CREDITOS` no `.env` da VPS para os créditos funcionarem em produção
   - [ ] Aviso de privacidade ao cliente final sobre a IA (texto jurídico)
   - [ ] IA5: assistente do painel
