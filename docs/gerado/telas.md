@@ -2,7 +2,7 @@
 
 # Telas
 
-84 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+85 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -74,10 +74,11 @@
 
 | Rota | Componente | Arquivo |
 | --- | --- | --- |
-| `/` | ComandaExemplo (`componentes/comanda-exemplo.tsx`) | `apps/web/src/app/(site)/page.tsx` |
+| `/` | BotaoVideo (`componentes/site/botao-video.tsx`) | `apps/web/src/app/(site)/page.tsx` |
 | `/agenda-online-para-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/agenda-online-para-barbearia/page.tsx` |
 | `/agenda-para-barbeiro` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/agenda-para-barbeiro/page.tsx` |
 | `/aplicativo-para-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/aplicativo-para-barbearia/page.tsx` |
+| `/barbearia` | ComandaExemplo (`componentes/comanda-exemplo.tsx`) | `apps/web/src/app/(site)/barbearia/page.tsx` |
 | `/blog` | ListaDoBlog (`componentes/site/pagina-blog.tsx`) | `apps/web/src/app/(site)/blog/page.tsx` |
 | `/blog/faturamento-nao-e-lucro` | metadadosPost (`componentes/site/pagina-blog.tsx`) | `apps/web/src/app/(site)/blog/faturamento-nao-e-lucro/page.tsx` |
 | `/calculadora/comissao-de-barbeiro` | CalculadoraComissao (`componentes/site/calculadoras-extras.tsx`) | `apps/web/src/app/(site)/calculadora/comissao-de-barbeiro/page.tsx` |

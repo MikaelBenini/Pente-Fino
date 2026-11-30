@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (site)
+
+- **Página inicial como vitrine dos produtos:** a abertura fala de atendimento no WhatsApp para qualquer negócio, com os cartões do Bot de WhatsApp (R$ 49,90 por número, Agenda por mais R$ 10), do sistema para barbearia e do sistema para beleza, estética e tatuagem. As telas do sistema aparecem em cartões que deslizam (slideshow), com fotos novas do bot e das conversas. O conteúdo de barbearia de antes está em `/barbearia`.
+- A prévia do link (WhatsApp e redes) deixou de falar só de barbearia.
+
 ### Mudado (bot de WhatsApp para qualquer negócio)
 
 - **O bot de WhatsApp serve a qualquer negócio**, não só a quem marca horário. A conta nova recebe um menu geral: "Produtos e preços", "Fazer um pedido ou orçamento" (vai direto para a equipe), "Endereço e horário" e "Falar com um atendente". Continua R$ 49,90 por número.

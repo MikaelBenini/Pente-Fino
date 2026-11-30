@@ -1,406 +1,252 @@
 import {
   DIAS_TESTE,
-  LUCRO_POR_SERVICO_NO_PRO,
-  textoEconomiaAnual,
-  type PlanoConta,
-  type Recurso,
+  formatarMoeda,
+  PRECO_AGENDA_ATENDIMENTO,
+  precoPorMes,
 } from '@pente-fino/shared';
 import {
-  BellRing,
-  HandCoins,
-  Repeat,
-  SlidersHorizontal,
-  Building2,
+  Bot,
   CalendarCheck,
   Check,
-  ClipboardCheck,
-  Crown,
-  FileSpreadsheet,
-  ListOrdered,
   MessageCircle,
-  Minus,
-  Printer,
-  ShieldCheck,
-  Smartphone,
-  Star,
-  Store,
-  UserCog,
-  Users,
-  Wallet,
-  X,
+  QrCode,
+  Scissors,
+  Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ComandaExemplo } from '@/componentes/comanda-exemplo';
-import { CalculadoraSobra } from '@/componentes/site/calculadora-sobra';
-import { BotaoWhatsappSite } from '@/componentes/site/whatsapp-site';
-import { CartoesPlanos } from '@/componentes/site/cartoes-planos';
 import { BotaoVideo } from '@/componentes/site/botao-video';
-import { CarrosselDepoimentos } from '@/componentes/site/carrossel-depoimentos';
-import {
-  BotaoTesteOferta,
-  LinkCadastro,
-  OfertaLancamento,
-} from '@/componentes/site/oferta-lancamento';
-import { SeloPlano } from '@/componentes/site/selo-plano';
+import { LinkBotao } from '@/componentes/site/link-botao';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
+import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
 import { VideoApresentacao } from '@/componentes/site/video-apresentacao';
-import { FaixaIndique } from '@/componentes/site/faixa-indique';
-import { Celular, ConversaWhatsapp, Janela, TELAS, Vitrine } from '@/componentes/site/vitrine';
-import { ofertasJsonLd, URL_SITE } from '@/lib/site';
-import { CONCORRENTES } from '@/conteudo/comparativos';
+import { ConversaWhatsapp, TELAS } from '@/componentes/site/vitrine';
+
+// Página inicial como vitrine dos produtos (pedido do dono em 30/11/2026: "deixe a página
+// parecendo que vende mais coisa, não só sistema de barbearia"). O conteúdo de barbearia de antes
+// está em /barbearia; o bot de WhatsApp serve a qualquer negócio, com a Agenda adicional (ADR 0021).
 
 export const metadata: Metadata = {
-  title: { absolute: 'Pente Fino · Gestão de barbearia que mostra o lucro real' },
-  description:
-    'Agenda, comanda, caixa, comissão e WhatsApp num lugar só. O barbeiro lança no celular, a recepção fecha e você vê quanto sobrou por serviço, barbeiro e unidade. 14 dias grátis.',
+  title: { absolute: 'Pente Fino · Atendimento no WhatsApp e gestão para o seu negócio' },
+  description: `Bot de WhatsApp que responde seus clientes na hora, para qualquer negócio, e o sistema completo para barbearia, salão e estética: agenda, comanda, caixa e o lucro de verdade. ${DIAS_TESTE} dias grátis.`,
   alternates: { canonical: '/' },
 };
 
-const SELOS = [
-  `${DIAS_TESTE} dias grátis, sem cartão`,
-  'Avisos no WhatsApp em todos os planos, sem custo por mensagem',
-  'Sem cobrança por barbeiro',
-  'Funciona no celular, sem baixar app',
+const PRECO_BOT = formatarMoeda(
+  precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento'),
+);
+const PRECO_AGENDA = formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal);
+const PRECO_SISTEMA = formatarMoeda(precoPorMes('agenda', 'mensal'));
+
+/** O bot atendendo um negócio que não marca horário: produtos, preço e pedido para a equipe. */
+const CONVERSA_LOJA = [
+  { de: 'cliente', texto: 'oi, vcs fazem bolo por encomenda?' },
+  {
+    de: 'bot',
+    texto:
+      'Olá! Aqui é a Doces da Lia.\nComo posso ajudar?\n1. Produtos e preços\n2. Fazer um pedido ou orçamento\n3. Endereço e horário\n4. Falar com um atendente',
+  },
+  { de: 'cliente', texto: '1' },
+  {
+    de: 'bot',
+    texto:
+      'Nossos preços:\n• Bolo de pote: R$ 12,00\n• Bolo 1 kg: R$ 85,00\n• Cento de brigadeiro: R$ 110,00\nDigite 0 para ver o menu.',
+  },
+  { de: 'cliente', texto: 'quero um bolo de 1kg pra sábado' },
+  {
+    de: 'bot',
+    texto:
+      'Ótimo! Escreva aqui o que você precisa (sabor e, se for entrega, o endereço). A Lia responde por aqui.',
+  },
+  { de: 'cliente', texto: 'chocolate com morango, retiro na loja' },
 ] as const;
 
-/** Perto de cada botão de teste (briefing do site, C5): só o que o produto já cumpre. */
-const IMPLANTACAO = 'Configuração guiada · atende no mesmo dia · importamos sua planilha';
+interface Produto {
+  id: string;
+  icone: LucideIcon;
+  nome: string;
+  paraQuem: string;
+  preco: string;
+  detalhePreco: string;
+  itens: readonly string[];
+  extra?: string;
+  acao: { rotulo: string; href: string };
+  saibaMais?: { rotulo: string; href: string };
+  destaque?: boolean;
+}
 
-/** As dores do barbeiro e o que o sistema faz em cada uma (pedido do dono em 14/11). */
-const DORES = [
+const PRODUTOS: readonly Produto[] = [
   {
-    dor: 'Entra dinheiro, mas no fim do mês não sobra.',
-    solucao:
-      'Você vê o lucro de cada serviço e de cada barbeiro, depois da comissão, do produto e das despesas.',
+    id: 'bot',
+    icone: Bot,
+    nome: 'Bot de WhatsApp',
+    paraQuem: 'Para qualquer negócio: loja, restaurante, oficina, clínica, serviço.',
+    preco: PRECO_BOT,
+    detalhePreco: 'por mês, por número de WhatsApp',
+    itens: [
+      'Responde na hora, de dia e de noite, com o menu que você monta',
+      'Mostra seus produtos e preços',
+      'Recebe pedidos e orçamentos e passa para a sua equipe',
+      'Endereço, horário e mapa sem ninguém digitar',
+      'Atendente assume a conversa quando precisa',
+      'Assistente com IA opcional para o que o menu não entende',
+    ],
+    extra: `Atende com horário marcado? Some a Agenda por mais ${PRECO_AGENDA}/mês: o cliente marca pela conversa e recebe lembrete.`,
+    acao: { rotulo: 'Testar o bot grátis', href: '/cadastro?licenca=atendimento&plano=agenda' },
+    destaque: true,
   },
   {
-    dor: 'Fim de semana na calculadora fechando a comissão.',
-    solucao:
-      'A comissão sai sozinha, item por item, do jeito que você combina. O barbeiro vê o extrato no celular.',
+    id: 'barbearia',
+    icone: Scissors,
+    nome: 'Sistema para barbearia',
+    paraQuem: 'Agenda, comanda, caixa e comissão num lugar só.',
+    preco: PRECO_SISTEMA,
+    detalhePreco: 'por mês, no plano de entrada',
+    itens: [
+      'Agenda e link para o cliente marcar sozinho',
+      'O barbeiro lança no celular, a recepção fecha',
+      'Comissão calculada sem planilha',
+      'Lucro real por serviço, barbeiro e unidade',
+      'Bot que marca pela conversa do Pro em diante',
+    ],
+    acao: { rotulo: 'Testar grátis', href: '/cadastro' },
+    saibaMais: { rotulo: 'Ver tudo do sistema', href: '/barbearia' },
   },
   {
-    dor: 'O WhatsApp não para: todo mundo querendo marcar.',
-    solucao:
-      'O cliente marca sozinho pelo link de agendamento. Com as Automações, o bot responde e marca pela conversa.',
-  },
-  {
-    dor: 'Cliente que falta e cadeira vazia.',
-    solucao:
-      'Lembrete no WhatsApp com confirmar, remarcar ou cancelar. O horário que vaga vai para a lista de espera.',
-  },
-  {
-    dor: 'O caixa não bate e ninguém sabe por quê.',
-    solucao:
-      'Caixa do dia com a diferença na hora, por forma de pagamento. O resumo do fechamento chega no seu celular.',
-  },
-  {
-    dor: 'O barbeiro esquece de lançar a barba ou o produto.',
-    solucao:
-      'A comanda nasce do horário marcado. O barbeiro acrescenta o extra no celular e a recepção só recebe.',
-  },
-] as const;
-
-const ANTES = [
-  'Comanda de papel que some ou chega rasgada no caixa',
-  'A recepção digita tudo de novo na planilha à noite',
-  'Agenda num app, caixa em outro, comissão na calculadora',
-  'Faturamento bonito e nenhuma ideia de quanto sobrou',
-] as const;
-const DEPOIS = [
-  'O horário marcado já vira comanda; o barbeiro só completa',
-  'Lançou uma vez: entra no caixa, na comissão e no lucro',
-  'Agenda, caixa, comissão e WhatsApp na mesma tela',
-  'Lucro do mês e de cada serviço, sem planilha',
-] as const;
-
-const EXTRAS: {
-  icone: typeof BellRing;
-  titulo: string;
-  texto: string;
-  recurso?: Recurso;
-  plano?: PlanoConta;
-}[] = [
-  {
-    icone: BellRing,
-    titulo: 'Lembretes no WhatsApp',
-    texto: 'Antes do horário, com confirmar e remarcar.',
-  },
-  {
-    icone: ListOrdered,
-    titulo: 'Lista de espera',
-    texto: 'Vagou? O bot oferece na ordem.',
-    recurso: 'listaEspera',
-  },
-  {
-    icone: Star,
-    titulo: 'Avaliação no WhatsApp',
-    texto: 'Nota baixa avisa você na hora.',
-    recurso: 'avaliacoes',
-  },
-  {
-    icone: Crown,
-    titulo: 'Clube de assinatura',
-    texto: 'A comanda reconhece o assinante.',
-    recurso: 'clube',
-  },
-  { icone: Wallet, titulo: 'Caixa do dia', texto: 'Divergência apontada no fechamento.' },
-  {
-    icone: Building2,
-    titulo: 'Várias unidades',
-    texto: 'Unidades lado a lado e preço por unidade.',
-    recurso: 'rede',
-  },
-  { icone: Printer, titulo: 'Comanda impressa', texto: 'PDF com QR code, 4 ou 6 por folha.' },
-  { icone: FileSpreadsheet, titulo: 'Relatório do contador', texto: 'Planilha e PDF do mês.' },
-  {
-    icone: HandCoins,
-    titulo: 'Sinal adiantado',
-    texto: 'Recebe parte antes; abate no fechamento.',
-  },
-  { icone: UserCog, titulo: 'Preço por barbeiro', texto: 'Cada um com o próprio preço.' },
-  { icone: Repeat, titulo: 'Despesas fixas', texto: 'Aluguel e contas se repetem sozinhos.' },
-  {
-    icone: SlidersHorizontal,
-    titulo: 'Preço livre',
-    texto: 'Química com faixa de preço e comissão certa.',
+    id: 'beleza',
+    icone: Sparkles,
+    nome: 'Beleza, estética e tatuagem',
+    paraQuem: 'Salão, unhas e sobrancelhas, clínica de estética, estúdio de tatuagem.',
+    preco: PRECO_SISTEMA,
+    detalhePreco: 'por mês, no plano de entrada',
+    itens: [
+      'Tudo do sistema completo, com as palavras do seu ramo',
+      'Pacotes de sessões com saldo',
+      'Ficha e anamnese protegidas, fotos de antes e depois',
+      'Termo de consentimento assinado pelo link',
+    ],
+    acao: { rotulo: 'Testar grátis', href: '/cadastro?licenca=beleza' },
+    saibaMais: { rotulo: 'Ver os planos', href: '/planos' },
   },
 ];
 
-type Celula = boolean | 'parcial';
-const COMPARATIVO: {
-  recurso: string;
-  nos: Celula;
-  agenda: Celula;
-  planilha: Celula;
-  /** No Pente Fino, depende do plano. */
-  plano?: Recurso;
-}[] = [
+const SLIDES: readonly SlideTela[] = [
   {
-    recurso: 'Agenda online e link para o cliente marcar',
-    nos: true,
-    agenda: true,
-    planilha: false,
+    tela: TELAS.bot,
+    titulo: 'O menu do bot, do seu jeito',
+    texto: 'Opções, respostas e palavras-chave. Mudou o preço, o bot já responde com o novo.',
+    alt: 'Tela do menu do bot com as opções numeradas e a prévia da conversa',
   },
   {
-    // P4: o bot vem incluso no Pro e no Premium; no Agenda e no Básico, com as Automações (selo).
-    recurso: 'Bot de WhatsApp que agenda, sem custo por mensagem',
-    nos: true,
-    plano: 'bot',
-    agenda: 'parcial',
-    planilha: false,
+    tela: TELAS.conversas,
+    titulo: 'As conversas num lugar só',
+    texto: 'Quem pediu atendente aparece primeiro. A equipe responde pelo painel.',
+    alt: 'Tela de conversas do WhatsApp com a lista de clientes e a conversa aberta',
   },
   {
-    recurso: 'Comanda criada pelo agendamento (lança uma vez)',
-    nos: true,
-    agenda: false,
-    planilha: false,
+    tela: TELAS.agenda,
+    titulo: 'Agenda do dia',
+    texto: 'Horários marcados pelo link, pela conversa e pela recepção.',
+    alt: 'Agenda do dia com os horários de cada profissional',
   },
   {
-    recurso: 'Comissão calculada item a item, com vigência',
-    nos: true,
-    plano: 'comissoes',
-    agenda: 'parcial',
-    planilha: 'parcial',
+    tela: TELAS.celularComanda,
+    titulo: 'Comanda no celular',
+    texto: 'O profissional lança o que fez e a recepção só fecha.',
+    alt: 'Comanda aberta no celular com os serviços e o total',
+    celular: true,
   },
   {
-    recurso: 'Lucro do mês e margem de cada serviço e produto',
-    nos: true,
-    plano: 'lucroReal',
-    agenda: false,
-    planilha: 'parcial',
+    tela: TELAS.financeiro,
+    titulo: 'Quanto sobrou no mês',
+    texto: 'Entradas, despesas e o resultado, sem planilha.',
+    alt: 'Tela do financeiro com o resultado do mês',
   },
   {
-    recurso: 'Preço novo não muda o que já foi vendido',
-    nos: true,
-    agenda: 'parcial',
-    planilha: false,
+    tela: TELAS.metas,
+    titulo: 'Metas da equipe',
+    texto: 'Cada um vê quanto falta, e você vê quem precisa de ajuda.',
+    alt: 'Tela de metas com o progresso de cada profissional',
   },
-  {
-    recurso: 'Barbeiro vê só a própria comissão, no celular',
-    nos: true,
-    plano: 'comissoes',
-    agenda: 'parcial',
-    planilha: false,
-  },
-  { recurso: 'Sem cobrança extra por barbeiro', nos: true, agenda: false, planilha: true },
 ];
 
-const PAPEIS: {
-  icone: typeof UserCog;
-  titulo: string;
-  pergunta: string;
-  itens: { texto: string; recurso?: Recurso }[];
-}[] = [
+/** Os passos para o bot atender (é uma sequência, por isso a numeração). */
+const PASSOS_BOT = [
   {
-    icone: UserCog,
-    titulo: 'Dono',
-    pergunta: 'Quanto sobrou?',
-    itens: [
-      { texto: 'Lucro do mês e projeção' },
-      { texto: 'Margem por serviço e produto', recurso: 'lucroReal' },
-      { texto: 'Metas e resultados do mês', recurso: 'metas' },
-    ],
+    icone: QrCode,
+    titulo: 'Conecte o seu WhatsApp',
+    texto: 'Leia o QR Code com o celular do negócio. O número continua o mesmo.',
   },
   {
-    icone: Store,
-    titulo: 'Recepção',
-    pergunta: 'Quem é o próximo?',
-    itens: [
-      { texto: 'Agenda de todos e encaixes' },
-      { texto: 'Fechamento em segundos' },
-      { texto: 'Caixa do dia que bate' },
-    ],
+    icone: MessageCircle,
+    titulo: 'Monte o menu',
+    texto: 'O bot já vem pronto. Troque os textos e cadastre seus produtos com preço.',
   },
   {
-    icone: Users,
-    titulo: 'Barbeiro',
-    pergunta: 'Quanto ganhei hoje?',
-    itens: [
-      { texto: 'Agenda e comandas no celular' },
-      { texto: 'Comissão em tempo real', recurso: 'comissoes' },
-      { texto: 'Só os próprios dados' },
-    ],
+    icone: CalendarCheck,
+    titulo: 'Atenda o dia todo',
+    texto: 'O bot responde na hora e chama a sua equipe quando o cliente precisa de alguém.',
   },
-];
+] as const;
 
 const PERGUNTAS: readonly Pergunta[] = [
   {
-    pergunta: 'Preciso instalar alguma coisa?',
+    pergunta: 'O bot serve para o meu negócio, mesmo sem marcar horário?',
     resposta:
-      'Não. Abre no navegador do computador ou do celular. O barbeiro pode pôr o app na tela inicial do celular, sem loja de aplicativos.',
+      'Serve. O bot mostra o que você vende e quanto custa, recebe pedidos e orçamentos, informa endereço e horário e passa para a equipe quando precisa. Marcar horário é a Agenda, que você soma só se usar.',
   },
   {
-    pergunta: 'Quanto tempo leva para começar?',
-    resposta:
-      'A configuração guiada pede unidade, serviços, preços e equipe e importa sua planilha de clientes. Dá para atender no mesmo dia.',
+    pergunta: 'Paga por mensagem?',
+    resposta: `Não. São ${PRECO_BOT} por mês por número de WhatsApp, sem custo por mensagem. O assistente com IA é opcional e só gasta quando você liga.`,
   },
   {
-    pergunta: 'O bot de WhatsApp usa inteligência artificial?',
+    pergunta: 'Preciso trocar de número?',
     resposta:
-      'Não. Ele responde com o menu e as palavras-chave que você escreve, agenda, remarca e cancela pela conversa e chama alguém da equipe quando o cliente pede. Nada é inventado, e não há custo por mensagem.',
+      'Não. O bot usa o WhatsApp que você já tem, conectado pelo QR Code. Quando um atendente assume, o bot para naquela conversa.',
   },
   {
-    pergunta: 'Cobram por barbeiro?',
+    pergunta: 'Qual a diferença entre o bot e o sistema para barbearia?',
     resposta:
-      'Não. O limite de profissionais muda de plano para plano, mas não existe valor por cabeça. No Premium, os profissionais são ilimitados.',
+      'O bot cuida do atendimento no WhatsApp. O sistema completo também tem agenda, comanda, caixa, comissão e o lucro do mês, para quem atende com profissionais e horário marcado.',
   },
   {
-    pergunta: 'E se eu quiser cancelar?',
-    resposta:
-      'Cancela quando quiser, sem multa. Os dados continuam disponíveis para consulta e você exporta tudo em planilha.',
-  },
-  {
-    pergunta: 'Posso ganhar indicando sem ter barbearia?',
-    resposta:
-      'Pode. Qualquer pessoa faz o cadastro grátis em Indique e ganhe, recebe um link e ganha 20% de cada mensalidade da barbearia indicada nos 12 primeiros meses, em Pix.',
-  },
-  {
-    pergunta: 'Meus dados ficam seguros?',
-    resposta:
-      'Cada barbearia fica isolada no banco de dados, com acesso por papel, auditoria das alterações, backup diário criptografado e LGPD desde o início.',
+    pergunta: 'Tem teste grátis?',
+    resposta: `Tem: ${DIAS_TESTE} dias, sem cartão. A configuração é guiada e dá para atender no mesmo dia.`,
   },
 ];
-
-function jsonLd() {
-  return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: 'Pente Fino',
-      url: URL_SITE,
-      logo: `${URL_SITE}/icones/icone-512.png`,
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: 'Pente Fino',
-      applicationCategory: 'BusinessApplication',
-      operatingSystem: 'Web, Android, iOS',
-      url: URL_SITE,
-      offers: ofertasJsonLd(),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: PERGUNTAS.map((p) => ({
-        '@type': 'Question',
-        name: p.pergunta,
-        acceptedAnswer: { '@type': 'Answer', text: p.resposta },
-      })),
-    },
-  ];
-}
-
-const Sobretitulo = ({ children }: { children: React.ReactNode }) => (
-  <p className="font-denso text-lg font-semibold tracking-widest text-modulo-texto uppercase">
-    {children}
-  </p>
-);
-
-function Marca({ valor }: { valor: Celula }) {
-  if (valor === true)
-    return (
-      <span className="inline-flex size-7 items-center justify-center rounded-full bg-acao/15 text-acao-texto">
-        <Check aria-hidden className="size-4" />
-        <span className="sr-only">Sim</span>
-      </span>
-    );
-  if (valor === 'parcial')
-    return (
-      <span className="inline-flex size-7 items-center justify-center rounded-full bg-superficie-3 text-tinta-suave">
-        <Minus aria-hidden className="size-4" />
-        <span className="sr-only">Em parte ou pago à parte</span>
-      </span>
-    );
-  return (
-    <span className="inline-flex size-7 items-center justify-center text-tinta-fraca">
-      <X aria-hidden className="size-4" />
-      <span className="sr-only">Não</span>
-    </span>
-  );
-}
 
 export default function Pagina() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd()).replace(/</g, '\\u003c') }}
-      />
-
-      {/* Abertura: a promessa e o produto de verdade. */}
+      {/* Abertura: o que o Pente Fino faz e a conversa de um negócio qualquer. */}
       <section className="relative overflow-hidden border-b border-borda">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_75%_20%,color-mix(in_oklch,var(--modulo)_14%,transparent),transparent_70%),radial-gradient(40%_40%_at_10%_90%,color-mix(in_oklch,var(--acao)_10%,transparent),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_50%_at_80%_25%,color-mix(in_oklch,var(--modulo)_12%,transparent),transparent_70%)]"
         />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1fr_1.15fr]">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr]">
           <div className="animar-escalonado flex flex-col items-start gap-6">
-            <Sobretitulo>Gestão de barbearia</Sobretitulo>
             <h1 className="font-denso text-5xl leading-[0.92] font-bold uppercase sm:text-7xl">
-              Saiba quanto sobra, <span className="text-modulo-texto">não só quanto entrou.</span>
+              Atenda no WhatsApp e organize o seu negócio
             </h1>
             <p className="max-w-xl text-lg text-tinta-suave">
-              {LUCRO_POR_SERVICO_NO_PRO
-                ? 'Agenda, comanda, caixa, comissão e WhatsApp num lugar só. O barbeiro lança uma vez no celular, a recepção fecha e você vê o lucro real por serviço, por barbeiro e por unidade.'
-                : 'Agenda, comanda, caixa, comissão e WhatsApp num lugar só. O barbeiro lança uma vez no celular, a recepção fecha e você vê quanto sobrou no mês. No Premium, o lucro real por serviço, por barbeiro e por unidade.'}
+              Um bot que responde seus clientes na hora, para qualquer negócio. E, para quem atende
+              com horário marcado, o sistema completo: agenda, comanda, caixa e quanto sobrou no fim
+              do mês.
             </p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <LinkCadastro grande>Testar {DIAS_TESTE} dias grátis</LinkCadastro>
+              <LinkBotao href="#produtos" grande>
+                Ver os produtos
+              </LinkBotao>
               <BotaoVideo>Ver em 1 minuto</BotaoVideo>
             </div>
-            <p className="text-sm text-tinta-suave">{IMPLANTACAO}</p>
-            {/* Pedido do dono em 15/11: o indique e ganhe ficava escondido no fim da página. */}
-            <a
-              href="#indique"
-              className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-modulo-texto underline underline-offset-4"
-            >
-              <HandCoins aria-hidden className="size-4" />
-              Não tem barbearia? Ganhe indicando
-            </a>
-            <ul className="grid gap-x-6 gap-y-2 text-sm text-tinta-suave sm:grid-cols-2">
-              {SELOS.map((s) => (
+            <ul className="flex flex-col gap-2 text-sm text-tinta-suave sm:flex-row sm:gap-6">
+              {[
+                `${DIAS_TESTE} dias grátis, sem cartão`,
+                'Sem custo por mensagem',
+                'Funciona no celular',
+              ].map((s) => (
                 <li key={s} className="flex items-center gap-2">
                   <Check aria-hidden className="size-4 shrink-0 text-acao-texto" />
                   {s}
@@ -408,468 +254,161 @@ export default function Pagina() {
               ))}
             </ul>
           </div>
-          <Vitrine />
+          <ConversaWhatsapp
+            nome="Doces da Lia"
+            iniciais="DL"
+            mensagens={CONVERSA_LOJA}
+            descricao="Exemplo de conversa: o bot mostra os preços de uma doceria e recebe um pedido de bolo"
+          />
         </div>
       </section>
 
-      {/* O problema que a planilha não resolve. */}
-      {/* Pedido do dono em 14/11: as dores do barbeiro, cada uma com o que o sistema faz. */}
-      <section aria-labelledby="dores" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 md:pt-24">
+      {/* Os produtos, lado a lado. */}
+      <section
+        id="produtos"
+        aria-labelledby="titulo-produtos"
+        className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 md:py-24"
+      >
         <div className="mb-10 flex max-w-3xl flex-col gap-3">
-          <h2 id="dores" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-            Se você se identifica com algum desses problemas
+          <h2 id="titulo-produtos" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
+            Escolha o que o seu negócio precisa
           </h2>
           <p className="text-lg text-tinta-suave">
-            O Pente Fino foi feito para o dia a dia da cadeira, não para escritório.
+            Comece só com o bot ou leve o sistema inteiro. Dá para mudar depois, sem perder nada.
           </p>
         </div>
-        <ul className="grid gap-4 md:grid-cols-2">
-          {DORES.map((d) => (
+        <ul className="grid gap-5 lg:grid-cols-3">
+          {PRODUTOS.map((p) => (
             <li
-              key={d.dor}
-              className="revelar flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-6"
+              key={p.id}
+              className={`flex flex-col gap-5 rounded-2xl border bg-superficie p-6 ${
+                p.destaque ? 'border-modulo/70 lg:-my-3 lg:py-9' : 'border-borda'
+              }`}
             >
-              <p className="flex gap-3 text-lg font-semibold">
-                <X aria-hidden className="mt-1 size-5 shrink-0 text-perigo-texto" />
-                {d.dor}
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-superficie-2 text-modulo-texto">
+                  <p.icone aria-hidden className="size-6" />
+                </span>
+                <h3 className="text-2xl font-semibold">{p.nome}</h3>
+              </div>
+              <p className="text-tinta-suave">{p.paraQuem}</p>
+              <p className="flex flex-col">
+                <span className="font-denso text-4xl font-bold tabular-nums">
+                  {p.id === 'bot' ? p.preco : `A partir de ${p.preco}`}
+                </span>
+                <span className="text-sm text-tinta-suave">{p.detalhePreco}</span>
               </p>
-              <p className="flex gap-3 text-tinta-suave">
-                <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-acao-texto" />
-                <span>{d.solucao}</span>
-              </p>
+              <ul className="flex flex-1 flex-col gap-2">
+                {p.itens.map((i) => (
+                  <li key={i} className="flex gap-2">
+                    <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />
+                    <span>{i}</span>
+                  </li>
+                ))}
+              </ul>
+              {p.extra && (
+                <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm">
+                  {p.extra}
+                </p>
+              )}
+              <div className="flex flex-col gap-2">
+                <LinkBotao href={p.acao.href} variante={p.destaque ? 'acao' : 'contorno'}>
+                  {p.acao.rotulo}
+                </LinkBotao>
+                {p.saibaMais && (
+                  <Link
+                    href={p.saibaMais.href}
+                    className="inline-flex min-h-11 items-center justify-center rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
+                  >
+                    {p.saibaMais.rotulo}
+                  </Link>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="problema" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <div className="mb-12 grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
+      {/* As telas de verdade, em cartões que deslizam. */}
+      <section aria-labelledby="titulo-telas" className="border-y border-borda bg-superficie/40">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-16 sm:px-6 md:py-24">
           <div className="flex max-w-3xl flex-col gap-3">
-            <Sobretitulo>Faturamento não é lucro</Sobretitulo>
-            <h2 id="problema" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-              Entrou bastante. E quanto ficou?
+            <h2 id="titulo-telas" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
+              Por dentro do sistema
             </h2>
             <p className="text-lg text-tinta-suave">
-              A maioria dos sistemas mostra a agenda cheia e o faturamento do mês. O que paga as
-              contas é o que sobra depois da comissão, do produto e das despesas.
+              As telas que você vai usar, com os dados da conta de demonstração.
             </p>
           </div>
-          <div className="flex justify-center md:justify-end">
-            <ComandaExemplo />
-          </div>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="revelar rounded-2xl border border-borda bg-superficie p-6">
-            <h3 className="mb-4 text-lg font-semibold text-tinta-suave">Hoje, sem o Pente Fino</h3>
-            <ul className="flex flex-col gap-3">
-              {ANTES.map((t) => (
-                <li key={t} className="flex gap-3">
-                  <X aria-hidden className="mt-0.5 size-5 shrink-0 text-perigo-texto" />
-                  <span className="text-tinta-suave">{t}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="revelar rounded-2xl border border-modulo/40 bg-superficie p-6 shadow-[0_0_60px_-30px_var(--modulo)]">
-            <h3 className="mb-4 text-lg font-semibold">Com o Pente Fino</h3>
-            <ul className="flex flex-col gap-3">
-              {DEPOIS.map((t) => (
-                <li key={t} className="flex gap-3">
-                  <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-acao-texto" />
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SlidesTelas slides={SLIDES} rotulo="Telas do sistema" />
         </div>
       </section>
 
-      {/* O sistema funcionando, em 1 minuto. */}
+      {/* Como o bot começa a atender. */}
+      <section
+        aria-labelledby="titulo-passos"
+        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24"
+      >
+        <h2
+          id="titulo-passos"
+          className="mb-10 max-w-3xl font-denso text-4xl font-bold uppercase sm:text-5xl"
+        >
+          O bot atendendo hoje mesmo
+        </h2>
+        <ol className="grid gap-6 md:grid-cols-3">
+          {PASSOS_BOT.map((p, i) => (
+            <li key={p.titulo} className="flex flex-col gap-3">
+              <span className="flex items-center gap-3">
+                <span className="font-denso text-5xl font-bold text-modulo-texto tabular-nums">
+                  {i + 1}
+                </span>
+                <p.icone aria-hidden className="size-6 text-tinta-suave" />
+              </span>
+              <h3 className="text-xl font-semibold">{p.titulo}</h3>
+              <p className="text-tinta-suave">{p.texto}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* O vídeo de apresentação. */}
       <section aria-labelledby="video" className="scroll-mt-24 border-y border-borda bg-superficie">
-        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 md:py-24">
-          <div className="mb-8 flex flex-col items-start gap-3">
-            <Sobretitulo>Ver em 1 minuto</Sobretitulo>
-            <h2
-              id="video"
-              className="max-w-3xl font-denso text-4xl font-bold uppercase sm:text-5xl"
-            >
-              Do horário marcado ao lucro do mês
-            </h2>
-            <p className="max-w-2xl text-lg text-tinta-suave">
-              O barbeiro lança no celular, a recepção fecha, você vê quanto sobrou e o cliente marca
-              sozinho pelo WhatsApp. Tudo na mesma comanda.
-            </p>
-          </div>
+        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-16 sm:px-6 md:py-20">
+          <h2 id="video" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
+            Veja funcionando
+          </h2>
           <VideoApresentacao />
         </div>
       </section>
 
-      {/* Recursos, com as telas de verdade. */}
-      <section aria-labelledby="recursos" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-        <div className="mb-12 flex max-w-3xl flex-col gap-3">
-          <Sobretitulo>Tudo num lugar só</Sobretitulo>
-          <h2 id="recursos" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-            Do balcão ao lucro, sem digitar duas vezes
-          </h2>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          <article className="revelar flex flex-col gap-5 rounded-2xl border border-borda bg-superficie p-6 lg:col-span-7">
-            <div className="flex flex-col gap-2">
-              <CalendarCheck aria-hidden className="size-7 text-modulo-texto" />
-              <h3 className="text-2xl font-semibold">A comanda nasce na agenda</h3>
-              <p className="text-tinta-suave">
-                Marcou pelo balcão, pelo link ou pelo WhatsApp: o horário já abre a comanda
-                prevista, com cliente, barbeiro e serviços. Arraste para remarcar e avise o cliente
-                com um toque.
-              </p>
-            </div>
-            <Janela
-              tela={TELAS.agenda}
-              alt="Agenda do dia com os barbeiros em colunas e os horários de cada um"
-            />
-          </article>
-
-          <article className="revelar flex flex-col gap-5 rounded-2xl border border-borda bg-superficie p-6 lg:col-span-5">
-            <div className="flex flex-col gap-2">
-              <Smartphone aria-hidden className="size-7 text-modulo-texto" />
-              <h3 className="text-2xl font-semibold">O barbeiro lança no celular</h3>
-              <p className="text-tinta-suave">
-                Barba, sobrancelha ou pomada em um toque e confirma. A recepção já vê pronta para
-                receber, e ele acompanha a própria comissão em tempo real{' '}
-                <SeloPlano recurso="comissoes" />
-              </p>
-            </div>
-            <div className="flex justify-center gap-4">
-              <Celular
-                tela={TELAS.celularComanda}
-                alt="Comanda no celular com os extras para lançar"
-                className="w-[46%]"
-              />
-              <Celular
-                tela={TELAS.celularDesempenho}
-                alt="Desempenho do barbeiro no celular"
-                className="mt-10 w-[46%]"
-              />
-            </div>
-          </article>
-
-          <article className="revelar flex flex-col gap-5 rounded-2xl border border-modulo/40 bg-superficie p-6 lg:col-span-12 lg:flex-row lg:items-center lg:gap-10">
-            <div className="flex flex-col gap-3 lg:w-[38%]">
-              <ClipboardCheck aria-hidden className="size-7 text-modulo-texto" />
-              <h3 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
-                O que dá lucro, e o que só dá trabalho <SeloPlano recurso="lucroReal" />
-              </h3>
-              <p className="text-tinta-suave">
-                Lucro e margem de cada serviço e produto, com o que fazer: investir, divulgar ou
-                rever o preço. Comissão e custo de produto já descontados, item a item.
-              </p>
-              <p className="text-tinta-suave">
-                Mudou o preço do corte? As comandas de ontem continuam certas: preço e comissão têm
-                vigência.
-              </p>
-            </div>
-            <Janela
-              tela={TELAS.lucroProdutos}
-              alt="Métricas de outubro: lucro e margem por serviço e por produto, com as situações Investir, Divulgar e Rever preço"
-              className="lg:flex-1"
-            />
-          </article>
-
-          <article className="revelar flex flex-col gap-5 rounded-2xl border border-borda bg-superficie p-6 lg:col-span-5">
-            <div className="flex flex-col gap-2">
-              <MessageCircle aria-hidden className="size-7 text-modulo-texto" />
-              <h3 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
-                WhatsApp que agenda sozinho <SeloPlano recurso="bot" />
-              </h3>
-              <p className="text-tinta-suave">
-                O cliente marca, soma serviços, remarca e cancela pela conversa, 24 horas. Sem
-                inteligência artificial inventando resposta e sem custo por mensagem.
-              </p>
-            </div>
-            <ConversaWhatsapp />
-          </article>
-
-          <article className="revelar flex flex-col gap-5 rounded-2xl border border-borda bg-superficie p-6 lg:col-span-7">
-            <div className="flex flex-col gap-2">
-              <ShieldCheck aria-hidden className="size-7 text-modulo-texto" />
-              <h3 className="text-2xl font-semibold">O mês inteiro numa tela</h3>
-              <p className="text-tinta-suave">
-                Faturamento só de comanda fechada, lucro, clientes, ticket médio, % de extras e
-                despesas sobre o faturamento, comparados com o mês anterior. A projeção usa o
-                calendário da sua unidade, não 30 dias genéricos.
-              </p>
-            </div>
-            <Janela
-              tela={TELAS.metas}
-              alt="Métricas e metas de outubro: faturamento, lucro, clientes, ticket médio, atendimentos e extras"
-            />
-          </article>
-        </div>
-
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {EXTRAS.map((e) => (
-            <li
-              key={e.titulo}
-              className="revelar flex items-start gap-3 rounded-xl border border-borda bg-superficie p-4"
-            >
-              <e.icone aria-hidden className="mt-0.5 size-5 shrink-0 text-modulo-texto" />
-              <span>
-                <span className="flex flex-wrap items-center gap-2 font-semibold">
-                  {e.titulo} <SeloPlano recurso={e.recurso} plano={e.plano} />
-                </span>
-                <span className="text-sm text-tinta-suave">{e.texto}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <ChamadaTeste />
-      </section>
-
-      {/* A conta que o sistema faz sozinho. */}
-      <section
-        aria-labelledby="calculadora"
-        className="border-y border-borda bg-[linear-gradient(180deg,var(--superficie-2),var(--fundo))]"
-      >
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-          <div className="mb-10 flex max-w-3xl flex-col gap-3">
-            <Sobretitulo>Faça a conta</Sobretitulo>
-            <h2 id="calculadora" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-              Quanto sobra de cada corte?
-            </h2>
-            <p className="text-lg text-tinta-suave">
-              Ponha os números da sua barbearia. É a mesma conta que o Pente Fino faz em cada
-              comanda, sem você abrir a calculadora.
-            </p>
-          </div>
-          <CalculadoraSobra />
-          <p className="text-sm text-tinta-suave">
-            Mais contas grátis:{' '}
-            <Link href="/calculadora/comissao-de-barbeiro" className="underline underline-offset-4">
-              comissão de barbeiro
-            </Link>{' '}
-            e{' '}
-            <Link href="/calculadora/preco-do-corte" className="underline underline-offset-4">
-              quanto cobrar pelo corte
-            </Link>
-            .
-          </p>
-          <ChamadaTeste />
-        </div>
-      </section>
-
-      {/* Comparação geral sem marcas; embaixo, o caminho para cada sistema. */}
-      <section
-        aria-labelledby="comparativo"
-        className="mx-auto max-w-5xl px-4 py-16 sm:px-6 md:py-24"
-      >
-        <div className="mb-10 flex flex-col gap-3">
-          <Sobretitulo>Por que o Pente Fino</Sobretitulo>
-          <h2 id="comparativo" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-            Mais que uma agenda bonita
-          </h2>
-        </div>
-        {/* Site D4: no celular a tabela rola para o lado; a área recebe foco para rolar pelo teclado. */}
-        <div
-          role="region"
-          aria-label="Comparação, role para o lado"
-          tabIndex={0}
-          className="dica-rolagem revelar relative overflow-x-auto rounded-2xl border border-borda focus-visible:outline-2 focus-visible:outline-foco"
-        >
-          <table className="w-full min-w-[36rem] text-left">
-            <caption className="sr-only">
-              Comparação entre o Pente Fino, um app de agenda comum e a planilha
-            </caption>
-            <thead className="bg-superficie text-sm">
-              <tr>
-                {/* Primeira coluna presa ao rolar para o lado (guia ui-atoms/responsive-table). */}
-                <th
-                  scope="col"
-                  className="sticky left-0 bg-superficie px-4 py-3 font-medium text-tinta-suave"
-                >
-                  Recurso
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-center font-denso text-base font-bold text-modulo-texto uppercase"
-                >
-                  Pente Fino
-                </th>
-                <th scope="col" className="px-4 py-3 text-center font-medium text-tinta-suave">
-                  App de agenda comum
-                </th>
-                <th scope="col" className="px-4 py-3 text-center font-medium text-tinta-suave">
-                  Planilha
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {COMPARATIVO.map((l) => (
-                <tr key={l.recurso}>
-                  <th scope="row" className="sticky left-0 bg-fundo px-4 py-3 font-normal">
-                    {l.recurso}
-                  </th>
-                  <td className="bg-modulo/5 px-4 py-3 text-center">
-                    <span className="inline-flex flex-col items-center gap-1">
-                      <Marca valor={l.nos} />
-                      {l.plano && <SeloPlano recurso={l.plano} />}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <Marca valor={l.agenda} />
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <Marca valor={l.planilha} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 flex items-center gap-2 text-sm text-tinta-suave">
-          <span
-            aria-hidden
-            className="inline-flex size-6 items-center justify-center rounded-full bg-superficie-3"
-          >
-            <Minus className="size-3.5" />
-          </span>
-          Em parte, depende do plano ou é pago à parte. No Pente Fino, o selo mostra o plano.
-        </p>
-        {/* As comparações com cada sistema (pedido do dono em 15/11: visíveis na página inicial). */}
-        <nav
-          aria-labelledby="compare-sistemas"
-          className="mt-10 flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6"
-        >
-          <h3 id="compare-sistemas" className="font-denso text-2xl font-bold uppercase">
-            Compare com o sistema que você usa
-          </h3>
-          <p className="text-tinta-suave">
-            Preço, teste grátis, WhatsApp, comissão e lucro, lado a lado, com a fonte e a data.
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {CONCORRENTES.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={`/comparativo/${c.slug}`}
-                  className="inline-flex min-h-11 items-center rounded-full border border-borda-forte px-4 font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
-                >
-                  Pente Fino x {c.nome}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link
-            href="/melhor-sistema-para-barbearia"
-            className="w-fit font-semibold text-modulo-texto underline underline-offset-4"
-          >
-            Ver todos lado a lado
-          </Link>
-        </nav>
-      </section>
-
-      {/* Cada papel, a sua pergunta. */}
-      <section aria-labelledby="papeis" className="border-y border-borda bg-superficie">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-          <h2 id="papeis" className="mb-10 font-denso text-4xl font-bold uppercase sm:text-5xl">
-            Cada um vê o que precisa
-          </h2>
-          <ul className="grid gap-4 md:grid-cols-3">
-            {PAPEIS.map((p) => (
-              <li
-                key={p.titulo}
-                className="revelar flex flex-col gap-4 rounded-2xl border border-borda bg-fundo p-6"
-              >
-                <span className="flex items-center gap-3">
-                  <span className="grid size-11 place-items-center rounded-xl bg-modulo/10">
-                    <p.icone aria-hidden className="size-6 text-modulo-texto" />
-                  </span>
-                  <span>
-                    <span className="block text-xl font-semibold">{p.titulo}</span>
-                    <span className="text-sm text-tinta-suave">“{p.pergunta}”</span>
-                  </span>
-                </span>
-                <ul className="flex flex-col gap-2">
-                  {p.itens.map((i) => (
-                    <li
-                      key={i.texto}
-                      className="flex flex-wrap items-center gap-2 text-tinta-suave"
-                    >
-                      <Check aria-hidden className="size-4 shrink-0 text-acao-texto" />
-                      {i.texto}
-                      <SeloPlano recurso={i.recurso} />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <CarrosselDepoimentos />
-
-      <section aria-labelledby="precos" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <div className="mb-10 flex flex-col items-center gap-3 text-center">
-          <Sobretitulo>Planos</Sobretitulo>
-          <h2 id="precos" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-            Preço justo, sem cobrar por barbeiro
-          </h2>
-          <p className="max-w-2xl text-tinta-suave">
-            Avisos no WhatsApp em todos os planos, sem custo por mensagem. No anual,{' '}
-            {textoEconomiaAnual()}.{' '}
-            <Link href="/planos" className="text-tinta underline underline-offset-4">
-              Compare tudo o que vem em cada plano
-            </Link>
-          </p>
-        </div>
-        <div className="revelar">
-          <CartoesPlanos compacto />
-        </div>
-      </section>
-      <OfertaLancamento />
-
-      {/* Indique e ganhe, para quem não tem barbearia (pedido do dono em 15/11). */}
-      <FaixaIndique />
-
       <section
         aria-labelledby="faq"
-        className="desenhar-perto mx-auto max-w-4xl px-4 pb-16 sm:px-6"
+        className="desenhar-perto mx-auto max-w-3xl px-4 py-16 sm:px-6 md:py-24"
       >
         <h2 id="faq" className="mb-6 font-denso text-4xl font-bold uppercase">
-          Perguntas frequentes
+          Perguntas
         </h2>
         <Perguntas itens={PERGUNTAS} />
       </section>
 
-      <section className="relative overflow-hidden border-t border-borda">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_70%_at_50%_100%,color-mix(in_oklch,var(--modulo)_16%,transparent),transparent_70%)]"
-        />
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 py-20 text-center sm:px-6 md:py-28">
+      <section className="border-t border-borda">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:py-24">
           <h2 className="max-w-3xl font-denso text-5xl leading-[0.95] font-bold uppercase sm:text-6xl">
-            Este mês você vai saber <span className="text-modulo-texto">quanto sobrou</span>
+            Teste {DIAS_TESTE} dias sem pagar nada
           </h2>
-          <p className="max-w-xl text-lg text-tinta-suave">
-            {DIAS_TESTE} dias grátis, sem cartão. Configuração guiada e importação da sua planilha:
-            dá para atender no mesmo dia.
+          <p className="max-w-2xl text-lg text-tinta-suave">
+            Sem cartão. A configuração é guiada e o seu WhatsApp começa a responder no mesmo dia.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <LinkCadastro grande>Criar conta grátis</LinkCadastro>
-            <BotaoWhatsappSite />
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>
+              Testar o bot de WhatsApp
+            </LinkBotao>
+            <LinkBotao href="/cadastro" variante="contorno" grande>
+              Testar o sistema completo
+            </LinkBotao>
           </div>
         </div>
       </section>
     </>
-  );
-}
-
-/** Chamada no fim dos blocos longos (briefing do site, C6). */
-function ChamadaTeste() {
-  return (
-    <div className="mt-10 flex flex-col items-center gap-2 text-center">
-      <BotaoTesteOferta extra="origem=meio-da-pagina" />
-      <p className="text-sm text-tinta-suave">{IMPLANTACAO}</p>
-    </div>
   );
 }

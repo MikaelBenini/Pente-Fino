@@ -2,8 +2,27 @@ import { expect, test } from '@playwright/test';
 
 // Site público: página inicial, planos, termos, privacidade, SEO e o caminho até o cadastro.
 
-test('página inicial apresenta a proposta e leva ao teste grátis', async ({ page }) => {
+// Vitrine (pedido do dono em 30/11/2026): a página inicial vende os produtos, não só a barbearia.
+test('página inicial: os produtos, as telas em slides e o teste do bot', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: /Atenda no WhatsApp/ })).toBeVisible();
+  for (const nome of ['Bot de WhatsApp', 'Sistema para barbearia', 'Beleza, estética e tatuagem'])
+    await expect(page.getByRole('heading', { level: 3, name: nome })).toBeVisible();
+  const slides = page.getByRole('region', { name: 'Telas do sistema' });
+  await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeDisabled();
+  await slides.getByRole('button', { name: 'Ir para: Agenda do dia' }).click();
+  await expect(slides.getByRole('button', { name: 'Ir para: Agenda do dia' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeEnabled();
+  await page.getByRole('link', { name: 'Testar o bot grátis' }).click();
+  await expect(page).toHaveURL(/licenca=atendimento/);
+  await expect(page.getByText(/Agenda, mais R\$ 10,00/)).toBeVisible();
+});
+
+test('página da barbearia apresenta a proposta e leva ao teste grátis', async ({ page }) => {
+  await page.goto('/barbearia');
   await expect(page.getByRole('heading', { level: 1, name: /Saiba quanto sobra/ })).toBeVisible();
   // Calculadora: R$ 60 com 45% de comissão e R$ 3,50 de produto sobra R$ 29,50 por corte.
   const calculadora = page.getByRole('region', { name: 'Quanto sobra de cada corte?' });
@@ -156,7 +175,7 @@ test('B8: WhatsApp opcional com máscara no cadastro', async ({ page }) => {
 test('C1 e P1: faixa da oferta leva ao cupom; promessas parciais com o selo do plano', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/barbearia');
   const faixa = page.getByRole('region', { name: 'Oferta de lançamento' });
   await expect(faixa.getByRole('link', { name: 'Ativar desconto' })).toHaveAttribute(
     'href',
@@ -391,7 +410,7 @@ test('F6: visitante abre o chat, deixa o contato e a dúvida e entra na fila', a
 test('WhatsApp comercial: link no rodapé e botão no fim da página, com a mensagem pronta', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/barbearia');
   const rodape = page.getByRole('contentinfo').getByRole('link', { name: 'WhatsApp', exact: true });
   await expect(rodape).toHaveAttribute('href', /^https:\/\/wa\.me\/\d{12,13}\?text=/);
   await expect(page.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveAttribute(
@@ -416,7 +435,7 @@ test('Plano Agenda no site: faixa em /planos, coluna na tabela e página de busc
 });
 
 test('página de vendas: as dores com a solução e a página Recursos', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/barbearia');
   await expect(
     page.getByRole('heading', { name: 'Se você se identifica com algum desses problemas' }),
   ).toBeVisible();
@@ -431,7 +450,7 @@ test('página de vendas: as dores com a solução e a página Recursos', async (
 test('indique e ganhe na página de vendas: a conta muda com as barbearias e leva ao cadastro', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/barbearia');
   // Chamada no alto da página leva até a faixa (antes ela ficava escondida no fim).
   await page.getByRole('link', { name: 'Não tem barbearia? Ganhe indicando' }).click();
   await expect(page).toHaveURL(/#indique$/);
@@ -464,14 +483,14 @@ test('vídeo da página toca mudo e o botão ativa o som', async ({ page }) => {
 test('página inicial leva às comparações: menu do topo e um link por sistema', async ({
   page,
 }, info) => {
-  await page.goto('/');
+  await page.goto('/barbearia');
   const nav = page.getByRole('navigation', { name: 'Compare com o sistema que você usa' });
   await expect(nav.getByRole('link', { name: /^Pente Fino x / })).toHaveCount(6);
   await nav.getByRole('link', { name: 'Pente Fino x Trinks' }).click();
   await expect(page).toHaveURL(/\/comparativo\/trinks$/);
   // No celular o topo só tem Planos, Entrar e Testar grátis ("Comparar" fica no rodapé).
   if (info.project.name === 'celular') return;
-  await page.goto('/');
+  await page.goto('/barbearia');
   await page
     .getByRole('navigation', { name: 'Site' })
     .getByRole('link', { name: 'Comparar' })

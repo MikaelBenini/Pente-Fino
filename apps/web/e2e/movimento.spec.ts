@@ -5,8 +5,10 @@ import { expect, test } from '@playwright/test';
 const opacidades = (seletor: string) =>
   `[...document.querySelectorAll('${seletor}')].filter((e) => e.getClientRects().length > 0).map((e) => Number(getComputedStyle(e).opacity))`;
 
-test('página inicial anima a abertura e a comanda, e termina toda visível', async ({ page }) => {
-  await page.goto('/');
+test('página da barbearia anima a abertura e a comanda, e termina toda visível', async ({
+  page,
+}) => {
+  await page.goto('/barbearia');
   const animacao = await page.evaluate(
     () => getComputedStyle(document.querySelector('.comanda-imprime')!).animationName,
   );
@@ -23,7 +25,7 @@ test('página inicial anima a abertura e a comanda, e termina toda visível', as
 
 test('com "reduzir movimento", nada fica escondido nem se mexe', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/barbearia');
   await page.waitForTimeout(100);
   const tudo = (await page.evaluate(
     opacidades('.animar-escalonado > *, .revelar, .comanda-imprime li'),
