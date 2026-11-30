@@ -10,11 +10,13 @@ const db = vi.hoisted(() => ({
   lembretesDoAgendamento: vi.fn(async () => []),
   avisarEquipeSobreHorario: vi.fn(async () => null),
   notificacaoDoHorario: vi.fn(async () => null),
+  avisarProblemaDaIa: vi.fn(async () => []),
   naConta: vi.fn(async (_p: unknown, _c: string, fn: (tx: unknown) => unknown) => fn({})),
 }));
 vi.mock('@pente-fino/db', () => db);
 
 const { processadorDaIa } = await import('./ia.processor.js');
+const { ErroProvedorIa } = await import('@pente-fino/ia');
 
 const job = {
   data: {
@@ -111,6 +113,24 @@ describe('processador da IA', () => {
         textos: ['Certo! Alguém da equipe vai responder por aqui.'],
         paraEquipe: true,
       }),
+    );
+  });
+
+  it('conta da Anthropic sem crédito: menu de volta e aviso ao dono', async () => {
+    db.contextoDaIa.mockResolvedValue(contexto);
+    const { d } = deps(
+      vi.fn(async () => {
+        throw new ErroProvedorIa('sem_credito', 'A conta da Anthropic está sem crédito.');
+      }),
+    );
+    expect(await processadorDaIa(d)(job)).toContain('sem_credito');
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ textos: [TEXTO_IA_INDISPONIVEL] }),
+    );
+    expect(db.avisarProblemaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ motivo: 'sem_credito', modo: 'chave_propria' }),
     );
   });
 });

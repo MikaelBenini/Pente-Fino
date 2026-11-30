@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (assistente com IA)
+
+- **Chave recusada ou conta da Anthropic sem crédito:** o bot volta ao menu e o dono e o gestor recebem um aviso na central dizendo o que fazer (antes, a falha ficava silenciosa).
+
 ### Adicionado (assistente com IA no bot, opcional)
 
 - **Assistente com IA** em Bot → Respostas, desligado por padrão e só nos planos em que o bot responde sozinho: entra quando o bot não entende a mensagem (no lugar do "não entendi") e quando o cliente responde ASSISTENTE para conversar do jeito dele. Ele vê serviços e horários, marca, remarca e cancela só os horários de quem está conversando, e passa para a equipe quando não sabe. Na primeira resposta, o cliente vê que fala com uma IA e como voltar ao menu.

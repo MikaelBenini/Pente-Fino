@@ -47,7 +47,7 @@ export interface ResultadoIa {
 /** Erro do provedor que não é culpa da conversa: chave inválida, sem saldo, fora do ar. */
 export class ErroProvedorIa extends Error {
   constructor(
-    readonly motivo: 'chave_invalida' | 'limite_do_provedor' | 'indisponivel',
+    readonly motivo: 'chave_invalida' | 'sem_credito' | 'limite_do_provedor' | 'indisponivel',
     mensagem: string,
   ) {
     super(mensagem);
@@ -135,6 +135,9 @@ export async function responderComIa(p: PedidoIa): Promise<ResultadoIa> {
         throw new ErroProvedorIa('chave_invalida', 'A chave da Anthropic foi recusada.');
       if (e instanceof Anthropic.RateLimitError)
         throw new ErroProvedorIa('limite_do_provedor', 'A Anthropic limitou as chamadas agora.');
+      // Conta da Anthropic sem crédito (teste de 01/12/2026: vinha como "não respondeu").
+      if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message))
+        throw new ErroProvedorIa('sem_credito', 'A conta da Anthropic está sem crédito.');
       if (e instanceof Anthropic.APIError || e instanceof Anthropic.APIConnectionError)
         throw new ErroProvedorIa('indisponivel', 'A Anthropic não respondeu.');
       throw e;

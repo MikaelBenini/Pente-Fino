@@ -3,6 +3,7 @@
 // resposta e a manda pela fila de saída de sempre (ritmo e "digitando..." da proteção do número).
 import {
   avisarEquipeSobreHorario,
+  avisarProblemaDaIa,
   contextoDaIa,
   ferramentasDaIa,
   gravarRespostaDaIa,
@@ -108,6 +109,16 @@ export function processadorDaIa(dep: DependenciasDaIa) {
     } catch (e) {
       if (!(e instanceof ErroProvedorIa)) throw e;
       await enviar([TEXTO_IA_INDISPONIVEL], false);
+      // Só o dono resolve: avisa na central (uma vez por dia e motivo).
+      if (e.motivo === 'chave_invalida' || e.motivo === 'sem_credito')
+        for (const n of await avisarProblemaDaIa(dep.prisma, {
+          contaId: t.contaId,
+          unidadeId: t.unidadeId,
+          motivo: e.motivo,
+          modo: ctx.modo,
+          agora,
+        }))
+          await dep.adicionarNotificacao(n);
       return `ia: provedor (${e.motivo})`;
     }
 
