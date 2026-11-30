@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-73 entidades e 31 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+74 entidades e 32 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -81,6 +81,7 @@
 | [LeituraFicha](#leituraficha) | `leitura_ficha` | 7 | sim | Quem abriu ou registrou qual ficha e quando (LGPD, E5). Só cresce: a aplicação não apaga. |
 | [LinkFicha](#linkficha) | `link_ficha` | 7 | sim | Link para o cliente responder a ficha sozinho, antes do atendimento (uso único, com validade). |
 | [FotoCliente](#fotocliente) | `foto_cliente` | 10 | sim | Foto de antes e depois do cliente (Fase 1d, E3; ADR 0017). O arquivo fica cifrado com a chave da conta em FOTOS_PRIVADAS_DIR (<id>-<tamanho>.bin), nunca em endereço público. |
+| [CheckIn](#checkin) | `check_in` | 10 | sim | Entrada do aluno (Fase 1c, A2): uma por dia e unidade, conferida contra o plano de acesso. |
 
 ## Relações
 
@@ -258,6 +259,11 @@ erDiagram
   Conta ||--o{ FotoCliente : "conta"
   Cliente ||--o{ FotoCliente : "cliente"
   Usuario |o--o{ FotoCliente : "enviadaPor"
+  Conta ||--o{ CheckIn : "conta"
+  Unidade ||--o{ CheckIn : "unidade"
+  Cliente ||--o{ CheckIn : "cliente"
+  AdesaoClube |o--o{ CheckIn : "adesao"
+  Usuario |o--o{ CheckIn : "criadoPor"
 ```
 
 ## Campos por entidade
@@ -358,6 +364,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | passkeys | Passkey[] | não | lista de Passkey |
 | pacotes | Pacote[] | não | lista de Pacote |
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
+| checkins | CheckIn[] | não | lista de CheckIn |
 | fichaModelos | FichaModelo[] | não | lista de FichaModelo |
 | fichasClientes | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
@@ -426,6 +433,7 @@ Tabela `unidade`.
 | enderecosAntigos | EnderecoAntigo[] | não | lista de EnderecoAntigo |
 | pacotes | Pacote[] | não | lista de Pacote |
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
+| checkins | CheckIn[] | não | lista de CheckIn |
 
 Restrições: índice (contaId).
 
@@ -490,6 +498,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | mensagensEscritas | Mensagem[] | não | lista de Mensagem |
 | eventosDeConversa | BotSessaoEvento[] | não | lista de BotSessaoEvento |
 | pacotesVendidos | PacoteCliente[] | não | lista de PacoteCliente |
+| checkinsFeitos | CheckIn[] | não | lista de CheckIn |
 | fichasPreenchidas | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
 | fotosEnviadas | FotoCliente[] | não | lista de FotoCliente |
@@ -784,6 +793,7 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | assinaturasClubeOnline | AssinaturaClubeOnline[] | não | lista de AssinaturaClubeOnline |
 | listaEspera | ListaEspera[] | não | lista de ListaEspera |
 | pacotes | PacoteCliente[] | não | lista de PacoteCliente |
+| checkins | CheckIn[] | não | lista de CheckIn |
 | fichas | FichaCliente[] | não | lista de FichaCliente |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
 | fotos | FotoCliente[] | não | lista de FotoCliente |
@@ -1462,6 +1472,7 @@ Tabela `adesao_clube`. Cliente no plano: o ciclo vai do vencimento anterior (um 
 | itens | ItemComanda[] | não | lista de ItemComanda |
 | pagamentos | PagamentoClube[] | não | lista de PagamentoClube |
 | assinaturaOnline | AssinaturaClubeOnline | não | relação com AssinaturaClubeOnline |
+| checkins | CheckIn[] | não | lista de CheckIn |
 
 Restrições: índice (contaId) · índice (clienteId, status).
 
@@ -2071,6 +2082,30 @@ Tabela `foto_cliente`. Foto de antes e depois do cliente (Fase 1d, E3; ADR 0017)
 
 Restrições: índice (contaId) · índice (clienteId, criadoEm).
 
+### CheckIn
+
+Tabela `check_in`. Entrada do aluno (Fase 1c, A2): uma por dia e unidade, conferida contra o plano de acesso.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | coluna `unidade_id` |
+| clienteId | String | sim | coluna `cliente_id` |
+| adesaoId | String | não | O plano que deu a entrada; null quando o balcão liberou sem plano.; coluna `adesao_id` |
+| dia | DateTime | sim | Dia local (America/Sao_Paulo) da entrada. |
+| origem | OrigemCheckin | sim | enum OrigemCheckin |
+| liberadoMotivo | String | não | Entrada fora da regra liberada pelo balcão (sem plano, vencido ou no limite).; coluna `liberado_motivo` |
+| criadoPorId | String | não | coluna `criado_por_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+| cliente | Cliente | sim | relação com Cliente |
+| adesao | AdesaoClube | não | relação com AdesaoClube |
+| criadoPor | Usuario | não | relação com Usuario |
+
+Restrições: único (clienteId, unidadeId, dia) · índice (contaId) · índice (unidadeId, dia) · índice (adesaoId, dia).
+
 ## Enums
 
 | Enum | Valores |
@@ -2087,7 +2122,8 @@ Restrições: índice (contaId) · índice (clienteId, criadoEm).
 | OrigemAgendamento | balcao, bot, app, link, @@map("origem_agendamento") |
 | StatusComanda | prevista, em_atendimento, confirmada, pendente, fechada, cancelada, reaberta, @@map("status_comanda") |
 | FormaPagamento | dinheiro, pix, debito, credito, clube, @@map("forma_pagamento") |
-| TipoItemClube | assinatura, combo, convenio, @@map("tipo_item_clube") |
+| TipoItemClube | assinatura, combo, convenio, acesso, @@map("tipo_item_clube") |
+| OrigemCheckin | recepcao, aluno, @@map("origem_checkin") |
 | StatusAdesao | ativa, vencida, cancelada, @@map("status_adesao") |
 | StatusEspera | aguardando, oferecido, atendido, cancelado, @@map("status_espera") |
 | OrigemEspera | balcao, bot, site, antecipar, @@map("origem_espera") |

@@ -144,8 +144,17 @@ enum TipoItemClube {
   assinatura
   combo
   convenio
+  /// Fase 1c: a mensalidade dá entrada (check-in), não serviços na comanda.
+  acesso
 
   @@map("tipo_item_clube")
+}
+
+enum OrigemCheckin {
+  recepcao
+  aluno
+
+  @@map("origem_checkin")
 }
 
 enum StatusAdesao {
@@ -390,6 +399,7 @@ model Conta {
 
   pacotes         Pacote[]
   pacotesClientes PacoteCliente[]
+  checkins        CheckIn[]
 
   fichaModelos   FichaModelo[]
   fichasClientes FichaCliente[]
@@ -485,6 +495,7 @@ model Unidade {
 
   pacotes         Pacote[]
   pacotesClientes PacoteCliente[]
+  checkins        CheckIn[]
 
   @@index([contaId])
   @@map("unidade")
@@ -554,6 +565,7 @@ model Usuario {
   eventosDeConversa     BotSessaoEvento[]   @relation("BotSessaoEventoAutor")
 
   pacotesVendidos PacoteCliente[] @relation("PacoteVendidoPor")
+  checkinsFeitos  CheckIn[]       @relation("CheckinFeitoPor")
 
   fichasPreenchidas FichaCliente[] @relation("FichaPreenchidaPor")
   leiturasFicha     LeituraFicha[] @relation("LeituraFichaPor")
@@ -881,7 +893,8 @@ model Cliente {
 
   listaEspera ListaEspera[]
 
-  pacotes PacoteCliente[]
+  pacotes  PacoteCliente[]
+  checkins CheckIn[]
 
   fichas FichaCliente[]
 
@@ -1687,6 +1700,7 @@ model AdesaoClube {
   itens            ItemComanda[]
   pagamentos       PagamentoClube[]
   assinaturaOnline AssinaturaClubeOnline?
+  checkins         CheckIn[]
 
   @@index([contaId])
   @@index([clienteId, status])
@@ -2379,4 +2393,33 @@ model FotoCliente {
   @@index([contaId])
   @@index([clienteId, criadoEm])
   @@map("foto_cliente")
+}
+
+/// Entrada do aluno (Fase 1c, A2): uma por dia e unidade, conferida contra o plano de acesso.
+model CheckIn {
+  id             String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId        String        @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId      String        @map("unidade_id") @db.Uuid
+  clienteId      String        @map("cliente_id") @db.Uuid
+  /// O plano que deu a entrada; null quando o balcão liberou sem plano.
+  adesaoId       String?       @map("adesao_id") @db.Uuid
+  /// Dia local (America/Sao_Paulo) da entrada.
+  dia            DateTime      @db.Date
+  origem         OrigemCheckin
+  /// Entrada fora da regra liberada pelo balcão (sem plano, vencido ou no limite).
+  liberadoMotivo String?       @map("liberado_motivo")
+  criadoPorId    String?       @map("criado_por_id") @db.Uuid
+  criadoEm       DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta     Conta        @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade   Unidade      @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  cliente   Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  adesao    AdesaoClube? @relation(fields: [adesaoId], references: [id], onDelete: SetNull)
+  criadoPor Usuario?     @relation("CheckinFeitoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+
+  @@unique([clienteId, unidadeId, dia])
+  @@index([contaId])
+  @@index([unidadeId, dia])
+  @@index([adesaoId, dia])
+  @@map("check_in")
 }

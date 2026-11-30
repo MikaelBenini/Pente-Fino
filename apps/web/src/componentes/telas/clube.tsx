@@ -416,8 +416,16 @@ interface LinhaServico {
 function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFechar: () => void }) {
   const unidades = useUnidades();
   const servicos = useServicos();
+  const { usuario } = useApp();
+  // Fase 1c: o plano de acesso (check-in) só com a função ligada, e não troca de natureza depois.
+  const tipos = TIPOS_ITEM_CLUBE.filter((t) =>
+    plano
+      ? (t === 'acesso') === (plano.tipo === 'acesso')
+      : t !== 'acesso' || (usuario.funcoes?.includes('checkin') ?? false),
+  );
   const [unidadeId, setUnidadeId] = useState(plano?.unidadeId ?? '');
   const [tipo, setTipo] = useState<TipoItemClube>(plano?.tipo ?? 'assinatura');
+  const acesso = tipo === 'acesso';
   const [nome, setNome] = useState(plano?.nome ?? '');
   const [valor, setValor] = useState(plano ? valorParaCampo(plano.valor) : '');
   const [limite, setLimite] = useState(plano?.limiteUsoMes ? String(plano.limiteUsoMes) : '');
@@ -475,7 +483,7 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
               valor: valorCentavos,
               limiteUsoMes: limite ? Number(limite) : null,
               ativo,
-              servicos: inclusos.map(([servicoId, l]) => ({
+              servicos: (acesso ? [] : inclusos).map(([servicoId, l]) => ({
                 servicoId,
                 quantidade: l.quantidade ? Number(l.quantidade) : null,
                 comissaoValorFixo: l.comissao ? lerMoeda(l.comissao) : null,
@@ -499,7 +507,7 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
             rotulo="Tipo"
             value={tipo}
             onChange={(e) => setTipo(e.target.value as TipoItemClube)}
-            opcoes={TIPOS_ITEM_CLUBE.map((t) => ({ valor: t, rotulo: NOME_TIPO_CLUBE[t] }))}
+            opcoes={tipos.map((t) => ({ valor: t, rotulo: NOME_TIPO_CLUBE[t] }))}
           />
           <Campo
             id="plano-valor"
@@ -510,9 +518,15 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
           />
           <Campo
             id="plano-limite"
-            rotulo="Limite de atendimentos no mês (opcional)"
+            rotulo={
+              acesso ? 'Entradas no mês (opcional)' : 'Limite de atendimentos no mês (opcional)'
+            }
             inputMode="numeric"
-            dica="Somando todos os serviços. Vazio = só o limite de cada serviço."
+            dica={
+              acesso
+                ? 'Quantos check-ins o plano dá por mês. Vazio = livre.'
+                : 'Somando todos os serviços. Vazio = só o limite de cada serviço.'
+            }
             value={limite}
             onChange={(e) => setLimite(e.target.value.replace(/\D/g, ''))}
           />
@@ -526,51 +540,58 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
             />
           )}
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-semibold">Serviços que o plano cobre</legend>
+        {acesso ? (
           <p className="text-sm text-tinta-suave">
-            Vezes no mês vazio = à vontade. Comissão fixa vazia = o % do barbeiro sobre o preço de
-            tabela.
+            O plano de acesso dá entrada pelo check-in, sem serviços na comanda. A mensalidade entra
+            no faturamento no dia em que é paga.
           </p>
-          {(servicos.data ?? [])
-            .filter((s) => s.ativo && disponivelNaUnidade(s, unidadePadrao))
-            .map((s) => {
-              const l = linha(s.id);
-              return (
-                <div
-                  key={s.id}
-                  className="grid items-end gap-2 rounded-md border border-borda p-3 sm:grid-cols-[1fr_9rem_9rem]"
-                >
-                  <Marcador
-                    id={`plano-servico-${s.id}`}
-                    rotulo={s.nome}
-                    checked={l.incluso}
-                    onChange={(e) => mudar(s.id, { incluso: e.target.checked })}
-                  />
-                  {l.incluso && (
-                    <>
-                      <Campo
-                        id={`plano-qtd-${s.id}`}
-                        rotulo="Vezes no mês"
-                        inputMode="numeric"
-                        value={l.quantidade}
-                        onChange={(e) =>
-                          mudar(s.id, { quantidade: e.target.value.replace(/\D/g, '') })
-                        }
-                      />
-                      <Campo
-                        id={`plano-comissao-${s.id}`}
-                        rotulo="Comissão fixa (R$)"
-                        inputMode="decimal"
-                        value={l.comissao}
-                        onChange={(e) => mudar(s.id, { comissao: e.target.value })}
-                      />
-                    </>
-                  )}
-                </div>
-              );
-            })}
-        </fieldset>
+        ) : (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 font-semibold">Serviços que o plano cobre</legend>
+            <p className="text-sm text-tinta-suave">
+              Vezes no mês vazio = à vontade. Comissão fixa vazia = o % do barbeiro sobre o preço de
+              tabela.
+            </p>
+            {(servicos.data ?? [])
+              .filter((s) => s.ativo && disponivelNaUnidade(s, unidadePadrao))
+              .map((s) => {
+                const l = linha(s.id);
+                return (
+                  <div
+                    key={s.id}
+                    className="grid items-end gap-2 rounded-md border border-borda p-3 sm:grid-cols-[1fr_9rem_9rem]"
+                  >
+                    <Marcador
+                      id={`plano-servico-${s.id}`}
+                      rotulo={s.nome}
+                      checked={l.incluso}
+                      onChange={(e) => mudar(s.id, { incluso: e.target.checked })}
+                    />
+                    {l.incluso && (
+                      <>
+                        <Campo
+                          id={`plano-qtd-${s.id}`}
+                          rotulo="Vezes no mês"
+                          inputMode="numeric"
+                          value={l.quantidade}
+                          onChange={(e) =>
+                            mudar(s.id, { quantidade: e.target.value.replace(/\D/g, '') })
+                          }
+                        />
+                        <Campo
+                          id={`plano-comissao-${s.id}`}
+                          rotulo="Comissão fixa (R$)"
+                          inputMode="decimal"
+                          value={l.comissao}
+                          onChange={(e) => mudar(s.id, { comissao: e.target.value })}
+                        />
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+          </fieldset>
+        )}
         {plano && (
           <Marcador
             id="plano-ativo"

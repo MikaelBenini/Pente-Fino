@@ -8,6 +8,7 @@ export const ROTAS_DO_APP = [
   'avisos',
   'bot',
   'caixa',
+  'checkin',
   'clientes',
   'clube',
   'comandas',

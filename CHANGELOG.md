@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (academia: plano de acesso e check-in)
+
+- **Check-in na entrada** (função "Check-in", padrão de academia e personal; qualquer conta liga em Configurações → Funções): a recepção procura o aluno e toca em "Fazer check-in". A tela mostra quem entrou hoje e quantas entradas restam no mês.
+- **Plano de acesso no Clube:** o tipo "Acesso (check-in)" é a mensalidade que dá entrada, sem serviços na comanda, com limite opcional de entradas por mês.
+- **Liberar com motivo:** sem plano, com a mensalidade vencida ou sem entradas sobrando, a entrada é recusada com o motivo, e o balcão pode liberar contando por quê (por exemplo, aula experimental). Fica registrado.
+
 ### Mudado (telas do dia a dia mais simples no celular)
 
 - **Unidade da tela em uma linha:** com "Todas as unidades" no topo, Agenda, Comandas e Caixa mostram "Nesta tela: [Centro] [Jardins]" no lugar do campo grande com explicação.

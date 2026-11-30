@@ -10,6 +10,7 @@ import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
 import { dividirEmParcelas } from './esquemas-resultados.js';
 import { calcularFluxoDeCaixa } from './fluxo-caixa.js';
+import { conferirCheckin } from './checkin.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 
@@ -244,6 +245,17 @@ describe('exemplos de docs/regras-de-negocio.md', () => {
       custoFixoMes: 500000,
     });
     expect(f.meses.map((m) => m.saldo)).toEqual([400000, -80000]);
+  });
+
+  it('E15 plano de 3 entradas', () => {
+    const plano = (usadas: number) => [
+      { id: 'a', status: 'ativa' as const, vencimento: '2027-03-20', limite: 3, usadas },
+    ];
+    expect(conferirCheckin(plano(2), '2027-03-10')).toEqual({ ok: true, adesaoId: 'a', restam: 0 });
+    expect(conferirCheckin(plano(3), '2027-03-10')).toMatchObject({
+      ok: false,
+      motivo: 'limite_do_ciclo',
+    });
   });
 
   it('E8 automático da madrugada sai às 7h', () => {

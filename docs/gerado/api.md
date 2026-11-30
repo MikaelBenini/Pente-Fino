@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-368 rotas em 53 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+370 rotas em 54 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -201,6 +201,15 @@
 | POST | `/chat/:id/assumir` | plataforma: ...PAPEIS_CHAT | Assumir a conversa |
 | POST | `/chat/:id/mensagens` | plataforma: ...PAPEIS_CHAT | Responder (assume a conversa se ninguém assumiu) |
 | POST | `/chat/:id/encerrar` | plataforma: ...PAPEIS_CHAT | Encerrar a conversa (o histórico fica guardado) |
+
+## checkin
+
+`apps/api/src/checkin/checkin.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/checkins` | BALCAO | Quem entrou na unidade no dia (padrão: hoje) |
+| POST | `/checkins` | BALCAO | Registrar a entrada do aluno (conferida contra o plano de acesso; o balcão libera) |
 
 ## clientes
 

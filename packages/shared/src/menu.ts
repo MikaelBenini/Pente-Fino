@@ -11,6 +11,7 @@ export type IdMenu =
   | 'agenda'
   | 'comandas'
   | 'lancamento'
+  | 'checkin'
   | 'caixa'
   | 'financeiro'
   | 'mentoria'
@@ -59,6 +60,7 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     rota: '/lancamento',
     papeis: BALCAO,
   },
+  { id: 'checkin', rotulo: 'Check-in', rota: '/checkin', papeis: BALCAO },
   { id: 'caixa', rotulo: 'Caixa do dia', rota: '/caixa', papeis: BALCAO },
   { id: 'clientes', rotulo: 'Clientes', rota: '/clientes', papeis: TODOS },
   {
@@ -131,6 +133,7 @@ export const RECURSO_DA_TELA: Partial<Record<IdMenu, Recurso>> = {
 export const FUNCAO_DA_TELA: Partial<Record<IdMenu, Funcao>> = {
   pacotes: 'pacotes',
   fichas: 'anamnese',
+  checkin: 'checkin',
 };
 
 /** O menu sem as telas das funções desligadas. */
@@ -186,7 +189,7 @@ const BOLINHAS_GESTAO: readonly { id: IdBolinha; rotulo: string; itens: readonly
   {
     id: 'lancar',
     rotulo: 'Lançar o dia',
-    itens: ['inicio', 'dia', 'agenda', 'comandas', 'lancamento', 'caixa'],
+    itens: ['inicio', 'dia', 'agenda', 'checkin', 'comandas', 'lancamento', 'caixa'],
   },
   { id: 'atendimento', rotulo: 'Atendimento', itens: ['clientes', 'conversas', 'bot', 'pagina'] },
   { id: 'financeiro', rotulo: 'Financeiro', itens: ['financeiro', 'mentoria'] },

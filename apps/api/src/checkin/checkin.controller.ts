@@ -1,0 +1,170 @@
+// Check-in na entrada (Fase 1c, A2): a recepção procura o aluno e registra a entrada, conferida
+// contra o plano de acesso dele na unidade (regra em packages/shared/src/checkin.ts).
+import { Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { checkinsDoCiclo, type Transacao } from '@pente-fino/db';
+import {
+  checkinSchema,
+  conferirCheckin,
+  dataLocal,
+  formatarHora,
+  funcoesDaConta,
+  TEXTO_SEM_CHECKIN,
+  type CheckinDetalhe,
+  type CheckinEntrada,
+  type DataISO,
+  type ResultadoCheckin,
+} from '@pente-fino/shared';
+import { z } from 'zod';
+import { auditar } from '../auditoria/auditoria.js';
+import { Papeis } from '../auth/decoradores.js';
+import { BancoService } from '../comum/banco.service.js';
+import { Contexto } from '../comum/contexto.js';
+import { ErroApp, Erros } from '../comum/erros.js';
+import { data, dataTexto, exigirUnidade } from '../comum/escopo.js';
+import { Consulta, Corpo } from '../comum/validacao.js';
+
+const BALCAO = ['dono', 'gestor', 'recepcao'] as const;
+const consultaDia = z.object({ unidadeId: z.uuid(), data: z.iso.date().optional() });
+
+/** A função "Check-in" precisa estar ligada (padrão da academia e do personal). */
+export async function exigirFuncaoCheckin(tx: Transacao): Promise<void> {
+  const conta = await tx.conta.findFirst({ select: { segmento: true, funcoes: true } });
+  const ligadas = funcoesDaConta(
+    conta?.segmento,
+    Array.isArray(conta?.funcoes) ? (conta.funcoes as string[]) : null,
+  );
+  if (!ligadas.includes('checkin'))
+    throw Erros.requisicaoInvalida(
+      'funcao_desligada',
+      'O check-in está desligado. Ligue em Configurações → Funções.',
+    );
+}
+
+const INCLUIR = {
+  cliente: { select: { id: true, nome: true } },
+  adesao: { select: { itemClube: { select: { nome: true } } } },
+} as const;
+
+function detalhe(c: {
+  id: string;
+  criadoEm: Date;
+  origem: 'recepcao' | 'aluno';
+  liberadoMotivo: string | null;
+  cliente: { id: string; nome: string };
+  adesao: { itemClube: { nome: string } } | null;
+}): CheckinDetalhe {
+  return {
+    id: c.id,
+    cliente: c.cliente,
+    hora: formatarHora(c.criadoEm),
+    origem: c.origem,
+    plano: c.adesao?.itemClube.nome ?? null,
+    liberadoMotivo: c.liberadoMotivo,
+  };
+}
+
+/**
+ * Registra a entrada de um aluno. Usado pela recepção e, na próxima etapa, pelo próprio aluno
+ * (origem "aluno", sem poder liberar).
+ */
+export async function registrarCheckin(
+  tx: Transacao,
+  d: CheckinEntrada,
+  origem: 'recepcao' | 'aluno',
+  criadoPorId: string | null,
+): Promise<ResultadoCheckin> {
+  await exigirFuncaoCheckin(tx);
+  const hoje = dataLocal(new Date()) as DataISO;
+  const cliente = await tx.cliente.findUnique({ where: { id: d.clienteId } });
+  if (!cliente) throw Erros.naoEncontrado('Aluno não encontrado.');
+  const ja = await tx.checkIn.findUnique({
+    where: {
+      clienteId_unidadeId_dia: { clienteId: d.clienteId, unidadeId: d.unidadeId, dia: data(hoje) },
+    },
+    include: INCLUIR,
+  });
+  if (ja) return { checkin: detalhe(ja), repetido: true, restam: null };
+
+  // Planos de acesso do aluno nesta unidade (o clube guarda um plano ativo por cliente).
+  const adesoes = await tx.adesaoClube.findMany({
+    where: {
+      clienteId: d.clienteId,
+      status: { not: 'cancelada' },
+      itemClube: { tipo: 'acesso', unidadeId: d.unidadeId },
+    },
+    orderBy: { vencimento: 'desc' },
+  });
+  const paraConferir = [];
+  for (const a of adesoes) {
+    const vencimento = dataTexto(a.vencimento) as DataISO;
+    const plano = await tx.itemClube.findUniqueOrThrow({ where: { id: a.itemClubeId } });
+    paraConferir.push({
+      id: a.id,
+      status: a.status,
+      vencimento,
+      limite: plano.limiteUsoMes,
+      usadas: await checkinsDoCiclo(tx, a.id, vencimento),
+    });
+  }
+  const r = conferirCheckin(paraConferir, hoje);
+  if (!r.ok && !d.liberar)
+    throw new ErroApp(HttpStatus.CONFLICT, r.motivo, TEXTO_SEM_CHECKIN[r.motivo]);
+  const criado = await tx.checkIn.create({
+    data: {
+      unidadeId: d.unidadeId,
+      clienteId: d.clienteId,
+      adesaoId: r.adesaoId,
+      dia: data(hoje),
+      origem,
+      liberadoMotivo: r.ok ? null : d.liberar!.motivo,
+      criadoPorId,
+    },
+    include: INCLUIR,
+  });
+  if (!r.ok)
+    await auditar(tx, {
+      entidade: 'check_in',
+      entidadeId: criado.id,
+      acao: 'liberar',
+      depois: { motivo: r.motivo, liberado: d.liberar!.motivo },
+    });
+  return { checkin: detalhe(criado), repetido: false, restam: r.ok ? r.restam : null };
+}
+
+@ApiTags('Check-in')
+@ApiBearerAuth()
+@Controller('checkins')
+export class CheckinController {
+  constructor(@Inject(BancoService) private readonly banco: BancoService) {}
+
+  @Get()
+  @Papeis(...BALCAO)
+  @ApiOperation({ summary: 'Quem entrou na unidade no dia (padrão: hoje)' })
+  doDia(@Consulta(consultaDia) q: z.infer<typeof consultaDia>): Promise<CheckinDetalhe[]> {
+    exigirUnidade(q.unidadeId, [...BALCAO]);
+    const dia = q.data ?? dataLocal(new Date());
+    return this.banco.daConta(async (tx) => {
+      await exigirFuncaoCheckin(tx);
+      const lista = await tx.checkIn.findMany({
+        where: { unidadeId: q.unidadeId, dia: data(dia) },
+        orderBy: { criadoEm: 'desc' },
+        include: INCLUIR,
+      });
+      return lista.map(detalhe);
+    });
+  }
+
+  @Post()
+  @Papeis(...BALCAO)
+  // Sem @Auditada: a entrada comum já fica no próprio check_in (quem e quando); só a liberação
+  // fora da regra vai para a auditoria.
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Registrar a entrada do aluno (conferida contra o plano de acesso; o balcão libera)',
+  })
+  registrar(@Corpo(checkinSchema) d: CheckinEntrada): Promise<ResultadoCheckin> {
+    exigirUnidade(d.unidadeId, [...BALCAO]);
+    return this.banco.daConta((tx) => registrarCheckin(tx, d, 'recepcao', Contexto.usuario().id));
+  }
+}

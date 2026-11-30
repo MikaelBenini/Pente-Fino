@@ -2,7 +2,7 @@
 
 # Telas
 
-80 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+81 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -14,6 +14,7 @@
 | `/avisos` | TelaAvisos (`componentes/telas/avisos.tsx`) | `apps/web/src/app/(app)/avisos/page.tsx` |
 | `/bot` | TelaBot (`componentes/telas/bot.tsx`) | `apps/web/src/app/(app)/bot/page.tsx` |
 | `/caixa` | TelaCaixa (`componentes/telas/caixa.tsx`) | `apps/web/src/app/(app)/caixa/page.tsx` |
+| `/checkin` | TelaCheckin (`componentes/telas/checkin.tsx`) | `apps/web/src/app/(app)/checkin/page.tsx` |
 | `/clientes` | TelaClientes (`componentes/telas/clientes.tsx`) | `apps/web/src/app/(app)/clientes/page.tsx` |
 | `/clube` | TelaClube (`componentes/telas/clube.tsx`) | `apps/web/src/app/(app)/clube/page.tsx` |
 | `/comandas` | TelaComandas (`componentes/telas/comandas.tsx`) | `apps/web/src/app/(app)/comandas/page.tsx` |

@@ -122,6 +122,25 @@ estética e em unhas; qualquer conta liga em Configurações → Funções).
   pacotes + R$ 150,00 de serviços), 1 cliente, 2 atendimentos, ticket médio R$ 150,00 e comissão
   da sessão R$ 40,00.
 
+## 5c. Plano de acesso e check-in (Fase 1c)
+
+ADR 0019. Função "Check-in" da conta (padrão na academia e no personal; qualquer conta liga em
+Configurações → Funções).
+
+- O **plano de acesso** é um plano do clube do tipo "Acesso (check-in)": a mensalidade dá
+  **entrada**, não serviços na comanda (não leva serviço; `ehPlanoDeAcesso`). A mensalidade entra
+  no faturamento como a do clube, no dia em que é paga. O plano não troca de natureza depois.
+- O limite de usos do plano vira o limite de **entradas no ciclo** (o mesmo ciclo da
+  mensalidade); vazio = livre.
+- **Um check-in por dia e unidade** (`check_in (cliente, unidade, dia)` única); repetir no mesmo
+  dia devolve o que já existe e não conta de novo.
+- A entrada é conferida contra os planos de acesso do aluno **na unidade** (`conferirCheckin`):
+  sem plano, mensalidade vencida (no dia do vencimento sem baixa) ou sem entrada sobrando, é
+  recusada com o motivo. O **balcão pode liberar com motivo** (aula experimental, vai pagar
+  amanhã): fica gravado no check-in e na auditoria, e não conta no limite.
+  **(E15)** Plano de 3 entradas, 2 já usadas no ciclo: a terceira entra e avisa que não resta
+  nenhuma; a quarta é recusada ("Já usou todas as entradas do plano neste mês").
+
 ## 6. Sinal (receber adiantado)
 
 Pagamento com `sinal = true` na comanda aberta (só o balcão, com o caixa de hoje aberto, até o que
