@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (assistente com IA)
+
+- **Recado para o assistente:** no painel do assistente, o dono escreve em poucas frases o jeito do negócio ("sempre ofereça o combo corte + barba", "não atendemos criança") e o assistente segue nas conversas. O recado nunca passa por cima das regras de segurança.
+
 ### Mudado (assistente com IA mais fácil de configurar)
 
 - **Painel em perguntas simples:** usar ou não, quando ele responde (só quando o bot não entender, também quando o cliente pedir, ou sempre, no lugar do menu), em que horário (a qualquer hora, só fora ou só dentro do horário de funcionamento), quem paga e até quanto gastar. No topo, uma frase resume como vai ficar antes de salvar, e cada opção de "quando" mostra quanto deve custar pelo movimento da conta.

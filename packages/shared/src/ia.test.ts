@@ -3,6 +3,7 @@ import {
   cobradoEmMilesimos,
   comprarCreditosIaSchema,
   configIaSchema,
+  RECADO_IA_MAXIMO,
   custoEmMilesimos,
   estimativaMensalIa,
   faixaDeAlertaIa,
@@ -95,6 +96,16 @@ describe('IA do bot (Fase 4)', () => {
       resumoDaConfigIa(lerConfigIa({ modo: 'creditos', horario: 'fechado' }), 'R$ 50,00'),
     ).toBe(
       'O assistente vai responder quando o bot não entender ou o cliente pedir, só fora do horário de funcionamento, gastando no máximo R$ 50,00 por mês.',
+    );
+  });
+
+  it('recado do dono: opcional e com tamanho máximo', () => {
+    expect(lerConfigIa({}).recado).toBe('');
+    expect(
+      configIaSchema.safeParse({ recado: 'Sempre ofereça o combo corte + barba.' }).success,
+    ).toBe(true);
+    expect(configIaSchema.safeParse({ recado: 'x'.repeat(RECADO_IA_MAXIMO + 1) }).success).toBe(
+      false,
     );
   });
 });
