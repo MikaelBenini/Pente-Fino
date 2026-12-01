@@ -241,6 +241,9 @@ importers:
       '@pente-fino/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pente-fino/ia':
+        specifier: workspace:*
+        version: link:../../packages/ia
       '@pente-fino/shared':
         specifier: workspace:*
         version: link:../../packages/shared

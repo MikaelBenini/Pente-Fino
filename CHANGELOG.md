@@ -14,6 +14,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Serviços e Equipe opcionais:** no bot sem a Agenda, essas telas saem do menu; dá para ligar em Configurações → Funções.
 - "Agendar" numa unidade que ainda não marca horário agora responde "Ainda não dá para marcar horário por aqui", em vez de mandar para a fila do atendente como se o cliente tivesse pedido.
 
+### Adicionado (administração)
+
+- **Chave da IA no admin:** em Administração → Configurações, a seção "IA do bot (créditos)" recebe a chave da API da Anthropic, guarda cifrada e testa na hora ("A chave funciona", "chave recusada" ou "conta sem crédito"). Vale na mesma hora para o bot, sem reiniciar o servidor; sem chave aqui, continua valendo a do `.env`.
+
 ### Corrigido (relatório de testes em produção)
 
 - **Um número de WhatsApp, um lugar só:** ler o QR Code com um número que já está conectado em outra unidade ou em outro negócio não conecta mais (antes as conversas apareciam nos dois). A conexão nova é desfeita na hora e a tela avisa: "Este número já está conectado em outro lugar do Pente Fino. Desconecte lá primeiro ou use outro número."

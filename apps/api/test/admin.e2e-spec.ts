@@ -1878,3 +1878,65 @@ describe('administração prática (etapa 15.2)', () => {
     await como(tVende).get('/admin/auditoria').expect(403);
   });
 });
+
+describe('chave da IA dos créditos (administração)', () => {
+  const quem = { email: `ia-${sufixo}@pentefino.dev`, senha: 'senha-da-ia-12345' };
+  let token = '';
+  const req = (metodo: 'get' | 'put' | 'post' | 'delete', url: string, corpo?: object) => {
+    const r = http()[metodo](url).set('authorization', `Bearer ${token}`);
+    return corpo ? r.send(corpo) : r;
+  };
+  const chave = 'sk-ant-api03-' + 'a'.repeat(30) + 'WXYZ';
+
+  beforeAll(async () => {
+    await plataforma.usuarioPlataforma.create({
+      data: {
+        email: quem.email,
+        nome: 'Íris IA',
+        papel: 'admin',
+        senhaHash: await hash(quem.senha),
+      },
+    });
+    token = (await entrarComSegundoFator(quem)).token;
+  });
+  afterAll(async () => {
+    await req('delete', '/admin/configuracoes/ia');
+    await plataforma.usuarioPlataforma.update({
+      where: { email: quem.email },
+      data: { ativo: false },
+    });
+  });
+
+  it('chave só cifrada, nunca na tela nem na auditoria; tirar volta ao .env', async () => {
+    await req('delete', '/admin/configuracoes/ia').expect(204);
+    const vazio = (await req('get', '/admin/configuracoes/ia').expect(200)).body;
+    expect(['nenhuma', 'servidor']).toContain(vazio.origem);
+    await req('put', '/admin/configuracoes/ia', { chave: 'abc' }).expect(400);
+    await req('put', '/admin/configuracoes/ia', { chave }).expect(204);
+    expect((await req('get', '/admin/configuracoes/ia').expect(200)).body).toEqual({
+      origem: 'administracao',
+      final: 'WXYZ',
+    });
+    const guardado = await plataforma.configuracaoPlataforma.findUniqueOrThrow({
+      where: { chave: 'ia_creditos' },
+    });
+    expect(JSON.stringify(guardado.valor)).not.toContain(chave);
+    const auditoria = await plataforma.auditoriaPlataforma.findMany({
+      where: { acao: 'configurar_ia_creditos', usuario: { email: quem.email } },
+    });
+    expect(JSON.stringify(auditoria)).not.toContain(chave);
+    expect(JSON.stringify(auditoria)).toContain('WXYZ');
+    // O worker (usuário da aplicação) lê pela função, ainda cifrada.
+    const app = criarPrisma();
+    const [r] = await app.$queryRaw<
+      { c: { chaveCifrada: string } }[]
+    >`SELECT configuracao_ia_creditos() AS c`;
+    await app.$disconnect();
+    expect(r?.c.chaveCifrada).toBe((guardado.valor as { chaveCifrada: string }).chaveCifrada);
+    await req('post', '/admin/configuracoes/ia/teste', { chave: 'abc' }).expect(400);
+    await req('delete', '/admin/configuracoes/ia').expect(204);
+    expect((await req('get', '/admin/configuracoes/ia').expect(200)).body.origem).not.toBe(
+      'administracao',
+    );
+  });
+});
