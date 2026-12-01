@@ -21,13 +21,15 @@ import {
   type ResponderConversaEntrada,
 } from '@pente-fino/shared';
 import type { z } from 'zod';
-import { Papeis } from '../auth/decoradores.js';
+import { ExigeRecurso, Papeis } from '../auth/decoradores.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
 import { ConversasService, QUEM_CONVERSA } from './conversas.service.js';
 
 @ApiTags('Conversas do bot')
 @ApiBearerAuth()
 @Controller('conversas')
+// Responder, assumir e devolver são do bot (relatório de produção de 30/11/2026); ler, livre.
+@ExigeRecurso('bot', { soEscrita: true })
 export class ConversasController {
   constructor(@Inject(ConversasService) private readonly servico: ConversasService) {}
 

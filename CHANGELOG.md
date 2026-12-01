@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (menus seguem o plano)
+
+- **Bot, Conversas do bot e Clube** só aparecem no menu no plano que os traz (Pro em diante; no Básico, Bot e Conversas com as Automações). Nos outros, ficam no grupo "Em outros planos" com cadeado e, ao abrir, mostram o que fazem e em que plano estão, sem abrir formulário.
+- A tela de convite diz o plano certo ("Faz parte do plano Pro"), não sempre o Básico; experimentar 7 dias continua só para as telas do Básico.
+- A **Lista de espera** da agenda só aparece com o recurso; a coluna **Margem** dos produtos, só no plano com o lucro real (Premium).
+- Responder, assumir e devolver conversas passam a ser conferidos pelo plano também no servidor.
+
 ### Adicionado (administração)
 
 - **Chave da IA no admin:** em Administração → Configurações, a seção "IA do bot (créditos)" recebe a chave da API da Anthropic, guarda cifrada e testa na hora ("A chave funciona", "chave recusada" ou "conta sem crédito"). Vale na mesma hora para o bot, sem reiniciar o servidor; sem chave aqui, continua valendo a do `.env`.

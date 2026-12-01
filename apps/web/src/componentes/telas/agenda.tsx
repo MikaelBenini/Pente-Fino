@@ -59,6 +59,7 @@ import { useUnidadeTrabalho } from '../unidade-trabalho';
 import { BuscaCliente, clienteParaApi, type ClienteEscolhido } from './busca-cliente';
 import { Bloqueios } from './bloqueios';
 import { ListaEspera } from './lista-espera';
+import { useTemRecurso } from '@/lib/plano';
 import { useVocabulario } from '@/lib/vocabulario';
 
 const PX_POR_MIN = 1.4;
@@ -154,6 +155,7 @@ function ConteudoAgenda() {
     return () => clearTimeout(t);
   }, [agendado]);
   const [espera, setEspera] = useState(false);
+  const temEspera = useTemRecurso('listaEspera') === true;
   const [bloquear, setBloquear] = useState(false);
   const [abriuDoAtalho, setAbriuDoAtalho] = useState(false);
   if (clienteInicial && !abriuDoAtalho) {
@@ -210,7 +212,16 @@ function ConteudoAgenda() {
                 </Botao>
               }
               secundarias={[
-                { rotulo: 'Lista de espera', icone: ListOrdered, onClick: () => setEspera(true) },
+                // Lista de espera só no plano que a traz (Pro, ou Básico com as Automações).
+                ...(temEspera
+                  ? [
+                      {
+                        rotulo: 'Lista de espera',
+                        icone: ListOrdered,
+                        onClick: () => setEspera(true),
+                      },
+                    ]
+                  : []),
                 { rotulo: 'Bloquear horário', icone: Ban, onClick: () => setBloquear(true) },
               ]}
             />
@@ -320,7 +331,7 @@ function ConteudoAgenda() {
           onFechar={() => setBloquear(false)}
         />
       )}
-      {unidadeId && (
+      {unidadeId && temEspera && (
         <ListaEspera
           unidadeId={unidadeId}
           dia={dia}
