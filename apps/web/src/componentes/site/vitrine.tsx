@@ -10,6 +10,8 @@ export const TELAS = {
   lucroProdutos: { src: '/site/lucro-produtos.webp', w: 1600, h: 1000 },
   celularComanda: { src: '/site/celular-comanda.webp', w: 780, h: 1328 },
   celularDesempenho: { src: '/site/celular-desempenho.webp', w: 780, h: 1328 },
+  bot: { src: '/site/bot.webp', w: 1600, h: 1000 },
+  conversas: { src: '/site/conversas.webp', w: 1600, h: 1000 },
 } as const;
 type Tela = (typeof TELAS)[keyof typeof TELAS];
 
@@ -145,47 +147,65 @@ export function Vitrine() {
 }
 
 /** Conversa do bot (como o cliente vê no WhatsApp): marcar corte e barba, sem IA. */
-export function ConversaWhatsapp() {
-  const mensagens: { de: 'cliente' | 'bot'; texto: string }[] = [
-    { de: 'cliente', texto: 'oi' },
-    {
-      de: 'bot',
-      texto:
-        'Olá, João! Aqui é a Barbearia do Carlos.\nComo posso ajudar?\n1. Agendar horário\n2. Ver preços\n3. Meus horários',
-    },
-    { de: 'cliente', texto: '1' },
-    {
-      de: 'bot',
-      texto: 'Qual serviço você quer?\n1. Barba · R$ 30\n2. Corte · R$ 45\n3. Sobrancelha · R$ 15',
-    },
-    { de: 'cliente', texto: '2' },
-    {
-      de: 'bot',
-      texto:
-        '✅ Anotado: Corte · R$ 45\nQuer adicionar mais algum?\n1. Barba · R$ 30\n0. Não, escolher o horário',
-    },
-    { de: 'cliente', texto: '1' },
-    {
-      de: 'bot',
-      texto: 'Horários livres amanhã:\n1. 09:30  2. 10:15  3. 14:00\n4. 15:30  5. 16:15',
-    },
-    { de: 'cliente', texto: '3' },
-    {
-      de: 'bot',
-      texto: '✅ Marcado! Corte + Barba amanhã às 14:00 com Rafael. Te lembro antes. 💈',
-    },
-  ];
+type MensagemExemplo = { de: 'cliente' | 'bot'; texto: string };
+
+/** O exemplo de sempre: a barbearia marcando corte e barba. */
+const CONVERSA_BARBEARIA: MensagemExemplo[] = [
+  { de: 'cliente', texto: 'oi' },
+  {
+    de: 'bot',
+    texto:
+      'Olá, João! Aqui é a Barbearia do Carlos.\nComo posso ajudar?\n1. Agendar horário\n2. Ver preços\n3. Meus horários',
+  },
+  { de: 'cliente', texto: '1' },
+  {
+    de: 'bot',
+    texto: 'Qual serviço você quer?\n1. Barba · R$ 30\n2. Corte · R$ 45\n3. Sobrancelha · R$ 15',
+  },
+  { de: 'cliente', texto: '2' },
+  {
+    de: 'bot',
+    texto:
+      '✅ Anotado: Corte · R$ 45\nQuer adicionar mais algum?\n1. Barba · R$ 30\n0. Não, escolher o horário',
+  },
+  { de: 'cliente', texto: '1' },
+  {
+    de: 'bot',
+    texto: 'Horários livres amanhã:\n1. 09:30  2. 10:15  3. 14:00\n4. 15:30  5. 16:15',
+  },
+  { de: 'cliente', texto: '3' },
+  {
+    de: 'bot',
+    texto: '✅ Marcado! Corte + Barba amanhã às 14:00 com Rafael. Te lembro antes. 💈',
+  },
+];
+
+/**
+ * Conversa de exemplo no WhatsApp. Sem nada, a barbearia marcando horário; a vitrine passa outro
+ * negócio (o bot serve a qualquer um, ADR 0021).
+ */
+export function ConversaWhatsapp({
+  nome = 'Barbearia do Carlos',
+  iniciais = 'BC',
+  mensagens = CONVERSA_BARBEARIA,
+  descricao = 'Exemplo de conversa com o bot do WhatsApp marcando corte e barba',
+}: {
+  nome?: string;
+  iniciais?: string;
+  mensagens?: readonly MensagemExemplo[];
+  descricao?: string;
+} = {}) {
   return (
     <figure
-      aria-label="Exemplo de conversa com o bot do WhatsApp marcando corte e barba"
+      aria-label={descricao}
       className="mx-auto w-full max-w-sm overflow-hidden rounded-[1.75rem] border-[6px] border-[#26262b] bg-[#0b141a] shadow-[0_30px_70px_-25px_rgb(0_0_0/0.8)]"
     >
       <div className="flex items-center gap-3 bg-[#1f2c34] px-4 py-3 text-white">
         <span className="grid size-9 place-items-center rounded-full bg-modulo font-denso font-bold text-[#0b0b0b]">
-          BC
+          {iniciais}
         </span>
         <span className="flex flex-col leading-tight">
-          <span className="text-sm font-semibold">Barbearia do Carlos</span>
+          <span className="text-sm font-semibold">{nome}</span>
           <span className="text-xs text-[#8696a0]">responde na hora</span>
         </span>
       </div>

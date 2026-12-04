@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Pente Fino: saiba quanto sobra, não só quanto entrou.';
+export const alt = 'Pente Fino: atenda no WhatsApp e organize o seu negócio.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -25,9 +25,11 @@ export default function Imagem() {
           PENTE FINO
         </div>
         <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1, textTransform: 'uppercase' }}>
-          Saiba quanto sobra, não só quanto entrou.
+          Atenda no WhatsApp e organize o seu negócio.
         </div>
-        <div style={{ fontSize: 30, color: '#aaaaa1' }}>Gestão de barbearia com lucro real</div>
+        <div style={{ fontSize: 30, color: '#aaaaa1' }}>
+          Bot de WhatsApp e gestão para barbearia, salão e estética
+        </div>
       </div>
       <div
         style={{
