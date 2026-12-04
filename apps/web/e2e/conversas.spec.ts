@@ -65,15 +65,12 @@ test('dono também tem Conversas e Caixa do dia, com o menu em bolinhas', async 
   test.skip(info.project.name === 'celular', 'seções do menu lateral só no computador');
   await entrar(page, 'dono@demo.pentefino.dev');
   const menu = page.getByRole('navigation', { name: 'Menu principal' });
-  // Grupos que abrem e fecham (04/12/2026): fechado, o grupo mostra quem espera atendente.
-  const grupo = menu.getByRole('button', { name: /^Atendimento/ });
-  if ((await grupo.getAttribute('aria-expanded')) === 'false') {
-    await expect(grupo.getByLabel('1 esperando atendente')).toBeVisible();
-    await grupo.click();
-  }
-  await expect(menu.getByRole('list', { name: 'Atendimento' })).toContainText('Conversas do bot');
+  // Abas no topo (04/12/2026): as telas do grupo atual embaixo; a aba mostra quem espera atendente.
   await expect(menu.getByRole('list', { name: 'Lançar o dia' })).toContainText('Caixa do dia');
-  await expect(menu.getByLabel('1 esperando atendente')).toBeVisible();
+  const aba = menu.getByRole('link', { name: /Atendimento/ });
+  await expect(aba.getByLabel('1 esperando atendente')).toBeVisible();
+  await aba.click();
+  await expect(menu.getByRole('list', { name: 'Atendimento' })).toContainText('Conversas do bot');
 });
 
 test('recepção assume uma conversa do bot e devolve; avisos ligam e desligam neste aparelho', async ({

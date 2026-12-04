@@ -719,8 +719,36 @@ dialog[open]::backdrop {
   --modulo-texto: #1f4fa8;
   --foco: #1f4fa8;
 }
-.menu-lateral {
+.menu-lateral,
+.menu-topo {
   background: color-mix(in oklab, var(--modulo) var(--menu-tinta, 0%), var(--superficie));
+}
+/*
+ * Identidade de cada modelo no topo do computador (pedido do dono em 04/12/2026): faixa na cor do
+ * negócio e o jeito das abas. Barbearia e tatuagem: letra condensada em maiúsculas; salão e unhas:
+ * pílulas; academia: aba cheia na cor (vem de --menu-ativo-*).
+ */
+.menu-topo {
+  border-top: 3px solid var(--modulo);
+}
+.menu-aba {
+  font-family: var(--aba-fonte, inherit);
+  text-transform: var(--aba-caixa, none);
+  letter-spacing: var(--aba-espaco, normal);
+}
+[data-segmento='barbearia'],
+[data-segmento='tatuagem'] {
+  --aba-fonte: var(--font-denso);
+  --aba-caixa: uppercase;
+  --aba-espaco: 0.04em;
+}
+.menu-aba[aria-current='true'] {
+  color: var(--menu-ativo-tinta, var(--tinta));
+}
+/* Abas do topo (computador): o grupo da tela atual com o fundo do item ativo do negócio. */
+.menu-aba[aria-current='true'] {
+  background: var(--menu-ativo-fundo, var(--superficie-2));
+  border-radius: var(--menu-raio, 0.5rem);
 }
 .menu-item {
   border-radius: var(--menu-raio, 0.375rem);

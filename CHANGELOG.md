@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (painel no computador)
+
+- **Menu em abas no topo:** no computador, os mesmos grupos do celular (Lançar o dia, Atendimento, Financeiro, Relatórios, Configurações) viram abas grandes no alto, e as telas do grupo aparecem logo abaixo. A barra lateral saiu e a tela ficou mais larga. Telas de outros planos ficam na aba "Em outros planos", com cadeado.
+- **Troca de negócio no nome do negócio:** clique no nome, no alto, para ver os outros negócios do mesmo login e "Abrir outro negócio" (antes, essa lista ocupava a barra lateral). Perfil, tema, ajuda e sair ficam no seu nome, à direita.
+- **Identidade de cada modelo no topo:** faixa na cor do negócio; barbearia e tatuagem com abas em letra condensada, salão e unhas em pílulas, academia com a aba cheia na cor.
+
 ### Mudado (site)
 
 - **Página inicial como vitrine dos produtos:** a abertura fala de atendimento no WhatsApp para qualquer negócio, com os cartões do Bot de WhatsApp (R$ 49,90 por número, Agenda por mais R$ 10), do sistema para barbearia e do sistema para beleza, estética e tatuagem. As telas do sistema aparecem em cartões que deslizam (slideshow), com fotos novas do bot e das conversas. O conteúdo de barbearia de antes está em `/barbearia`.

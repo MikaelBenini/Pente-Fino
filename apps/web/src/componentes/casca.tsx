@@ -214,11 +214,8 @@ export function Casca({ children }: { children: ReactNode }) {
 
   return (
     <Contexto value={contexto}>
-      <div
-        data-segmento={contexto.usuario.segmento}
-        className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]"
-      >
-        <MenuLateral />
+      <div data-segmento={contexto.usuario.segmento} className="min-h-dvh">
+        <TopoComputador />
         <div className="flex min-w-0 flex-col">
           <BarraTopo />
           {usuario.data?.modoSuporte && <FaixaSuporte {...usuario.data.modoSuporte} />}
@@ -293,215 +290,289 @@ function ativo(pathname: string, item: ItemMenu) {
 // ─── Computador: menu lateral ─────────────────────────────────────────────
 
 /** "Dia a dia" → "dia-a-dia": id válido para aria-labelledby (sem espaço nem acento). */
-const idGrupo = (grupo: string) =>
-  grupo
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, '-');
-
-const CHAVE_GRUPOS_ABERTOS = 'pf-menu-grupos';
-const lerGruposAbertos = (): Record<string, boolean> => {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE_GRUPOS_ABERTOS) ?? '{}') as Record<
-      string,
-      boolean
-    >;
-  } catch {
-    return {};
-  }
-};
 
 /**
- * Menu do computador em grupos, como no celular (pedido do dono em 04/12/2026: "deixe mais
- * intuitivo o modo desktop, como fez com o celular"): cada grupo abre e fecha; o da tela atual
- * começa aberto e o que a pessoa abriu ou fechou fica lembrado neste aparelho. Grupo de uma tela
- * só vira o próprio link. Fechado, o grupo de Atendimento mostra quantos esperam atendente.
+ * Computador em abas no topo (pedido do dono em 04/12/2026: "não notei mudança para o cliente
+ * entender"; escolheu as abas): os mesmos grupos do celular viram abas grandes e as telas do grupo
+ * aparecem logo abaixo. Grupo de uma tela só é o próprio link. A troca de negócio fica no nome do
+ * negócio (antes, "Seus outros negócios" ocupava a barra lateral).
  */
-function GruposDoMenu({ pathname, esperando }: { pathname: string; esperando: number }) {
+function TopoComputador() {
   const c = useApp();
+  const pathname = usePathname();
+  const esperando = useEsperandoAtendente();
   const { bolinhas, fixos } = bolinhasDoMenu(c.menu, c.papeis);
   const atual = bolinhaDaRota(bolinhas, pathname);
-  const [escolha, setEscolha] = useState<Record<string, boolean>>(() =>
-    typeof window === 'undefined' ? {} : lerGruposAbertos(),
-  );
-  const alternar = (id: string, aberto: boolean) => {
-    const nova = { ...escolha, [id]: !aberto };
-    setEscolha(nova);
-    try {
-      localStorage.setItem(CHAVE_GRUPOS_ABERTOS, JSON.stringify(nova));
-    } catch {
-      // Sem armazenamento: vale só nesta página.
-    }
-  };
-  const link = (item: ItemMenu) => {
+  const bloqueados = c.bloqueados ?? [];
+  // "Em outros planos" é a última aba, aberta quando a tela é uma das bloqueadas.
+  const naBloqueada =
+    pathname.startsWith('/conhecer') || bloqueados.some((i) => ativo(pathname, i));
+  const [verBloqueados, setVerBloqueados] = useState(false);
+  const abaBloqueados = naBloqueada || verBloqueados;
+  const linkTela = (item: ItemMenu, dataMenu = true) => {
     const Icone = ICONES_MENU[item.id];
     const ativoAqui = ativo(pathname, item);
     return (
       <Link
         href={item.rota}
-        data-menu={item.id}
+        {...(dataMenu ? { 'data-menu': item.id } : {})}
         aria-current={ativoAqui ? 'page' : undefined}
         className={cn(
-          // Forma e cor do item ativo vêm do tipo de negócio (globals.css).
-          'menu-item relative flex min-h-11 items-center gap-3 px-3 text-[0.95rem] font-medium transition-colors',
+          'menu-item relative flex min-h-11 items-center gap-2 px-3 text-[0.95rem] font-medium whitespace-nowrap transition-colors',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
           !ativoAqui && 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
         )}
       >
-        {ativoAqui && (
-          <span
-            aria-hidden
-            className="menu-marcador absolute inset-y-2 left-0 w-1 rounded-r-full bg-modulo"
-          />
-        )}
-        <Icone aria-hidden className="menu-icone size-5" strokeWidth={1.75} />
+        <Icone aria-hidden className="menu-icone size-[1.125rem]" strokeWidth={1.75} />
         {item.rotulo}
-        {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
+        {item.id === 'conversas' && <Contador n={esperando} />}
       </Link>
     );
   };
+  const classeAba = (marcada: boolean) =>
+    cn(
+      'menu-aba flex min-h-12 items-center gap-2.5 rounded-lg px-4 text-base font-semibold whitespace-nowrap',
+      'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
+      marcada ? 'text-tinta' : 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
+    );
   return (
-    <>
-      {bolinhas.map((b) => {
-        if (b.itens.length === 1)
-          return (
-            <ul key={b.id} className="flex flex-col gap-0.5" aria-label={b.rotulo}>
-              <li>{link(b.itens[0]!)}</li>
-            </ul>
-          );
-        const Icone = ICONES_BOLINHA[b.id];
-        const aberto = escolha[b.id] ?? atual?.id === b.id;
-        const marcado = atual?.id === b.id;
-        const temConversas = b.itens.some((i) => i.id === 'conversas');
-        const idLista = `menu-${idGrupo(b.rotulo)}`;
-        return (
-          <div key={b.id} className="flex flex-col gap-0.5">
-            <button
-              type="button"
-              aria-expanded={aberto}
-              aria-controls={idLista}
-              onClick={() => alternar(b.id, aberto)}
-              className={cn(
-                'flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] font-semibold',
-                'hover:bg-superficie-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
-                marcado ? 'text-tinta' : 'text-tinta-suave',
-              )}
-            >
-              <span
-                className={cn(
-                  'grid size-7 place-items-center rounded-full',
-                  marcado && 'bg-modulo text-sobre-modulo',
-                )}
+    <header className="menu-topo sticky top-0 z-30 hidden border-b border-borda lg:block">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-6">
+        <TrocaDeNegocio />
+        <SeletorUnidade compacto />
+        <button
+          type="button"
+          onClick={abrirBusca}
+          aria-keyshortcuts="Control+K Meta+K"
+          className="ml-auto flex min-h-11 w-full max-w-sm items-center gap-3 rounded-md border border-borda bg-fundo px-3 text-[0.95rem] text-tinta-suave hover:border-borda-forte hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
+        >
+          <Search aria-hidden className="size-5" strokeWidth={1.75} />
+          Procurar
+          <kbd className="ml-auto rounded border border-borda px-1.5 font-sans text-xs text-tinta-fraca">
+            Ctrl K
+          </kbd>
+        </button>
+        <div className="flex shrink-0 items-center">
+          <BotaoSuporteDoPainel />
+          <BotaoAvisos className="relative grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
+          <MenuDaConta fixos={fixos} />
+        </div>
+      </div>
+      <nav aria-label="Menu principal" className="mx-auto max-w-7xl px-6">
+        <ul className="flex flex-wrap items-center gap-1 pb-2" aria-label="Grupos">
+          {bolinhas.map((b) => {
+            const Icone = ICONES_BOLINHA[b.id];
+            const marcada = !abaBloqueados && atual?.id === b.id;
+            const temConversas = b.itens.some((i) => i.id === 'conversas');
+            const primeiro = b.itens[0]!;
+            return (
+              <li key={b.id}>
+                <Link
+                  href={primeiro.rota}
+                  {...(b.itens.length === 1 ? { 'data-menu': primeiro.id } : {})}
+                  data-bolinha-topo={b.id}
+                  aria-current={marcada ? 'true' : undefined}
+                  onClick={() => setVerBloqueados(false)}
+                  className={classeAba(marcada)}
+                >
+                  <span
+                    className={cn(
+                      'relative grid h-8 w-10 place-items-center rounded-full',
+                      marcada && 'bg-modulo text-sobre-modulo',
+                    )}
+                  >
+                    <Icone aria-hidden className="size-5" strokeWidth={marcada ? 2 : 1.75} />
+                    {temConversas && (
+                      <Contador n={esperando} className="absolute -top-1.5 -right-1.5" />
+                    )}
+                  </span>
+                  {b.rotulo}
+                </Link>
+              </li>
+            );
+          })}
+          {bloqueados.length > 0 && (
+            <li className="ml-auto">
+              <button
+                type="button"
+                aria-expanded={abaBloqueados}
+                aria-controls="menu-no-basico"
+                onClick={() => setVerBloqueados((v) => !v)}
+                className={classeAba(abaBloqueados)}
               >
-                <Icone aria-hidden className="size-4" strokeWidth={marcado ? 2 : 1.75} />
-              </span>
-              {b.rotulo}
-              {!aberto && temConversas && <Contador n={esperando} className="ml-auto" />}
-              <ChevronDown
-                aria-hidden
-                className={cn(
-                  'size-4 shrink-0 transition-transform motion-reduce:transition-none',
-                  !(!aberto && temConversas && esperando > 0) && 'ml-auto',
-                  aberto && 'rotate-180',
-                )}
-              />
-            </button>
+                <Lock aria-hidden className="size-4" />
+                Em outros planos
+              </button>
+            </li>
+          )}
+        </ul>
+        {/* As telas do grupo da tela atual (as dos outros grupos ficam escondidas). */}
+        {bolinhas
+          .filter((b) => b.itens.length > 1)
+          .map((b) => (
             <ul
-              id={idLista}
-              hidden={!aberto}
+              key={b.id}
               aria-label={b.rotulo}
-              className="ml-3 flex flex-col gap-0.5 border-l border-borda pl-2"
+              hidden={abaBloqueados || atual?.id !== b.id}
+              className="-mx-1 flex gap-1 overflow-x-auto border-t border-borda py-2"
             >
               {b.itens.map((item) => (
-                <li key={item.id}>{link(item)}</li>
+                <li key={item.id}>{linkTela(item)}</li>
               ))}
             </ul>
-          </div>
-        );
-      })}
-      {fixos.length > 0 && (
-        <ul className="flex flex-col gap-0.5">
-          {fixos.map((item) => (
-            <li key={item.id}>{link(item)}</li>
           ))}
-        </ul>
-      )}
+        {bloqueados.length > 0 && (
+          <ul
+            id="menu-no-basico"
+            aria-label="Em outros planos"
+            hidden={!abaBloqueados}
+            className="-mx-1 flex gap-1 overflow-x-auto border-t border-borda py-2"
+          >
+            {bloqueados.map((item) => {
+              const Icone = ICONES_MENU[item.id];
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={`/conhecer?tela=${item.id}`}
+                    className="flex min-h-11 items-center gap-2 rounded-md px-3 text-[0.95rem] font-medium whitespace-nowrap text-tinta-fraca hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+                  >
+                    <Icone aria-hidden className="size-[1.125rem]" strokeWidth={1.75} />
+                    {item.rotulo}
+                    <Lock
+                      aria-label={`no plano ${NOME_PLANO[planoDaTela(item.id)]}`}
+                      className="size-3.5"
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+/**
+ * O nome do negócio abre a troca (pedido do dono em 04/12/2026: "a aba seus outros negócios
+ * atrapalha no desktop"): os outros negócios do mesmo login e "Abrir outro negócio".
+ */
+function TrocaDeNegocio() {
+  const c = useApp();
+  const dono = c.papeis.includes('dono');
+  const temOutros = !!c.usuario.outrasContas?.length;
+  const marca = <MarcaDoNegocio nome={c.usuario.nomeConta} logoUrl={c.usuario.logoConta} />;
+  if (!temOutros && !dono)
+    return (
+      <Link
+        href="/app"
+        title={c.usuario.nomeConta}
+        className="flex max-w-60 min-w-0 rounded-md px-1 focus-visible:outline-2 focus-visible:outline-foco"
+      >
+        {marca}
+      </Link>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget="troca-negocio"
+        title={c.usuario.nomeConta}
+        aria-label={`${c.usuario.nomeConta}: trocar de negócio`}
+        className="flex max-w-64 min-w-0 items-center gap-1 rounded-md px-1 py-1 hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
+      >
+        {marca}
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-tinta-suave" />
+      </button>
+      <div
+        id="troca-negocio"
+        popover="auto"
+        className="fixed top-16 left-6 m-0 w-80 rounded-lg border border-borda bg-superficie p-2 text-tinta shadow-xl"
+      >
+        <OutrosNegocios
+          aoTrocar={() => document.getElementById('troca-negocio')?.hidePopover?.()}
+        />
+      </div>
     </>
   );
 }
 
-function MenuLateral() {
+/** Conta no computador: perfil, tema, ajuda e sair, num menu que abre no nome. */
+function MenuDaConta({ fixos }: { fixos: ItemMenu[] }) {
   const c = useApp();
-  const pathname = usePathname();
-  const esperando = useEsperandoAtendente();
+  const nomePapel = useNomePapel();
+  const { sair, saindo } = useSair();
+  const [tema, definirTema] = useTema();
+  const claro = tema === 'claro';
+  const fechar = () => document.getElementById('menu-conta')?.hidePopover?.();
+  const classe =
+    'flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left font-medium hover:bg-superficie-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco';
   return (
-    <aside className="menu-lateral sticky top-0 hidden h-dvh flex-col gap-6 border-r border-borda py-5 pl-[max(1rem,env(safe-area-inset-left))] pr-3 lg:flex">
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          href="/app"
-          title={c.usuario.nomeConta}
-          className="flex min-w-0 flex-1 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-foco"
-        >
-          <MarcaDoNegocio nome={c.usuario.nomeConta} logoUrl={c.usuario.logoConta} />
-        </Link>
-        <div className="flex shrink-0 items-center">
-          <BotaoSuporteDoPainel />
-          <BotaoAvisos className="grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
-        </div>
-      </div>
-      <SeletorUnidade />
+    <>
       <button
         type="button"
-        onClick={abrirBusca}
-        aria-keyshortcuts="Control+K Meta+K"
-        className="-mt-3 flex min-h-11 items-center gap-3 rounded-md border border-borda px-3 text-[0.95rem] text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
+        popoverTarget="menu-conta"
+        aria-label="Sua conta"
+        className="ml-1 flex min-h-11 items-center gap-2 rounded-md px-2 text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
       >
-        <Search aria-hidden className="size-5" strokeWidth={1.75} />
-        Procurar
-        <kbd className="ml-auto rounded border border-borda px-1.5 font-sans text-xs text-tinta-fraca">
-          Ctrl K
-        </kbd>
+        <CircleUserRound aria-hidden className="size-5" strokeWidth={1.75} />
+        <span className="max-w-36 truncate font-semibold text-tinta">
+          {c.usuario.nome.split(' ')[0]}
+        </span>
+        <ChevronDown aria-hidden className="size-4" />
       </button>
-      <nav
-        aria-label="Menu principal"
-        className="-mr-3 flex flex-1 flex-col gap-4 overflow-y-auto pr-3"
+      <div
+        id="menu-conta"
+        popover="auto"
+        className="fixed top-16 right-6 left-auto m-0 w-72 rounded-lg border border-borda bg-superficie p-2 text-tinta shadow-xl"
       >
-        <GruposDoMenu pathname={pathname} esperando={esperando} />
-        {!!c.bloqueados?.length && (
-          <div className="flex flex-col gap-1">
-            <p
-              id="menu-no-basico"
-              className="px-3 text-[0.7rem] font-semibold uppercase tracking-wider text-tinta-fraca"
+        <div className="border-b border-borda px-3 pt-1 pb-2">
+          <p className="truncate font-semibold">{c.usuario.nome}</p>
+          <p className="truncate text-sm text-tinta-suave">
+            {c.papeis.map((p) => nomePapel(p)).join(' · ')}
+          </p>
+        </div>
+        <ul className="flex flex-col py-1">
+          <li>
+            <Link href="/perfil" onClick={fechar} className={classe}>
+              <CircleUserRound aria-hidden className="size-5" strokeWidth={1.75} />
+              Meu perfil
+            </Link>
+          </li>
+          {fixos.map((item) => {
+            const Icone = ICONES_MENU[item.id];
+            return (
+              <li key={item.id}>
+                <Link href={item.rota} data-menu={item.id} onClick={fechar} className={classe}>
+                  <Icone aria-hidden className="size-5" strokeWidth={1.75} />
+                  {item.rotulo}
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => definirTema(claro ? 'escuro' : 'claro')}
+              className={classe}
             >
-              Em outros planos
-            </p>
-            <ul className="flex flex-col gap-0.5" aria-labelledby="menu-no-basico">
-              {c.bloqueados.map((item) => {
-                const Icone = ICONES_MENU[item.id];
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={`/conhecer?tela=${item.id}`}
-                      className="flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] font-medium text-tinta-fraca hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
-                    >
-                      <Icone aria-hidden className="size-5" strokeWidth={1.75} />
-                      {item.rotulo}
-                      <Lock
-                        aria-label={`no plano ${NOME_PLANO[planoDaTela(item.id)]}`}
-                        className="ml-auto size-4"
-                      />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-      </nav>
-      <OutrosNegocios />
-      <BlocoUsuario />
-    </aside>
+              {claro ? (
+                <Moon aria-hidden className="size-5" strokeWidth={1.75} />
+              ) : (
+                <SunMedium aria-hidden className="size-5" strokeWidth={1.75} />
+              )}
+              {claro ? 'Usar tema escuro' : 'Usar tema claro'}
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={sair} disabled={saindo} className={classe}>
+              <LogOut aria-hidden className="size-5" strokeWidth={1.75} />
+              Sair
+            </button>
+          </li>
+        </ul>
+      </div>
+    </>
   );
 }
 
@@ -637,52 +708,6 @@ function BotaoTema() {
       )}
       {claro ? 'Usar tema escuro' : 'Usar tema claro'}
     </Botao>
-  );
-}
-
-function BlocoUsuario() {
-  const nomePapel = useNomePapel();
-  const c = useApp();
-  const { sair, saindo } = useSair();
-  const [tema, definirTema] = useTema();
-  const claro = tema === 'claro';
-  const botaoIcone =
-    'grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-55';
-  return (
-    <div className="flex items-center gap-1 border-t border-borda pt-3">
-      <div className="min-w-0 flex-1 pl-1">
-        <p className="truncate font-semibold text-tinta">{c.usuario.nome}</p>
-        <p className="truncate text-sm text-tinta-suave">
-          {c.papeis.map((p) => nomePapel(p)).join(' · ')}
-        </p>
-      </div>
-      <Link href="/perfil" aria-label="Meu perfil" title="Meu perfil" className={botaoIcone}>
-        <CircleUserRound aria-hidden className="size-5" strokeWidth={1.75} />
-      </Link>
-      <button
-        type="button"
-        aria-label={claro ? 'Usar tema escuro' : 'Usar tema claro'}
-        title={claro ? 'Usar tema escuro' : 'Usar tema claro'}
-        onClick={() => definirTema(claro ? 'escuro' : 'claro')}
-        className={botaoIcone}
-      >
-        {claro ? (
-          <Moon aria-hidden className="size-5" strokeWidth={1.75} />
-        ) : (
-          <SunMedium aria-hidden className="size-5" strokeWidth={1.75} />
-        )}
-      </button>
-      <button
-        type="button"
-        aria-label="Sair"
-        title="Sair"
-        onClick={sair}
-        disabled={saindo}
-        className={botaoIcone}
-      >
-        <LogOut aria-hidden className="size-5" strokeWidth={1.75} />
-      </button>
-    </div>
   );
 }
 
