@@ -25,7 +25,7 @@ test('logo do negócio: enviar em Configurações e ver no menu', async ({ page 
         mimeType: 'image/png',
         buffer: PNG,
       });
-    const logo = page.locator('aside a[href="/app"] img');
+    const logo = page.locator('header.menu-topo img.marca-negocio');
     await expect(logo).toHaveCount(1);
     await expect
       .poll(() => logo.evaluate((i) => (i as HTMLImageElement).naturalWidth))
@@ -33,6 +33,6 @@ test('logo do negócio: enviar em Configurações e ver no menu', async ({ page 
   } finally {
     const tirar = page.getByRole('button', { name: 'Tirar a logo' });
     if (await tirar.isVisible()) await tirar.click();
-    await expect(page.locator('aside a[href="/app"] img')).toHaveCount(0);
+    await expect(page.locator('header.menu-topo img.marca-negocio')).toHaveCount(0);
   }
 });

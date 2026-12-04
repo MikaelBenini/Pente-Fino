@@ -336,7 +336,7 @@ function TopoComputador() {
       marcada ? 'text-tinta' : 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
     );
   return (
-    <header className="menu-topo sticky top-0 z-30 hidden border-b border-borda lg:block">
+    <header className="menu-topo relative z-30 hidden border-b border-borda lg:block">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-6">
         <TrocaDeNegocio />
         <SeletorUnidade compacto />
@@ -477,11 +477,11 @@ function TrocaDeNegocio() {
       <button
         type="button"
         popoverTarget="troca-negocio"
-        title={c.usuario.nomeConta}
-        aria-label={`${c.usuario.nomeConta}: trocar de negócio`}
+        title={`${c.usuario.nomeConta}: trocar de negócio`}
         className="flex max-w-64 min-w-0 items-center gap-1 rounded-md px-1 py-1 hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
       >
         {marca}
+        <span className="sr-only"> (trocar de negócio)</span>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-tinta-suave" />
       </button>
       <div
@@ -512,13 +512,13 @@ function MenuDaConta({ fixos }: { fixos: ItemMenu[] }) {
       <button
         type="button"
         popoverTarget="menu-conta"
-        aria-label="Sua conta"
         className="ml-1 flex min-h-11 items-center gap-2 rounded-md px-2 text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
       >
         <CircleUserRound aria-hidden className="size-5" strokeWidth={1.75} />
         <span className="max-w-36 truncate font-semibold text-tinta">
           {c.usuario.nome.split(' ')[0]}
         </span>
+        <span className="sr-only"> (sua conta)</span>
         <ChevronDown aria-hidden className="size-4" />
       </button>
       <div
