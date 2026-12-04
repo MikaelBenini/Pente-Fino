@@ -12,6 +12,9 @@ import {
   planoDosRecursos,
   type AvisoGeral as AvisoGeralTipo,
   type ItemMenu,
+  NOME_PLANO,
+  RECURSO_DA_TELA,
+  RECURSOS,
 } from '@pente-fino/shared';
 import { BotaoSuporte, PainelSuporte } from './chat-flutuante';
 import { ConviteInstalar } from './instalar-app';
@@ -255,6 +258,12 @@ export function Casca({ children }: { children: ReactNode }) {
   );
 }
 
+/** Em que plano está uma tela bloqueada (o que não está no mapa é do Básico). */
+const planoDaTela = (id: string) => {
+  const r = RECURSO_DA_TELA[id as keyof typeof RECURSO_DA_TELA];
+  return r ? RECURSOS[r].desde : 'basico';
+};
+
 function SemAcesso() {
   const { menu } = useApp();
   return (
@@ -385,7 +394,7 @@ function MenuLateral() {
               id="menu-no-basico"
               className="px-3 text-[0.7rem] font-semibold uppercase tracking-wider text-tinta-fraca"
             >
-              No plano Básico
+              Em outros planos
             </p>
             <ul className="flex flex-col gap-0.5" aria-labelledby="menu-no-basico">
               {c.bloqueados.map((item) => {
@@ -398,7 +407,10 @@ function MenuLateral() {
                     >
                       <Icone aria-hidden className="size-5" strokeWidth={1.75} />
                       {item.rotulo}
-                      <Lock aria-label="no plano Básico" className="ml-auto size-4" />
+                      <Lock
+                        aria-label={`no plano ${NOME_PLANO[planoDaTela(item.id)]}`}
+                        className="ml-auto size-4"
+                      />
                     </Link>
                   </li>
                 );

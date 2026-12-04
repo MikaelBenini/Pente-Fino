@@ -12,6 +12,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Página inicial como vitrine dos produtos:** a abertura fala de atendimento no WhatsApp para qualquer negócio, com os cartões do Bot de WhatsApp (R$ 49,90 por número, Agenda por mais R$ 10), do sistema para barbearia e do sistema para beleza, estética e tatuagem. As telas do sistema aparecem em cartões que deslizam (slideshow), com fotos novas do bot e das conversas. O conteúdo de barbearia de antes está em `/barbearia`.
 - A prévia do link (WhatsApp e redes) deixou de falar só de barbearia.
 
+### Corrigido (menus seguem o plano)
+
+- **Bot, Conversas do bot e Clube** só aparecem no menu no plano que os traz (Pro em diante; no Básico, Bot e Conversas com as Automações). Nos outros, ficam no grupo "Em outros planos" com cadeado e, ao abrir, mostram o que fazem e em que plano estão, sem abrir formulário.
+- A tela de convite diz o plano certo ("Faz parte do plano Pro"), não sempre o Básico; experimentar 7 dias continua só para as telas do Básico.
+- A **Lista de espera** da agenda só aparece com o recurso; a coluna **Margem** dos produtos, só no plano com o lucro real (Premium).
+- Responder, assumir e devolver conversas passam a ser conferidos pelo plano também no servidor.
+
 ### Mudado (bot de WhatsApp para qualquer negócio)
 
 - **O bot de WhatsApp serve a qualquer negócio**, não só a quem marca horário. A conta nova recebe um menu geral: "Produtos e preços", "Fazer um pedido ou orçamento" (vai direto para a equipe), "Endereço e horário" e "Falar com um atendente". Continua R$ 49,90 por número.

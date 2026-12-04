@@ -1,12 +1,18 @@
 'use client';
 
-// Plano Agenda, revenda conforme a necessidade: quem toca numa tela do Básico (cadeado no menu)
-// vê o que ela faz e pode experimentar o Básico por 7 dias, uma vez por conta, sem mudar o plano.
+// Revenda conforme a necessidade: quem toca numa tela de outro plano (cadeado no menu) vê o que
+// ela faz e em que plano está. Telas do Básico podem ser experimentadas por 7 dias, uma vez por
+// conta, sem mudar o plano; as do Pro (bot, conversas, clube) levam à assinatura.
 import {
   DIAS_EXPERIMENTAR,
   formatarMoeda,
   podeExperimentar,
+  NOME_PLANO,
+  PRECO_AUTOMACOES,
   PRECOS_PLANO,
+  RECURSO_DA_TELA,
+  RECURSOS,
+  RECURSOS_DAS_AUTOMACOES,
   type IdMenu,
 } from '@pente-fino/shared';
 import { Botao } from '@pente-fino/ui';
@@ -62,6 +68,26 @@ const O_QUE_FAZ: Partial<Record<IdMenu, { titulo: string; itens: string[] }>> = 
       'Retirada do dono e investimento separados',
     ],
   },
+  bot: {
+    titulo: 'O WhatsApp respondendo sozinho',
+    itens: [
+      'Menu com as opções que você escreve, de dia e de noite',
+      'O cliente marca, remarca e cancela pela conversa',
+      'Sem custo por mensagem',
+    ],
+  },
+  conversas: {
+    titulo: 'As conversas do bot num lugar só',
+    itens: ['Quem pediu atendente aparece primeiro', 'A equipe assume a conversa e devolve ao bot'],
+  },
+  clube: {
+    titulo: 'Clube de assinatura',
+    itens: [
+      'Planos mensais com serviços inclusos',
+      'O assinante usa e a comanda já desconta',
+      'A mensalidade entra no faturamento do mês',
+    ],
+  },
   comissoes: {
     titulo: 'Comissão automática',
     itens: [
@@ -85,7 +111,12 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
   const dono = papeis.includes('dono');
   const item = [...menu, ...(bloqueados ?? [])].find((i) => i.id === tela);
   const conteudo = O_QUE_FAZ[tela] ?? O_QUE_FAZ.comandas!;
-  const pode = !!situacao && podeExperimentar(situacao.plano, situacao.experimentaAte);
+  // Em que plano a tela está (o que não está no mapa é do Básico, como antes).
+  const recurso = RECURSO_DA_TELA[tela];
+  const planoDaTela = recurso ? RECURSOS[recurso].desde : 'basico';
+  const doBasico = planoDaTela === 'basico';
+  const comAutomacoes = !!recurso && RECURSOS_DAS_AUTOMACOES.includes(recurso);
+  const pode = doBasico && !!situacao && podeExperimentar(situacao.plano, situacao.experimentaAte);
 
   async function experimentar() {
     setErro(null);
@@ -103,8 +134,8 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <CabecalhoPagina
-        titulo={item?.rotulo ?? 'Plano Básico'}
-        pergunta="Faz parte do plano Básico"
+        titulo={item?.rotulo ?? `Plano ${NOME_PLANO[planoDaTela]}`}
+        pergunta={`Faz parte do plano ${NOME_PLANO[planoDaTela]}`}
       />
       <section className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
         <h2 className="text-xl font-semibold">{conteudo.titulo}</h2>
@@ -117,8 +148,10 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
           ))}
         </ul>
         <p className="text-tinta-suave">
-          O Básico custa {formatarMoeda(PRECOS_PLANO.basico.mensal)} por mês e traz a agenda, a
-          comanda, o caixa, as despesas e as comissões. O que você já tem continua igual.
+          {doBasico
+            ? `O Básico custa ${formatarMoeda(PRECOS_PLANO.basico.mensal)} por mês e traz a agenda, a comanda, o caixa, as despesas e as comissões.`
+            : `O ${NOME_PLANO[planoDaTela]} custa ${formatarMoeda(PRECOS_PLANO[planoDaTela].mensal)} por mês.${comAutomacoes ? ` No Básico, vem com as Automações (mais ${formatarMoeda(PRECO_AUTOMACOES.mensal)} por mês).` : ''}`}{' '}
+          O que você já tem continua igual.
         </p>
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         <div className="flex flex-wrap items-center gap-3">

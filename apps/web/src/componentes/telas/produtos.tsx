@@ -11,6 +11,7 @@ import { Botao, Campo, Dialogo, EstadoVazio, Marcador } from '@pente-fino/ui';
 import { Package, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
+import { useTemRecurso } from '@/lib/plano';
 import { chavesOperacao, useAcao, useProdutos } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
@@ -20,6 +21,8 @@ import { CopiarCatalogo } from './servicos';
 export function TelaProdutos() {
   const { papeis, unidadeAtiva, unidades } = useApp();
   const ehDono = papeis.includes('dono');
+  // Margem por produto é do plano com o lucro real (a comparação de planos promete isso).
+  const margem = useTemRecurso('lucroReal') === true;
   const produtos = useProdutos();
   // Catálogo por unidade: só o que está na unidade escolhida ("todas" mostra tudo).
   const visiveis = (produtos.data ?? []).filter((p) => disponivelNaUnidade(p, unidadeAtiva));
@@ -68,7 +71,7 @@ export function TelaProdutos() {
                   <th className={th}>Produto</th>
                   <th className={`${th} text-right`}>Preço</th>
                   <th className={`${th} text-right`}>Custo</th>
-                  <th className={`${th} text-right`}>Margem</th>
+                  {margem && <th className={`${th} text-right`}>Margem</th>}
                   {ehDono && (
                     <th className={th}>
                       <span className="sr-only">Ações</span>
@@ -93,9 +96,11 @@ export function TelaProdutos() {
                     <td className={`${td} text-right font-denso tabular-nums text-tinta-suave`}>
                       {formatarMoeda(p.custo)}
                     </td>
-                    <td className={`${td} text-right font-denso tabular-nums`}>
-                      {formatarMoeda(p.precoVenda - p.custo)}
-                    </td>
+                    {margem && (
+                      <td className={`${td} text-right font-denso tabular-nums`}>
+                        {formatarMoeda(p.precoVenda - p.custo)}
+                      </td>
+                    )}
                     {ehDono && (
                       <td className={`${td} text-right`}>
                         <Botao variante="fantasma" onClick={() => setEditando(p)}>
