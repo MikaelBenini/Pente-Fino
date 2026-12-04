@@ -136,6 +136,8 @@ export const FUNCOES = {
   termo: 'Termo de consentimento',
   checkin: 'Check-in na entrada',
   turmas: 'Turmas com vagas',
+  catalogo: 'Serviços e preços (o bot mostra a tabela)',
+  equipe: 'Equipe (mais pessoas usando o sistema)',
 } as const;
 export type Funcao = keyof typeof FUNCOES;
 
@@ -149,6 +151,12 @@ export const FUNCOES_DO_SEGMENTO: Readonly<Record<Segmento, readonly Funcao[]>> 
   personal: ['checkin'],
   outro: [],
 };
+
+/**
+ * Funções que só fazem sentido no bot sem a Agenda (Licença Atendimento, ADR 0021): nas outras
+ * licenças, Serviços e Equipe estão sempre no menu.
+ */
+export const FUNCOES_SO_DO_BOT: readonly Funcao[] = ['catalogo', 'equipe'];
 
 /** As funções ligadas: a lista escolhida pelo dono ou, sem ela (null), o padrão do segmento. */
 export function funcoesDaConta(

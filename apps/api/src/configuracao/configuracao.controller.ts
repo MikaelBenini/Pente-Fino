@@ -11,6 +11,7 @@ import {
   servicoSchema,
   vocabulario,
   type Segmento,
+  temAgenda,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -150,12 +151,14 @@ export class ConfiguracaoController {
       await tx.conta.update({ where: { id: conta.id }, data: { segmento } });
       // Bot: troca só o que ainda é o texto pronto do vocabulário anterior.
       // O banco (JSONB) guarda as chaves em outra ordem: compara com as chaves ordenadas.
-      const menuAntigo = jsonOrdenado(menuBotPadrao(antes));
+      // Bot sem a Agenda (ADR 0021): o menu de fábrica é o geral.
+      const agenda = temAgenda(conta.licenca, conta.agendaContratada);
+      const menuAntigo = jsonOrdenado(menuBotPadrao(antes, agenda));
       for (const m of await tx.botMenu.findMany({ where: { unidadeId: null } }))
         if (jsonOrdenado(m.menu) === menuAntigo)
           await tx.botMenu.update({
             where: { id: m.id },
-            data: { menu: menuBotPadrao(depois) as unknown as Prisma.InputJsonValue },
+            data: { menu: menuBotPadrao(depois, agenda) as unknown as Prisma.InputJsonValue },
           });
       const msgAntigas = mensagensBotPadrao(antes);
       const msgNovas = mensagensBotPadrao(depois);

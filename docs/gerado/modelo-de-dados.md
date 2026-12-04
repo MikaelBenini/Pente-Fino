@@ -8,7 +8,7 @@
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 40 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 42 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 29 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -295,6 +295,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | funcoes | Json | não | Funções ligadas pelo dono (pacotes, anamnese, check-in...); vazio = o padrão do segmento. |
 | plano | Plano | sim | enum Plano; padrão basico |
 | automacoesContratadas | Boolean | sim | Automações contratadas à parte (Agenda e Básico): bot, lista de espera, pesquisa, retorno e aniversário. Do Pro em diante já vêm no plano.; padrão false; coluna `automacoes_contratadas` |
+| agendaContratada | Boolean | sim | Licença Atendimento (ADR 0021): a Agenda é adicional do bot. Cortesia = quem já tinha antes de 30/11/2026 (não paga).; padrão false; coluna `agenda_contratada` |
+| agendaCortesia | Boolean | sim | padrão false; coluna `agenda_cortesia` |
 | experimentaBasicoAte | DateTime | não | "Experimentar 7 dias" no Agenda: os recursos do Básico até esta data (uma vez por conta).; coluna `experimenta_basico_ate` |
 | indicadoPor | String | não | Indique e ganhe: o código de quem indicou (link /cadastro?indicacao=).; coluna `indicado_por` |
 | status | StatusConta | sim | enum StatusConta; padrão teste |

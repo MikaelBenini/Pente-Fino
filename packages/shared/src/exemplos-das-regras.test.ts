@@ -2,6 +2,8 @@
 // mudar, este teste quebra e lembra de atualizar o documento (Fase 0, 27/11/2026).
 import { describe, expect, it } from 'vitest';
 import { precoMinimoDoCorte, sobraDoCorte } from './calculadoras.js';
+import { agendaCobrada } from './licencas.js';
+import { precoPorMes } from './planos.js';
 import { comissaoDoClube } from './clube.js';
 import { comissaoItem } from './dinheiro.js';
 import { proximoHorarioDeEnvio } from './estado-conversa.js';
@@ -299,5 +301,22 @@ describe('regras-de-negocio.md: proteção dos números de WhatsApp', () => {
     // descartado (a regra de segurar vale até 12 h).
     const amanha9h = Date.parse('2026-11-28T09:00:00-03:00');
     expect((amanha9h - agora.getTime()) / 3_600_000).toBe(21);
+  });
+});
+
+describe('regras-de-negocio.md: bot de WhatsApp com a Agenda adicional (ADR 0021)', () => {
+  it('2 números com a Agenda = R$ 89,80; com a cortesia = R$ 79,80', () => {
+    const preco = (c: { agendaContratada: boolean; agendaCortesia: boolean }) =>
+      precoPorMes(
+        'agenda',
+        'mensal',
+        2,
+        undefined,
+        false,
+        'atendimento',
+        agendaCobrada({ licenca: 'atendimento', ...c }),
+      );
+    expect(preco({ agendaContratada: true, agendaCortesia: false })).toBe(8980);
+    expect(preco({ agendaContratada: true, agendaCortesia: true })).toBe(7980);
   });
 });

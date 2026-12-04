@@ -21,6 +21,8 @@ export interface ContaNova {
   licenca: Licenca;
   segmento: Segmento;
   automacoesContratadas: boolean;
+  /** Bot de WhatsApp: a Agenda adicional (ADR 0021). */
+  agendaContratada?: boolean;
   testeAte: Date;
   cupom: string | null;
   descontoBp: number;
@@ -51,6 +53,7 @@ export async function criarContaComDono(
       segmento: d.segmento,
       ciclo: d.ciclo,
       automacoesContratadas: d.automacoesContratadas,
+      agendaContratada: d.agendaContratada ?? false,
       indicadoPor: d.indicadoPor ?? null,
       status: 'teste',
       testeAte: d.testeAte,

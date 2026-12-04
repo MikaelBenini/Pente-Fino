@@ -21,6 +21,7 @@ import {
   MENU_BOT_PADRAO,
   mensagensBotPadrao,
   menuBotPadrao,
+  menuSemAgenda,
   menuBotSchema,
   normalizar,
   responder,
@@ -95,7 +96,7 @@ import {
   type PassoDaAgenda,
 } from './agendar-bot.js';
 import { gravarAviso } from './central-avisos.js';
-import { vocabularioDaConta } from './vocabulario.js';
+import { agendaDaConta, vocabularioDaConta } from './vocabulario.js';
 import { atenderEquipe, avisarEquipeSobreHorario } from './equipe-whatsapp.js';
 import { notificacaoDoHorario } from './push.js';
 import { responderOferta } from './espera.js';
@@ -155,7 +156,7 @@ export async function menuPublicado(tx: Tx, unidadeId: string | null = null) {
   return tx.botMenu.create({
     data: {
       status: 'publicado',
-      menu: json(menuBotPadrao(await vocabularioDaConta(tx))),
+      menu: json(menuBotPadrao(await vocabularioDaConta(tx), await agendaDaConta(tx))),
       publicadoEm: new Date(),
     },
   });
@@ -994,6 +995,7 @@ export async function atenderMensagem(
           });
           return { tipo: 'loop' } as const;
         }
+        const agenda = await agendaDaConta(tx);
         const ctx = await contextoDaConversa(tx, u, agora, opcoes.appUrl, {
           // Só cumprimenta pelo nome quem a barbearia já conhecia.
           cliente: clienteNovo ? null : cliente.nome,
@@ -1001,14 +1003,18 @@ export async function atenderMensagem(
           pedirConsentimento: cliente.consentimentoEm === null && !conversouAntes,
           // Áudio, figurinha ou foto sem texto: o motor não responde "não entendi".
           conteudo: evento.conteudo ?? (evento.texto.trim() ? 'texto' : 'midia'),
-          agendarPelaConversa: await podeAgendarPelaConversa(tx, unidadeId, dataLocal(agora)),
+          // Bot sem a Agenda (ADR 0021): nem link nem passo a passo de marcar horário.
+          agendarPelaConversa:
+            agenda && (await podeAgendarPelaConversa(tx, unidadeId, dataLocal(agora))),
+          ...(agenda ? {} : { link: null }),
         });
         // Fase 4: a IA da conta, se o dono ligou e ela pode responder agora (chave, saldo, limite).
         const disp = await iaDisponivel(tx, agora);
         // Quando e em que horário (painel simples): fora da escolha do dono, o bot de sempre.
         const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
         if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
-        const menu = lerMenu((await menuPublicado(tx, unidadeId)).menu);
+        const publicado = lerMenu((await menuPublicado(tx, unidadeId)).menu);
+        const menu = agenda ? publicado : menuSemAgenda(publicado);
         // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
         const sessaoSalva = await pesquisaValida(
           tx,

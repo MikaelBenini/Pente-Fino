@@ -924,12 +924,24 @@ describe('configurações e saúde do sistema', () => {
       precoPorMes: 4990,
     });
     expect((await atendimento.get('/conta/situacao').expect(200)).body.automacoes).toBe(true);
+    // ADR 0021: o bot atende qualquer negócio; a Agenda é adicional (R$ 10 a mais).
+    expect((await atendimento.get('/auth/eu').expect(200)).body.agenda).toBe(false);
+    expect((await atendimento.get('/conta/assinatura').expect(200)).body.agenda).toEqual({
+      contratada: false,
+      cortesia: false,
+    });
+    await atendimento.put('/conta/assinatura/agenda').send({ contratar: true }).expect(204);
+    await atendimento.put('/conta/assinatura/agenda').send({ contratar: true }).expect(409);
+    expect((await atendimento.get('/conta/assinatura').expect(200)).body.precoPorMes).toBe(5990);
+    expect((await atendimento.get('/auth/eu').expect(200)).body.agenda).toBe(true);
     const agenda = await cadastrar(`site-agenda-${sufixo}@e2e.pentefino.dev`, {
       plano: 'agenda',
       automacoes: true,
     });
     expect((await agenda.get('/conta/situacao').expect(200)).body.automacoes).toBe(false);
     expect((await agenda.get('/conta/assinatura').expect(200)).body.precoPorMes).toBe(1000);
+    // Nas licenças completas a agenda já vem: não há o que contratar.
+    await agenda.put('/conta/assinatura/agenda').send({ contratar: true }).expect(409);
   });
 
   it('primeiro acesso: serviços do segmento e o tipo de negócio confirmado dentro da licença', async () => {
@@ -967,16 +979,25 @@ describe('configurações e saúde do sistema', () => {
     await beleza.post('/configuracao/concluir').expect(200);
     await beleza.put('/configuracao/segmento', { segmento: 'salao' }).expect(409);
 
-    // Atendimento começa como barbearia; ao confirmar estética, o bot pronto troca o vocabulário.
+    // Bot de WhatsApp (ADR 0021): começa no menu geral, sem marcar horário; com a Agenda, ao
+    // confirmar estética, o bot pronto troca o vocabulário.
     const atendimento = await cadastrar(`fase1b-atend-${sufixo}@e2e.pentefino.dev`, {
       licenca: 'atendimento',
       plano: 'agenda',
     });
-    expect(JSON.stringify((await atendimento.get('/bot').expect(200)).body)).toContain(
-      'o barbeiro',
+    const geral = JSON.stringify((await atendimento.get('/bot').expect(200)).body);
+    expect(geral).toContain('Fazer um pedido ou orçamento');
+    expect(geral).not.toContain('Agendar horário');
+    const comAgenda = await cadastrar(`fase1b-atend-ag-${sufixo}@e2e.pentefino.dev`, {
+      licenca: 'atendimento',
+      plano: 'agenda',
+      agenda: true,
+    });
+    expect(JSON.stringify((await comAgenda.get('/bot').expect(200)).body)).toContain(
+      'Agendar horário',
     );
-    await atendimento.put('/configuracao/segmento', { segmento: 'estetica' }).expect(200);
-    const bot = JSON.stringify((await atendimento.get('/bot').expect(200)).body);
+    await comAgenda.put('/configuracao/segmento', { segmento: 'estetica' }).expect(200);
+    const bot = JSON.stringify((await comAgenda.get('/bot').expect(200)).body);
     expect(bot).toContain('a esteticista');
     expect(bot).not.toContain('o barbeiro');
   });

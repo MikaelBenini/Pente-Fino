@@ -179,6 +179,8 @@ export interface AssinaturaDetalhe {
   ciclo: 'mensal' | 'anual';
   /** Automações contratadas à parte (Agenda e Básico). */
   automacoes: boolean;
+  /** Licença Atendimento (ADR 0021): a Agenda adicional (contratada e se é cortesia). */
+  agenda?: { contratada: boolean; cortesia: boolean };
   /** Fim do teste grátis (ISO); null fora do teste. */
   testeAte: string | null;
   /** Preço por mês do plano no ciclo, com as unidades ativas (centavos). */
@@ -195,6 +197,9 @@ export interface AssinaturaDetalhe {
   /** Já assinou pela cobrança automática (não mostra o formulário de assinar). */
   cobrancaAutomatica: boolean;
 }
+
+/** Contratar ou cancelar a Agenda adicional do bot (Licença Atendimento, ADR 0021). */
+export const agendaAdicionalSchema = z.object({ contratar: z.boolean() });
 
 export const NOME_SITUACAO_ASSINATURA: Readonly<Record<SituacaoAssinatura, string>> = {
   teste: 'Teste grátis',
@@ -260,11 +265,13 @@ export function valorDaCobranca(
   automacoes = false,
   /** Licença da conta (ADR 0015). */
   licenca: Licenca = 'barbearia',
+  /** Agenda adicional cobrada (Licença Atendimento, ADR 0021; a cortesia não entra). */
+  agenda = false,
 ): number {
   const incluidas = automacoesIncluidasNaLicenca(licenca);
   const comAutomacoes = !incluidas && automacoes && automacoesAParte(plano);
   const porMes = aplicarDesconto(
-    precoPorMes(plano, ciclo, Math.max(1, unidades), tabela, comAutomacoes, licenca),
+    precoPorMes(plano, ciclo, Math.max(1, unidades), tabela, comAutomacoes, licenca, agenda),
     descontoQueVale(plano, comAutomacoes || incluidas, descontoBp),
   );
   return ciclo === 'anual' ? porMes * 12 : porMes;

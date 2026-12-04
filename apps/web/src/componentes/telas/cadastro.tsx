@@ -28,6 +28,7 @@ import {
   textoEconomiaAnual,
   valorDaCobranca,
   type CadastroContaEntrada,
+  PRECO_AGENDA_ATENDIMENTO,
 } from '@pente-fino/shared';
 import { Botao, Campo, cn } from '@pente-fino/ui';
 import Link from 'next/link';
@@ -175,12 +176,15 @@ export function FormularioCadastro() {
   const plano = useWatch({ control, name: 'plano' });
   const ciclo: Ciclo = useWatch({ control, name: 'ciclo' }) ?? 'mensal';
   const automacoes = useWatch({ control, name: 'automacoes' }) === true;
+  // Bot de WhatsApp (ADR 0021): a Agenda é adicional.
+  const agendaMarcada = useWatch({ control, name: 'agenda' }) === true;
+  const agenda = licenca === 'atendimento' && agendaMarcada;
   // Revisão de 16/11/2026: o cadastro mostra o mesmo valor que a assinatura vai cobrar (o cupom
   // no Agenda só vale com as Automações) e, no anual, o total do ano.
   const descontoDe = (p: PlanoConta) =>
     descontoQueVale(p, automacoes || incluidas, cupomAtivo?.descontoBp);
   const porMesDe = (p: PlanoConta) =>
-    aplicarDesconto(precoPorMes(p, ciclo, 1, tabela, automacoes, licenca), descontoDe(p));
+    aplicarDesconto(precoPorMes(p, ciclo, 1, tabela, automacoes, licenca, agenda), descontoDe(p));
 
   const enviar = (site: string) =>
     handleSubmit(async (dados) => {
@@ -354,7 +358,7 @@ export function FormularioCadastro() {
                   {descontoDe(p) > 0 && (
                     <s className="font-denso font-normal text-tinta-suave tabular-nums">
                       <span className="sr-only">de </span>
-                      {formatarMoeda(precoPorMes(p, ciclo, 1, tabela, automacoes, licenca))}
+                      {formatarMoeda(precoPorMes(p, ciclo, 1, tabela, automacoes, licenca, agenda))}
                     </s>
                   )}{' '}
                   <span className="font-denso tabular-nums">
@@ -393,6 +397,28 @@ export function FormularioCadastro() {
             </span>
           </label>
         )}
+        {licenca === 'atendimento' && (
+          <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-md border border-borda p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco">
+            <input
+              type="checkbox"
+              {...register('agenda')}
+              className="mt-1 size-5 accent-[var(--modulo)]"
+            />
+            <span className="flex flex-col">
+              <span className="font-semibold">
+                Agenda, mais{' '}
+                {formatarMoeda(
+                  PRECO_AGENDA_ATENDIMENTO[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'],
+                )}
+                /mês
+              </span>
+              <span className="text-sm text-tinta-suave">
+                Para quem atende com horário marcado: o cliente marca pelo link e pela conversa,
+                recebe lembrete e remarca sozinho. Dá para ligar depois, na Assinatura.
+              </span>
+            </span>
+          </label>
+        )}
       </fieldset>
       <Campo
         id="cadastro-cupom"
@@ -413,9 +439,10 @@ export function FormularioCadastro() {
         >
           <span className="font-semibold">Depois do teste grátis, se assinar: </span>
           {ciclo === 'anual'
-            ? `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca))} por ano (${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca) / 12)}/mês)`
-            : `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca))} por mês`}
+            ? `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por ano (${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda) / 12)}/mês)`
+            : `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por mês`}
           {automacoes && automacoesAParte(plano) ? ', com as Automações' : ''}
+          {agenda ? ', com a Agenda' : ''}
           {cupomAtivo && descontoDe(plano) > 0
             ? `. Cupom ${cupomAtivo.codigo} aplicado: ${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto.`
             : cupomAtivo

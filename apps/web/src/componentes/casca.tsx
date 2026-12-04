@@ -132,7 +132,10 @@ export function Casca({ children }: { children: ReactNode }) {
     // Licença (ADR 0015): o que ela não traz nem aparece com cadeado (Atendimento é o bot).
     // Funções da conta (pacotes...): desligada, a tela nem aparece.
     const completo = menuDasFuncoes(
-      menuDaLicenca(menuPara(papeis), usuario.data.licenca),
+      menuDaLicenca(menuPara(papeis), usuario.data.licenca, {
+        agenda: usuario.data.agenda ?? true,
+        funcoes: usuario.data.funcoes ?? [],
+      }),
       usuario.data.funcoes ?? [],
     );
     // Plano Agenda: o que vem do Básico sai do menu; dono e gestor veem com cadeado.

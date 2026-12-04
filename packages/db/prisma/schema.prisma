@@ -307,6 +307,9 @@ model Conta {
   /// Automações contratadas à parte (Agenda e Básico): bot, lista de espera, pesquisa, retorno e
   /// aniversário. Do Pro em diante já vêm no plano.
   automacoesContratadas   Boolean       @default(false) @map("automacoes_contratadas")
+  /// Licença Atendimento (ADR 0021): a Agenda é adicional do bot. Cortesia = quem já tinha antes de 30/11/2026 (não paga).
+  agendaContratada        Boolean       @default(false) @map("agenda_contratada")
+  agendaCortesia          Boolean       @default(false) @map("agenda_cortesia")
   /// "Experimentar 7 dias" no Agenda: os recursos do Básico até esta data (uma vez por conta).
   experimentaBasicoAte    DateTime?     @map("experimenta_basico_ate") @db.Timestamptz(3)
   /// Indique e ganhe: o código de quem indicou (link /cadastro?indicacao=).
