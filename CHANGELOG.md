@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (site)
+
+- **Vídeo novo na página inicial:** cerca de 50 s mostrando o bot de WhatsApp para qualquer negócio (a conversa, o menu, as conversas, o preço e a Agenda adicional) e o sistema completo para barbearia e beleza, com as telas atuais (topo de abas). As fotos do slideshow da página também foram refeitas com o topo novo.
+- **Política de privacidade:** seção nova sobre o assistente com IA (opcional): o que vai para a Anthropic e o que não vai (o telefone do cliente não vai), sem uso para treinar modelos, chave própria ou créditos.
+
 ### Mudado (painel no computador)
 
 - **Menu em abas no topo:** no computador, os mesmos grupos do celular (Lançar o dia, Atendimento, Financeiro, Relatórios, Configurações) viram abas grandes no alto, e as telas do grupo aparecem logo abaixo. A barra lateral saiu e a tela ficou mais larga. Telas de outros planos ficam na aba "Em outros planos", com cadeado.

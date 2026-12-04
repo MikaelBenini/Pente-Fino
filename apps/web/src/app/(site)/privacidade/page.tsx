@@ -66,10 +66,37 @@ const SECOES: readonly SecaoLegal[] = [
       <p>
         Só com fornecedores necessários ao serviço: hospedagem do servidor (Hostinger), cópia de
         segurança criptografada (Backblaze, nos Estados Unidos; o arquivo sai do servidor já cifrado
-        e o fornecedor não consegue ler), envio de e-mail (Brevo) e cobrança (Asaas). O WhatsApp
-        usado pelo bot é o da própria barbearia. Nenhum dado é vendido ou usado para publicidade de
-        terceiros.
+        e o fornecedor não consegue ler), envio de e-mail (Brevo) e cobrança (Asaas); e, só para o
+        negócio que liga o assistente com IA, a Anthropic (veja abaixo). O WhatsApp usado pelo bot é
+        o da própria barbearia. Nenhum dado é vendido ou usado para publicidade de terceiros.
       </p>
+    ),
+  },
+  {
+    id: 'assistente-ia',
+    titulo: 'Assistente com IA no WhatsApp (opcional)',
+    conteudo: (
+      <>
+        <p>
+          O bot responde pelo menu que o negócio escreve. O assistente com inteligência artificial
+          vem desligado e só funciona quando o próprio negócio liga, em Bot → Assistente com IA.
+          Ligado, ele responde quando o menu não entende ou quando o cliente pede.
+        </p>
+        <p>
+          Para cada resposta, enviamos à Anthropic (empresa que fornece o modelo, nos Estados
+          Unidos) só o necessário para responder: o nome do negócio, o endereço e o horário de
+          funcionamento, o primeiro nome do cliente, as últimas mensagens daquela conversa e, quando
+          o cliente pergunta, os serviços, os preços e os horários livres. O telefone do cliente não
+          é enviado. O assistente só consegue ver e mudar os horários daquele cliente.
+        </p>
+        <p>
+          Pelos termos comerciais da Anthropic, o que é enviado pela API não é usado para treinar os
+          modelos dela. Quando o negócio usa a própria chave da Anthropic, ele contrata a Anthropic
+          diretamente; quando usa os créditos do Pente Fino, a chamada sai pela nossa conta. A chave
+          própria fica guardada cifrada e nunca é mostrada de novo. O negócio desliga o assistente
+          quando quiser, e as conversas continuam com o menu.
+        </p>
+      </>
     ),
   },
   {

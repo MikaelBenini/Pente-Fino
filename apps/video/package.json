@@ -29,7 +29,8 @@
     "trilha": "node scripts/trilha.mjs",
     "anuncios": "node scripts/anuncios.mjs",
     "render": "node scripts/trilha.mjs && remotion render Apresentacao out/apresentacao.mp4 --codec=h264 --crf=18",
-    "dados": "node scripts/dados.mjs"
+    "dados": "node scripts/dados.mjs",
+    "render:vitrine": "node scripts/trilha.mjs ritmo-vitrine.json trilha-vitrine && remotion render Vitrine out/vitrine.mp4 --codec=h264 --crf=18"
   },
   "allowScripts": {
     "esbuild": false

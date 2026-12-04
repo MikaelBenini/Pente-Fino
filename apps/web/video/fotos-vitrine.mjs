@@ -37,8 +37,8 @@ async function salvar(nome) {
       if (/whatsapp desconectado|^Conectar$/i.test(el.textContent?.trim() ?? '')) el.remove();
   });
   await espera(800);
-  // Só a área da tela, sem o menu lateral: no cartão da vitrine, o que importa aparece maior.
-  const png = await p.screenshot({ clip: { x: 300, y: 0, width: 1140, height: 712 } });
+  // Topo de abas (04/12/2026): a faixa central da página, com o topo e a tela.
+  const png = await p.screenshot({ clip: { x: 80, y: 0, width: 1280, height: 800 } });
   await sharp(png)
     .resize({ width: 1600, height: 1000, fit: 'cover', position: 'top' })
     .webp({ quality: 84 })

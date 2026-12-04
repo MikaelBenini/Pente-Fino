@@ -67,3 +67,20 @@ som".
 Seis anúncios de 15 s em `apps/video/anuncios` (lucro, agenda e bot, cada um em 9:16 e quadrado),
 gerados por `npm run anuncios` em `apps/video`. H.264 com crf 22 e AAC, cerca de 1 MB cada. Não vão
 para o site: são para Reels, Status, TikTok e o feed.
+
+## Vídeo da vitrine (04/12/2026)
+
+A página inicial virou a vitrine dos produtos (bot de WhatsApp para qualquer negócio e os sistemas
+de barbearia e beleza), e o vídeo acompanhou: composição `Vitrine` (`apps/video/src/Vitrine.tsx`,
+ritmo em `src/ritmo-vitrine.json`), cerca de 51 s, roteiro aprovado pelo dono em 04/12/2026:
+gancho ("Seu cliente chamou. Quem respondeu?"), a conversa com as frases do menu de fábrica do bot,
+o menu do bot, as conversas, "para qualquer negócio" com o preço do bot, a Agenda adicional, o
+sistema completo (comanda, financeiro, metas) e o encerramento. Preços de `dados.json`
+(`npm run dados`). Fotos: `public/site/*.webp` do `telas.mjs` e do `fotos-vitrine.mjs`, já com o
+topo de abas do computador, copiadas como `public/telas/v-*.webp`.
+
+    cd apps/video && npm run render:vitrine   # trilha-vitrine.wav e out/vitrine.mp4
+
+Para o site, o mesmo processo de antes (MP4 crf 26, WebM VP9 crf 38, capa do quadro 9 s) com o
+ffmpeg que vem no Remotion (`node_modules/@remotion/compositor-linux-x64-gnu/ffmpeg`, sem filtros:
+o vídeo já sai em 30 fps). Substituiu `apps/web/public/video/apresentacao.*`.
