@@ -1,6 +1,7 @@
 import { Composition } from 'remotion';
 import { Anuncio, ANUNCIOS, DURACAO_ANUNCIO, type Formato } from './Anuncio';
 import { Apresentacao, DURACAO } from './Apresentacao';
+import { DURACAO_VITRINE, Vitrine } from './Vitrine';
 
 const FORMATOS: { formato: Formato; altura: number }[] = [
   { formato: 'vertical', altura: 1920 },
@@ -13,6 +14,14 @@ export const RemotionRoot: React.FC = () => (
       id="Apresentacao"
       component={Apresentacao}
       durationInFrames={DURACAO}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="Vitrine"
+      component={Vitrine}
+      durationInFrames={DURACAO_VITRINE}
       fps={30}
       width={1920}
       height={1080}

@@ -29,11 +29,18 @@ async function entrar(email, opcoes) {
 /** Salva a foto em WebP, na largura pedida (o PNG vem em 2x). */
 async function salvar(p, nome, largura, recorte) {
   // Sem as faixas do topo (cliente esperando atendente, aviso de e-mail) nas fotos.
-  await p.evaluate(() => {
-    for (const el of document.querySelectorAll('[role="status"]'))
-      if (/esperando atendente|Confirme seu e-mail|WhatsApp caiu/.test(el.textContent ?? ''))
-        el.remove();
-  });
+  await p.evaluate(
+    (topo) => {
+      for (const el of document.querySelectorAll('[role="status"]'))
+        if (/esperando atendente|Confirme seu e-mail|WhatsApp caiu/.test(el.textContent ?? ''))
+          el.remove();
+      // A faixa da implantação é da conta nova, não da tela (04/12/2026).
+      document.querySelector('[aria-label="Implantação"]')?.remove();
+      // Foto que começa no alto da página: com o topo de abas (04/12/2026), rola até o começo.
+      if (topo) window.scrollTo(0, 0);
+    },
+    !!recorte && recorte.y === 0,
+  );
   await espera(600);
   const png = await p.screenshot(recorte ? { clip: recorte } : {});
   await sharp(png)
@@ -43,25 +50,35 @@ async function salvar(p, nome, largura, recorte) {
   console.log(`site/${nome}.webp`);
 }
 
+/** O mês anterior ao de hoje (a demonstração tem o mês fechado anterior completo). */
+const MES_ANTERIOR = new RegExp(
+  new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('pt-BR', {
+    month: 'long',
+  }),
+  'i',
+);
+
 const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
 
 {
   const { ctx, p } = await entrar('dono@demo.pentefino.dev', desktop);
   await p.goto(`${B}/financeiro`);
   await p.getByRole('button', { name: 'Mês anterior' }).first().click();
-  await p
-    .getByText(/outubro/i)
-    .first()
-    .waitFor();
+  await p.getByText(MES_ANTERIOR).first().waitFor();
   await salvar(p, 'financeiro', 1600, { x: 0, y: 0, width: 1440, height: 760 });
 
   await p.goto(`${B}/metricas`);
   await p.getByRole('button', { name: 'Mês anterior' }).first().click();
   await espera(1500);
-  const produtos = p.getByText('Mais lucro', { exact: true }).filter({ visible: true }).first();
-  await produtos.scrollIntoViewIfNeeded();
-  await p.mouse.wheel(0, -160);
-  await salvar(p, 'lucro-produtos', 1600);
+  // O bloco pode mudar de nome: sem ele, fica a foto anterior.
+  try {
+    const produtos = p.getByText('Mais lucro', { exact: true }).filter({ visible: true }).first();
+    await produtos.scrollIntoViewIfNeeded({ timeout: 8000 });
+    await p.mouse.wheel(0, -160);
+    await salvar(p, 'lucro-produtos', 1600);
+  } catch {
+    console.log('lucro-produtos: bloco não achado, mantida a foto anterior');
+  }
 
   // Último dia útil com atendimentos (volta até achar comandas na agenda).
   await p.goto(`${B}/agenda`);
@@ -80,9 +97,14 @@ const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
   });
   console.log('dia da agenda:', dia);
 
+  // Metas: o mês de agora (a demonstração cria as metas do mês corrente), com os números já carregados.
   await p.goto(`${B}/metricas`);
-  await p.getByRole('button', { name: 'Mês anterior' }).first().click();
-  await espera(1800);
+  await p
+    .locator('.animate-pulse')
+    .first()
+    .waitFor({ state: 'detached', timeout: 15000 })
+    .catch(() => {});
+  await espera(1500);
   await salvar(p, 'metas', 1600, { x: 0, y: 0, width: 1440, height: 760 });
   await ctx.close();
 }
