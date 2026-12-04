@@ -226,7 +226,10 @@ test('gestor: agenda ocupada hora a hora no mês escolhido', async ({ page }) =>
   );
   const mapa = page.getByRole('region', { name: 'Agenda ocupada, hora a hora' });
   await expect(mapa.getByRole('table')).toBeVisible();
-  await expect(mapa.getByRole('columnheader', { name: 'Seg' })).toBeVisible();
+  // Um dia da semana já trabalhado no mês (no começo do mês pode ainda não ter tido segunda).
+  await expect(
+    mapa.getByRole('columnheader', { name: /^(Seg|Ter|Qua|Qui|Sex|Sáb|Dom)$/ }).first(),
+  ).toBeVisible();
   await expect(mapa.getByRole('list', { name: 'Mais vazios' })).toBeVisible();
   await expect(mapa.getByRole('list', { name: 'Mais cheios' })).toBeVisible();
   // Mês anterior: o mapa acompanha o mês escolhido.

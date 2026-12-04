@@ -1254,6 +1254,14 @@ describe('automações: retorno e aniversário', () => {
         data: { criadoEm: rotina },
       }),
     );
+    // As visitas de antes (que fizeram o convite sair) foram gravadas com o relógio real: ficam
+    // antes do envio, para o teste não depender da data em que roda.
+    await naMinhaConta((tx) =>
+      tx.agendamento.updateMany({
+        where: { cliente: { telefone: tel.a } },
+        data: { criadoEm: new Date('2026-10-01T12:00:00Z') },
+      }),
+    );
     const resposta = new Date(rotina.getTime() + 2 * 3_600_000);
     await fala(tel.a, 'AGENDAR POR AQUI', resposta);
     const n = await naMinhaConta((tx) =>

@@ -960,7 +960,8 @@ export async function atenderMensagem(
               direcao: 'saida',
               autorId: null,
               peloCelular: false,
-              criadoEm: { gte: desde },
+              // Até agora: o que veio depois (relógio de teste ou fila atrasada) não conta.
+              criadoEm: { gte: desde, lte: agora },
             },
           }),
           tx.mensagem.count({
@@ -968,7 +969,8 @@ export async function atenderMensagem(
               unidadeId,
               telefone: { in: variantes },
               direcao: 'entrada',
-              criadoEm: { gte: desde },
+              // Até agora: o que veio depois (relógio de teste ou fila atrasada) não conta.
+              criadoEm: { gte: desde, lte: agora },
             },
           }),
         ]);
