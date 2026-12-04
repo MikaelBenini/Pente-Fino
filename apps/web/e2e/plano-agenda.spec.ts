@@ -20,6 +20,8 @@ test('Agenda: agenda do mês no Início, cadeado no menu e o Básico por 7 dias'
   await expect(page.getByRole('heading', { name: /^A agenda de / })).toBeVisible();
   await expect(page.getByText('Entrou hoje')).toHaveCount(0);
   const menu = page.getByRole('navigation', { name: 'Menu principal' });
+  // Computador: a aba "Em outros planos" mostra as telas com cadeado.
+  await menu.getByRole('button', { name: 'Em outros planos' }).click();
   const noBasico = menu.getByRole('list', { name: 'Em outros planos' });
   await expect(noBasico.getByRole('link', { name: /Comandas/ })).toBeVisible();
   // Relatório de produção (30/11/2026): Bot, Conversas e Clube também ficam com cadeado, no Pro.
@@ -35,8 +37,10 @@ test('Agenda: agenda do mês no Início, cadeado no menu e o Básico por 7 dias'
   await expect(page.getByText('Faz parte do plano Básico')).toBeVisible();
   await page.getByRole('button', { name: 'Experimentar 7 dias' }).click();
   // Durante a experiência, as telas do Básico voltam ao menu, sem cadeado; as do Pro, não.
+  await menu.getByRole('button', { name: 'Em outros planos' }).click();
   await expect(noBasico.getByRole('link', { name: /Comandas/ })).toHaveCount(0);
   await expect(noBasico.getByRole('link', { name: /Clube/ })).toBeVisible();
+  await menu.getByRole('link', { name: /Lançar o dia/ }).click();
   await expect(menu.getByRole('link', { name: 'Comandas', exact: true })).toBeVisible();
   await page.goto('/inicio');
   await expect(page.getByText('Entrou hoje')).toBeVisible();

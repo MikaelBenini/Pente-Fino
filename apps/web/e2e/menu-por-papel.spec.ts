@@ -40,9 +40,13 @@ async function itensDoMenu(page: Page, celular: boolean): Promise<string[]> {
   const ids = (l: ReturnType<Page['locator']>) =>
     l.evaluateAll((els) => els.map((e) => e.getAttribute('data-menu')!));
   if (!celular) {
+    // Abas no topo (04/12/2026): os grupos e as telas de cada um; Ajuda e afins no menu da conta.
     const nav = page.getByRole('navigation', { name: 'Menu principal' });
     await expect(nav).toBeVisible();
-    return ids(nav.locator('[data-menu]'));
+    return [
+      ...(await ids(nav.locator('[data-menu]'))),
+      ...(await ids(page.locator('#menu-conta [data-menu]'))),
+    ];
   }
   const barra = page.getByRole('navigation', { name: 'Menu rápido' });
   await expect(barra).toBeVisible();
@@ -112,7 +116,9 @@ test('sair encerra a sessão', async ({ page }, info) => {
       .getByRole('button', { name: 'Sair' })
       .click();
   } else {
-    await page.getByRole('button', { name: 'Sair' }).click();
+    // Computador: Sair fica no menu da conta, no topo (04/12/2026).
+    await page.getByRole('button', { name: 'Sua conta' }).click();
+    await page.locator('#menu-conta').getByRole('button', { name: 'Sair' }).click();
   }
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto('/hoje');
@@ -122,13 +128,16 @@ test('sair encerra a sessão', async ({ page }, info) => {
 // Fase 2 (pedido do dono em 29/11/2026): o topo do menu mostra o negócio, não a marca Pente Fino,
 // e o painel leva o tipo de negócio (cor e forma do menu mudam por segmento).
 test('o menu mostra o nome do negócio e o tipo de negócio', async ({ page }, info) => {
-  test.skip(info.project.name === 'celular', 'menu lateral só no computador');
+  test.skip(info.project.name === 'celular', 'topo com abas só no computador');
   await entrar(page, 'dono@demo.pentefino.dev');
   await expect(page).toHaveURL(/\/inicio$/);
   await expect(page.locator('[data-segmento="barbearia"]')).toBeVisible();
-  const lateral = page.locator('aside');
-  // O topo leva ao início com o nome do negócio (a demonstração se chama "Barbearia Pente Fino").
-  await expect(lateral.locator('a[href="/app"]')).toContainText('(demonstração)');
+  const lateral = page.locator('header.menu-topo');
+  // O topo mostra o nome do negócio, que abre a troca de negócio (a demonstração se chama
+  // "Barbearia Pente Fino").
+  await expect(lateral.getByRole('button', { name: /trocar de negócio/ })).toContainText(
+    '(demonstração)',
+  );
   await expect(
     lateral.locator('svg[aria-label="Pente Fino"], [data-marca-pente-fino]'),
   ).toHaveCount(0);
