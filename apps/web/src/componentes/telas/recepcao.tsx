@@ -172,7 +172,7 @@ function Fila({ comandas, agora }: { comandas: ComandaResumo[]; agora: Date }) {
             </Cartao>
           ))}
         </Coluna>
-        <Coluna titulo="Na cadeira" vazio="Nenhum atendimento agora." n={fila.naCadeira.length}>
+        <Coluna titulo="Em atendimento" vazio="Nenhum atendimento agora." n={fila.naCadeira.length}>
           {fila.naCadeira.map((c) => (
             <Cartao key={c.id} c={c} />
           ))}

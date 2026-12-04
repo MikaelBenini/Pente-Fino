@@ -157,13 +157,42 @@ export const MODELO_MENSAGENS: readonly { tipo: TipoModeloMensagem; texto: strin
   {
     tipo: 'retorno',
     texto:
-      'Oi, {cliente}! Já faz um tempinho desde o seu último corte na {unidade}. ' +
+      'Oi, {cliente}! Já faz um tempinho desde a sua última visita na {unidade}. ' +
       'Quer agendar? É só responder com 1 ou acessar {link}.',
   },
   {
     tipo: 'aniversario',
     texto:
+      'Parabéns, {cliente}! A equipe da {unidade} deseja um ótimo aniversário. Venha comemorar com a gente!',
+  },
+];
+
+/**
+ * Avisos prontos de antes que falavam como barbearia para qualquer negócio (04/12/2026): quem
+ * nunca editou recebe o texto neutro (textosProntosNoVocabulario e a migração de 04/12/2026).
+ */
+export const TEXTOS_ANTIGOS_DOS_AVISOS: readonly {
+  tipo: TipoModeloMensagem;
+  antigo: string;
+  novo: string;
+}[] = [
+  {
+    tipo: 'retorno',
+    antigo:
+      'Oi, {cliente}! Já faz um tempinho desde o seu último corte na {unidade}. Quer agendar? É só responder com 1 ou acessar {link}.',
+    novo: MODELO_MENSAGENS.find((m) => m.tipo === 'retorno')!.texto,
+  },
+  {
+    tipo: 'aniversario',
+    antigo:
       'Parabéns, {cliente}! A equipe da {unidade} deseja um ótimo aniversário. Passa aqui para ficar no grau!',
+    novo: MODELO_MENSAGENS.find((m) => m.tipo === 'aniversario')!.texto,
+  },
+  {
+    tipo: 'parabens',
+    antigo:
+      'Feliz aniversário, {cliente}! 🎉 A equipe da {barbearia} deseja um dia incrível. Quando quiser ficar no grau, responda AGENDAR.',
+    novo: 'Feliz aniversário, {cliente}! 🎉 A equipe da {barbearia} deseja um dia incrível. Quando quiser marcar um horário, responda AGENDAR.',
   },
 ];
 

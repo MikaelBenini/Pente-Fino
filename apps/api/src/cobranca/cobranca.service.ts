@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { configuracaoDoSistema, type Transacao } from '@pente-fino/db';
+import { configuracaoDoSistema, textosProntosNoVocabulario, type Transacao } from '@pente-fino/db';
 import {
   formatarData,
   lerConfiguracaoPublica,
@@ -403,6 +403,12 @@ export class CobrancaService {
         where: { id: conta.id },
         data: { agendaContratada: contratar, agendaCortesia: false },
       });
+      // O menu pronto do bot acompanha: com a Agenda, "Agendar horário"; sem, o menu geral.
+      await textosProntosNoVocabulario(
+        tx,
+        { segmento: conta.segmento, agenda: conta.agendaContratada },
+        { segmento: conta.segmento, agenda: contratar },
+      );
       await auditar(tx, {
         entidade: 'conta',
         entidadeId: conta.id,

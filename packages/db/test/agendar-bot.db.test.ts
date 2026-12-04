@@ -161,7 +161,7 @@ describe('agendar pela conversa', () => {
     expect(mais).toMatch(/1\. 10:30/);
     const resumo = await fala(tel, '1');
     expect(resumo).toContain(
-      '✂️ Barba + Corte\n💈 Com Rafael\n📅 Hoje (ter, 01/12), às 10:30\n💰 R$ 80,00',
+      '✂️ Barba + Corte\n👤 Com Rafael\n📅 Hoje (ter, 01/12), às 10:30\n💰 R$ 80,00',
     );
     const pronto = await fala(tel, '1');
     expect(pronto).toContain('Pronto, horário marcado! ✅');

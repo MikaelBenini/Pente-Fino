@@ -44,6 +44,8 @@ export interface LinhaContaPlataforma {
   /** Licença e segmento (ADR 0015): preço no MRR, coluna da lista e vocabulário dos e-mails. */
   licenca: Licenca;
   segmento: Segmento;
+  /** O negócio mais antigo do mesmo dono (e-mail); o próprio id quando não há outro. */
+  grupo_id: string;
 }
 
 /** Todas as contas, das mais novas para as mais antigas (plataforma_contas()). */

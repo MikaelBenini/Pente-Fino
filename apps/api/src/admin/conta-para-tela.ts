@@ -24,6 +24,7 @@ export function contaParaTela(
     plano: c.plano,
     licenca: c.licenca,
     segmento: c.segmento,
+    grupoId: c.grupo_id ?? c.id,
     ciclo: c.ciclo,
     status: c.status,
     criadaEm: c.criado_em.toISOString(),

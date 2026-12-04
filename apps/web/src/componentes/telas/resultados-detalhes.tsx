@@ -254,7 +254,7 @@ const SITUACAO_PRODUTO: Record<
   divulgar: {
     rotulo: 'Divulgar',
     tom: 'acao',
-    dica: 'Sobra bem por unidade, mas sai pouco: vale oferecer na cadeira.',
+    dica: 'Sobra bem por unidade, mas sai pouco: vale oferecer durante o atendimento.',
   },
   rever_preco: {
     rotulo: 'Rever preço',

@@ -279,7 +279,7 @@ function FormUnidade({
       </fieldset>
       <CampoQuantidade
         id="ci-capacidade"
-        rotulo="Cadeiras"
+        rotulo="Profissionais ao mesmo tempo"
         dica="Quantos atendem ao mesmo tempo"
         min={1}
         max={50}
