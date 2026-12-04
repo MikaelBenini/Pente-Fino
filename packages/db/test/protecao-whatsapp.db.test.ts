@@ -233,7 +233,8 @@ describe('proteção dos números de WhatsApp', () => {
 describe('número exclusivo (relatório de produção, 30/11/2026)', () => {
   it('o número conectado num negócio não conecta em outro nem em outra unidade', async () => {
     const outra = randomUUID();
-    const numero = '55119' + String(Date.now()).slice(-8);
+    // Celular de verdade (9 + 9xxxxxxx): sem o nono dígito ainda é reconhecido como celular.
+    const numero = '551199' + String(Date.now()).slice(-7);
     const u = await novaUnidade();
     await naMinha((tx) => registrarEstadoConexao(tx, u, { status: 'conectado', numero }, agora));
     try {
