@@ -785,6 +785,25 @@ function MudarPlano({
           }}
         />
       )}
+      {/* Relatório de produção (30/11/2026): a troca para o Premium ficava sem nada na tela; agora
+          diz que está calculando ou por que não deu. */}
+      {!igual && previa.isPending && (
+        <p role="status" className="text-sm text-tinta-suave">
+          Calculando o preço do {NOME_PLANO[para]}…
+        </p>
+      )}
+      {!igual && previa.isError && (
+        <Aviso tom="erro">
+          Não foi possível calcular o preço do {NOME_PLANO[para]}: {mensagemDe(previa.error)}{' '}
+          <button
+            type="button"
+            onClick={() => void previa.refetch()}
+            className="font-semibold underline underline-offset-4"
+          >
+            Tentar de novo
+          </button>
+        </Aviso>
+      )}
       {p && p.para === para && !igual && (
         <div className="flex flex-col gap-3">
           <p className="font-denso text-lg tabular-nums">

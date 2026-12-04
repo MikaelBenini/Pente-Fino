@@ -70,6 +70,17 @@ describe('recursos por plano', () => {
     expect(bloqueado(await dono.put('/bot/menu', {}))).toMatch(/vem com as Automações/);
   });
 
+  // Relatório de produção (30/11/2026): do Agenda para o Premium não aparecia o botão nem o preço.
+  it('Agenda: a prévia da troca responde para todo plano maior, com o preço novo', async () => {
+    await mudarPlano('agenda');
+    for (const plano of ['basico', 'pro', 'premium'] as const) {
+      const r = await dono.get(`/conta/plano/previa?plano=${plano}&automacoes=false`);
+      expect(r.status, `${plano}: ${JSON.stringify(r.body)}`).toBe(200);
+      expect(r.body).toMatchObject({ de: 'agenda', para: plano, sobe: true });
+      expect(r.body.valorNovo).toBeGreaterThan(r.body.valorAtual);
+    }
+  });
+
   it('Agenda: a agenda do mês no Início e o Básico por 7 dias, uma vez só', async () => {
     await mudarPlano('agenda');
     const r = (await dono.get(`/resumo/agenda?mes=${hoje.slice(0, 7)}`).expect(200)).body as {

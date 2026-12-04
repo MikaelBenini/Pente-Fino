@@ -1431,7 +1431,8 @@ function Cancelamento({
   const [podeAvisar] = useState(() => !!inicioAgendado && Date.parse(inicioAgendado) > Date.now());
   const [motivo, setMotivo] = useState('');
   // Antes do horário, o normal é a barbearia desmarcar (avisando); depois, é falta.
-  const [falta, setFalta] = useState(!podeAvisar);
+  // Relatório de produção (30/11/2026): começa sempre desmarcado; falta é uma escolha.
+  const [falta, setFalta] = useState(false);
   const [avisar, setAvisar] = useState(true);
   const [devolverSinal, setDevolverSinal] = useState(false);
   return (

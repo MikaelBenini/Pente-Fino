@@ -1,7 +1,7 @@
 // Duas contas, um login (ADR 0015, 27/11/2026): o dono abre outro negócio com o mesmo e-mail e a
 // mesma senha, troca pelo menu, cada negócio fica isolado e a senha vale nos dois.
 import type { INestApplication } from '@nestjs/common';
-import { criarPrisma, naConta } from '@pente-fino/db';
+import { contasDaPlataforma, criarPrisma, naConta } from '@pente-fino/db';
 import type { Sessao } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -71,6 +71,14 @@ describe('duas contas, um login', () => {
       licenca: 'estetica',
       precoPorMes: 7192, // R$ 89,90 com 20%
     });
+    // Administração (pedido do dono em 04/12/2026): os dois negócios do mesmo dono ficam juntos.
+    const plataforma = criarPrisma(process.env.DATABASE_PLATAFORMA_URL);
+    const linhas = await contasDaPlataforma(plataforma);
+    await plataforma.$disconnect();
+    const daPrimeira = linhas.find((l) => l.id === cenario.contaId)!;
+    const daNova = linhas.find((l) => l.id === novaContaId)!;
+    expect(daPrimeira.grupo_id).toBe(cenario.contaId);
+    expect(daNova.grupo_id).toBe(cenario.contaId);
     // Isolada: a conta nova não vê nada da outra.
     const clientes = (await nova.get('/clientes').expect(200)).body;
     expect(Array.isArray(clientes) ? clientes : clientes.itens).toEqual([]);
