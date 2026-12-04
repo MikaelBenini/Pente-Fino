@@ -894,3 +894,22 @@ dialog[open]::backdrop {
   width: 0.3rem;
   border-radius: 0;
 }
+
+/* Barra da tela de carregamento (tela-carregando.tsx): vai e volta; parada com menos movimento. */
+@keyframes carregando-vai-e-volta {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.carregando-barra {
+  animation: carregando-vai-e-volta 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .carregando-barra {
+    animation: none;
+    width: 100%;
+  }
+}

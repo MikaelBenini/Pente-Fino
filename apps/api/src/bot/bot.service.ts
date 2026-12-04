@@ -42,6 +42,8 @@ import {
   type DiagnosticoSimulacao,
   type RespostaSimulacao,
   type SimularBotDados,
+  normalizar,
+  voltaAoBotPeloCliente,
 } from '@pente-fino/shared';
 import type { EstadoConexao, ProvedorWhatsApp } from '@pente-fino/whatsapp';
 import { auditar } from '../auditoria/auditoria.js';
@@ -514,7 +516,11 @@ export class BotService {
         },
         menu,
         mensagens: await mensagensDoBot(tx, u.id),
-        sessao: d.sessao,
+        // No simulador ninguém assume a conversa: MENU volta ao bot como no WhatsApp esperando.
+        sessao:
+          d.sessao && voltaAoBotPeloCliente(d.sessao, normalizar(d.entrada), true)
+            ? { ...d.sessao, comAtendente: false, caminho: [], erros: 0 }
+            : d.sessao,
         entrada: d.entrada,
         ctx,
         dados: {

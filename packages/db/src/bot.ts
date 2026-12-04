@@ -52,7 +52,7 @@ import {
   enderecoCompleto,
   linkMapaDaUnidade,
   numeroWhatsappDaUnidade,
-  PALAVRAS_VOLTAR_AO_BOT,
+  voltaAoBotPeloCliente,
   proximoHorarioDeEnvio,
   RESPOSTA_ATE_MIN,
   VALIDADE_SEGURADA_H,
@@ -1024,10 +1024,11 @@ export async function atenderMensagem(
           agora,
         );
         // Esperando atendente e ninguém assumiu: MENU volta ao bot (a transferência avisa).
-        const voltouPeloCliente =
-          !!salva?.atendenteDesde &&
-          sessaoSalva?.comAtendente === true &&
-          (PALAVRAS_VOLTAR_AO_BOT as readonly string[]).includes(normalizar(evento.texto));
+        const voltouPeloCliente = voltaAoBotPeloCliente(
+          sessaoSalva,
+          normalizar(evento.texto),
+          !!salva?.atendenteDesde,
+        );
         const r = await responderComAgenda(tx, {
           menu,
           mensagens: await mensagensDoBot(tx, unidadeId),

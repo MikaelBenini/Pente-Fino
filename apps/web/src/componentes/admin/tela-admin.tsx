@@ -28,7 +28,7 @@ import { ErroApi } from '@/lib/api';
 import { Aviso } from '../aviso';
 import { Marca } from '../marca';
 import { Estado, Ficha, Tabela, td, th } from '../pagina';
-import { adminApi } from './admin-api';
+import { adminApi, CHAVE_SESSAO_ADMIN_EXPIROU, EVENTO_SESSAO_ADMIN_EXPIROU } from './admin-api';
 import { NotaFiscalAdmin } from './nota-fiscal-admin';
 import { AuditoriaAdmin, EquipeAdmin } from './equipe-admin';
 import { FichaConta } from './ficha-conta';
@@ -61,6 +61,13 @@ export function TelaAdmin() {
     queryFn: () => adminApi<UsuarioPlataformaSessao>('eu'),
     retry: false,
   });
+  const clienteQuery = useQueryClient();
+  // Sessão expirada no meio do uso: volta ao login (o endereço guarda a aba para depois).
+  useEffect(() => {
+    const expirou = () => clienteQuery.setQueryData(CHAVE_EU, null);
+    window.addEventListener(EVENTO_SESSAO_ADMIN_EXPIROU, expirou);
+    return () => window.removeEventListener(EVENTO_SESSAO_ADMIN_EXPIROU, expirou);
+  }, [clienteQuery]);
   if (eu.isPending) return null;
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-[max(1rem,env(safe-area-inset-left))] py-8">
@@ -129,11 +136,23 @@ function Entrar() {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const pedeCodigo = etapa?.etapa === 'codigo' || etapa?.etapa === 'configurar';
+  const [expirou] = useState(() => {
+    try {
+      return sessionStorage.getItem(CHAVE_SESSAO_ADMIN_EXPIROU) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold">Entrar na administração</h1>
+        {expirou && (
+          <Aviso tom="aviso">
+            Sua sessão expirou. Entre de novo e você volta para a mesma tela.
+          </Aviso>
+        )}
         <p className="text-tinta-suave">
           Acesso de quem opera o Pente Fino. Senha e código do autenticador.
         </p>
@@ -152,6 +171,11 @@ function Entrar() {
             });
             if (r.etapa === 'pronto') {
               setSenha('');
+              try {
+                sessionStorage.removeItem(CHAVE_SESSAO_ADMIN_EXPIROU);
+              } catch {
+                // Sem armazenamento: nada a limpar.
+              }
               await cliente.invalidateQueries({ queryKey: CHAVE_EU });
             } else setEtapa(r);
           } catch (er) {
@@ -510,6 +534,19 @@ function ContasAdmin({
       a.id === a.grupoId ? -1 : b.id === b.grupoId ? 1 : a.criadaEm.localeCompare(b.criadaEm),
     ),
   );
+  // Pedido do dono em 04/12/2026: "junte as contas se tiver mais de uma": uma linha por dono,
+  // e os outros negócios aparecem ao abrir o grupo (a busca e os filtros abrem sozinhos).
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  const filtrando = !!termo || !!plano || !!situacao || !!vendedor || !!etapa;
+  const grupoAberto = (id: string) => filtrando || abertos.has(id);
+  const alternarGrupo = (id: string) =>
+    setAbertos((a) => {
+      const n = new Set(a);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const principalVisivel = new Set(filtradas.filter((c) => c.id === c.grupoId).map((c) => c.id));
   const tamanhoDoGrupo = new Map<string, number>();
   for (const c of contas.data ?? [])
     tamanhoDoGrupo.set(c.grupoId, (tamanhoDoGrupo.get(c.grupoId) ?? 0) + 1);
@@ -638,6 +675,9 @@ function ContasAdmin({
               {agrupadas.map((c) => {
                 const outro = c.id !== c.grupoId;
                 const doGrupo = tamanhoDoGrupo.get(c.grupoId) ?? 1;
+                // Fechado, o grupo mostra só a conta principal.
+                if (outro && principalVisivel.has(c.grupoId) && !grupoAberto(c.grupoId))
+                  return null;
                 return (
                   <tr
                     key={c.id}
@@ -660,9 +700,17 @@ function ContasAdmin({
                           </span>
                         ) : (
                           doGrupo > 1 && (
-                            <span className="text-xs font-normal text-tinta-suave">
-                              {doGrupo} negócios com o mesmo login
-                            </span>
+                            <button
+                              type="button"
+                              aria-expanded={grupoAberto(c.id)}
+                              onClick={() => alternarGrupo(c.id)}
+                              disabled={filtrando}
+                              className="mt-1 inline-flex min-h-8 w-fit items-center gap-1 rounded-md border border-borda px-2 text-xs font-semibold text-tinta-suave hover:border-borda-forte hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-70"
+                            >
+                              {grupoAberto(c.id)
+                                ? `Esconder os outros ${doGrupo - 1}`
+                                : `+ ${doGrupo - 1} ${doGrupo - 1 === 1 ? 'negócio' : 'negócios'} do mesmo dono`}
+                            </button>
                           )
                         )}
                       </span>

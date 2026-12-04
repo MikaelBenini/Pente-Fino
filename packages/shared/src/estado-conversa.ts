@@ -48,6 +48,23 @@ export function rotuloOrigem(origem: string): string {
  */
 export const PALAVRAS_VOLTAR_AO_BOT = ['menu', 'voltar ao menu', 'inicio'] as const;
 
+/**
+ * Regra única do WhatsApp e do simulador (auditoria de 04/12/2026: o simulador mandava mandar MENU
+ * e continuava quieto): esperando atendente, sem ninguém ter assumido, MENU devolve a conversa ao
+ * bot, que mostra o menu e segue (AGENDAR, números). Em atendimento humano, nada muda.
+ */
+export function voltaAoBotPeloCliente(
+  sessao: { comAtendente?: boolean } | null | undefined,
+  textoNormalizado: string,
+  aguardando: boolean,
+): boolean {
+  return (
+    aguardando &&
+    sessao?.comAtendente === true &&
+    (PALAVRAS_VOLTAR_AO_BOT as readonly string[]).includes(textoNormalizado)
+  );
+}
+
 // ─── Trava contra loop ─────────────────────────────────────────────────────
 
 /**

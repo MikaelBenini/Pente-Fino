@@ -25,15 +25,15 @@ test('dono conversa com o bot no simulador', async ({ page }) => {
   const conversa = visivel(page.getByRole('log', { name: 'Conversa de teste' }));
   await expect(conversa).toContainText('Olá, João!');
   await expect(conversa).toContainText('Como posso ajudar?');
-  await visivel(page.getByRole('button', { name: '2. Ver preços' })).click();
+  await visivel(page.getByRole('button', { name: '2: Ver preços' })).click();
   await expect(conversa).toContainText('Nossos preços:');
   await expect(conversa).toContainText('R$');
   // Marcar pela conversa: a sessão volta com o passo "canal" e depois "servico" (antes dava erro).
   await visivel(page.getByRole('button', { name: 'Recomeçar conversa' })).click();
   await visivel(page.getByLabel('Mensagem do cliente')).fill('oi');
   await visivel(page.getByRole('button', { name: 'Enviar' })).click();
-  await visivel(page.getByRole('button', { name: '1. Agendar horário' })).click();
-  await visivel(page.getByRole('button', { name: '1. Por aqui, na conversa' })).click();
+  await visivel(page.getByRole('button', { name: '1: Agendar horário' })).click();
+  await visivel(page.getByRole('button', { name: '1: Por aqui, na conversa' })).click();
   await expect(conversa).toContainText('Qual serviço você quer?');
   await expect(page.getByText('Confira os campos destacados.')).toHaveCount(0);
 });
@@ -58,6 +58,8 @@ test('dono edita, testa o rascunho, publica e volta à versão anterior', async 
   await expect(visivel(page.getByText('Rascunho salvo.'))).toBeVisible();
 
   await page.getByRole('tab', { name: 'Testar' }).click();
+  // O teste abre no menu publicado (auditoria de 04/12/2026); o rascunho é escolha.
+  await visivel(page.getByLabel('Testar', { exact: true })).selectOption('rascunho');
   await visivel(page.getByLabel('Mensagem do cliente')).fill('oi');
   await visivel(page.getByRole('button', { name: 'Enviar' })).click();
   await expect(visivel(page.getByRole('log', { name: 'Conversa de teste' }))).toContainText(

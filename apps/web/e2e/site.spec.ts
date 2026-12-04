@@ -143,8 +143,11 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
   await expect(page.getByText('economize até R$ 504/ano').first()).toBeVisible();
   const ld = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').first().textContent())!,
-  ) as { offers: { '@type': string; lowPrice: string; highPrice: string; offerCount: number } };
-  expect(ld.offers).toMatchObject({
+  ) as {
+    offers: { '@type': string; lowPrice: string; highPrice: string; offerCount: number }[];
+  };
+  // Os planos dos sistemas e, desde 04/12/2026, o bot de WhatsApp.
+  expect(ld.offers[0]).toMatchObject({
     '@type': 'AggregateOffer',
     lowPrice: '8.25',
     highPrice: '249.90',

@@ -138,6 +138,24 @@ describe('bot: mensagens prontas e horário', () => {
     await dono.put('/bot/mensagens', { mensagens: { boas_vindas: 'Oi {senha}' } }).expect(400);
   });
 
+  // Auditoria de 04/12/2026: o simulador mandava mandar MENU e continuava quieto.
+  it('simulador: ATENDENTE e depois MENU volta ao menu, e o cliente segue', async () => {
+    let sessao: RespostaSimulacao['sessao'] | null = null;
+    const falar = async (entrada: string) => {
+      const r = (await simular(dono, entrada, { sessao }).expect(200)).body as RespostaSimulacao;
+      sessao = r.sessao;
+      return r;
+    };
+    await falar('oi');
+    const espera = await falar('atendente');
+    expect(espera.respostas.join(' ')).toContain('mande MENU');
+    // Na espera, qualquer outra coisa fica para a equipe.
+    expect((await falar('oi de novo')).respostas).toEqual([]);
+    const menu = await falar('menu');
+    expect(menu.respostas.join(' ')).toMatch(/1\. /);
+    expect((await falar('1')).respostas.length).toBeGreaterThan(0);
+  });
+
   it('horário próprio do bot e a mensagem de fora do horário', async () => {
     await gestor
       .put(`/bot/horario/${a.unidadeA}`, {

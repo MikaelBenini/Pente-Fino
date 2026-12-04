@@ -463,12 +463,32 @@ export class AuthService {
     try {
       const outros = await tx.usuario.findMany({
         where: { email, ativo: true, id: { not: usuarioId } },
-        select: { conta: { select: { id: true, nome: true, licenca: true, status: true } } },
+        select: {
+          conta: {
+            select: {
+              id: true,
+              nome: true,
+              licenca: true,
+              segmento: true,
+              plano: true,
+              status: true,
+            },
+          },
+        },
         orderBy: { criadoEm: 'asc' },
       });
-      return outros
-        .filter((o) => o.conta.status !== 'suspensa' && o.conta.status !== 'cancelada')
-        .map((o) => ({ contaId: o.conta.id, nome: o.conta.nome, licenca: o.conta.licenca }));
+      return (
+        outros
+          .filter((o) => o.conta.status !== 'suspensa' && o.conta.status !== 'cancelada')
+          // Auditoria de 04/12/2026: negócios com o mesmo nome se distinguem pelo produto e plano.
+          .map((o) => ({
+            contaId: o.conta.id,
+            nome: o.conta.nome,
+            licenca: o.conta.licenca,
+            segmento: o.conta.segmento,
+            plano: o.conta.plano,
+          }))
+      );
     } finally {
       await tx.$queryRaw`SELECT set_config('app.login_email', '', true)`;
     }

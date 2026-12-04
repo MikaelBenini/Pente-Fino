@@ -15,11 +15,13 @@ import {
   NOME_PLANO,
   RECURSO_DA_TELA,
   RECURSOS,
+  NOME_PRODUTO,
+  produtoDaConta,
 } from '@pente-fino/shared';
 import { BotaoSuporte, PainelSuporte } from './chat-flutuante';
 import { ConviteInstalar } from './instalar-app';
 import { FaixaImplantacao, useImplantacao } from './implantacao';
-import { Botao, Carregando, cn, EstadoVazio } from '@pente-fino/ui';
+import { Botao, cn, EstadoVazio } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronsUpDown,
@@ -65,6 +67,8 @@ import { Contexto, nomeDaUnidade, useApp, type ContextoApp } from './contexto-ap
 import { ICONES_BOLINHA, ICONES_MENU } from './icones-menu';
 import { MarcaDoNegocio } from './marca';
 import { ConhecerBasico } from './telas/conhecer-basico';
+import { CHAVE_TROCANDO, TelaCarregando } from './tela-carregando';
+import { ConteudoPainelAvisos } from './telas/avisos';
 import { abrirBusca, BuscaGlobal } from './busca-global';
 
 /** Telas que qualquer papel abre, mesmo fora do menu. */
@@ -200,14 +204,14 @@ export function Casca({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!contexto) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <Carregando />
-      </div>
-    );
-  }
+  if (!contexto) return <TelaCarregando />;
 
+  // A troca de negócio terminou: o nome guardado para a tela de carregamento sai.
+  try {
+    sessionStorage.removeItem(CHAVE_TROCANDO);
+  } catch {
+    // Sem armazenamento: nada a limpar.
+  }
   const item = itemDaRota(pathname);
   const semAcesso =
     !!item && !LIVRES.includes(pathname) && !contexto.menu.some((i) => i.id === item.id);
@@ -252,6 +256,7 @@ export function Casca({ children }: { children: ReactNode }) {
       <BuscaGlobal />
       {/* Admin F6: o painel do chat com o suporte (no modo suporte, a equipe já está na conta). */}
       {!usuario.data?.modoSuporte && <PainelSuporte />}
+      <PainelAvisos />
     </Contexto>
   );
 }
@@ -629,6 +634,14 @@ function OutrosNegocios({ aoTrocar }: { aoTrocar?: () => void }) {
     setTrocando(contaId);
     try {
       aoTrocar?.();
+      try {
+        sessionStorage.setItem(
+          CHAVE_TROCANDO,
+          outras.find((o) => o.contaId === contaId)?.nome ?? 'o negócio',
+        );
+      } catch {
+        // Sem armazenamento: a tela de carregamento diz só "Abrindo o seu painel".
+      }
       await trocarDeNegocio(contaId);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível trocar agora.');
@@ -651,7 +664,15 @@ function OutrosNegocios({ aoTrocar }: { aoTrocar?: () => void }) {
           {trocando !== o.contaId && (
             <ArrowLeftRight aria-hidden className="size-5 text-tinta-suave" strokeWidth={1.75} />
           )}
-          <span className="truncate">Trocar para {o.nome}</span>
+          <span className="flex min-w-0 flex-col items-start">
+            <span className="max-w-full truncate">Trocar para {o.nome}</span>
+            {o.segmento && (
+              <span className="max-w-full truncate text-xs font-normal text-tinta-suave">
+                {NOME_PRODUTO[produtoDaConta(o.licenca, o.segmento)]}
+                {o.plano ? ` · ${NOME_PLANO[o.plano]}` : ''}
+              </span>
+            )}
+          </span>
         </Botao>
       ))}
       {dono && (
@@ -717,12 +738,13 @@ function BotaoAvisos({ className }: { className: string }) {
   const push = usePushAparelho();
   const rotulo = n > 0 ? `Avisos: ${n} não ${n === 1 ? 'lido' : 'lidos'}` : 'Avisos';
   return (
-    <Link
-      href="/avisos"
+    <button
+      type="button"
+      popoverTarget={ID_PAINEL_AVISOS}
       title={rotulo}
       className={cn(className, 'relative')}
       // No primeiro toque no sino, o navegador pergunta se pode mandar notificações (precisa
-      // ser num clique). Depois disso, o convite fica na tela de Avisos e no Perfil.
+      // ser num clique). Depois disso, o convite fica no painel de Avisos e no Perfil.
       onClick={() => {
         if (push.podePerguntar && !push.jaPerguntou()) void push.ligar();
       }}
@@ -737,7 +759,41 @@ function BotaoAvisos({ className }: { className: string }) {
           {n > 9 ? '9+' : n}
         </span>
       )}
-    </Link>
+    </button>
+  );
+}
+
+const ID_PAINEL_AVISOS = 'painel-avisos';
+
+/** Os avisos num painel por cima da tela, como o chat do suporte (pedido do dono em 04/12/2026). */
+function PainelAvisos() {
+  const [aberto, setAberto] = useState(false);
+  const fechar = () => document.getElementById(ID_PAINEL_AVISOS)?.hidePopover?.();
+  return (
+    <div
+      id={ID_PAINEL_AVISOS}
+      popover="auto"
+      role="dialog"
+      aria-labelledby="titulo-painel-avisos"
+      onToggle={(e) => setAberto((e as unknown as ToggleEvent).newState === 'open')}
+      className="fixed inset-auto top-[calc(4rem+env(safe-area-inset-top))] right-2 m-0 max-h-[min(40rem,calc(100dvh-6rem))] w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-borda bg-superficie p-4 text-tinta shadow-2xl lg:right-6"
+    >
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <h2 id="titulo-painel-avisos" className="text-lg font-semibold">
+          Avisos
+        </h2>
+        <button
+          type="button"
+          popoverTarget={ID_PAINEL_AVISOS}
+          popoverTargetAction="hide"
+          aria-label="Fechar os avisos"
+          className="grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
+        >
+          <X aria-hidden className="size-5" />
+        </button>
+      </div>
+      {aberto && <ConteudoPainelAvisos onFechar={fechar} />}
+    </div>
   );
 }
 

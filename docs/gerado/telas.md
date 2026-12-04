@@ -96,7 +96,7 @@
 | `/indique` | CadastroIndicador (`componentes/site/indique.tsx`) | `apps/web/src/app/(site)/indique/page.tsx` |
 | `/indique/painel` | PainelPeloLink (`componentes/site/indique.tsx`) | `apps/web/src/app/(site)/indique/painel/page.tsx` |
 | `/melhor-sistema-para-barbearia` | na própria página | `apps/web/src/app/(site)/melhor-sistema-para-barbearia/page.tsx` |
-| `/planos` | CartoesPlanos (`componentes/site/cartoes-planos.tsx`) | `apps/web/src/app/(site)/planos/page.tsx` |
+| `/planos` | LinkBotao (`componentes/site/link-botao.tsx`) | `apps/web/src/app/(site)/planos/page.tsx` |
 | `/privacidade` | TrilhaGoogle (`componentes/site/trilha-google.tsx`) | `apps/web/src/app/(site)/privacidade/page.tsx` |
 | `/recursos` | LinkCadastro (`componentes/site/oferta-lancamento.tsx`) | `apps/web/src/app/(site)/recursos/page.tsx` |
 | `/sistema-para-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/sistema-para-barbearia/page.tsx` |
