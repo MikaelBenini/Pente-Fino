@@ -370,7 +370,12 @@ function Painel({ u }: { u: UsuarioPlataformaSessao }) {
         )}
         {atual.conteudo}
       </section>
-      <FichaConta id={aberta} onFechar={() => setAberta(null)} papel={u.papel} />
+      <FichaConta
+        id={aberta}
+        onFechar={() => setAberta(null)}
+        papel={u.papel}
+        onAbrirConta={setAberta}
+      />
       <NovaVenda aberto={vender} onFechar={() => setVender(false)} onAbrirConta={setAberta} />
     </main>
   );

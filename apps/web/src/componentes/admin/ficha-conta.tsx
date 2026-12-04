@@ -35,6 +35,7 @@ import {
   type SessaoSuporteAberta,
   type ProximoPasso,
   type PapelPlataforma,
+  type ContaNaPlataforma,
 } from '@pente-fino/shared';
 import { ChevronDown } from 'lucide-react';
 import { Abas, Botao, Campo, CampoTexto, Dialogo, Selecao } from '@pente-fino/ui';
@@ -221,10 +222,13 @@ export function FichaConta({
   id,
   onFechar,
   papel,
+  onAbrirConta,
 }: {
   id: string | null;
   onFechar: () => void;
   papel: PapelPlataforma;
+  /** Abre a ficha de outro negócio do mesmo dono. */
+  onAbrirConta?: (id: string) => void;
 }) {
   const cliente = useQueryClient();
   const chave = ['admin', 'conta', id] as const;
@@ -234,6 +238,16 @@ export function FichaConta({
     enabled: !!id,
   });
   const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin'] });
+  // Negócios do mesmo dono (mesmo login), da lista de contas já carregada (04/12/2026).
+  const contas = useQuery({
+    queryKey: ['admin', 'contas'],
+    queryFn: () => adminApi<ContaNaPlataforma[]>('contas'),
+    enabled: !!id,
+  });
+  const grupo = contas.data?.find((c) => c.id === id)?.grupoId;
+  const doMesmoDono = grupo
+    ? (contas.data ?? []).filter((c) => c.grupoId === grupo && c.id !== id)
+    : [];
   return (
     <Dialogo
       aberto={!!id}
@@ -245,6 +259,34 @@ export function FichaConta({
       <Estado consulta={ficha}>
         {() => (
           <>
+            {doMesmoDono.length > 0 && (
+              <section
+                aria-labelledby="titulo-mesmo-dono"
+                className="mb-4 flex flex-col gap-2 rounded-lg border border-borda bg-superficie-2/40 p-3"
+              >
+                <h3 id="titulo-mesmo-dono" className="text-sm font-semibold">
+                  Outros negócios do mesmo dono
+                </h3>
+                <ul className="flex flex-wrap gap-2">
+                  {doMesmoDono.map((c) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => onAbrirConta?.(c.id)}
+                        disabled={!onAbrirConta}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-superficie px-3 text-sm font-semibold hover:border-borda-forte focus-visible:outline-2 focus-visible:outline-foco"
+                      >
+                        {c.nome}
+                        <span className="font-normal text-tinta-suave">
+                          {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]} ·{' '}
+                          {NOME_PLANO[c.plano]} · {NOME_STATUS[c.status]}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <Conteudo
               f={ficha.data!}
               contaId={id!}

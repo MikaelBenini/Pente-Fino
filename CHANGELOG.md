@@ -10,7 +10,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Mudado (painel no computador e administração)
 
 - **Menu do computador em grupos, como no celular:** Lançar o dia, Atendimento, Financeiro, Relatórios e Configurações abrem e fecham; o grupo da tela atual começa aberto e o que você abrir fica lembrado. Com Atendimento fechado, o número de quem espera atendente aparece no grupo.
-- **Administração → Contas:** os negócios do mesmo dono ("Abrir outro negócio", mesmo login) aparecem juntos, embaixo do primeiro, com "Outro negócio de...".
+- **Administração → Contas:** os negócios do mesmo dono ("Abrir outro negócio", mesmo login) aparecem juntos, embaixo do primeiro, com "Outro negócio de...". Na ficha da conta, os outros negócios do mesmo dono aparecem no alto, com link direto.
 - **Ficha da conta → Ações:** as ações viram uma lista em dois grupos (Cobrança e plano; Conta), cada uma com como está hoje; só a escolhida abre o formulário.
 
 ### Corrigido (palavras do segmento)
