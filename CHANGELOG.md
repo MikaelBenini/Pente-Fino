@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (relatório de testes em produção, parte 2)
+
+- **Cada unidade diz o que falta para atender:** em Configurações → Unidades, cada unidade mostra "Pronta para atender" ou os passos que faltam (serviços com preço, profissional, horário, link de agendamento, WhatsApp), cada um com o atalho para resolver.
+- **Copiar preços de outra unidade:** em Serviços, a unidade com serviço sem preço mostra quantos estão sem preço e a opção de copiar serviços e preços de outra unidade (antes, só aparecia com a unidade vazia).
+- **Mudar de plano:** enquanto calcula o preço do plano novo, a tela diz "Calculando…"; se não der, mostra o motivo e "Tentar de novo" (antes, ficava sem nada, como no Agenda → Premium do relatório).
+- **"O cliente não veio"** ao cancelar uma comanda começa sempre desmarcado.
+
 ### Mudado (site)
 
 - **Página inicial como vitrine dos produtos:** a abertura fala de atendimento no WhatsApp para qualquer negócio, com os cartões do Bot de WhatsApp (R$ 49,90 por número, Agenda por mais R$ 10), do sistema para barbearia e do sistema para beleza, estética e tatuagem. As telas do sistema aparecem em cartões que deslizam (slideshow), com fotos novas do bot e das conversas. O conteúdo de barbearia de antes está em `/barbearia`.

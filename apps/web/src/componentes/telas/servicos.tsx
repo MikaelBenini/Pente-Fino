@@ -143,6 +143,27 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
             </Botao>
           )}
           {podeEditar && servicos.data!.some((x) => x.precoLivre) && <LiberacaoPrecoLivre />}
+          {/* Relatório de produção (30/11/2026): unidade nova com serviços sem preço não via a cópia. */}
+          {podeEditar &&
+            unidadeAtiva &&
+            unidadeAtiva !== 'todas' &&
+            unidades.filter((u) => u.ativa).length > 1 &&
+            visiveis.some((s) => !s.precoLivre && !linhas.get(s.id)?.preco) && (
+              <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
+                <p className="font-semibold">
+                  {(() => {
+                    const n = visiveis.filter(
+                      (s) => !s.precoLivre && !linhas.get(s.id)?.preco,
+                    ).length;
+                    return n === 1
+                      ? '1 serviço desta unidade está sem preço.'
+                      : `${n} serviços desta unidade estão sem preço.`;
+                  })()}{' '}
+                  Sem preço, o cliente não consegue marcar.
+                </p>
+                <CopiarCatalogo unidadeId={unidadeAtiva} />
+              </div>
+            )}
           {servicos.data!.length > 0 && visiveis.length === 0 ? (
             <div className="flex flex-col gap-4">
               <EstadoVazio
@@ -573,7 +594,7 @@ export function CopiarCatalogo({ unidadeId }: { unidadeId: string }) {
         <div className="w-64">
           <Selecao
             id="copiar-catalogo-de"
-            rotulo="Copiar o catálogo de"
+            rotulo="Copiar serviços e preços de"
             value={de}
             onChange={(e) => setDe(e.target.value)}
             opcoes={outras.map((u) => ({ valor: u.id, rotulo: u.nome }))}
