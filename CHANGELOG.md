@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (administração)
+
+- **Negócios do mesmo dono agrupados de verdade:** a lista de contas e a ficha da conta não juntavam as contas abertas com "Abrir outro negócio" (a consulta da administração não conseguia comparar o e-mail do dono). Agora aparecem juntas, com "Outro negócio de..." na lista e os outros negócios no alto da ficha.
+
 ### Corrigido (relatório de testes em produção, parte 2)
 
 - **Cada unidade diz o que falta para atender:** em Configurações → Unidades, cada unidade mostra "Pronta para atender" ou os passos que faltam (serviços com preço, profissional, horário, link de agendamento, WhatsApp), cada um com o atalho para resolver.
