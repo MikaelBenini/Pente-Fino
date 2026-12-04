@@ -625,3 +625,14 @@ describe('cenários do dia a dia (sem resposta constrangedora)', () => {
     expect(fala(conversa(), 'quero ver os preços', depois(3)).respostas.join('\n')).toContain('R$');
   });
 });
+
+describe('fora do horário (relatório de produção, 30/11/2026)', () => {
+  it('sem link nem agendamento pela conversa, não promete agendar a qualquer hora', () => {
+    const fechado = ctx({ dentroDoHorario: false });
+    expect(fala(null, 'oi', fechado).respostas.join(' ')).toContain('a qualquer hora');
+    const semAgenda = ctx({ dentroDoHorario: false, link: null, agendarPelaConversa: false });
+    const r = fala(null, 'oi', semAgenda).respostas.join(' ');
+    expect(r).toContain('Agora estamos fechados.');
+    expect(r).not.toContain('a qualquer hora');
+  });
+});

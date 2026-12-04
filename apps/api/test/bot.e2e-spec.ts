@@ -150,8 +150,9 @@ describe('bot: mensagens prontas e horário', () => {
     );
     const r = (await simular(dono, 'oi', { foraDoHorario: true }).expect(200))
       .body as RespostaSimulacao;
+    // Unidade sem link nem agendamento pela conversa: o aviso não promete agendar (30/11/2026).
     expect(r.respostas[0]).toBe(
-      'Agora estamos fechados. Funcionamos de segunda a sexta, das 9h às 18h. Você pode agendar pelo menu a qualquer hora.',
+      'Agora estamos fechados. Funcionamos de segunda a sexta, das 9h às 18h.',
     );
     await gestor.put(`/bot/horario/${a.unidadeA}`, { turnos: null }).expect(204);
     const depois = (await dono.get('/bot').expect(200)).body as EstadoBot;
@@ -214,7 +215,7 @@ describe('simulador: agendar pela conversa', () => {
     expect(await passo('1')).toContain('1. Corte · R$ 45,00 · 30 min');
     expect(await passo('1')).toContain('Qual dia fica melhor?');
     expect(await passo('1')).toMatch(/Horários livres/);
-    expect(await passo('1')).toContain('✂️ Corte\n💈 Com Barbeiro');
+    expect(await passo('1')).toContain('✂️ Corte\n👤 Com Barbeiro');
     expect(await passo('1')).toContain('(Simulação: nada foi gravado.)');
     const agenda = (await dono.get(`/agenda?unidadeId=${a.unidadeA}&de=${hoje}&ate=${hoje}`)).body;
     expect(JSON.stringify(agenda)).not.toContain('"origem":"bot"');

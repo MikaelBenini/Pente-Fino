@@ -12,6 +12,7 @@ import {
   situacaoDaContaPlataforma,
   registrarPagamentoManual,
   suporteLiberadoDaConta,
+  textosProntosNoVocabulario,
 } from '@pente-fino/db';
 import {
   dataLocal,
@@ -42,6 +43,8 @@ import {
   type RegistrarPagamentoEntrada,
   fimDaSessaoSuporte,
   type SessaoSuporteAberta,
+  temAgenda,
+  type Licenca,
 } from '@pente-fino/shared';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
@@ -237,6 +240,22 @@ export class AdminContasService {
     const antesLicenca = mudouLicenca
       ? await mudarLicencaDaConta(this.banco.prisma, contaId, licenca, segmento).catch(traduzir)
       : null;
+    // Os textos prontos (menu do bot, mensagens) seguem o tipo de negócio novo (04/12/2026).
+    if (mudouLicenca)
+      await this.bancoApp.naConta(contaId, async (tx) => {
+        const c = await tx.conta.findUniqueOrThrow({
+          where: { id: contaId },
+          select: { licenca: true, agendaContratada: true },
+        });
+        await textosProntosNoVocabulario(
+          tx,
+          {
+            segmento: ficha.segmento,
+            agenda: temAgenda(ficha.licenca as Licenca, c.agendaContratada),
+          },
+          { segmento, agenda: temAgenda(c.licenca, c.agendaContratada) },
+        );
+      });
     const antesPlano = mudouPlano
       ? await mudarPlanoDaConta(this.banco.prisma, contaId, d.plano, d.ciclo).catch(traduzir)
       : null;

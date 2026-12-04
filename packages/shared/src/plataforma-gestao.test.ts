@@ -14,6 +14,7 @@ const conta = (o: Partial<ContaNaPlataforma>): ContaNaPlataforma => ({
   nome: 'Barbearia A',
   plano: 'pro',
   licenca: 'barbearia',
+  grupoId: 'c1',
   segmento: 'barbearia',
   ciclo: 'mensal',
   status: 'ativa',
