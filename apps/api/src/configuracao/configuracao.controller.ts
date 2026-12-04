@@ -1,15 +1,12 @@
 import { Controller, Get, HttpCode, HttpStatus, Inject, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { MODELO_SERVICOS, modelosDeServico, Prisma } from '@pente-fino/db';
+import { MODELO_SERVICOS, modelosDeServico, textosProntosNoVocabulario } from '@pente-fino/db';
 import {
   dataLocal,
-  mensagensBotPadrao,
-  menuBotPadrao,
   SEGMENTOS,
   SEGMENTOS_DA_LICENCA,
   segmentoNaLicenca,
   servicoSchema,
-  vocabulario,
   type Segmento,
   temAgenda,
 } from '@pente-fino/shared';
@@ -29,15 +26,6 @@ const servicosIniciaisSchema = z.object({
     .min(1, { error: 'Escolha pelo menos um serviço.' })
     .max(60),
 });
-
-/** JSON com as chaves em ordem: dois objetos iguais dão o mesmo texto, venha de onde vier. */
-function jsonOrdenado(v: unknown): string {
-  return JSON.stringify(v, (_k, x: unknown) =>
-    x && typeof x === 'object' && !Array.isArray(x)
-      ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b)))
-      : x,
-  );
-}
 
 export interface EstadoConfiguracao {
   configurada: boolean;
@@ -146,27 +134,14 @@ export class ConfiguracaoController {
         throw Erros.validacao([
           { campo: 'segmento', mensagem: 'Esse tipo de negócio não faz parte da sua licença.' },
         ]);
-      const antes = vocabulario(conta.segmento);
-      const depois = vocabulario(segmento);
       await tx.conta.update({ where: { id: conta.id }, data: { segmento } });
-      // Bot: troca só o que ainda é o texto pronto do vocabulário anterior.
-      // O banco (JSONB) guarda as chaves em outra ordem: compara com as chaves ordenadas.
-      // Bot sem a Agenda (ADR 0021): o menu de fábrica é o geral.
+      // Bot: o menu e as mensagens prontas que ninguém editou passam para o vocabulário novo.
       const agenda = temAgenda(conta.licenca, conta.agendaContratada);
-      const menuAntigo = jsonOrdenado(menuBotPadrao(antes, agenda));
-      for (const m of await tx.botMenu.findMany({ where: { unidadeId: null } }))
-        if (jsonOrdenado(m.menu) === menuAntigo)
-          await tx.botMenu.update({
-            where: { id: m.id },
-            data: { menu: menuBotPadrao(depois, agenda) as unknown as Prisma.InputJsonValue },
-          });
-      const msgAntigas = mensagensBotPadrao(antes);
-      const msgNovas = mensagensBotPadrao(depois);
-      for (const [tipo, texto] of Object.entries(msgAntigas))
-        await tx.modeloMensagem.updateMany({
-          where: { unidadeId: null, tipo: tipo as never, texto },
-          data: { texto: msgNovas[tipo as keyof typeof msgNovas] },
-        });
+      await textosProntosNoVocabulario(
+        tx,
+        { segmento: conta.segmento, agenda },
+        { segmento, agenda },
+      );
       await auditar(tx, {
         entidade: 'conta',
         entidadeId: conta.id,

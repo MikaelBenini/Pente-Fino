@@ -113,6 +113,9 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   await expect(ficha).toContainText('basico@demo.pentefino.dev');
   // Ficha em abas: Resumo, Ações, Cobranças e Histórico e notas.
   await ficha.getByRole('tab', { name: 'Ações' }).click();
+  // A aba lista as ações em grupos; cada uma abre ao tocar (04/12/2026).
+  await expect(ficha.getByText('Cobrança e plano')).toBeVisible();
+  await ficha.getByText('Estender teste', { exact: true }).click();
   const estender = ficha.getByRole('form', { name: 'Estender teste' });
   await expect(estender.getByRole('button', { name: 'Salvar data' })).toBeDisabled();
   // O campo já vem dentro do limite de 60 dias (admin R6) e explica a cortesia.
@@ -152,6 +155,7 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   await venda.getByRole('button', { name: 'Registrar pagamento agora' }).click();
   const fichaVenda = page.getByRole('dialog', { name: `Barbearia da Feira ${sufixoVenda}` });
   await fichaVenda.getByRole('tab', { name: 'Ações' }).click();
+  await fichaVenda.getByText('Registrar pagamento', { exact: true }).first().click();
   const pagar = fichaVenda.getByRole('form', { name: 'Registrar pagamento' });
   await pagar.getByRole('button', { name: 'Registrar pagamento' }).click();
   await expect(pagar.getByRole('status')).toHaveText('Feito. Ficou registrado no histórico.');

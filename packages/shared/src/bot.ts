@@ -242,7 +242,7 @@ const MODELO_MENSAGENS_BOT: Readonly<MensagensBot> = {
   aviso_clube:
     'Oi, {cliente}! Seu plano {plano} na {barbearia} renova em {vencimento}: {valor}. Dá para pagar pelo Pix abaixo e mostrar o comprovante na recepção.',
   parabens:
-    'Feliz aniversário, {cliente}! 🎉 A equipe da {barbearia} deseja um dia incrível. Quando quiser ficar no grau, responda AGENDAR.',
+    'Feliz aniversário, {cliente}! 🎉 A equipe da {barbearia} deseja um dia incrível. Quando quiser marcar um horário, responda AGENDAR.',
   convite_google:
     'Que bom que você gostou! Se puder, deixe sua avaliação da {barbearia} no Google, ajuda muito: {google}',
   atendente_sem_resposta:
@@ -1069,9 +1069,15 @@ export function responder(
   // Com atendente, quem responde é a recepção.
   if (sessao.comAtendente) return resultado([]);
 
-  const abertura = expirou
-    ? [ctx.dentroDoHorario ? '' : msg('fora_horario'), msg('boas_vindas')]
-    : [];
+  // Fora do horário sem link nem agendamento pela conversa (relatório de produção, 30/11/2026):
+  // o aviso não promete agendar "a qualquer hora".
+  const foraDoHorario = () => {
+    const t = msg('fora_horario');
+    return ctx.link || ctx.agendarPelaConversa
+      ? t
+      : t.replace(/\s*Você pode agendar pelo menu a qualquer hora\./, '');
+  };
+  const abertura = expirou ? [ctx.dentroDoHorario ? '' : foraDoHorario(), msg('boas_vindas')] : [];
   const posicao = menuNoCaminho(m.menu, sessao.caminho);
   sessao.caminho = posicao.caminho;
   const menuAtual = () => {

@@ -7,6 +7,19 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (painel no computador e administração)
+
+- **Menu do computador em grupos, como no celular:** Lançar o dia, Atendimento, Financeiro, Relatórios e Configurações abrem e fecham; o grupo da tela atual começa aberto e o que você abrir fica lembrado. Com Atendimento fechado, o número de quem espera atendente aparece no grupo.
+- **Administração → Contas:** os negócios do mesmo dono ("Abrir outro negócio", mesmo login) aparecem juntos, embaixo do primeiro, com "Outro negócio de...".
+- **Ficha da conta → Ações:** as ações viram uma lista em dois grupos (Cobrança e plano; Conta), cada uma com como está hoje; só a escolhida abre o formulário.
+
+### Corrigido (palavras do segmento)
+
+- "Cadeiras" virou "profissionais ao mesmo tempo" em Configurações, na configuração inicial e na ocupação; na recepção, "Na cadeira" virou "Em atendimento".
+- Conta que muda de produto pela administração (ou contrata/cancela a Agenda do bot) recebe o menu do bot e as mensagens prontas no vocabulário novo, se ninguém editou. Antes, ficava "barbeiro" num negócio que não é barbearia.
+- Os avisos prontos de retorno e aniversário deixaram de falar como barbearia ("último corte", "ficar no grau") para todo negócio; o site pronto de quem não é barbearia não fala mais de corte e barba; o 💈 saiu do resumo do agendamento pela conversa.
+- Fora do horário, o bot não promete "agendar a qualquer hora" quando a unidade não tem link nem agendamento pela conversa.
+
 ### Mudado (bot de WhatsApp para qualquer negócio)
 
 - **O bot de WhatsApp serve a qualquer negócio**, não só a quem marca horário. A conta nova recebe um menu geral: "Produtos e preços", "Fazer um pedido ou orçamento" (vai direto para a equipe), "Endereço e horário" e "Falar com um atendente". Continua R$ 49,90 por número.

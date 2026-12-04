@@ -161,7 +161,7 @@ describe('agendar pela conversa', () => {
     expect(mais).toMatch(/1\. 10:30/);
     const resumo = await fala(tel, '1');
     expect(resumo).toContain(
-      '✂️ Barba + Corte\n💈 Com Rafael\n📅 Hoje (ter, 01/12), às 10:30\n💰 R$ 80,00',
+      '✂️ Barba + Corte\n👤 Com Rafael\n📅 Hoje (ter, 01/12), às 10:30\n💰 R$ 80,00',
     );
     const pronto = await fala(tel, '1');
     expect(pronto).toContain('Pronto, horário marcado! ✅');
@@ -1252,6 +1252,14 @@ describe('automações: retorno e aniversário', () => {
       tx.mensagem.updateMany({
         where: { telefone: tel.a, automacao: 'retorno' },
         data: { criadoEm: rotina },
+      }),
+    );
+    // As visitas de antes (que fizeram o convite sair) foram gravadas com o relógio real: ficam
+    // antes do envio, para o teste não depender da data em que roda.
+    await naMinhaConta((tx) =>
+      tx.agendamento.updateMany({
+        where: { cliente: { telefone: tel.a } },
+        data: { criadoEm: new Date('2026-10-01T12:00:00Z') },
       }),
     );
     const resposta = new Date(rotina.getTime() + 2 * 3_600_000);

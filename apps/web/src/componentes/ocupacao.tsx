@@ -34,7 +34,7 @@ export function CardOcupacao({ o }: { o: OcupacaoDaUnidade }) {
         <span className="text-sm text-tinta-suave">
           {horasTexto(o.total.agendadoMin)} marcadas de {horasTexto(o.total.disponivelMin)} de
           agenda
-          {o.capacidade > 1 ? ` · ${o.capacidade} cadeiras` : ''}
+          {o.capacidade > 1 ? ` · ${o.capacidade} profissionais ao mesmo tempo` : ''}
         </span>
       </div>
       <p className="font-denso text-4xl font-semibold tabular-nums">{pct(o.total.fracao)}</p>

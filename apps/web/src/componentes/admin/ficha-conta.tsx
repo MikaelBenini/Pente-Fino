@@ -36,6 +36,7 @@ import {
   type ProximoPasso,
   type PapelPlataforma,
 } from '@pente-fino/shared';
+import { ChevronDown } from 'lucide-react';
 import { Abas, Botao, Campo, CampoTexto, Dialogo, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -113,8 +114,14 @@ const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível salvar.';
 
 /** Bloco de ação com motivo: cada mudança fica na auditoria da plataforma com o motivo. */
+/**
+ * Uma ação da ficha (pedido do dono em 04/12/2026: "melhorar a aba Ações"): fechada, mostra o
+ * nome e como está hoje numa linha; aberta, o formulário. Abre uma por vez (details com o mesmo
+ * name; sem suporte, só não fecha a anterior).
+ */
 function Acao({
   titulo,
+  agora,
   children,
   podeEnviar,
   textoBotao,
@@ -122,6 +129,8 @@ function Acao({
   enviar,
 }: {
   titulo: string;
+  /** Como está hoje, numa linha (aparece com a ação fechada). */
+  agora: string;
   children: ReactNode;
   podeEnviar: boolean;
   textoBotao: string;
@@ -132,44 +141,58 @@ function Acao({
   const [ok, setOk] = useState(false);
   const [enviando, setEnviando] = useState(false);
   return (
-    <form
-      method="post"
-      noValidate
-      aria-label={titulo}
-      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setErro(null);
-        setOk(false);
-        setEnviando(true);
-        try {
-          await enviar();
-          setOk(true);
-        } catch (er) {
-          setErro(mensagemDe(er));
-        } finally {
-          setEnviando(false);
-        }
-      }}
+    <details
+      name="acoes-da-conta"
+      className="group rounded-lg border border-borda bg-superficie open:border-borda-forte"
     >
-      <h3 className="font-semibold">{titulo}</h3>
-      {erro && <Aviso tom="erro">{erro}</Aviso>}
-      {ok && (
-        <p role="status" className="text-sm text-acao-texto">
-          Feito. Ficou registrado no histórico.
-        </p>
-      )}
-      {children}
-      <Botao
-        type="submit"
-        className="self-start"
-        variante={tom === 'perigo' ? 'perigo' : 'acao'}
-        disabled={!podeEnviar}
-        carregando={enviando}
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">{titulo}</span>
+          <span className="truncate text-sm text-tinta-suave">{agora}</span>
+        </span>
+        <ChevronDown
+          aria-hidden
+          className="size-5 shrink-0 text-tinta-suave transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <form
+        method="post"
+        noValidate
+        aria-label={titulo}
+        className="flex flex-col gap-3 border-t border-borda p-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setErro(null);
+          setOk(false);
+          setEnviando(true);
+          try {
+            await enviar();
+            setOk(true);
+          } catch (er) {
+            setErro(mensagemDe(er));
+          } finally {
+            setEnviando(false);
+          }
+        }}
       >
-        {textoBotao}
-      </Botao>
-    </form>
+        {erro && <Aviso tom="erro">{erro}</Aviso>}
+        {ok && (
+          <p role="status" className="text-sm text-acao-texto">
+            Feito. Ficou registrado no histórico.
+          </p>
+        )}
+        {children}
+        <Botao
+          type="submit"
+          className="self-start"
+          variante={tom === 'perigo' ? 'perigo' : 'acao'}
+          disabled={!podeEnviar}
+          carregando={enviando}
+        >
+          {textoBotao}
+        </Botao>
+      </form>
+    </details>
   );
 }
 
@@ -517,12 +540,14 @@ function Conteudo({
   const acoesJsx = (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-tinta-suave">
-        Cada ação pede um motivo e fica registrada no histórico, com quem fez.
+        Escolha o que fazer. Cada ação pede um motivo e fica no histórico, com quem fez.
       </p>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <h3 className="text-sm font-semibold text-tinta-suave">Cobrança e plano</h3>
+      <div className="flex flex-col gap-2">
         {podePagar && (
           <Acao
             titulo="Registrar pagamento"
+            agora={`Pix, boleto ou dinheiro recebido fora do sistema · ciclo ${f.ciclo}`}
             textoBotao="Registrar pagamento"
             podeEnviar={(lerMoeda(valor) ?? 0) > 0}
             enviar={async () => {
@@ -585,6 +610,7 @@ function Conteudo({
         {admin && (
           <Acao
             titulo="Produto e plano"
+            agora={`${NOME_PRODUTO[produtoAtual]} · ${NOME_PLANO[f.plano]} · ${f.ciclo}`}
             textoBotao="Salvar produto e plano"
             podeEnviar={
               motivoOk(motivoPlano) &&
@@ -641,6 +667,7 @@ function Conteudo({
         {admin && (
           <Acao
             titulo="Estender teste"
+            agora={f.testeAte ? `Teste até ${formatarData(f.testeAte)}` : 'Sem teste em andamento'}
             textoBotao="Salvar data"
             podeEnviar={motivoOk(motivoTeste)}
             enviar={async () => {
@@ -665,10 +692,13 @@ function Conteudo({
             <CampoMotivo id="motivo-teste" valor={motivoTeste} onMudar={setMotivoTeste} />
           </Acao>
         )}
-
+      </div>
+      <h3 className="text-sm font-semibold text-tinta-suave">Conta</h3>
+      <div className="flex flex-col gap-2">
         {admin && (
           <Acao
             titulo="Situação da conta"
+            agora={`Hoje: ${NOME_STATUS[f.status]}${f.cortesiaAte && f.cortesiaAte >= hoje ? ` (cortesia até ${formatarData(`${f.cortesiaAte}T12:00:00Z`)})` : ''}. Bloquear, cancelar, cortesia ou reativar`}
             textoBotao={
               opcoesSituacao.find((o) => o.valor === acao)?.rotulo.split(' (')[0] ?? 'Salvar'
             }
@@ -731,6 +761,10 @@ function Conteudo({
         {admin && f.donos.length > 0 && (
           <Acao
             titulo="WhatsApp do dono"
+            agora={(() => {
+              const t = f.donos.find((d) => d.email === donoZap)?.telefone;
+              return t ? formatarTelefone(t) : 'Sem número';
+            })()}
             textoBotao="Trocar WhatsApp"
             tom="acao"
             podeEnviar={motivoOk(motivoZap) && novoZap.replace(/\D/g, '').length >= 10}
@@ -773,6 +807,7 @@ function Conteudo({
         {admin && (
           <Acao
             titulo="Conta interna"
+            agora={f.interna ? 'Sim: fora do MRR e dos números' : 'Não: conta de cliente'}
             textoBotao={f.interna ? 'Desmarcar conta interna' : 'Marcar como conta interna'}
             tom="acao"
             podeEnviar={motivoOk(motivoInterna)}

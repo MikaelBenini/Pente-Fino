@@ -385,6 +385,9 @@ export function siteInicial(
   v: Vocabulario = vocabulario('barbearia'),
 ): SiteBarbearia {
   const nome = barbearia.trim() || comVocabulario('[[a estabelecimento]]', v);
+  // Textos de barbearia só na barbearia (relatório de produção, 30/11/2026: "Corte, barba..." num
+  // negócio de unhas); os outros segmentos recebem o texto neutro.
+  const ehBarbearia = v.segmento === 'barbearia';
   return comVocabularioEmTudo<SiteBarbearia>(
     {
       versao: 1,
@@ -392,7 +395,7 @@ export function siteInicial(
       cor: 'latao',
       fonte: 'serifa',
       botoes: 'retos',
-      slogan: 'Corte e barba com hora marcada.',
+      slogan: ehBarbearia ? 'Corte e barba com hora marcada.' : 'Atendimento com hora marcada.',
       instagram: '',
       paginas: {
         inicio: [
@@ -400,9 +403,11 @@ export function siteInicial(
             id: 'banner',
             tipo: 'banner',
             visivel: true,
-            titulo: 'Corte, barba e atendimento sem pressa.',
+            titulo: ehBarbearia
+              ? 'Corte, barba e atendimento sem pressa.'
+              : 'Atendimento sem pressa, com hora marcada.',
             texto:
-              'Escolha o serviço, [[o profissional]] e o horário pelo site. Chegou, sentou: a cadeira já está esperando.',
+              'Escolha o serviço, [[o profissional]] e o horário pelo site. Chegou, é a sua vez.',
           },
           { id: 'destaques', tipo: 'destaques', visivel: true },
           {
@@ -410,8 +415,9 @@ export function siteInicial(
             tipo: 'sobre',
             visivel: true,
             titulo: `Conheça a ${nome}`,
-            texto:
-              'Aqui cada cliente tem hora marcada e é atendido por quem conhece o seu corte. Venha tomar um café e sair do jeito que você pediu.',
+            texto: ehBarbearia
+              ? 'Aqui cada cliente tem hora marcada e é atendido por quem conhece o seu corte. Venha tomar um café e sair do jeito que você pediu.'
+              : 'Aqui cada cliente tem hora marcada e é atendido por quem conhece o que você gosta. Venha sair do jeito que você pediu.',
           },
           { id: 'servicos', tipo: 'servicos', visivel: true, titulo: 'Os mais pedidos' },
           { id: 'equipe', tipo: 'equipe', visivel: true, titulo: '[[Os profissionais]]' },
@@ -483,7 +489,7 @@ export function siteInicial(
               {
                 titulo: 'Precisa marcar horário?',
                 texto:
-                  'Recomendamos marcar pelo site para não esperar. Se tiver cadeira livre, atendemos na hora.',
+                  'Recomendamos marcar pelo site para não esperar. Se tiver horário livre, atendemos na hora.',
               },
               {
                 titulo: 'E se eu precisar desmarcar?',
@@ -495,7 +501,7 @@ export function siteInicial(
             id: 'agendar',
             tipo: 'agendar',
             visivel: true,
-            titulo: 'A cadeira está te esperando.',
+            titulo: 'Seu horário está te esperando.',
             texto: '',
           },
         ],

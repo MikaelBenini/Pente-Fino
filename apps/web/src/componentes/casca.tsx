@@ -35,6 +35,7 @@ import {
   X,
   ArrowLeftRight,
   Plus,
+  ChevronDown,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -290,6 +291,137 @@ const idGrupo = (grupo: string) =>
     .toLowerCase()
     .replace(/\s+/g, '-');
 
+const CHAVE_GRUPOS_ABERTOS = 'pf-menu-grupos';
+const lerGruposAbertos = (): Record<string, boolean> => {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_GRUPOS_ABERTOS) ?? '{}') as Record<
+      string,
+      boolean
+    >;
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Menu do computador em grupos, como no celular (pedido do dono em 04/12/2026: "deixe mais
+ * intuitivo o modo desktop, como fez com o celular"): cada grupo abre e fecha; o da tela atual
+ * começa aberto e o que a pessoa abriu ou fechou fica lembrado neste aparelho. Grupo de uma tela
+ * só vira o próprio link. Fechado, o grupo de Atendimento mostra quantos esperam atendente.
+ */
+function GruposDoMenu({ pathname, esperando }: { pathname: string; esperando: number }) {
+  const c = useApp();
+  const { bolinhas, fixos } = bolinhasDoMenu(c.menu, c.papeis);
+  const atual = bolinhaDaRota(bolinhas, pathname);
+  const [escolha, setEscolha] = useState<Record<string, boolean>>(() =>
+    typeof window === 'undefined' ? {} : lerGruposAbertos(),
+  );
+  const alternar = (id: string, aberto: boolean) => {
+    const nova = { ...escolha, [id]: !aberto };
+    setEscolha(nova);
+    try {
+      localStorage.setItem(CHAVE_GRUPOS_ABERTOS, JSON.stringify(nova));
+    } catch {
+      // Sem armazenamento: vale só nesta página.
+    }
+  };
+  const link = (item: ItemMenu) => {
+    const Icone = ICONES_MENU[item.id];
+    const ativoAqui = ativo(pathname, item);
+    return (
+      <Link
+        href={item.rota}
+        data-menu={item.id}
+        aria-current={ativoAqui ? 'page' : undefined}
+        className={cn(
+          // Forma e cor do item ativo vêm do tipo de negócio (globals.css).
+          'menu-item relative flex min-h-11 items-center gap-3 px-3 text-[0.95rem] font-medium transition-colors',
+          'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
+          !ativoAqui && 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
+        )}
+      >
+        {ativoAqui && (
+          <span
+            aria-hidden
+            className="menu-marcador absolute inset-y-2 left-0 w-1 rounded-r-full bg-modulo"
+          />
+        )}
+        <Icone aria-hidden className="menu-icone size-5" strokeWidth={1.75} />
+        {item.rotulo}
+        {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
+      </Link>
+    );
+  };
+  return (
+    <>
+      {bolinhas.map((b) => {
+        if (b.itens.length === 1)
+          return (
+            <ul key={b.id} className="flex flex-col gap-0.5" aria-label={b.rotulo}>
+              <li>{link(b.itens[0]!)}</li>
+            </ul>
+          );
+        const Icone = ICONES_BOLINHA[b.id];
+        const aberto = escolha[b.id] ?? atual?.id === b.id;
+        const marcado = atual?.id === b.id;
+        const temConversas = b.itens.some((i) => i.id === 'conversas');
+        const idLista = `menu-${idGrupo(b.rotulo)}`;
+        return (
+          <div key={b.id} className="flex flex-col gap-0.5">
+            <button
+              type="button"
+              aria-expanded={aberto}
+              aria-controls={idLista}
+              onClick={() => alternar(b.id, aberto)}
+              className={cn(
+                'flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] font-semibold',
+                'hover:bg-superficie-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
+                marcado ? 'text-tinta' : 'text-tinta-suave',
+              )}
+            >
+              <span
+                className={cn(
+                  'grid size-7 place-items-center rounded-full',
+                  marcado && 'bg-modulo text-sobre-modulo',
+                )}
+              >
+                <Icone aria-hidden className="size-4" strokeWidth={marcado ? 2 : 1.75} />
+              </span>
+              {b.rotulo}
+              {!aberto && temConversas && <Contador n={esperando} className="ml-auto" />}
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  'size-4 shrink-0 transition-transform motion-reduce:transition-none',
+                  !(!aberto && temConversas && esperando > 0) && 'ml-auto',
+                  aberto && 'rotate-180',
+                )}
+              />
+            </button>
+            <ul
+              id={idLista}
+              hidden={!aberto}
+              aria-label={b.rotulo}
+              className="ml-3 flex flex-col gap-0.5 border-l border-borda pl-2"
+            >
+              {b.itens.map((item) => (
+                <li key={item.id}>{link(item)}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      {fixos.length > 0 && (
+        <ul className="flex flex-col gap-0.5">
+          {fixos.map((item) => (
+            <li key={item.id}>{link(item)}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function MenuLateral() {
   const c = useApp();
   const pathname = usePathname();
@@ -326,59 +458,7 @@ function MenuLateral() {
         aria-label="Menu principal"
         className="-mr-3 flex flex-1 flex-col gap-4 overflow-y-auto pr-3"
       >
-        {(() => {
-          const { bolinhas, fixos } = bolinhasDoMenu(c.menu, c.papeis);
-          // Bolinhas (Fase 2): cada uma é um grupo; o que não cabe em nenhuma vem no fim.
-          return [
-            ...bolinhas.map((b) => ({ grupo: b.rotulo as string | null, itens: b.itens })),
-            ...(fixos.length ? [{ grupo: null, itens: fixos }] : []),
-          ];
-        })().map(({ grupo, itens }) => (
-          <div key={grupo ?? 'fixos'} className="flex flex-col gap-1">
-            {grupo && (
-              <p
-                id={`menu-${idGrupo(grupo)}`}
-                className="px-3 text-[0.7rem] font-semibold uppercase tracking-wider text-tinta-fraca"
-              >
-                {grupo}
-              </p>
-            )}
-            <ul
-              className="flex flex-col gap-0.5"
-              aria-labelledby={grupo ? `menu-${idGrupo(grupo)}` : undefined}
-            >
-              {itens.map((item) => {
-                const Icone = ICONES_MENU[item.id];
-                const atual = ativo(pathname, item);
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={item.rota}
-                      data-menu={item.id}
-                      aria-current={atual ? 'page' : undefined}
-                      className={cn(
-                        // Forma e cor do item ativo vêm do tipo de negócio (globals.css).
-                        'menu-item relative flex min-h-11 items-center gap-3 px-3 text-[0.95rem] font-medium transition-colors',
-                        'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
-                        !atual && 'text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
-                      )}
-                    >
-                      {atual && (
-                        <span
-                          aria-hidden
-                          className="menu-marcador absolute inset-y-2 left-0 w-1 rounded-r-full bg-modulo"
-                        />
-                      )}
-                      <Icone aria-hidden className="menu-icone size-5" strokeWidth={1.75} />
-                      {item.rotulo}
-                      {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+        <GruposDoMenu pathname={pathname} esperando={esperando} />
         {!!c.bloqueados?.length && (
           <div className="flex flex-col gap-1">
             <p

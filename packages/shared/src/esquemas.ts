@@ -93,9 +93,9 @@ export const unidadeSchema = z.object({
     .min(1, { error: 'Marque pelo menos um dia de trabalho.' })
     .transform((d) => [...new Set(d)].sort()),
   capacidade: z
-    .number({ error: 'Informe quantas cadeiras.' })
+    .number({ error: 'Informe quantos profissionais atendem ao mesmo tempo.' })
     .int()
-    .min(1, { error: 'Pelo menos 1 cadeira.' })
+    .min(1, { error: 'Pelo menos 1 profissional.' })
     .max(50),
 });
 export type UnidadeEntrada = z.infer<typeof unidadeSchema>;
