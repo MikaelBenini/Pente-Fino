@@ -23,6 +23,7 @@ import {
   type UsoDaConta,
   aceitaStatusNota,
   statusDaNotaAsaas,
+  agendaCobrada,
 } from '@pente-fino/shared';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
@@ -76,9 +77,10 @@ const descricaoDaAssinatura = (
   ciclo: string,
   automacoes: boolean,
   licenca: Licenca = 'barbearia',
+  agenda = false,
 ) =>
   licenca === 'atendimento'
-    ? `Pente Fino ${NOME_LICENCA.atendimento} (${ciclo})`
+    ? `Pente Fino Bot de WhatsApp${agenda ? ' + Agenda' : ''} (${ciclo})`
     : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ' + Automações' : ''} (${ciclo})`;
 
 @Injectable()
@@ -169,10 +171,17 @@ export class CobrancaService {
           desconto.descontoBp,
           automacoes,
           conta.licenca,
+          agendaCobrada(conta),
         ),
         ciclo: d.ciclo,
         vencimento: dataLocal(new Date()),
-        descricao: descricaoDaAssinatura(d.plano, d.ciclo, automacoes, conta.licenca),
+        descricao: descricaoDaAssinatura(
+          d.plano,
+          d.ciclo,
+          automacoes,
+          conta.licenca,
+          agendaCobrada(conta),
+        ),
         referencia: conta.id,
       }),
     );
@@ -315,8 +324,15 @@ export class CobrancaService {
             conta.descontoBp,
             automacoes,
             conta.licenca,
+            agendaCobrada(conta),
           ),
-          descricao: descricaoDaAssinatura(para, ciclo, automacoes, conta.licenca),
+          descricao: descricaoDaAssinatura(
+            para,
+            ciclo,
+            automacoes,
+            conta.licenca,
+            agendaCobrada(conta),
+          ),
         }),
       );
     }
@@ -340,6 +356,62 @@ export class CobrancaService {
     });
     this.planos.esquecer(conta.id);
     return previa;
+  }
+
+  /**
+   * Bot de WhatsApp (ADR 0021): o dono contrata ou cancela a Agenda adicional. Com assinatura no
+   * Asaas, o valor novo vale na hora. Cancelar a cortesia de quem já tinha não tem volta grátis.
+   */
+  async agendaAdicional(contratar: boolean): Promise<void> {
+    const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
+    if (conta.licenca !== 'atendimento') throw Erros.conflito('A agenda já vem no seu produto.');
+    if (conta.agendaContratada === contratar)
+      throw Erros.conflito(
+        contratar ? 'A Agenda já está contratada.' : 'A Agenda não está contratada.',
+      );
+    const depois = { ...conta, agendaContratada: contratar, agendaCortesia: false };
+    if (conta.asaasAssinaturaId) {
+      const unidades = await this.banco.daConta((tx) =>
+        tx.unidade.count({ where: { ativa: true } }),
+      );
+      const ciclo = conta.ciclo ?? 'mensal';
+      const tabela = await this.precos.vigente(conta.precosDesde);
+      await this.externo(() =>
+        this.provedor.atualizarAssinatura(conta.asaasAssinaturaId!, {
+          valor: valorDaCobranca(
+            conta.plano,
+            ciclo,
+            unidades,
+            tabela,
+            conta.descontoBp,
+            false,
+            conta.licenca,
+            agendaCobrada(depois),
+          ),
+          descricao: descricaoDaAssinatura(
+            conta.plano,
+            ciclo,
+            false,
+            conta.licenca,
+            agendaCobrada(depois),
+          ),
+        }),
+      );
+    }
+    await this.banco.daConta(async (tx) => {
+      await tx.conta.update({
+        where: { id: conta.id },
+        data: { agendaContratada: contratar, agendaCortesia: false },
+      });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: conta.id,
+        acao: contratar ? 'contratar_agenda' : 'cancelar_agenda',
+        antes: { agenda: conta.agendaContratada, cortesia: conta.agendaCortesia },
+        depois: { agenda: contratar },
+      });
+    });
+    this.planos.esquecer(conta.id);
   }
 
   /** "Já paguei, conferir": busca as cobranças no Asaas e atualiza as faturas. */

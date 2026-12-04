@@ -18,9 +18,10 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0012 | [Cobrança e clube online pelo Asaas, com split](0012-asaas-cobranca-e-split.md) | Aceita | 2026-11-08 |
 | 0013 | [Documentação para IA e parte gerada do código](0013-documentacao-gerada.md) | Aceita | 2026-11-27 |
 | 0014 | [Um segmento por conta](0014-um-segmento-por-conta.md) | Aceita (a troca pelo dono saiu na 0015) | 2026-11-27 |
-| 0015 | [Licenças: o tipo de negócio é o produto contratado](0015-licencas.md) | Aceita | 2026-11-27 |
+| 0015 | [Licenças: o tipo de negócio é o produto contratado](0015-licencas.md) | Aceita (ajustada pela 0021) | 2026-11-27 |
 | 0016 | [Pacotes de sessões: igual ao clube nos números](0016-pacotes-de-sessoes.md) | Aceita | 2026-11-28 |
 | 0017 | [Ficha e anamnese: dado sensível cifrado, permissão própria e registro de leitura](0017-ficha-clinica-e-lgpd.md) | Aceita | 2026-11-28 |
 | 0018 | [Fase 2: bolinhas por papel, a comanda continua e a identidade de cada negócio](0018-fase-2-bolinhas-e-identidade.md) | Aceita | 2026-11-29 |
 | 0019 | [Plano de acesso e check-in: o clube dá entrada](0019-plano-de-acesso-e-checkin.md) | Aceita | 2026-11-30 |
 | 0020 | [IA opcional no bot (substitui a 0007)](0020-ia-opcional-no-bot.md) | Aceita | 2026-12-01 |
+| 0021 | [Bot para qualquer negócio e Agenda adicional](0021-bot-para-qualquer-negocio-e-agenda-adicional.md) | Aceita | 2026-11-30 |

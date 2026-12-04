@@ -28,6 +28,7 @@ import {
   paginasDeBarbeariaNoGoogle,
   sitesDeBarbeariaNoGoogle,
   whatsappDaUnidade,
+  agendaDaConta,
 } from '@pente-fino/db';
 import {
   lerRegrasAgendamento,
@@ -81,6 +82,7 @@ import {
   vocabulario,
   automacoesIncluidasNaLicenca,
   licencaDaContaNova,
+  temAgenda,
 } from '@pente-fino/shared';
 import { IndicacaoService } from '../indicacao/indicacao.controller.js';
 import type { Request, Response } from 'express';
@@ -277,6 +279,7 @@ export class PublicoController {
             d.automacoes &&
             podeContratarAutomacoes(d.plano) &&
             !automacoesIncluidasNaLicenca(licencaNova.licenca),
+          agendaContratada: licencaNova.licenca === 'atendimento' && d.agenda,
           testeAte,
           cupom: desconto.cupom,
           descontoBp: desconto.descontoBp,
@@ -362,6 +365,9 @@ export class PublicoController {
           orderBy: { usuario: { nome: 'asc' } },
         }),
       ]);
+      // Bot de WhatsApp sem a Agenda adicional (ADR 0021): não há link de agendamento.
+      if (!temAgenda(conta.licenca, conta.agendaContratada))
+        throw Erros.naoEncontrado('Este endereço não marca horário pelo link.');
       const comPreco = await umPorVez(servicos, async (s) => ({
         id: s.id,
         nome: s.nome,
@@ -603,6 +609,8 @@ export class PublicoController {
           : 'Este horário já passou. Escolha outro.',
       );
     const r = await this.banco.naConta(u.contaId, async (tx) => {
+      if (!(await agendaDaConta(tx)))
+        throw Erros.naoEncontrado('Este endereço não marca horário pelo link.');
       // Veio pelo link do bot: o telefone é o do token (uso único), não o digitado.
       const doLink = d.c ? await clienteDoToken(tx, u.id, d.c) : null;
       if (doLink) {

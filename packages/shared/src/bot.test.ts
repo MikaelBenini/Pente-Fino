@@ -18,7 +18,11 @@ import {
   type SessaoBot,
   TEXTO_AUDIO,
   TEXTO_POR_NADA,
+  TEXTO_AGENDA_INDISPONIVEL,
+  menuBotPadrao,
+  menuSemAgenda,
 } from './bot.js';
+import { vocabulario } from './vocabulario.js';
 
 const agora = new Date('2026-11-04T14:00:00-03:00'); // quarta, 14h
 const ctx = (p: Partial<ContextoConversa> = {}): ContextoConversa => ({
@@ -90,11 +94,34 @@ describe('conversa', () => {
     expect(r.respostas[0]).toBe('Nossos preços:\n• Corte: R$ 45,00\n• Barba: R$ 35,00');
   });
 
-  it('agendar manda o link; sem link, passa para o atendente', () => {
+  it('agendar manda o link; sem link, diz que não marca por aqui (sem "pediu atendente")', () => {
     const s = fala(null, 'oi').sessao;
     expect(fala(s, '1').respostas[0]).toMatch(/por aqui:\nhttps:\/\/app\/agendar\?u=centro$/);
+    // Relatório de produção (30/11/2026): AGENDAR caía na fila do atendente como pedido do cliente.
     const semLink = fala(s, '1', ctx({ link: null }));
-    expect(semLink.acao).toBe('falar_com_atendente');
+    expect(semLink.acao).toBeNull();
+    expect(semLink.respostas[0]).toBe(TEXTO_AGENDA_INDISPONIVEL);
+    expect(semLink.sessao.comAtendente).toBeFalsy();
+  });
+
+  it('bot sem a Agenda (ADR 0021): o menu e as palavras-chave não oferecem marcar horário', () => {
+    const sem = menuSemAgenda(MENU_BOT_PADRAO);
+    const acoes = (n: MenuBot['menu']): (string | null)[] =>
+      n.opcoes.flatMap((o) => [o.acao, ...(o.submenu ? acoes(o.submenu) : [])]);
+    expect(acoes(sem.menu)).not.toContain('agendar');
+    expect(acoes(sem.menu)).not.toContain('meus_horarios');
+    expect(sem.palavrasChave.map((k) => k.acao)).not.toContain('agendar');
+    expect(sem.menu.opcoes.map((o) => o.rotulo)).toContain('Ver preços');
+    // Menu de fábrica para qualquer negócio: produtos, pedido ou orçamento, endereço, atendente.
+    const geral = menuBotPadrao(vocabulario('outro'), false);
+    expect(geral.menu.opcoes.map((o) => o.rotulo)).toEqual([
+      'Produtos e preços',
+      'Fazer um pedido ou orçamento',
+      'Endereço e horário',
+      'Falar com um atendente',
+    ]);
+    expect(acoes(geral.menu)).not.toContain('agendar');
+    expect(geral.palavrasChave.find((k) => k.id === 'kw-pedido')?.acao).toBe('falar_com_atendente');
   });
 
   it('palavra-chave vale em qualquer ponto, sem acento e no meio da frase', () => {

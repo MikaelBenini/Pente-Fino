@@ -6,6 +6,7 @@ import {
   formatarMoeda,
   formatarPercentualBp,
   OFERTA_LANCAMENTO,
+  PRECO_AGENDA_ATENDIMENTO,
   textoVagasOferta,
   NOME_PLANO,
   NOME_SITUACAO_ASSINATURA,
@@ -195,6 +196,7 @@ export function Assinatura() {
                 descontoBp={d.descontoBp}
                 automacoesAtual={d.automacoes}
                 licenca={d.licenca}
+                agenda={!!d.agenda?.contratada && !d.agenda.cortesia}
               />
             )}
             {d.cobrancaAutomatica && pendente && <ConferirPagamento />}
@@ -203,6 +205,7 @@ export function Assinatura() {
             {PLANOS_DA_LICENCA[d.licenca].length > 1 && (
               <MudarPlano atual={d.plano} automacoesAtual={d.automacoes} licenca={d.licenca} />
             )}
+            {d.agenda && <AgendaAdicional agenda={d.agenda} ciclo={d.ciclo} />}
 
             <section aria-labelledby="titulo-faturas" className="flex flex-col gap-3">
               <h2 id="titulo-faturas" className="text-xl font-semibold">
@@ -350,6 +353,7 @@ function Assinar({
   descontoBp,
   automacoesAtual,
   licenca,
+  agenda = false,
 }: {
   planoAtual: FaturaDetalhe['plano'];
   cicloAtual: FaturaDetalhe['ciclo'];
@@ -358,6 +362,8 @@ function Assinar({
   descontoBp: number;
   automacoesAtual: boolean;
   licenca: Licenca;
+  /** Bot de WhatsApp: Agenda adicional cobrada (ADR 0021). */
+  agenda?: boolean;
 }) {
   const [plano, setPlano] = useState(planoAtual);
   const [comAutomacoes, setComAutomacoes] = useState(automacoesAtual);
@@ -406,6 +412,7 @@ function Assinar({
     descontoEfetivo,
     automacoes,
     licenca,
+    agenda,
   );
   // Plano Agenda: o cupom só vale com as Automações juntas.
   const cupomParado = plano === 'agenda' && !automacoes && !incluidas && descontoEfetivo > 0;
@@ -593,6 +600,90 @@ function ConferirPagamento() {
       </Botao>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
     </div>
+  );
+}
+
+/**
+ * Bot de WhatsApp (ADR 0021): a Agenda é adicional. Contratar põe Agenda e Hoje no menu, o
+ * "Agendar" no bot e o link de agendamento; cancelar tira tudo (os horários marcados ficam).
+ */
+function AgendaAdicional({
+  agenda,
+  ciclo,
+}: {
+  agenda: { contratada: boolean; cortesia: boolean };
+  ciclo: 'mensal' | 'anual';
+}) {
+  const [confirmar, setConfirmar] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const mudar = useAcao(
+    (contratar: boolean) => api('conta/assinatura/agenda', { metodo: 'PUT', corpo: { contratar } }),
+    [chaveAssinatura, ['auth', 'eu']],
+  );
+  const preco = formatarMoeda(
+    PRECO_AGENDA_ATENDIMENTO[ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
+  );
+  async function aplicar(contratar: boolean) {
+    setConfirmar(false);
+    setErro(null);
+    try {
+      await mudar.mutateAsync(contratar);
+    } catch (e) {
+      setErro(e instanceof ErroApi ? e.message : 'Não foi possível mudar agora. Tente de novo.');
+    }
+  }
+  return (
+    <section
+      aria-labelledby="titulo-agenda-adicional"
+      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5"
+    >
+      <h2 id="titulo-agenda-adicional" className="text-xl font-semibold">
+        Agenda
+      </h2>
+      {agenda.contratada ? (
+        <p className="text-tinta-suave">
+          {agenda.cortesia
+            ? 'A Agenda está incluída no seu plano, sem custo a mais.'
+            : `A Agenda está contratada: ${preco} por mês a mais.`}{' '}
+          Seus clientes marcam pelo link e pela conversa do WhatsApp.
+        </p>
+      ) : (
+        <p className="text-tinta-suave">
+          Quer que os clientes marquem horário? Com a Agenda, eles marcam pelo link e pela conversa
+          do WhatsApp, recebem lembrete e remarcam sozinhos. {preco} por mês a mais.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {agenda.contratada ? (
+          <Botao
+            variante="secundario"
+            onClick={() => setConfirmar(true)}
+            carregando={mudar.isPending}
+          >
+            Cancelar a Agenda
+          </Botao>
+        ) : (
+          <Botao onClick={() => aplicar(true)} carregando={mudar.isPending}>
+            Contratar a Agenda por {preco}/mês
+          </Botao>
+        )}
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      <ModalConfirmacao
+        aberto={confirmar}
+        titulo="Cancelar a Agenda?"
+        descricao={
+          agenda.cortesia
+            ? 'A Agenda era cortesia: se cancelar e quiser de volta, ela passa a ser cobrada. A agenda, o link e o "Agendar" do bot saem; os horários já marcados continuam guardados.'
+            : 'A agenda, o link e o "Agendar" do bot saem; os horários já marcados continuam guardados.'
+        }
+        textoConfirmar="Cancelar a Agenda"
+        tom="perigo"
+        carregando={mudar.isPending}
+        onConfirmar={() => aplicar(false)}
+        onCancelar={() => setConfirmar(false)}
+      />
+    </section>
   );
 }
 

@@ -381,9 +381,87 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
   ],
 };
 
-/** Menu pronto no vocabulário do segmento da conta. */
-export function menuBotPadrao(v: Vocabulario): MenuBot {
-  return comVocabularioEmTudo(structuredClone(MODELO_MENU_BOT) as MenuBot, v);
+// ─── Bot sem a Agenda (ADR 0021) ───────────────────────────────────────────
+
+/** Ações que dependem da agenda: sem ela (Licença Atendimento sem o adicional), saem do menu. */
+export const ACOES_DA_AGENDA: readonly AcaoBot[] = ['agendar', 'meus_horarios'];
+
+/**
+ * O menu sem marcar horário: tira as opções (também nos submenus) e as palavras-chave das ações
+ * da agenda. O bot de quem não contratou a Agenda nunca oferece o que não pode cumprir.
+ */
+export function menuSemAgenda(m: MenuBot): MenuBot {
+  const limpar = (no: MenuNo): MenuNo => ({
+    ...no,
+    opcoes: no.opcoes
+      .filter((o) => !o.acao || !ACOES_DA_AGENDA.includes(o.acao))
+      .map((o) => (o.submenu ? { ...o, submenu: limpar(o.submenu) } : o)),
+  });
+  return {
+    ...m,
+    menu: limpar(m.menu),
+    palavrasChave: m.palavrasChave.filter((k) => !k.acao || !ACOES_DA_AGENDA.includes(k.acao)),
+  };
+}
+
+/**
+ * Menu de fábrica do bot para qualquer negócio (sem a Agenda): o que vende e quanto custa, pedido
+ * ou orçamento direto para a equipe, endereço e atendente. O dono edita à vontade.
+ */
+const MODELO_MENU_BOT_GERAL: Readonly<MenuBot> = {
+  menu: {
+    texto: 'Como posso ajudar?',
+    opcoes: [
+      {
+        id: 'precos',
+        rotulo: 'Produtos e preços',
+        resposta: 'Nossos preços:',
+        acao: 'ver_precos',
+        submenu: null,
+      },
+      {
+        id: 'pedido',
+        rotulo: 'Fazer um pedido ou orçamento',
+        resposta:
+          'Ótimo! Escreva aqui o que você precisa (o que, quantidade e, se for entrega, o endereço). A nossa equipe responde por aqui.',
+        acao: 'falar_com_atendente',
+        submenu: null,
+      },
+      {
+        id: 'endereco',
+        rotulo: 'Endereço e horário',
+        resposta: 'Estamos em {endereco}.\n{mapa}\nFuncionamos {horario}.',
+        acao: 'endereco',
+        submenu: null,
+      },
+      {
+        id: 'atendente',
+        rotulo: 'Falar com um atendente',
+        resposta: 'Certo! Um atendente vai responder por aqui assim que possível.',
+        acao: 'falar_com_atendente',
+        submenu: null,
+      },
+    ],
+  },
+  palavrasChave: [
+    {
+      id: 'kw-pedido',
+      palavras: ['pedido', 'fazer pedido', 'orçamento', 'encomenda', 'comprar', 'quero comprar'],
+      resposta:
+        'Ótimo! Escreva aqui o que você precisa (o que, quantidade e, se for entrega, o endereço). A nossa equipe responde por aqui.',
+      acao: 'falar_com_atendente',
+    },
+    ...menuSemAgenda(MODELO_MENU_BOT as MenuBot).palavrasChave,
+  ],
+};
+
+/**
+ * Menu pronto no vocabulário do segmento da conta. Sem a Agenda (bot para qualquer negócio), o
+ * modelo geral: produtos e preços, pedido ou orçamento, endereço e atendente.
+ */
+export function menuBotPadrao(v: Vocabulario, agenda = true): MenuBot {
+  const modelo = agenda ? MODELO_MENU_BOT : MODELO_MENU_BOT_GERAL;
+  return comVocabularioEmTudo(structuredClone(modelo) as MenuBot, v);
 }
 
 /** O menu pronto de uma barbearia (o de sempre). */
@@ -642,6 +720,10 @@ export const ERROS_ATE_SILENCIO = 3;
 /** O texto que a opção "Agendar" traz de fábrica, em qualquer vocabulário (não personalizado). */
 const ehTextoPadraoDoAgendar = (t: string) =>
   /^Para agendar, escolha o serviço, .{1,40} e o horário por aqui:$/.test(t.trim());
+
+/** "Agendar" numa unidade que ainda não marca horário (sem link e sem agendamento pela conversa). */
+export const TEXTO_AGENDA_INDISPONIVEL =
+  'Ainda não dá para marcar horário por aqui. Para falar com a nossa equipe, responda ATENDENTE.';
 
 /** O 3º "não entendi" seguido vira atendimento humano. */
 export const TEXTO_CHAMANDO_EQUIPE =
@@ -1035,13 +1117,13 @@ export function responder(
         // padrão da opção ("...por aqui:") foi feito para vir antes do link: na conversa, sai.
         if (ctx.agendarPelaConversa)
           return resultado([...abertura, ehTextoPadraoDoAgendar(resposta) ? '' : corpo], { acao });
+        // Sem link nem agendamento pela conversa (relatório de produção, 30/11/2026): diz a
+        // condição real, sem passar para a equipe como se o cliente tivesse pedido atendente.
+        if (!ctx.link)
+          return resultado([...abertura, TEXTO_AGENDA_INDISPONIVEL, 'Digite 0 para ver o menu.']);
         return resultado(
-          [
-            ...abertura,
-            ctx.link ? `${corpo}\n${ctx.link}`.trim() : msg('transferencia'),
-            'Digite 0 para ver o menu.',
-          ],
-          { acao: ctx.link ? acao : 'falar_com_atendente' },
+          [...abertura, `${corpo}\n${ctx.link}`.trim(), 'Digite 0 para ver o menu.'],
+          { acao },
         );
       case 'meus_horarios':
         // Quem chamou mostra os horários (remarcar ou cancelar pela conversa).

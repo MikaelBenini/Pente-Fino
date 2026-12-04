@@ -109,6 +109,8 @@ export interface UsuarioSessao {
   funcoes: Funcao[];
   /** Licença contratada (ADR 0015): o que o sistema traz e o menu. */
   licenca: Licenca;
+  /** A conta marca horário? (licenças completas sempre; Atendimento só com a Agenda adicional) */
+  agenda?: boolean;
   /** Nome do negócio da sessão (a faixa "Você está em" quando há mais de um). */
   nomeConta: string;
   /** Logo do negócio (Configurações), no topo do menu; null = a inicial na cor do negócio. */

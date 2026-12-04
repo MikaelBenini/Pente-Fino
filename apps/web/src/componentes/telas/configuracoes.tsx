@@ -8,6 +8,7 @@ import {
   formatarData,
   formatarTelefone,
   FUNCOES,
+  FUNCOES_SO_DO_BOT,
   type Funcao,
   mapaPodeErrar,
   NOME_PRODUTO,
@@ -212,6 +213,9 @@ function Barbearia() {
  */
 const FUNCOES_PRONTAS: readonly Funcao[] = ['pacotes', 'anamnese', 'fotos', 'checkin', 'turmas'];
 const DICA_FUNCAO: Partial<Record<Funcao, string>> = {
+  catalogo:
+    'A tela Serviços volta ao menu: cadastre o que vende com o preço, e o bot mostra a tabela quando o cliente pergunta.',
+  equipe: 'A tela Equipe volta ao menu: convide mais pessoas para responder as conversas.',
   pacotes: 'O cliente paga antes um número de sessões; a comanda desconta do saldo.',
   anamnese: 'Perguntas antes do atendimento, respondidas na recepção ou pelo link.',
   fotos: 'Fotos do resultado, guardadas protegidas na ficha do cliente.',
@@ -268,6 +272,10 @@ function CarenciaCheckin({ atual }: { atual: number }) {
 }
 
 function FuncoesDaConta({ ligadas, carenciaDias }: { ligadas: Funcao[]; carenciaDias: number }) {
+  const { usuario } = useApp();
+  // Bot sem a Agenda (ADR 0021): só as telas opcionais do bot; as demais pedem comanda e agenda.
+  const lista: readonly Funcao[] =
+    usuario.licenca === 'atendimento' ? (usuario.agenda ? [] : FUNCOES_SO_DO_BOT) : FUNCOES_PRONTAS;
   const [erro, setErro] = useState<string | null>(null);
   const salvar = useAcao(
     (funcoes: Funcao[]) => api('conta/funcoes', { metodo: 'PUT', corpo: { funcoes } }),
@@ -276,7 +284,12 @@ function FuncoesDaConta({ ligadas, carenciaDias }: { ligadas: Funcao[]; carencia
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-lg font-semibold">Funções</legend>
-      {FUNCOES_PRONTAS.map((f) => (
+      {lista.length === 0 && (
+        <p className="text-sm text-tinta-suave">
+          Com a Agenda, Serviços e Equipe já estão no menu.
+        </p>
+      )}
+      {lista.map((f) => (
         <Marcador
           key={f}
           id={`funcao-${f}`}

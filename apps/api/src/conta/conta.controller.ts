@@ -50,6 +50,8 @@ import {
   urlDaFoto,
   type EnvioFoto,
   carenciaCheckinSchema,
+  agendaAdicionalSchema,
+  agendaCobrada,
 } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -145,6 +147,10 @@ export class ContaController {
         licenca: conta.licenca,
         ciclo: conta.ciclo,
         automacoes: conta.automacoesContratadas,
+        agenda:
+          conta.licenca === 'atendimento'
+            ? { contratada: conta.agendaContratada, cortesia: conta.agendaCortesia }
+            : undefined,
         testeAte: conta.testeAte?.toISOString() ?? null,
         precoPorMes: aplicarDesconto(
           precoPorMes(
@@ -154,6 +160,7 @@ export class ContaController {
             await this.precos.vigente(conta.precosDesde),
             conta.automacoesContratadas,
             conta.licenca,
+            agendaCobrada(conta),
           ),
           descontoQueVale(
             conta.plano,
@@ -205,6 +212,18 @@ export class ContaController {
   })
   trocarPlano(@Corpo(trocarPlanoSchema) d: TrocarPlanoEntrada): Promise<PreviaTrocaPlano> {
     return this.cobranca.trocarPlano(d.plano, d.automacoes);
+  }
+
+  @Put('assinatura/agenda')
+  @Papeis('dono')
+  @LivreSemAssinatura()
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Bot de WhatsApp (Licença Atendimento): contratar ou cancelar a Agenda adicional',
+  })
+  async agendaAdicional(@Corpo(agendaAdicionalSchema) d: { contratar: boolean }): Promise<void> {
+    await this.cobranca.agendaAdicional(d.contratar);
   }
 
   @Post('experimentar')
