@@ -53,7 +53,7 @@ services:
   evolution:
     # Nome e versão conferidos em https://hub.docker.com/r/evoapicloud/evolution-api
     # (repositório oficial: github.com/evolution-foundation/evolution-api).
-    image: evoapicloud/evolution-api:v2.3.7
+    image: evoapicloud/evolution-api:v2.3.8
     restart: unless-stopped
     depends_on:
       postgres:

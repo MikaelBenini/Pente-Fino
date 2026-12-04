@@ -111,7 +111,7 @@ services:
 
   evolution:
     <<: *imagem
-    image: evoapicloud/evolution-api:v2.3.7
+    image: evoapicloud/evolution-api:v2.3.8
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
