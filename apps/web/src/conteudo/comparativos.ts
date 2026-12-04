@@ -23,7 +23,15 @@ export interface Resumo {
 }
 
 export interface Concorrente {
-  slug: 'appbarber' | 'trinks' | 'booksy' | 'genda' | 'barbeiro-app' | 'bestbarbers';
+  slug:
+    | 'appbarber'
+    | 'trinks'
+    | 'booksy'
+    | 'genda'
+    | 'barbeiro-app'
+    | 'bestbarbers'
+    | 'avec'
+    | 'cash-barber';
   nome: string;
   fonte: string;
   /** Data em que esta fonte foi conferida, quando diferente de CONFERIDO_EM. */
@@ -253,6 +261,72 @@ export const CONCORRENTES: readonly Concorrente[] = [
       lucro: { s: null },
       notaFiscal: { s: 'sim', nota: 'automática' },
       app: { s: 'sim', nota: 'app próprio' },
+    },
+  },
+  // Pedido do dono em 04/12/2026: comparar com mais sistemas. Só o que a página oficial diz.
+  {
+    slug: 'avec',
+    nome: 'Avec',
+    fonte: 'https://negocios.avec.app/avec-planos',
+    conferidoEm: '2026-12-04',
+    comoCobra:
+      'Por faixa de profissionais (1 a 5, 6 a 10, 11 a 20 e 21 ou mais), com o valor "a consultar" em todas as faixas. WhatsApp, nota fiscal e várias unidades aparecem como adicionais.',
+    custo: { 1: null, 3: null, 5: null },
+    teste: 'Não citado',
+    whatsapp: 'Adicional ("WhatsApp integrado e marketing automatizado")',
+    comissao: 'Sim, comissões automáticas',
+    notaFiscal: 'Adicional (emissão de notas fiscais)',
+    lucroPorServico: 'Não citado',
+    appNasLojas: 'Não citado',
+    ondeEleEMelhor: [
+      'Controle de estoque e pagamentos integrados (Avec Pay).',
+      'Onboarding e suporte especializado.',
+    ],
+    ondePenteFinoEMelhor: [
+      'Preço aberto no site, sem precisar pedir proposta.',
+      'Bot e avisos no WhatsApp inclusos no Pro e no Premium, sem adicional nem custo por mensagem.',
+      'Lucro e margem de cada serviço e produto (Premium).',
+      'Teste de 14 dias, sem cartão.',
+    ],
+    resumo: {
+      preco3: null,
+      teste: null,
+      whatsapp: { s: 'parte', nota: 'adicional' },
+      comissao: { s: 'sim' },
+      lucro: { s: null },
+      notaFiscal: { s: 'parte', nota: 'adicional' },
+      app: { s: null },
+    },
+  },
+  {
+    slug: 'cash-barber',
+    nome: 'Cash Barber',
+    fonte: 'https://sistemacashbarber.com.br/',
+    conferidoEm: '2026-12-04',
+    comoCobra:
+      'A partir de R$ 300 por mês, junto com cursos de estratégia e mentoria; a página não mostra planos por número de profissionais.',
+    custo: { 1: 'A partir de R$ 300', 3: 'A partir de R$ 300', 5: 'A partir de R$ 300' },
+    teste: 'Não citado',
+    whatsapp: 'Não citado como função do sistema',
+    comissao: 'Não citado',
+    notaFiscal: 'Não citado',
+    lucroPorServico: 'Não citado (cita ticket médio, retenção e frequência)',
+    appNasLojas: 'Não citado (cita app personalizado)',
+    ondeEleEMelhor: ['Cursos de estratégia e mentoria junto com o sistema.'],
+    ondePenteFinoEMelhor: [
+      'Começa em R$ 10 por mês; o Pro, com bot e clube, custa R$ 149,90, contra a partir de R$ 300.',
+      'Comissão automática por item, com o extrato de cada barbeiro.',
+      'Bot e avisos no WhatsApp da barbearia, sem custo por mensagem.',
+      'Teste de 14 dias, sem cartão.',
+    ],
+    resumo: {
+      preco3: 'R$ 300+',
+      teste: null,
+      whatsapp: { s: null },
+      comissao: { s: null },
+      lucro: { s: null },
+      notaFiscal: { s: null },
+      app: { s: null },
     },
   },
 ];

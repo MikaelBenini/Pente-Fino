@@ -111,7 +111,7 @@ const PRODUTOS: readonly Produto[] = [
       'Bot que marca pela conversa do Pro em diante',
     ],
     acao: { rotulo: 'Testar grátis', href: '/cadastro' },
-    saibaMais: { rotulo: 'Ver tudo do sistema', href: '/barbearia' },
+    saibaMais: { rotulo: 'Ver tudo do sistema', href: '/recursos' },
   },
   {
     id: 'beleza',

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { LinkCadastro } from '@/componentes/site/oferta-lancamento';
 import { SeloPlano } from '@/componentes/site/selo-plano';
 import { TrilhaGoogle } from '@/componentes/site/trilha-google';
+import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
+import { TELAS } from '@/componentes/site/vitrine';
 
 export const metadata: Metadata = {
   title: 'Recursos: tudo o que o Pente Fino faz',
@@ -11,6 +13,46 @@ export const metadata: Metadata = {
     'Agenda, link de agendamento, site da barbearia, comanda, caixa, comissão, lucro por serviço, WhatsApp, clube de assinatura e várias unidades. Veja tudo o que o Pente Fino faz.',
   alternates: { canonical: '/recursos' },
 };
+
+const SLIDES_RECURSOS: readonly SlideTela[] = [
+  {
+    tela: TELAS.agenda,
+    titulo: 'Agenda do dia',
+    texto: 'Cada profissional lado a lado, com os horários do link, da conversa e da recepção.',
+    alt: 'Agenda do dia com os horários de cada profissional',
+  },
+  {
+    tela: TELAS.celularComanda,
+    titulo: 'Comanda no celular',
+    texto: 'O profissional lança o extra e confirma; a recepção só recebe.',
+    alt: 'Comanda aberta no celular com os serviços e os extras',
+    celular: true,
+  },
+  {
+    tela: TELAS.financeiro,
+    titulo: 'Quanto sobrou no mês',
+    texto: 'Faturamento, comissões e despesas, e o resultado.',
+    alt: 'Tela do financeiro com o resultado do mês',
+  },
+  {
+    tela: TELAS.metas,
+    titulo: 'Metas da equipe',
+    texto: 'Ritmo do mês e quanto falta, por unidade e serviço.',
+    alt: 'Tela de resultados com as metas',
+  },
+  {
+    tela: TELAS.bot,
+    titulo: 'O bot do WhatsApp',
+    texto: 'O menu que você escreve, respondendo na hora.',
+    alt: 'Tela do bot com o menu publicado',
+  },
+  {
+    tela: TELAS.conversas,
+    titulo: 'Conversas',
+    texto: 'Quem pediu atendente aparece primeiro.',
+    alt: 'Tela de conversas com a lista e a conversa aberta',
+  },
+];
 
 interface Item {
   nome: string;
@@ -127,7 +169,7 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
   {
     titulo: 'WhatsApp e automações',
     frase:
-      'Com o WhatsApp da própria barbearia, sem custo por mensagem e sem inteligência artificial.',
+      'Com o WhatsApp do próprio negócio, sem custo por mensagem. O assistente com IA é opcional.',
     itens: [
       {
         nome: 'Bot que marca horário',
@@ -135,6 +177,15 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         recurso: 'bot',
       },
       { nome: 'Conversas', texto: 'Quem pediu atendente aparece para a recepção responder.' },
+      {
+        nome: 'Pedido e orçamento',
+        texto: 'O cliente escreve o que precisa e a equipe responde pela conversa.',
+      },
+      {
+        nome: 'Assistente com IA (opcional)',
+        texto: 'Responde o que o menu não entende, só se você ligar e com limite de gasto.',
+        recurso: 'automacoes',
+      },
       {
         nome: 'Retorno e aniversário',
         texto: 'Convite para quem sumiu e parabéns no dia.',
@@ -180,7 +231,7 @@ export default function Pagina() {
       <TrilhaGoogle pagina="Recursos" caminho="/recursos" />
       <section className="mx-auto max-w-6xl px-4 pt-16 pb-8 sm:px-6 md:pt-24">
         <h1 className="max-w-3xl font-denso text-5xl leading-[0.95] font-bold uppercase sm:text-6xl">
-          Tudo o que a barbearia precisa
+          Tudo o que o sistema faz
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-tinta-suave">
           Da agenda ao lucro do mês, num lugar só. O selo mostra quando o recurso começa num plano
@@ -189,6 +240,10 @@ export default function Pagina() {
             Compare os planos
           </Link>
         </p>
+      </section>
+      {/* Pedido do dono em 04/12/2026: "Ver tudo do sistema" chega aqui; as telas vêm primeiro. */}
+      <section aria-label="Telas do sistema" className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
+        <SlidesTelas slides={SLIDES_RECURSOS} rotulo="Telas do sistema" />
       </section>
       {GRUPOS.map((g, n) => (
         <section

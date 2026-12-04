@@ -246,8 +246,8 @@ export function PaginaComparativo({ c }: { c: Concorrente }) {
               ['WhatsApp', PENTE_FINO.whatsapp, valor(c.whatsapp)],
               ['Comissão', PENTE_FINO.comissao, valor(c.comissao)],
               ['Lucro por serviço', PENTE_FINO.lucroPorServico, valor(c.lucroPorServico)],
-              ['Nota fiscal', PENTE_FINO.notaFiscal, valor(c.notaFiscal)],
-              ['App nas lojas', PENTE_FINO.appNasLojas, valor(c.appNasLojas)],
+              // Nota fiscal e app nas lojas saíram da comparação (pedido do dono em 04/12/2026:
+              // esconder o que o Pente Fino não disputa); os dados continuam em comparativos.ts.
             ]}
           />
         </section>
@@ -285,8 +285,6 @@ const COLUNAS_RESUMO = [
   ['whatsapp', 'WhatsApp no plano'],
   ['comissao', 'Comissão automática'],
   ['lucro', 'Lucro de cada serviço'],
-  ['notaFiscal', 'Nota fiscal'],
-  ['app', 'App nas lojas'],
 ] as const;
 
 /**

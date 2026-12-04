@@ -44,7 +44,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
     resposta:
-      'Não. Ele usa o WhatsApp da própria barbearia, conectado por QR Code, e responde com menus que você mesmo programa. Não usa inteligência artificial. Está incluso no Pro e no Premium, sem custo extra; no Agenda e no Básico, com as Automações (mais R$ 10 por mês).',
+      'Não. Ele usa o WhatsApp da própria barbearia, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium, sem custo extra; no Agenda e no Básico, com as Automações (mais R$ 10 por mês).',
   },
   {
     pergunta: 'E os meus dados se eu sair?',

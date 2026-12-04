@@ -337,10 +337,10 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
     nome: 'WhatsApp para barbearia',
     titulo: 'Bot de WhatsApp para barbearia, sem custo por mensagem',
     descricao:
-      'Bot de WhatsApp para barbearia que agenda 24 horas com menus que você programa. Sem inteligência artificial e sem custo por mensagem. Incluso no Pro e no Premium.',
+      'Bot de WhatsApp para barbearia que agenda 24 horas com menus que você programa. Sem custo por mensagem; assistente com IA só se você ligar. Incluso no Pro e no Premium.',
     h1: 'Bot de WhatsApp para barbearia que agenda sozinho',
     resposta:
-      'O bot usa o WhatsApp da própria barbearia, conectado por QR Code. Ele responde com menus que você programa: agendar, remarcar, ver preços e endereço. Não usa inteligência artificial e não cobra por mensagem.',
+      'O bot usa o WhatsApp da própria barbearia, conectado por QR Code. Ele responde com menus que você programa: agendar, remarcar, ver preços e endereço. Não cobra por mensagem. Se quiser, liga o assistente com IA para o que o menu não entende, com limite de gasto.',
     secoes: [
       {
         titulo: 'Agenda 24 horas',
