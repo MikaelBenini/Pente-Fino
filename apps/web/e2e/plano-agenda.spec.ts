@@ -41,3 +41,26 @@ test('Agenda: agenda do mês no Início, cadeado no menu e o Básico por 7 dias'
   await page.goto('/inicio');
   await expect(page.getByText('Entrou hoje')).toBeVisible();
 });
+
+// Relatório de produção (30/11/2026): do Agenda para o Premium não aparecia o botão nem o preço.
+test('Agenda: mudar para qualquer plano maior mostra o preço novo e o botão', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'celular', 'uma conta nova por projeto basta');
+  const sufixo = `${Date.now().toString(36)}p`;
+  await page.goto('/cadastro?plano=agenda');
+  await page.getByLabel('Nome da barbearia').fill(`Barbearia Troca ${sufixo}`);
+  await page.getByLabel('Seu nome').fill('Dono Troca');
+  await page.getByLabel('E-mail').fill(`troca-${sufixo}@e2e.pentefino.dev`);
+  await page.getByLabel('Senha').fill('senha-forte-123');
+  await page.getByText('Li e aceito').click();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.waitForURL(/configuracao-inicial/);
+  await page.goto('/configuracoes?aba=assinatura');
+  const planos = page.getByRole('radiogroup', { name: 'Plano novo' });
+  for (const nome of ['Básico', 'Pro', 'Premium']) {
+    await planos.getByRole('radio', { name: nome, exact: true }).click();
+    await expect(page.getByRole('button', { name: `Mudar para o ${nome}` })).toBeVisible();
+    await expect(page.getByText(/R\$ 10,00 →/)).toBeVisible();
+  }
+});

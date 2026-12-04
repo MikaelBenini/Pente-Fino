@@ -56,6 +56,7 @@ import {
   type SitePainel,
   type SitePublico,
   vocabulario,
+  type ProntidaoUnidade,
 } from '@pente-fino/shared';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -567,6 +568,52 @@ export class UnidadesController {
         depois: null,
       });
       return this.painelDoSite(salvo, rascunho, barbearia);
+    });
+  }
+
+  /**
+   * O que cada unidade precisa para atender (relatório de produção, 30/11/2026): serviços com
+   * preço, profissional, horário, link e WhatsApp. Só as unidades ativas que o usuário alcança.
+   */
+  @Get('prontidao')
+  @Papeis(...GESTAO)
+  @ApiOperation({
+    summary: 'O que falta para cada unidade atender (preço, equipe, horário, link, WhatsApp)',
+  })
+  prontidao(): Promise<ProntidaoUnidade[]> {
+    const { papeis } = Contexto.usuario();
+    const todas = papeis.some((p) => p.unidadeId === null);
+    const ids = papeis.map((p) => p.unidadeId).filter((id): id is string => id !== null);
+    const hoje = dataLocal(new Date());
+    return this.banco.daConta(async (tx) => {
+      const unidades = await tx.unidade.findMany({
+        where: { ativa: true, ...(todas ? {} : { id: { in: ids } }) },
+        select: { id: true, horarioFuncionamento: true, agendamentoPublico: true, slug: true },
+      });
+      const r: ProntidaoUnidade[] = [];
+      for (const u of unidades) {
+        const servicos = await tx.servico.findMany({
+          where: { ativo: true, unidadeIds: { has: u.id } },
+          select: { id: true },
+        });
+        let servicosComPreco = false;
+        for (const sv of servicos)
+          if ((await precoServicoVigente(tx, sv.id, u.id, hoje)) !== undefined) {
+            servicosComPreco = true;
+            break;
+          }
+        r.push({
+          unidadeId: u.id,
+          servicosComPreco,
+          profissional:
+            (await tx.profissional.count({ where: { unidadeId: u.id, ativo: true } })) > 0,
+          horario: lerFuncionamento(u.horarioFuncionamento).length > 0,
+          link: u.agendamentoPublico && !!u.slug,
+          whatsapp:
+            (await tx.botConexao.count({ where: { unidadeId: u.id, status: 'conectado' } })) > 0,
+        });
+      }
+      return r;
     });
   }
 

@@ -7,6 +7,7 @@ import {
   type ComandaDetalhe,
   type ProdutoDetalhe,
   type ServicoDetalhe,
+  type ProntidaoUnidade,
   type TabelaPrecos,
 } from '@pente-fino/shared';
 import type { App } from 'supertest/types.js';
@@ -131,6 +132,17 @@ describe('catálogo por unidade', () => {
     ).body as { id: string };
     const servicos = (await dono.get('/servicos').expect(200)).body as ServicoDetalhe[];
     expect(servicos.some((s) => s.unidadeIds.includes(nova.id))).toBe(false);
+    // Relatório de produção (30/11/2026): a lista do que falta diz que a unidade nova não atende.
+    const prontidao = async () =>
+      ((await dono.get('/unidades/prontidao').expect(200)).body as ProntidaoUnidade[]).find(
+        (p) => p.unidadeId === nova.id,
+      );
+    expect(await prontidao()).toMatchObject({
+      servicosComPreco: false,
+      profissional: false,
+      link: false,
+      whatsapp: false,
+    });
 
     await dono.post(`/unidades/${nova.id}/copiar-catalogo`, { deUnidadeId: nova.id }).expect(400);
     const r = (
@@ -149,6 +161,7 @@ describe('catálogo por unidade', () => {
     ).toEqual(['Corte', 'Só na B']);
     const tabela = (await dono.get('/precos').expect(200)).body as TabelaPrecos;
     expect(tabela.vigentes.find((p) => p.unidadeId === nova.id)?.valor).toBe(7000);
+    expect((await prontidao())?.servicosComPreco).toBe(true);
     const produtos = (await dono.get('/produtos').expect(200)).body as ProdutoDetalhe[];
     expect(produtos.find((p) => p.nome === 'Pomada da B')?.unidadeIds).toContain(nova.id);
   });

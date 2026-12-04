@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-395 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+396 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -730,6 +730,7 @@
 | GET | `/unidades/:id/site/previa` | GESTAO | Prévia do site com o rascunho e os dados vivos da unidade |
 | POST | `/unidades/:id/site/publicar` | GESTAO | Publicar o rascunho no endereço do site (/s/<site_slug>); sem endereço, usa a sugestão |
 | DELETE | `/unidades/:id/site/publicado` | GESTAO | Tirar o site do ar (o rascunho e o endereço ficam guardados) |
+| GET | `/unidades/prontidao` | GESTAO | O que falta para cada unidade atender (preço, equipe, horário, link, WhatsApp) |
 | GET | `/unidades` | logado | Unidades que o usuário alcança (papel sem unidade = todas da conta) |
 | POST | `/unidades` | dono | Nova unidade (respeita o limite do plano) |
 | POST | `/unidades/:id/copiar-catalogo` | dono | Copiar o catálogo de outra unidade: serviços (com os preços de hoje) e produtos |
