@@ -6,9 +6,9 @@ packages:
 
 # Versões compartilhadas entre os pacotes: use "catalog:" no package.json.
 catalog:
-  '@types/node': ^24.0.0
+  '@types/node': ^24.19.4
   typescript: ^6.0.2
-  vitest: ^5.1.1
+  vitest: ^5.1.2
   zod: ^4.0.0
 
 # Pacotes que podem rodar scripts de instalação.
