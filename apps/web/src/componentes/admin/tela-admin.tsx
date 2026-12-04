@@ -370,7 +370,12 @@ function Painel({ u }: { u: UsuarioPlataformaSessao }) {
         )}
         {atual.conteudo}
       </section>
-      <FichaConta id={aberta} onFechar={() => setAberta(null)} papel={u.papel} />
+      <FichaConta
+        id={aberta}
+        onFechar={() => setAberta(null)}
+        papel={u.papel}
+        onAbrirConta={setAberta}
+      />
       <NovaVenda aberto={vender} onFechar={() => setVender(false)} onAbrirConta={setAberta} />
     </main>
   );
@@ -495,6 +500,19 @@ function ContasAdmin({
         (!etapa || (etapa === 'completo' ? c.etapaFunil === null : c.etapaFunil === etapa)),
     )
     .sort(ORDENAR[ordem]);
+  // Negócios do mesmo dono ficam juntos (pedido do dono em 04/12/2026): o grupo entra na posição
+  // do primeiro que aparece na ordem escolhida, com o principal na frente.
+  const nomePorId = new Map((contas.data ?? []).map((c) => [c.id, c.nome]));
+  const grupos = new Map<string, ContaNaPlataforma[]>();
+  for (const c of filtradas) grupos.set(c.grupoId, [...(grupos.get(c.grupoId) ?? []), c]);
+  const agrupadas = [...grupos.values()].flatMap((g) =>
+    g.sort((a, b) =>
+      a.id === a.grupoId ? -1 : b.id === b.grupoId ? 1 : a.criadaEm.localeCompare(b.criadaEm),
+    ),
+  );
+  const tamanhoDoGrupo = new Map<string, number>();
+  for (const c of contas.data ?? [])
+    tamanhoDoGrupo.set(c.grupoId, (tamanhoDoGrupo.get(c.grupoId) ?? 0) + 1);
   return (
     <section aria-labelledby="titulo-contas" className="flex flex-col gap-4">
       <h1 id="titulo-contas" className="text-3xl font-semibold">
@@ -617,76 +635,98 @@ function ContasAdmin({
               </tr>
             </thead>
             <tbody>
-              {filtradas.map((c) => (
-                <tr key={c.id} className="border-b border-borda">
-                  <th scope="row" className={`${td} ${FIXA} font-semibold`}>
-                    <button
-                      type="button"
-                      onClick={() => onAbrirConta(c.id)}
-                      className="text-left underline decoration-borda-forte underline-offset-4 hover:decoration-modulo focus-visible:outline-2 focus-visible:outline-foco"
-                    >
-                      {c.nome}
-                    </button>
-                  </th>
-                  <td className={td}>
-                    {NOME_PLANO[c.plano]} · {c.ciclo}
-                    {c.licenca !== 'barbearia' && (
-                      <span className="block text-xs text-tinta-suave">
-                        {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]}
-                      </span>
-                    )}
-                  </td>
-                  <td className={td}>
-                    <Ficha tom={TOM_STATUS[c.status]}>{NOME_STATUS[c.status]}</Ficha>
-                    {c.interna && (
-                      <span className="ml-1">
-                        <Ficha tom="neutro">Interna</Ficha>
-                      </span>
-                    )}
-                    {c.status === 'teste' && c.testeAte && (
-                      <span className="block text-xs text-tinta-suave">
-                        até {formatarData(c.testeAte)}
-                      </span>
-                    )}
-                  </td>
-                  <td className={td}>
-                    {/* Admin F4: nota de 0 a 100; o que tira pontos aparece embaixo. */}
-                    {c.saude ? (
-                      <>
-                        <Ficha tom={TOM_SAUDE[faixaDaSaude(c.saude.nota)]}>
-                          {c.saude.nota}
-                          <span className="sr-only"> de 100</span>
-                        </Ficha>
-                        {c.saude.motivos[0] && (
-                          <span className="block max-w-48 text-xs text-tinta-suave">
-                            {c.saude.motivos[0]}
+              {agrupadas.map((c) => {
+                const outro = c.id !== c.grupoId;
+                const doGrupo = tamanhoDoGrupo.get(c.grupoId) ?? 1;
+                return (
+                  <tr
+                    key={c.id}
+                    className={`border-b border-borda ${outro ? 'bg-superficie-2/40' : ''}`}
+                  >
+                    <th scope="row" className={`${td} ${FIXA} font-semibold`}>
+                      <span
+                        className={`flex flex-col ${outro ? 'border-l-2 border-modulo/60 pl-3' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onAbrirConta(c.id)}
+                          className="text-left underline decoration-borda-forte underline-offset-4 hover:decoration-modulo focus-visible:outline-2 focus-visible:outline-foco"
+                        >
+                          {c.nome}
+                        </button>
+                        {outro ? (
+                          <span className="text-xs font-normal text-tinta-suave">
+                            Outro negócio de {nomePorId.get(c.grupoId) ?? 'mesmo dono'}
                           </span>
+                        ) : (
+                          doGrupo > 1 && (
+                            <span className="text-xs font-normal text-tinta-suave">
+                              {doGrupo} negócios com o mesmo login
+                            </span>
+                          )
                         )}
-                      </>
-                    ) : (
-                      <span className="text-tinta-suave">—</span>
-                    )}
-                  </td>
-                  <td className={`${td} tabular-nums whitespace-nowrap`}>
-                    {c.ativacao}/{TOTAL_PASSOS_ATIVACAO}
-                    <span className="sr-only"> primeiros passos feitos</span>
-                  </td>
-                  <td className={`${td} text-sm`}>
-                    {c.origem ?? <span className="text-tinta-suave">{SEM_ORIGEM}</span>}
-                  </td>
-                  <td className={`${td} tabular-nums`}>{formatarData(c.criadaEm)}</td>
-                  <td className={`${td} tabular-nums`}>{c.unidades}</td>
-                  <td className={`${td} tabular-nums`}>{c.profissionais}</td>
-                  <td className={td}>{c.whatsappConectado ? 'Conectado' : 'Não'}</td>
-                  <td className={`${td} tabular-nums`}>{c.fechadas7Dias}</td>
-                  <td className={`${td} tabular-nums`}>
-                    {c.ultimaFechadaEm ? formatarDataHora(c.ultimaFechadaEm) : '—'}
-                  </td>
-                  <td className={`${td} tabular-nums`}>
-                    {c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : '—'}
-                  </td>
-                </tr>
-              ))}
+                      </span>
+                    </th>
+                    <td className={td}>
+                      {NOME_PLANO[c.plano]} · {c.ciclo}
+                      {c.licenca !== 'barbearia' && (
+                        <span className="block text-xs text-tinta-suave">
+                          {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]}
+                        </span>
+                      )}
+                    </td>
+                    <td className={td}>
+                      <Ficha tom={TOM_STATUS[c.status]}>{NOME_STATUS[c.status]}</Ficha>
+                      {c.interna && (
+                        <span className="ml-1">
+                          <Ficha tom="neutro">Interna</Ficha>
+                        </span>
+                      )}
+                      {c.status === 'teste' && c.testeAte && (
+                        <span className="block text-xs text-tinta-suave">
+                          até {formatarData(c.testeAte)}
+                        </span>
+                      )}
+                    </td>
+                    <td className={td}>
+                      {/* Admin F4: nota de 0 a 100; o que tira pontos aparece embaixo. */}
+                      {c.saude ? (
+                        <>
+                          <Ficha tom={TOM_SAUDE[faixaDaSaude(c.saude.nota)]}>
+                            {c.saude.nota}
+                            <span className="sr-only"> de 100</span>
+                          </Ficha>
+                          {c.saude.motivos[0] && (
+                            <span className="block max-w-48 text-xs text-tinta-suave">
+                              {c.saude.motivos[0]}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-tinta-suave">—</span>
+                      )}
+                    </td>
+                    <td className={`${td} tabular-nums whitespace-nowrap`}>
+                      {c.ativacao}/{TOTAL_PASSOS_ATIVACAO}
+                      <span className="sr-only"> primeiros passos feitos</span>
+                    </td>
+                    <td className={`${td} text-sm`}>
+                      {c.origem ?? <span className="text-tinta-suave">{SEM_ORIGEM}</span>}
+                    </td>
+                    <td className={`${td} tabular-nums`}>{formatarData(c.criadaEm)}</td>
+                    <td className={`${td} tabular-nums`}>{c.unidades}</td>
+                    <td className={`${td} tabular-nums`}>{c.profissionais}</td>
+                    <td className={td}>{c.whatsappConectado ? 'Conectado' : 'Não'}</td>
+                    <td className={`${td} tabular-nums`}>{c.fechadas7Dias}</td>
+                    <td className={`${td} tabular-nums`}>
+                      {c.ultimaFechadaEm ? formatarDataHora(c.ultimaFechadaEm) : '—'}
+                    </td>
+                    <td className={`${td} tabular-nums`}>
+                      {c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </Tabela>
         )}

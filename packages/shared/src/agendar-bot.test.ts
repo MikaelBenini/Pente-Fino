@@ -65,7 +65,7 @@ describe('textos', () => {
         inicio: '2026-11-09T12:00:00.000Z',
         total: 8000,
       }),
-    ).toContain('✂️ Corte + Barba\n💈 Com Rafael\n📅 Segunda, 09/11, às 09:00\n💰 R$ 80,00');
+    ).toContain('✂️ Corte + Barba\n👤 Com Rafael\n📅 Segunda, 09/11, às 09:00\n💰 R$ 80,00');
   });
 });
 

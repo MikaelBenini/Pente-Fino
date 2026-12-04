@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { vocabulario } from './vocabulario.js';
 import {
   BLOCOS_SITE,
   FONTE_DO_TEMA,
@@ -506,5 +507,16 @@ describe('Minha página sem CSS (pedido do dono em 20/11/2026)', () => {
       siteBarbeariaSchema.safeParse({ ...site, paginas: { ...site.paginas, inicio: ruim } })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('site pronto em outro segmento (relatório de produção, 30/11/2026)', () => {
+  it('só a barbearia fala de corte e barba; os outros recebem o texto neutro', () => {
+    const unhas = JSON.stringify(siteInicial('Studio Ana', vocabulario('unhas')));
+    expect(unhas).not.toMatch(/[Cc]orte|[Bb]arba/);
+    expect(unhas).toContain('Atendimento com hora marcada.');
+    expect(JSON.stringify(siteInicial('Barbearia X', vocabulario('barbearia')))).toContain(
+      'Corte e barba com hora marcada.',
+    );
   });
 });

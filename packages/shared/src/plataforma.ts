@@ -97,6 +97,11 @@ export interface ContaNaPlataforma {
   plano: PlanoConta;
   licenca: Licenca;
   segmento: Segmento;
+  /**
+   * Negócios do mesmo dono ("Abrir outro negócio", mesmo e-mail; pedido do dono em 04/12/2026):
+   * o id do mais antigo. Igual ao id = conta principal ou sozinha.
+   */
+  grupoId: string;
   ciclo: Ciclo;
   status: 'teste' | 'ativa' | 'suspensa' | 'cancelada';
   criadaEm: string;

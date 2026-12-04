@@ -65,7 +65,7 @@ test('modo recepção: a comanda anda de "na cadeira" para "receber"', async ({ 
   await page.getByRole('link', { name: 'Modo recepção' }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/modo=recepcao/);
   await expect(page.getByRole('heading', { name: 'Próximo' })).toBeVisible();
-  const naCadeira = page.getByRole('region', { name: 'Na cadeira' });
+  const naCadeira = page.getByRole('region', { name: 'Em atendimento' });
   await expect(naCadeira.getByText(cliente)).toBeVisible();
 
   // O barbeiro confirma; em até 30 s (ou ao voltar à tela) a comanda passa para "Para receber".

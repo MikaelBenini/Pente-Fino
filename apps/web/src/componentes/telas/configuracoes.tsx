@@ -490,8 +490,9 @@ function Unidades() {
                   ))}
                 </p>
                 <p className="text-sm text-tinta-suave">
-                  {u.capacidade} {u.capacidade === 1 ? 'cadeira' : 'cadeiras'} atendendo ao mesmo
-                  tempo
+                  {u.capacidade === 1
+                    ? '1 profissional atendendo por vez'
+                    : `Até ${u.capacidade} profissionais atendendo ao mesmo tempo`}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {ehDono && (
@@ -700,8 +701,8 @@ function FormularioUnidade({
           render={({ field, fieldState }) => (
             <CampoQuantidade
               id="unidade-capacidade"
-              rotulo="Cadeiras"
-              dica="Quantos atendem ao mesmo tempo (ocupação)"
+              rotulo="Profissionais ao mesmo tempo"
+              dica="Quantos atendem ao mesmo tempo (usado na ocupação da agenda)"
               min={1}
               max={50}
               valor={field.value ?? null}

@@ -103,7 +103,7 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
   },
   {
     id: 'unidade-horario',
-    titulo: 'Horário de funcionamento e cadeiras',
+    titulo: 'Horário de funcionamento e profissionais ao mesmo tempo',
     onde: 'Configurações › Unidades',
     rota: '/configuracoes?aba=unidades',
     tela: 'configuracoes',
@@ -113,6 +113,8 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
       'horario de funcionamento',
       'dias de trabalho',
       'cadeiras',
+      'profissionais ao mesmo tempo',
+      'capacidade',
       'almoco',
     ],
   },

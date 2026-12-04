@@ -128,7 +128,7 @@ test('comparação no celular: um cartão por linha, com o nome da coluna', asyn
 test('textos respeitam o tamanho de letra do celular e a página de vendas desenha perto', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/barbearia');
   await expect(page.locator('meta[name="text-scale"]')).toHaveAttribute('content', 'scale');
   await expect(page.locator('section[aria-labelledby="faq"]')).toHaveCSS(
     'content-visibility',

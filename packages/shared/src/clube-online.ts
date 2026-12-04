@@ -183,7 +183,7 @@ export function textoConviteClube(d: {
 }): string {
   const ola = d.cliente ? `Oi, ${d.cliente.trim().split(/\s+/)[0]}!` : 'Oi!';
   return [
-    `${ola} Aqui é da ${d.barbearia}. 💈`,
+    `${ola} Aqui é da ${d.barbearia}.`,
     `Que tal assinar o *${d.plano}* por ${formatarMoeda(d.valor)} por mês? Você garante seus atendimentos e paga uma vez só, no Pix ou no cartão.`,
     `É só assinar por aqui: ${d.link}`,
   ].join('\n\n');
