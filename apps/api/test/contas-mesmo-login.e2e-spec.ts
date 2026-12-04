@@ -83,11 +83,16 @@ describe('duas contas, um login', () => {
     const clientes = (await nova.get('/clientes').expect(200)).body;
     expect(Array.isArray(clientes) ? clientes : clientes.itens).toEqual([]);
     // A sessão da conta de antes já lista o negócio novo.
-    expect((await dono.get('/auth/eu').expect(200)).body.outrasContas).toContainEqual({
-      contaId: novaContaId,
-      nome: 'Clínica Bela',
-      licenca: 'estetica',
-    });
+    expect((await dono.get('/auth/eu').expect(200)).body.outrasContas).toContainEqual(
+      // Com o produto e o plano, para distinguir negócios com o mesmo nome (04/12/2026).
+      expect.objectContaining({
+        contaId: novaContaId,
+        nome: 'Clínica Bela',
+        licenca: 'estetica',
+        segmento: 'estetica',
+        plano: 'basico',
+      }),
+    );
   });
 
   it('o login entra no negócio pedido (o último do aparelho); sem pedido, no mais antigo', async () => {

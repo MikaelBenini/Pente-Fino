@@ -6,7 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/app',
     name: 'Pente Fino',
     short_name: 'Pente Fino',
-    description: 'Gestão de barbearia: agenda, comandas, comissões e lucro real.',
+    description:
+      'Atendimento no WhatsApp e gestão do seu negócio: agenda, comandas, comissões e lucro real.',
     lang: 'pt-BR',
     start_url: '/app',
     scope: '/',

@@ -1,4 +1,12 @@
-import { DIAS_TESTE, textoEconomiaAnual } from '@pente-fino/shared';
+import {
+  DIAS_TESTE,
+  formatarMoeda,
+  PRECO_AGENDA_ATENDIMENTO,
+  precoPorMes,
+  textoEconomiaAnual,
+} from '@pente-fino/shared';
+import { Bot, Check } from 'lucide-react';
+import { LinkBotao } from '@/componentes/site/link-botao';
 import type { Metadata } from 'next';
 import { CartoesPlanos } from '@/componentes/site/cartoes-planos';
 import { ComparativoPlanos } from '@/componentes/site/comparativo-planos';
@@ -10,7 +18,7 @@ import { LinkCadastro, OfertaLancamento } from '@/componentes/site/oferta-lancam
 
 export const metadata: Metadata = {
   title: 'Planos e preços',
-  description: `Agenda a partir de R$ 10/mês; Básico, Pro e Premium a partir de R$ 66,90/mês no anual. ${DIAS_TESTE} dias grátis, sem cartão e sem fidelidade.`,
+  description: `Bot de WhatsApp para qualquer negócio por ${formatarMoeda(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento'))}/mês e o sistema completo para barbearia e beleza a partir de R$ 10/mês. ${DIAS_TESTE} dias grátis, sem cartão e sem fidelidade.`,
   alternates: { canonical: '/planos' },
 };
 
@@ -58,7 +66,18 @@ function jsonLd() {
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, Android, iOS',
     url: `${URL_SITE}/planos`,
-    offers: ofertasJsonLd(),
+    offers: [
+      ofertasJsonLd(),
+      // Vitrine (04/12/2026): o bot de WhatsApp para qualquer negócio.
+      {
+        '@type': 'Offer',
+        name: 'Bot de WhatsApp',
+        price: (precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento') / 100).toFixed(
+          2,
+        ),
+        priceCurrency: 'BRL',
+      },
+    ],
   };
 }
 
@@ -80,13 +99,55 @@ export default function Pagina() {
             Planos e preços
           </p>
           <h1 className="font-denso text-5xl leading-[0.95] font-bold uppercase sm:text-6xl">
-            Um preço por barbearia, não por cadeira vazia
+            Do bot de WhatsApp ao sistema completo
           </h1>
           <p className="text-lg text-tinta-suave">
             {DIAS_TESTE} dias grátis com tudo do plano. Sem cartão, sem fidelidade, sem taxa de
             implantação.
           </p>
         </div>
+        {/* Vitrine (04/12/2026): o bot de WhatsApp para qualquer negócio vem antes dos sistemas. */}
+        <section
+          aria-labelledby="plano-bot"
+          className="grid gap-6 rounded-2xl border border-modulo/70 bg-superficie p-6 md:grid-cols-[1fr_auto] md:items-center"
+        >
+          <div className="flex flex-col gap-3">
+            <h2 id="plano-bot" className="flex items-center gap-3 text-2xl font-semibold">
+              <Bot aria-hidden className="size-7 text-modulo-texto" /> Bot de WhatsApp, para
+              qualquer negócio
+            </h2>
+            <p className="font-denso text-4xl font-bold tabular-nums">
+              {formatarMoeda(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento'))}
+              <span className="font-sans text-base font-normal text-tinta-suave">
+                {' '}
+                por mês, por número de WhatsApp
+              </span>
+            </p>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {[
+                'Menu do seu jeito, respondendo na hora',
+                'Produtos e preços, pedido e orçamento',
+                'Atendente assume quando precisa',
+                'Sem custo por mensagem',
+              ].map((i) => (
+                <li key={i} className="flex gap-2">
+                  <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />
+                  {i}
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm text-tinta-suave">
+              Atende com horário marcado? Some a Agenda por mais{' '}
+              {formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)}/mês.
+            </p>
+          </div>
+          <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>
+            Testar o bot grátis
+          </LinkBotao>
+        </section>
+        <h2 className="font-denso text-3xl font-bold uppercase">
+          Sistema completo para barbearia e beleza
+        </h2>
         <CartoesPlanos />
       </section>
 

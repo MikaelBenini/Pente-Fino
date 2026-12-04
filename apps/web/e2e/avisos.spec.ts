@@ -64,13 +64,15 @@ test('caixa com diferença: o gestor recebe o aviso e abre o caixa pelo link', a
   const gestor = await (await browser.newContext()).newPage();
   await entrar(gestor, 'gestor@demo.pentefino.dev');
   const sino = gestor
-    .getByRole('link', { name: /^Avisos: \d+ não lidos?$/ })
+    // O sino abre o painel de avisos na própria tela (04/12/2026).
+    .getByRole('button', { name: /^Avisos: \d+ não lidos?$/ })
     .filter({ visible: true });
   await expect(sino).toBeVisible();
   await sino.click();
-  await expect(gestor.getByRole('heading', { name: 'Avisos' })).toBeVisible();
+  const painel = gestor.getByRole('dialog', { name: 'Avisos' });
+  await expect(painel).toBeVisible();
   const ddmm = `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
-  const aviso = gestor
+  const aviso = painel
     // Avisos agrupados por dia desde 16/11/2026: o de hoje fica em "Hoje".
     .getByRole('region', { name: 'Hoje' })
     .getByRole('link', { name: new RegExp(`Caixa de ${ddmm} fechado com diferença`) })

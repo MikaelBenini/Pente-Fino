@@ -21,6 +21,7 @@ import { ErroApi } from '@/lib/api';
 import { Aviso } from '../aviso';
 import { Estado, Ficha, Tabela, td, th } from '../pagina';
 import { adminApi } from './admin-api';
+import { rotulosDasContas } from './rotulo-conta';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível concluir.';
@@ -470,7 +471,10 @@ export function AuditoriaAdmin({ onAbrirConta }: { onAbrirConta: (id: string) =>
           onChange={(e) => setConta(e.target.value)}
           opcoes={[
             { valor: '', rotulo: 'Todas' },
-            ...(contas.data ?? []).map((c) => ({ valor: c.id, rotulo: c.nome })),
+            ...(() => {
+              const rotulos = rotulosDasContas(contas.data ?? []);
+              return (contas.data ?? []).map((c) => ({ valor: c.id, rotulo: rotulos.get(c.id)! }));
+            })(),
           ]}
         />
         <Campo

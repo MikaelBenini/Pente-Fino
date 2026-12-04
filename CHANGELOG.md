@@ -7,6 +7,16 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (pedidos de 04/12/2026 e auditoria funcional)
+
+- **Avisos num painel:** o sino abre os avisos por cima da tela, como o chat do suporte, sem ir para outra página.
+- **Trocar de negócio:** a tela de carregamento tem a cara do sistema e diz para qual negócio está indo; na lista, cada negócio mostra o produto e o plano (três "teste" não ficam mais iguais).
+- **Administração → Contas:** os negócios do mesmo dono numa linha só; "+ N negócios do mesmo dono" abre os outros, cada um com a ficha. A lista ficou mais rápida. No filtro da Auditoria, nomes repetidos mostram produto, plano e data.
+- **Sessão do admin expirada:** a tela avisa e pede para entrar de novo; depois do login, volta para a mesma aba.
+- **Simulador do bot:** depois de ATENDENTE, mandar MENU volta ao menu e o cliente segue (como no WhatsApp, enquanto ninguém assumiu). O teste abre no menu publicado e explica o rascunho vazio; os atalhos de resposta mostram só o número (a lista já está na mensagem).
+- **Bot com várias unidades:** o painel mostra o que cada unidade precisa para o bot atender, com o atalho para resolver.
+- **Miniatura dos links:** a prévia da página inicial no WhatsApp e nas redes mostra a proposta nova (bot para qualquer negócio e o sistema completo); a de barbearia ficou na página /barbearia. A página de Planos mostra o Bot de WhatsApp antes dos sistemas.
+
 ### Mudado (site)
 
 - **Vídeo novo na página inicial:** cerca de 50 s mostrando o bot de WhatsApp para qualquer negócio (a conversa, o menu, as conversas, o preço e a Agenda adicional) e o sistema completo para barbearia e beleza, com as telas atuais (topo de abas). As fotos do slideshow da página também foram refeitas com o topo novo.

@@ -35,7 +35,7 @@ export function PainelSuporte() {
       role="dialog"
       aria-labelledby="titulo-chat-suporte"
       onToggle={(e) => setAberto((e as unknown as ToggleEvent).newState === 'open')}
-      className="fixed inset-auto top-[calc(4rem+env(safe-area-inset-top))] right-2 m-0 max-h-[min(36rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-borda bg-superficie p-4 text-tinta shadow-2xl lg:top-20 lg:right-auto lg:left-[16.5rem]"
+      className="fixed inset-auto top-[calc(4rem+env(safe-area-inset-top))] right-2 m-0 max-h-[min(36rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-borda bg-superficie p-4 text-tinta shadow-2xl lg:right-6"
     >
       <div className="mb-3 flex items-start justify-between gap-3">
         <h2 id="titulo-chat-suporte" className="text-lg font-semibold">

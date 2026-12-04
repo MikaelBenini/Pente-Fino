@@ -62,6 +62,58 @@ export function TelaAvisos() {
   );
 }
 
+/**
+ * Avisos num painel que abre na própria tela, como o chat do suporte (pedido do dono em
+ * 04/12/2026: "não precisa abrir uma aba só pra elas, fica confuso"). Tocar num aviso com link
+ * leva à tela e fecha o painel.
+ */
+export function ConteudoPainelAvisos({ onFechar }: { onFechar: () => void }) {
+  const avisos = useAvisos();
+  const lerTodos = useAcao(() => api('avisos/lidos', { corpo: {} }), [chaveAvisos]);
+  const ler = useAcao((id: string) => api(`avisos/${id}/lido`, { corpo: {} }), [chaveAvisos]);
+  const naoLidos = avisos.data?.naoLidos ?? 0;
+  const [soNaoLidos, setSoNaoLidos] = useState(false);
+  const [assunto, setAssunto] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-4">
+      {naoLidos > 0 && (
+        <Botao
+          variante="secundario"
+          className="self-start"
+          carregando={lerTodos.isPending}
+          onClick={() => lerTodos.mutate(undefined)}
+        >
+          Marcar todos como lidos
+        </Botao>
+      )}
+      <ConviteNotificacoes />
+      <Estado consulta={avisos}>
+        {() =>
+          avisos.data!.avisos.length === 0 ? (
+            <EstadoVazio
+              icone={BellOff}
+              titulo="Nenhum aviso por enquanto"
+              texto="Quando algo precisar de você, aparece aqui."
+            />
+          ) : (
+            <ListaDeAvisos
+              avisos={avisos.data!.avisos}
+              soNaoLidos={soNaoLidos}
+              onSoNaoLidos={setSoNaoLidos}
+              assunto={assunto}
+              onAssunto={setAssunto}
+              onLer={(a) => {
+                if (!a.lidoEm) ler.mutate(a.id);
+                if (a.link) onFechar();
+              }}
+            />
+          )
+        }
+      </Estado>
+    </div>
+  );
+}
+
 /** "Hoje", "Ontem" ou a data, para agrupar os avisos por dia. */
 function diaDoAviso(iso: string, hoje: string, ontem: string): string {
   const dia = dataLocal(new Date(iso));

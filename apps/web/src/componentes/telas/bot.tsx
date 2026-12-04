@@ -59,6 +59,7 @@ import { api, ErroApi } from '@/lib/api';
 import { chaveBot, useAcao, useBot, useConexaoBot, useUnidadesDetalhe } from '@/lib/consultas';
 import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
+import { ProntaParaAtender } from '../pronta-para-atender';
 import { Automacoes } from './automacoes';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
@@ -482,11 +483,27 @@ function EditorDoBot({
         <Aviso tom="aviso">
           O link de agendamento está desligado em {semLink.map((u) => u.nome).join(', ')}. Quando o
           bot não consegue marcar pela conversa (sem serviço com preço ou profissional), “Agendar”
-          manda o link; sem ele, passa para um atendente.{' '}
+          manda o link; sem ele, o bot avisa que ainda não dá para marcar por ali.{' '}
           <Link href="/configuracoes?aba=link" className="font-semibold underline">
             Ligar o link
           </Link>
         </Aviso>
+      )}
+      {/* Auditoria de 04/12/2026: o que falta em cada unidade, com o atalho para resolver. */}
+      {!leitura && e.unidades.length > 1 && (
+        <details className="rounded-lg border border-borda p-3">
+          <summary className="cursor-pointer font-semibold">
+            O que cada unidade precisa para o bot atender
+          </summary>
+          <ul className="mt-3 grid gap-3 md:grid-cols-2">
+            {e.unidades.map((u) => (
+              <li key={u.id} className="flex flex-col gap-2">
+                <span className="font-semibold">{u.nome}</span>
+                <ProntaParaAtender unidadeId={u.id} />
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {problemas.length > 0 && !leitura && (
         <Aviso tom="aviso">
@@ -1219,9 +1236,8 @@ const NOTA_ACAO: Partial<Record<string, string>> = {
 function Simulador({ e }: { e: EstadoBot }) {
   const v = useVocabulario();
   const [unidadeId, setUnidadeId] = useState(e.unidades[0]?.id ?? '');
-  const [versao, setVersao] = useState<'rascunho' | 'publicado'>(
-    e.rascunho ? 'rascunho' : 'publicado',
-  );
+  // Auditoria de 04/12/2026: abre no que os clientes recebem (o publicado); o rascunho é escolha.
+  const [versao, setVersao] = useState<'rascunho' | 'publicado'>('publicado');
   const [cliente, setCliente] = useState('João Silva');
   const [fechado, setFechado] = useState(false);
   const [doAnuncio, setDoAnuncio] = useState(false);
@@ -1323,7 +1339,15 @@ function Simulador({ e }: { e: EstadoBot }) {
               : []),
             { valor: 'publicado', rotulo: 'O menu publicado' },
           ]}
-          dica={!e.rascunho ? 'Salve o rascunho no Menu para testá-lo aqui.' : undefined}
+          dica={
+            !e.rascunho
+              ? 'Salve o rascunho no Menu para testá-lo aqui.'
+              : versao === 'rascunho' && e.rascunho.menu.menu.opcoes.length === 0
+                ? 'O rascunho está sem opções: escolha "O menu publicado" para testar o que os clientes recebem.'
+                : versao === 'publicado'
+                  ? 'É o menu que os clientes recebem agora.'
+                  : 'Ainda não publicado: os clientes não veem isto.'
+          }
         />
         <Campo
           id="sim-cliente"
@@ -1423,17 +1447,21 @@ function Simulador({ e }: { e: EstadoBot }) {
         </div>
         {atalhos.length > 0 && (
           <div
-            className="flex flex-wrap gap-2 border-t border-borda px-4 pt-3"
+            className="flex flex-wrap items-center gap-2 border-t border-borda px-4 pt-3"
             aria-label="Respostas rápidas"
           >
+            {/* Auditoria de 04/12/2026: a lista já está na mensagem do bot; aqui, só o número. */}
+            <span className="text-sm text-tinta-suave">Responder:</span>
             {atalhos.map((a) => (
               <button
                 key={a.n}
                 type="button"
                 onClick={() => enviar(a.n)}
-                className="toque min-h-9 rounded-full border border-borda-forte px-3 text-sm hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
+                aria-label={`${a.n}: ${a.rotulo}`}
+                title={a.rotulo}
+                className="toque grid min-h-9 min-w-9 place-items-center rounded-full border border-borda-forte px-2 text-sm font-semibold tabular-nums hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
               >
-                {a.n}. {a.rotulo}
+                {a.n}
               </button>
             ))}
           </div>

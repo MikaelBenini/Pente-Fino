@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { papelSchema } from './papeis.js';
 import type { Funcao, Segmento } from './vocabulario.js';
 import type { Licenca } from './licencas.js';
+import type { PlanoConta } from './planos.js';
 
 export const emailSchema = z
   .string({ error: 'Informe o e-mail.' })
@@ -116,7 +117,14 @@ export interface UsuarioSessao {
   /** Logo do negócio (Configurações), no topo do menu; null = a inicial na cor do negócio. */
   logoConta?: string | null;
   /** Os outros negócios com o mesmo login (mesmo e-mail e senha), para trocar pelo menu. */
-  outrasContas: { contaId: string; nome: string; licenca: Licenca }[];
+  outrasContas: {
+    contaId: string;
+    nome: string;
+    licenca: Licenca;
+    /** Produto e plano: distinguem negócios com o mesmo nome (auditoria de 04/12/2026). */
+    segmento?: Segmento;
+    plano?: PlanoConta;
+  }[];
   /** E-mail confirmado (só o cadastro pelo site começa sem): até lá, não agenda nem convida. */
   emailConfirmado: boolean;
   /** Admin F5: sessão da equipe do Pente Fino com o consentimento do dono, só leitura. */
