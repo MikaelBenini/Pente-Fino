@@ -27,8 +27,10 @@ import {
   faturasDaPlataforma,
   configuracaoDoSistema,
   configuracaoSmtp,
+  configuracaoIaCreditos,
   decifrar,
 } from '@pente-fino/db';
+import { testarChaveIa } from '@pente-fino/ia';
 import {
   avisoGeralSchema,
   configClubeOnlineSchema,
@@ -84,6 +86,12 @@ import {
   relatorioCupons,
   type ResultadoDoCupom,
   temVerificacaoGoogle,
+  finalDaChave,
+  iaCreditosGuardadaSchema,
+  type IaCreditosNaTela,
+  type ResultadoTesteIa,
+  salvarChaveIaSchema,
+  testarChaveIaSchema,
 } from '@pente-fino/shared';
 import { Queue } from 'bullmq';
 import { z } from 'zod';
@@ -610,6 +618,79 @@ export class AdminConfigController {
           remetente: env.EMAIL_FROM ?? 'Pente Fino <nao-responda@pentefino.dev>',
         };
     return { dados, origem: g.success ? `SMTP ${g.data.host}` : 'SMTP do .env' };
+  }
+
+  // ─── Chave da Anthropic dos créditos de IA (pedido do dono em 30/11/2026) ───
+
+  @Get('configuracoes/ia')
+  @ApiOperation({ summary: 'De onde vem a chave dos créditos de IA (nunca a chave)' })
+  async iaCreditos(): Promise<IaCreditosNaTela> {
+    const g = iaCreditosGuardadaSchema.safeParse(await configuracaoIaCreditos(this.banco.prisma));
+    if (g.success) return { origem: 'administracao', final: g.data.final };
+    const env = process.env.ANTHROPIC_API_KEY_CREDITOS;
+    return env
+      ? { origem: 'servidor', final: finalDaChave(env) }
+      : { origem: 'nenhuma', final: null };
+  }
+
+  @Put('configuracoes/ia')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Salvar a chave dos créditos de IA (cifrada; o worker usa na hora)' })
+  async salvarIaCreditos(
+    @Corpo(salvarChaveIaSchema) d: { chave: string },
+    @AdminAtual() a: AdminAutenticado,
+    @IpDaRequisicao() ip: string | null,
+  ): Promise<void> {
+    const final = finalDaChave(d.chave);
+    // A chave nunca vai para a auditoria (nem cifrada): só o final.
+    await this.gravar(
+      'ia_creditos',
+      { chaveCifrada: cifrar(d.chave, this.config.plataforma.chave), final },
+      a,
+      ip,
+      { chave: `terminada em ${final}` },
+    );
+  }
+
+  @Delete('configuracoes/ia')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Tirar a chave da administração (volta à do .env, se houver)' })
+  async limparIaCreditos(
+    @AdminAtual() a: AdminAutenticado,
+    @IpDaRequisicao() ip: string | null,
+  ): Promise<void> {
+    await this.gravar('ia_creditos', null, a, ip, { voltarAoEnv: true });
+  }
+
+  @Post('configuracoes/ia/teste')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Testar uma chave colada (antes de salvar) ou, sem chave, a que está valendo',
+  })
+  async testarIaCreditos(
+    @Corpo(testarChaveIaSchema) d: { chave?: string },
+  ): Promise<ResultadoTesteIa> {
+    let chave = d.chave;
+    if (!chave) {
+      const g = iaCreditosGuardadaSchema.safeParse(await configuracaoIaCreditos(this.banco.prisma));
+      if (g.success) {
+        try {
+          chave = decifrar(g.data.chaveCifrada, this.config.plataforma.chave);
+        } catch {
+          throw Erros.conflito(
+            'A chave guardada não abre com a chave atual (PLATAFORMA_CHAVE mudou?). Salve a chave de novo.',
+          );
+        }
+      } else chave = process.env.ANTHROPIC_API_KEY_CREDITOS || undefined;
+    }
+    if (!chave)
+      return {
+        ok: false,
+        mensagem: 'Nenhuma chave para testar. Cole a chave e teste.',
+        resposta: null,
+        ms: 0,
+      };
+    return testarChaveIa(chave);
   }
 
   @Post('configuracoes/modelos-email/:chave/teste')

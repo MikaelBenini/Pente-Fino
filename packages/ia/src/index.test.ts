@@ -1,7 +1,7 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { ferramenta, mensagensDoHistorico, responderComIa } from './index.js';
+import { ferramenta, mensagensDoHistorico, responderComIa, testarChaveIa } from './index.js';
 
 const usage = { input_tokens: 100, output_tokens: 20 } as Anthropic.Usage;
 const msg = (content: unknown[], stop_reason: Anthropic.StopReason): Anthropic.Message =>
@@ -124,5 +124,33 @@ describe('responderComIa', () => {
       cliente: laco.cliente,
     });
     expect(r).toMatchObject({ texto: null, paraEquipe: true });
+  });
+
+  it('testar a chave (administração): funciona, recusada ou sem crédito, em português', async () => {
+    const ok = falso([msg([{ type: 'text', text: 'funcionando' }], 'end_turn')]);
+    expect(await testarChaveIa('k', ok.cliente)).toMatchObject({
+      ok: true,
+      resposta: 'funcionando',
+    });
+    expect(ok.create.mock.calls[0]![0].max_tokens).toBeLessThanOrEqual(20);
+    const erro = (e: Error) =>
+      ({ messages: { create: vi.fn(async () => Promise.reject(e)) } }) as never;
+    const recusada = await testarChaveIa(
+      'k',
+      erro(new Anthropic.AuthenticationError(401, undefined, 'invalid x-api-key', new Headers())),
+    );
+    expect(recusada).toMatchObject({ ok: false, mensagem: expect.stringMatching(/recusou/) });
+    const semCredito = await testarChaveIa(
+      'k',
+      erro(
+        new Anthropic.BadRequestError(
+          400,
+          undefined,
+          'Your credit balance is too low',
+          new Headers(),
+        ),
+      ),
+    );
+    expect(semCredito.mensagem).toMatch(/sem crédito/);
   });
 });

@@ -125,15 +125,46 @@ export function resumoDaConfigIa(c: ConfigIa, limiteTexto: string): string {
 }
 
 /** Entrada da tela: a configuração e, só quando muda, a chave (nunca devolvida depois). */
+export const chaveAnthropicSchema = z
+  .string()
+  .trim()
+  .regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, {
+    error: 'Cole a chave da Anthropic (começa com sk-ant-).',
+  });
+
 export const salvarConfigIaSchema = configIaSchema.extend({
-  chave: z
-    .string()
-    .trim()
-    .regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, {
-      error: 'Cole a chave da Anthropic (começa com sk-ant-).',
-    })
-    .optional(),
+  chave: chaveAnthropicSchema.optional(),
 });
+
+// ─── Chave dos créditos (administração) ───────────────────────────────────
+
+/** A chave da plataforma para os créditos, guardada cifrada na administração (com PLATAFORMA_CHAVE). */
+export const iaCreditosGuardadaSchema = z.object({
+  chaveCifrada: z.string().min(1),
+  /** Os 4 últimos caracteres, para reconhecer na tela. */
+  final: z.string(),
+});
+export type IaCreditosGuardada = z.infer<typeof iaCreditosGuardadaSchema>;
+
+/** O que a administração vê: de onde vem a chave dos créditos (nunca a chave). */
+export interface IaCreditosNaTela {
+  origem: 'administracao' | 'servidor' | 'nenhuma';
+  final: string | null;
+}
+
+/** Testar uma chave colada (antes de salvar) ou, sem chave, a que está valendo. */
+export const testarChaveIaSchema = z.object({ chave: chaveAnthropicSchema.optional() });
+export const salvarChaveIaSchema = z.object({ chave: chaveAnthropicSchema });
+
+export interface ResultadoTesteIa {
+  ok: boolean;
+  mensagem: string;
+  /** O que o modelo respondeu ao teste (quando respondeu). */
+  resposta: string | null;
+  ms: number;
+}
+
+export const finalDaChave = (chave: string) => chave.slice(-4);
 export type SalvarConfigIa = z.infer<typeof salvarConfigIaSchema>;
 
 export interface UsoTokens {
