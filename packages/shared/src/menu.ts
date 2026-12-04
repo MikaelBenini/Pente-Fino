@@ -129,6 +129,10 @@ export const RECURSO_DA_TELA: Partial<Record<IdMenu, Recurso>> = {
   comissoes: 'comissoes',
   // As sessões saem na comanda.
   pacotes: 'operacao',
+  // Relatório de testes em produção (30/11/2026): Bot, Conversas e Clube abriam em qualquer plano.
+  bot: 'bot',
+  conversas: 'bot',
+  clube: 'clube',
 };
 
 /** Telas de uma função da conta (ADR 0014): só aparecem com a função ligada. */

@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (menus seguem o plano)
+
+- **Bot, Conversas do bot e Clube** só aparecem no menu no plano que os traz (Pro em diante; no Básico, Bot e Conversas com as Automações). Nos outros, ficam no grupo "Em outros planos" com cadeado e, ao abrir, mostram o que fazem e em que plano estão, sem abrir formulário.
+- A tela de convite diz o plano certo ("Faz parte do plano Pro"), não sempre o Básico; experimentar 7 dias continua só para as telas do Básico.
+- A **Lista de espera** da agenda só aparece com o recurso; a coluna **Margem** dos produtos, só no plano com o lucro real (Premium).
+- Responder, assumir e devolver conversas passam a ser conferidos pelo plano também no servidor.
+
 ### Mudado (bot de WhatsApp para qualquer negócio)
 
 - **O bot de WhatsApp serve a qualquer negócio**, não só a quem marca horário. A conta nova recebe um menu geral: "Produtos e preços", "Fazer um pedido ou orçamento" (vai direto para a equipe), "Endereço e horário" e "Falar com um atendente". Continua R$ 49,90 por número.

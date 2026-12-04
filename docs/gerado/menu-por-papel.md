@@ -24,12 +24,12 @@ Fonte: `packages/shared/src/menu.ts` (`ITENS_MENU`, `menuPara`). A tela só apar
 | Comissões | `/comissoes` | Minha comissão |  |  |  | sim | comissoes |
 | Serviços | `/servicos` | Configurações | sim | sim |  |  |  |
 | Produtos | `/produtos` | Configurações | sim | sim |  |  |  |
-| Clube | `/clube` | Configurações | sim | sim |  |  |  |
+| Clube | `/clube` | Configurações | sim | sim |  |  | clube |
 | Pacotes | `/pacotes` | Configurações | sim | sim |  |  | operacao |
 | Fichas | `/fichas` | Configurações | sim | sim |  |  |  |
 | Minha página | `/pagina` | Atendimento | sim | sim |  |  |  |
-| Bot | `/bot` | Atendimento | sim | sim |  |  |  |
-| Conversas do bot | `/conversas` | Atendimento | sim | sim | sim |  |  |
+| Bot | `/bot` | Atendimento | sim | sim |  |  | bot |
+| Conversas do bot | `/conversas` | Atendimento | sim | sim | sim |  | bot |
 | Configurações | `/configuracoes` | Configurações | sim | sim |  |  |  |
 | Perfil | `/perfil` | Conta |  |  |  | sim |  |
 | Ajuda | `/ajuda` | Conta | sim | sim | sim | sim |  |

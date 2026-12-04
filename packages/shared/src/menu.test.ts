@@ -103,12 +103,26 @@ describe('menuDoPlano (Plano Agenda)', () => {
     expect(ids).toEqual(
       expect.arrayContaining(['inicio', 'agenda', 'clientes', 'equipe', 'bot', 'pagina']),
     );
+    expect(ids).not.toContain('clube');
   });
 
-  it('do Básico em diante o menu continua o mesmo', () => {
+  it('do Pro em diante o menu é o inteiro', () => {
     const dono = menuPara(['dono']);
-    expect(menuDoPlano(dono, 'basico')).toEqual(dono);
+    expect(menuDoPlano(dono, 'pro')).toEqual(dono);
     expect(menuDoPlano(dono, 'premium')).toEqual(dono);
+  });
+
+  // Relatório de testes em produção (30/11/2026): Bot, Conversas e Clube abriam em qualquer plano.
+  it('Básico: sem Bot, Conversas e Clube; com as Automações, Bot e Conversas voltam', () => {
+    const ids = (automacoes: boolean) =>
+      menuDoPlano(menuPara(['dono']), 'basico', automacoes).map((i) => i.id);
+    for (const fora of ['bot', 'conversas', 'clube']) expect(ids(false)).not.toContain(fora);
+    expect(ids(false)).toEqual(expect.arrayContaining(['comandas', 'caixa', 'financeiro']));
+    expect(ids(true)).toEqual(expect.arrayContaining(['bot', 'conversas']));
+    expect(ids(true)).not.toContain('clube');
+    // Agenda sem as Automações: nem bot nem clube.
+    const agenda = menuDoPlano(menuPara(['dono']), 'agenda').map((i) => i.id);
+    for (const fora of ['bot', 'conversas', 'clube']) expect(agenda).not.toContain(fora);
   });
 });
 
