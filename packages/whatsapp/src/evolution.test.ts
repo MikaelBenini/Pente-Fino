@@ -108,7 +108,7 @@ describe('ProvedorEvolution', () => {
     const { provedor, chamadas } = evolution({
       'GET /instance/connectionState/pf-1': [200, { instance: { state: 'open' } }],
       // Sessão quebrada: o logout falha, mas a instância é apagada do mesmo jeito.
-      'DELETE /instance/logout/pf-1': [400, { response: { message: 'not connected' } }],
+      'DELETE /instance/logout/pf-1': [500, { response: { message: ['Connection Closed'] } }],
       'DELETE /instance/delete/pf-1': [200, {}],
     });
     await provedor.desconectar('pf-1');
