@@ -15,6 +15,7 @@ import {
   dividirEmParcelas,
   MAXIMO_PARCELAS,
   type FluxoDeCaixa,
+  percentualMostravel,
 } from '@pente-fino/shared';
 import {
   Abas,
@@ -141,9 +142,20 @@ function Resultado({ mes }: { mes: string }) {
                 {linha('Lucro do mês', i.lucro, { forte: true })}
               </dl>
               <p className="pt-1 text-sm text-tinta-suave">
-                Custos operacionais: {formatarFracao(i.percentualDespesas)} do faturamento
-                (comissões {formatarFracao(i.percentualComissoes)} · despesas{' '}
-                {formatarFracao(Math.max(0, i.percentualDespesas - i.percentualComissoes))}).
+                {percentualMostravel(i.percentualDespesas, i.faturamento) ? (
+                  <>
+                    Custos operacionais: {formatarFracao(i.percentualDespesas)} do faturamento
+                    (comissões {formatarFracao(i.percentualComissoes)} · despesas{' '}
+                    {formatarFracao(Math.max(0, i.percentualDespesas - i.percentualComissoes))}).
+                  </>
+                ) : (
+                  <>
+                    Custos operacionais: {formatarMoeda(i.despesasOperacionais)} (comissões{' '}
+                    {formatarMoeda(i.comissoes)} · despesas{' '}
+                    {formatarMoeda(Math.max(0, i.despesasOperacionais - i.comissoes))}). Com{' '}
+                    {formatarMoeda(i.faturamento)} de faturamento, a porcentagem não diz muito.
+                  </>
+                )}
               </p>
             </div>
             <div className="flex flex-col self-start rounded-lg border border-borda bg-superficie px-5 py-3 text-lg">

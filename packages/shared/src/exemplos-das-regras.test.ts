@@ -7,7 +7,12 @@ import { precoPorMes } from './planos.js';
 import { comissaoDoClube } from './clube.js';
 import { comissaoItem } from './dinheiro.js';
 import { proximoHorarioDeEnvio } from './estado-conversa.js';
-import { calcularIndicadores, diasDeTrabalho, projetar } from './indicadores.js';
+import {
+  calcularIndicadores,
+  diasDeTrabalho,
+  percentualMostravel,
+  projetar,
+} from './indicadores.js';
 import { restanteAposSinal } from './sinal.js';
 import { telefoneCanonico } from './whatsapp.js';
 import { dividirEmParcelas } from './esquemas-resultados.js';
@@ -318,5 +323,11 @@ describe('regras-de-negocio.md: bot de WhatsApp com a Agenda adicional (ADR 0021
       );
     expect(preco({ agendaContratada: true, agendaCortesia: false })).toBe(8980);
     expect(preco({ agendaContratada: true, agendaCortesia: true })).toBe(7980);
+  });
+});
+
+describe('regras-de-negocio.md: porcentagem sobre o faturamento', () => {
+  it('R$ 35,00 de faturamento e R$ 6.014,00 de custos: não mostra 17.182,9%', () => {
+    expect(percentualMostravel(601_400 / 3_500, 3_500)).toBe(false);
   });
 });
