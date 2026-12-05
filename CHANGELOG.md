@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (reteste de 05/12/2026)
+
+- **Início da licença Bot sem Agenda:** mostra o WhatsApp (conectado ou não), quem espera atendente, as conversas de hoje e o que dá para fazer; a Agenda aparece só como adicional, com o preço. Antes mostrava calendário e "Agenda ocupada".
+- **Diálogos:** o Shift+Tab no Fechar não sai mais da janela em nenhuma largura de tela.
+- **Agenda sem ninguém para atender:** o botão vira "Cadastrar a equipe", em vez de abrir um formulário que não dá para concluir.
+- **Textos por segmento:** as sugestões de categoria e o exemplo de combo do cadastro de serviço e do assistente com IA seguem o tipo de negócio (unhas: "mão + pé"); o link do horário oferece falar com o nome do negócio; "Abrir outro negócio" fala de todos os negócios e do desconto em cada um a mais.
+
 ### Corrigido (WhatsApp, 05/12/2026)
 
 - **Desconectar e conectar com a sessão quebrada:** o "sair da sessão" falhava no serviço do WhatsApp e o painel mostrava "O serviço do WhatsApp não respondeu". Agora a sessão é apagada mesmo assim e o Conectar mostra o QR Code.

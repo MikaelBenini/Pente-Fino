@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MENU_BOT_PADRAO, mensagensBotPadrao, menuBotPadrao, sobreMensagemBot } from './bot.js';
 import {
+  exemplosDoSegmento,
   comArtigo,
   comVocabulario,
   comVocabularioEmTudo,
@@ -106,5 +107,14 @@ describe('bot pronto no vocabulário do segmento', () => {
     );
     expect(mensagensBotPadrao(e).pesquisa_barbearia).toContain('para a clínica (ambiente');
     expect(sobreMensagemBot(e).pesquisa_barbearia.nome).toBe('Pesquisa: nota da clínica');
+  });
+});
+
+describe('exemplos dos formulários por segmento', () => {
+  it('unhas não sugere barba; segmento desconhecido usa o neutro', () => {
+    expect(exemplosDoSegmento('unhas').categorias).not.toMatch(/Barba/);
+    expect(exemplosDoSegmento('unhas').combo).toBe('mão + pé');
+    expect(exemplosDoSegmento('barbearia').combo).toBe('corte + barba');
+    expect(exemplosDoSegmento('xyz').categorias).toBe('Atendimento, Consulta, Pacote');
   });
 });

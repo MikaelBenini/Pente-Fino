@@ -4,6 +4,7 @@
 // 01/12/2026): perguntas em linguagem simples, uma de cada vez — usar ou não, quando responde, em
 // que horário, quem paga e até quanto gastar —, com o resumo em uma frase no topo. O gestor só vê.
 import {
+  exemplosDoSegmento,
   formatarMoeda,
   lerMoeda,
   PACOTES_CREDITOS_IA,
@@ -313,7 +314,7 @@ function Painel({ s }: { s: SituacaoIa }) {
             <CampoTexto
               id="ia-recado"
               rotulo="Recado para o assistente (opcional)"
-              dica={`O jeito do seu negócio, em poucas frases. Ex.: “Sempre ofereça o combo corte + barba.” “Não atendemos criança.” Até ${RECADO_IA_MAXIMO} letras.`}
+              dica={`O jeito do seu negócio, em poucas frases. Ex.: “Sempre ofereça o combo ${exemplosDoSegmento(v.segmento).combo}.” “Não atendemos criança.” Até ${RECADO_IA_MAXIMO} letras.`}
               rows={3}
               maxLength={RECADO_IA_MAXIMO}
               disabled={!dono}

@@ -120,8 +120,8 @@ test('site: o foco do teclado fica visível nos links e botões', async ({ page 
 // Auditoria de 04/12/2026: o foco saía do diálogo de Novo agendamento com Tab e Shift+Tab.
 test('diálogo prende o foco: Shift+Tab no primeiro vai ao último e Tab no último volta', async ({
   page,
-}, info) => {
-  test.skip(info.project.name === 'celular', 'teclado no computador');
+}) => {
+  // Reteste de 05/12/2026: vale também na tela estreita (o Fechar não pode sair da volta).
   await entrar(page, 'recepcao.centro@demo.pentefino.dev');
   await page.goto('/agenda');
   await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
@@ -149,4 +149,11 @@ test('novo agendamento abre no dia que está na agenda', async ({ page }, info) 
   await page.getByRole('button', { name: 'Próximo' }).first().click();
   await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
   await expect(dialogo.getByLabel('Dia')).not.toHaveValue(hoje);
+  // Na visão Semana, a semana seguinte também vale para o formulário.
+  const diaAntes = await dialogo.getByLabel('Dia').inputValue();
+  await dialogo.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('radio', { name: 'semana' }).click();
+  await page.getByRole('button', { name: 'Próximo' }).first().click();
+  await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
+  await expect(dialogo.getByLabel('Dia')).not.toHaveValue(diaAntes);
 });

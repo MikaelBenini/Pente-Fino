@@ -147,6 +147,8 @@ function ConteudoAgenda() {
   const [de, ate] = periodo(visao, dia);
   const agenda = useAgenda(unidadeId, de, ate);
   const [novo, setNovo] = useState(false);
+  const vocab = useVocabulario();
+  const semEquipe = agenda.data?.profissionais.length === 0;
   // Painel M6: depois de agendar, fica na Agenda com o aviso e o atalho para a comanda.
   const [agendado, setAgendado] = useState<{ id: string; inicio: string } | null>(null);
   useEffect(() => {
@@ -207,23 +209,33 @@ function ConteudoAgenda() {
           unidadeId && (
             <AcoesDaTela
               principal={
-                <Botao onClick={() => setNovo(true)}>
-                  <Plus aria-hidden className="size-5" /> Novo agendamento
-                </Botao>
+                // Reteste de 05/12/2026: sem ninguém para atender, o formulário abria e não tinha
+                // como concluir. O botão vira o atalho para cadastrar a equipe.
+                semEquipe ? (
+                  <IrPara rota="/equipe">Cadastrar a equipe</IrPara>
+                ) : (
+                  <Botao onClick={() => setNovo(true)}>
+                    <Plus aria-hidden className="size-5" /> Novo agendamento
+                  </Botao>
+                )
               }
-              secundarias={[
-                // Lista de espera só no plano que a traz (Pro, ou Básico com as Automações).
-                ...(temEspera
-                  ? [
-                      {
-                        rotulo: 'Lista de espera',
-                        icone: ListOrdered,
-                        onClick: () => setEspera(true),
-                      },
+              secundarias={
+                semEquipe
+                  ? []
+                  : [
+                      // Lista de espera só no plano que a traz (Pro, ou Básico com as Automações).
+                      ...(temEspera
+                        ? [
+                            {
+                              rotulo: 'Lista de espera',
+                              icone: ListOrdered,
+                              onClick: () => setEspera(true),
+                            },
+                          ]
+                        : []),
+                      { rotulo: 'Bloquear horário', icone: Ban, onClick: () => setBloquear(true) },
                     ]
-                  : []),
-                { rotulo: 'Bloquear horário', icone: Ban, onClick: () => setBloquear(true) },
-              ]}
+              }
             />
           )
         }
@@ -295,9 +307,9 @@ function ConteudoAgenda() {
           agenda.data!.profissionais.length === 0 ? (
             <EstadoVazio
               icone={CalendarDays}
-              titulo="Nenhum profissional nesta unidade"
-              texto="Cadastre a equipe em Equipe. Depois, os horários de cada um aparecem aqui."
-              acao={<IrPara rota="/equipe">Ir para Equipe</IrPara>}
+              titulo={`Nenhum ${vocab.profissional.um} nesta unidade`}
+              texto={`Cadastre quem atende em Equipe. Depois, os horários de cada um aparecem aqui e dá para marcar.`}
+              acao={<IrPara rota="/equipe">Cadastrar a equipe</IrPara>}
             />
           ) : visao === 'dia' ? (
             <VisaoDia agenda={agenda.data!} dia={dia} />

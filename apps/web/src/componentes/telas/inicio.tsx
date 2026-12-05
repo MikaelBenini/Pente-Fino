@@ -1,11 +1,12 @@
 'use client';
 
-import { formatarMoeda, formatarNumero, planoDosRecursos } from '@pente-fino/shared';
+import { formatarMoeda, formatarNumero, planoDosRecursos, temAgenda } from '@pente-fino/shared';
 import { ChevronRight } from 'lucide-react';
 import { BarraMeta } from '@pente-fino/ui';
 import Link from 'next/link';
 import { useIndicadores, useMetas, useSituacaoConta } from '@/lib/consultas';
 import { InicioAgenda } from '../inicio-agenda';
+import { InicioBot } from '../inicio-bot';
 import { useEstadoConfiguracao } from './configuracao-inicial';
 import { limitesDoMes, mesAtual, nomeDoMes } from '@/lib/periodo';
 import { useApp } from '../contexto-app';
@@ -17,7 +18,7 @@ import { SeusNegocios } from '../seus-negocios';
 import { CabecalhoPagina, Estado } from '../pagina';
 
 export function TelaInicio() {
-  const { unidadeAtiva, unidades, papeis } = useApp();
+  const { unidadeAtiva, unidades, papeis, usuario } = useApp();
   const v = useVocabulario();
   const configuracao = useEstadoConfiguracao(papeis.includes('dono'));
   const mes = mesAtual();
@@ -30,6 +31,9 @@ export function TelaInicio() {
   const soAgenda =
     !!situacao &&
     planoDosRecursos(situacao.plano, situacao.experimentaAte, new Date()) === 'agenda';
+
+  // Licença Atendimento sem a Agenda (reteste de 05/12/2026): o Início do bot, sem calendário.
+  const semAgenda = !temAgenda(usuario.licenca, !!usuario.agenda);
 
   return (
     <div className="flex flex-col gap-8">
@@ -50,12 +54,21 @@ export function TelaInicio() {
         </Link>
       )}
       <SeusNegocios />
-      <PainelHoje soAgenda={soAgenda} />
-      {configuracao.data?.configurada !== false && <PrimeirosPassos />}
-      {soAgenda && situacao ? (
-        <InicioAgenda situacao={situacao} />
+      {semAgenda ? (
+        <>
+          {configuracao.data?.configurada !== false && <PrimeirosPassos />}
+          <InicioBot />
+        </>
       ) : (
-        <InicioDoMes metas={metas} indicadores={indicadores} nomeUnidade={nomeUnidade} />
+        <>
+          <PainelHoje soAgenda={soAgenda} />
+          {configuracao.data?.configurada !== false && <PrimeirosPassos />}
+          {soAgenda && situacao ? (
+            <InicioAgenda situacao={situacao} />
+          ) : (
+            <InicioDoMes metas={metas} indicadores={indicadores} nomeUnidade={nomeUnidade} />
+          )}
+        </>
       )}
     </div>
   );
