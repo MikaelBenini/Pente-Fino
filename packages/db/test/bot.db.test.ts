@@ -283,3 +283,40 @@ describe('pedido de atendente', () => {
     expect((await sessao())?.atendenteDesde).toEqual(agora);
   });
 });
+
+// Testes da conta de QA (05/12/2026): o envio falhava com a sessão caída e o painel seguia
+// "conectado". A falha de conexão marca o número como desconectado; outra falha, não.
+describe('falha de envio por conexão', () => {
+  it('marca o número como desconectado só quando a sessão caiu', async () => {
+    const [a, b] = await naMinhaConta((tx) =>
+      Promise.all(
+        ['um', 'dois'].map(async (texto) => {
+          const m = await tx.mensagem.create({
+            data: {
+              unidadeId,
+              telefone: '5511988880077',
+              direcao: 'saida',
+              texto,
+              status: 'pendente',
+            },
+          });
+          return m.id;
+        }),
+      ),
+    );
+    const status = () => naMinhaConta((tx) => tx.botConexao.findUnique({ where: { unidadeId } }));
+    await registrarEnvio(prisma, conta, a!, { ok: false, erro: 'POST x → 400: número inválido' });
+    expect((await status())?.status).toBe('conectado');
+    await registrarEnvio(prisma, conta, b!, {
+      ok: false,
+      erro: 'POST /message/sendText → 500: Connection Closed',
+    });
+    const c = await status();
+    expect(c).toMatchObject({ status: 'desconectado' });
+    expect(c?.caiuEm).toBeInstanceOf(Date);
+    // Volta como estava para os outros testes.
+    await naMinhaConta((tx) =>
+      tx.botConexao.update({ where: { unidadeId }, data: { status: 'conectado', caiuEm: null } }),
+    );
+  });
+});

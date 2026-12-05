@@ -7,6 +7,21 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (testes da conta de QA, 05/12/2026)
+
+- **WhatsApp travado em "conectado":** desconectar agora apaga a sessão no serviço do WhatsApp, e conectar depois de uma queda começa uma sessão nova com QR Code (antes voltava "conectado" sem QR e nada saía).
+- **Painel e conversas dizem a mesma coisa:** envio que falha porque a sessão caiu marca o número como desconectado (com o aviso de queda). A tela Bot mostra quando o estado foi conferido e avisa se as mensagens não estão saindo.
+- **Situação de cada mensagem:** o histórico mostra "na fila para enviar", "enviada", "falha no envio" ou "não enviada", com o motivo (por exemplo, "O WhatsApp da unidade estava desconectado").
+- **Atalho do 0 no bot:** vai numa linha à parte ("Digite 0 para escolher o horário", "Digite 0 para voltar ao menu"...), porque o WhatsApp mostrava o "0." como o próximo número da lista.
+- **Novo agendamento** abre no dia que está na agenda, e não sempre em hoje.
+- **Telas de outros planos:** abertas pelo endereço, o menu diz que é a apresentação das telas de outros planos e marca a tela aberta.
+
+### Corrigido (auditoria do site de 04/12/2026)
+
+- **Diálogos prendem o foco:** com o teclado, o Tab não sai mais do Novo agendamento (nem dos outros diálogos); do último campo volta ao primeiro, e o leitor de tela entende que é uma janela modal.
+- **Planos com o preço da promoção:** enquanto a oferta vale, cada plano mostra o valor com o cupom ao lado do preço cheio, e a calculadora de unidades explica que o desconto vale sobre o total, também no anual e nas unidades extras.
+- **Admin → Contas:** busca sem resultado mostra "Nenhuma conta corresponde à busca e aos filtros" e o botão "Limpar busca e filtros"; no celular, a tabela é uma região de rolagem identificada, com a dica de arrastar.
+
 ### Corrigido (financeiro)
 
 - **Porcentagem dos custos com faturamento baixo:** com menos de R$ 500 de faturamento (ou acima de 200%), o Financeiro e os Resultados mostram os custos em reais, em vez de porcentagens como 17.182,9%.

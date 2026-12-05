@@ -11,13 +11,20 @@ import {
   precoPorMes,
   resumoAnual,
   textoEconomiaAnual,
+  aplicarDesconto,
+  descontoQueVale,
+  OFERTA_LANCAMENTO,
+  formatarPercentualBp,
+  formatarData,
 } from '@pente-fino/shared';
 import { eventoGoogle } from './tag-google';
 import { cn } from '@pente-fino/ui';
 import { Check, Minus, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTabelaPrecos } from '@/lib/consultas';
-import { LinkCadastro } from './oferta-lancamento';
+import { LinkCadastro, useOfertaAtiva } from './oferta-lancamento';
+
+const semInscricao = () => () => {};
 
 const CHAMADA: Record<PlanoConta, string> = {
   agenda: 'Só a agenda, o link e o site, para começar.',
@@ -123,6 +130,22 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
   const [ciclo, setCiclo] = useState<Ciclo>('anual');
   const [unidades, setUnidades] = useState(2);
   const economiaPro = resumoAnual('pro', 1, tabela).economia;
+  // Auditoria de 04/12/2026: com a oferta no ar, o preço com o desconto aparece no mesmo bloco.
+  // Só depois de hidratar: a resposta do cupom (pedida pela faixa do topo) pode chegar antes de
+  // estes cartões hidratarem, e o texto a mais que o HTML do servidor não tinha fazia o React
+  // remontar a página (erro 418), apagando o que a pessoa já tinha digitado nas calculadoras.
+  const hidratado = useSyncExternalStore(
+    semInscricao,
+    () => true,
+    () => false,
+  );
+  const { ativa } = useOfertaAtiva();
+  const ofertaAtiva = hidratado && ativa;
+  const comOferta = (p: PlanoConta, valor: number) =>
+    ofertaAtiva
+      ? aplicarDesconto(valor, descontoQueVale(p, false, OFERTA_LANCAMENTO.descontoBp))
+      : valor;
+  const textoOferta = `com o cupom ${OFERTA_LANCAMENTO.codigo} (${formatarPercentualBp(OFERTA_LANCAMENTO.descontoBp)} para sempre, até ${formatarData(`${OFERTA_LANCAMENTO.ate}T12:00:00Z`)})`;
 
   return (
     <div className="flex flex-col gap-8">
@@ -190,6 +213,11 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
                   </span>
                   <span className="text-tinta-suave">/mês</span>
                 </p>
+                {comOferta(p, preco) < preco && (
+                  <p className="text-sm font-semibold text-acao-texto">
+                    {formatarMoeda(comOferta(p, preco))}/mês {textoOferta}
+                  </p>
+                )}
                 <p className="min-h-6 text-sm text-tinta-suave">
                   {ciclo === 'anual'
                     ? `${formatarMoeda(anual.total)} por ano · economia de ${formatarMoeda(anual.economia)}`
@@ -282,6 +310,15 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
               {ciclo === 'anual' && (
                 <span className="text-sm text-tinta-suave">
                   {formatarMoeda(resumoAnual('premium', unidades, tabela).total)} por ano
+                </span>
+              )}
+              {ofertaAtiva && (
+                <span className="text-sm font-semibold text-acao-texto">
+                  {formatarMoeda(
+                    comOferta('premium', precoPorMes('premium', ciclo, unidades, tabela)),
+                  )}
+                  /mês {textoOferta}. O desconto vale sobre o total, também no anual e nas unidades
+                  extras.
                 </span>
               )}
             </p>

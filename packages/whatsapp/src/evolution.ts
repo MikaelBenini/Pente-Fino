@@ -137,10 +137,19 @@ export class ProvedorEvolution implements ProvedorWhatsApp {
 
   async desconectar(instancia: string): Promise<void> {
     if (!(await this.existe(instancia))) return;
+    const nome = encodeURIComponent(instancia);
     try {
-      await this.api('DELETE', `/instance/logout/${encodeURIComponent(instancia)}`);
+      await this.api('DELETE', `/instance/logout/${nome}`);
     } catch (e) {
       // Já desconectada: nada a fazer.
+      if (!(e instanceof ErroProvedorWhatsApp && (e.status === 400 || e.status === 404))) throw e;
+    }
+    // Testes da conta de QA (05/12/2026): com a sessão quebrada no celular, a Evolution seguia
+    // dizendo "open" e o próximo Conectar voltava "conectado" sem QR. Apagar a instância faz o
+    // próximo Conectar criar uma sessão nova, sempre com QR.
+    try {
+      await this.api('DELETE', `/instance/delete/${nome}`);
+    } catch (e) {
       if (!(e instanceof ErroProvedorWhatsApp && (e.status === 400 || e.status === 404))) throw e;
     }
   }

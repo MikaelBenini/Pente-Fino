@@ -65,7 +65,7 @@ describe('texto', () => {
     );
     expect(
       textoDoMenu({ texto: 'Qual?', opcoes: MENU_BOT_PADRAO.menu.opcoes.slice(0, 1) }, {}, true),
-    ).toMatch(/1\. Agendar horário\n0\. Voltar$/);
+    ).toMatch(/1\. Agendar horário\n\nDigite 0 para voltar$/);
   });
 });
 
@@ -316,7 +316,7 @@ describe('conversa', () => {
     };
     const s0 = fala(null, 'oi', ctx(), m).sessao;
     const s1 = fala(s0, '1', ctx(), m);
-    expect(s1.respostas).toEqual(['Qual serviço?\n\n1. Pigmentação\n0. Voltar']);
+    expect(s1.respostas).toEqual(['Qual serviço?\n\n1. Pigmentação\n\nDigite 0 para voltar']);
     expect(fala(s1.sessao, '1', ctx(), m).respostas[0]).toBe('Leva 1 hora.');
     const volta = fala(s1.sessao, '0', ctx(), m);
     expect(volta.sessao.caminho).toEqual([]);

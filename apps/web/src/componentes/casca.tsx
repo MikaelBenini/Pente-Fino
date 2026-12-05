@@ -44,7 +44,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { useNomePapel } from '@/lib/vocabulario';
 import { useAvisos, useBot, useConversas, useSituacaoConta } from '@/lib/consultas';
@@ -302,6 +302,8 @@ function ativo(pathname: string, item: ItemMenu) {
  * aparecem logo abaixo. Grupo de uma tela só é o próprio link. A troca de negócio fica no nome do
  * negócio (antes, "Seus outros negócios" ocupava a barra lateral).
  */
+const semInscricao = () => () => {};
+
 function TopoComputador() {
   const c = useApp();
   const pathname = usePathname();
@@ -314,6 +316,15 @@ function TopoComputador() {
     pathname.startsWith('/conhecer') || bloqueados.some((i) => ativo(pathname, i));
   const [verBloqueados, setVerBloqueados] = useState(false);
   const abaBloqueados = naBloqueada || verBloqueados;
+  // /conhecer?tela=metas: a tela apresentada. Lida do endereço no navegador (sem Suspense na
+  // casca) e atualizada no clique, já que trocar só o ?tela= não muda o pathname.
+  const telaDoEndereco = useSyncExternalStore(
+    semInscricao,
+    () => new URLSearchParams(window.location.search).get('tela'),
+    () => null,
+  );
+  const [telaClicada, setTelaClicada] = useState<string | null>(null);
+  const telaApresentada = pathname.startsWith('/conhecer') ? (telaClicada ?? telaDoEndereco) : null;
   const linkTela = (item: ItemMenu, dataMenu = true) => {
     const Icone = ICONES_MENU[item.id];
     const ativoAqui = ativo(pathname, item);
@@ -377,7 +388,10 @@ function TopoComputador() {
                   {...(b.itens.length === 1 ? { 'data-menu': primeiro.id } : {})}
                   data-bolinha-topo={b.id}
                   aria-current={marcada ? 'true' : undefined}
-                  onClick={() => setVerBloqueados(false)}
+                  onClick={() => {
+                    setVerBloqueados(false);
+                    setTelaClicada(null);
+                  }}
                   className={classeAba(marcada)}
                 >
                   <span
@@ -433,13 +447,24 @@ function TopoComputador() {
             hidden={!abaBloqueados}
             className="-mx-1 flex gap-1 overflow-x-auto border-t border-borda py-2"
           >
+            {/* Testes da conta de QA (05/12/2026): abrir uma tela de outro plano pelo endereço trocava
+                o menu sem dizer por quê. A faixa diz o que é e marca a tela aberta. */}
+            <li className="flex min-h-11 items-center px-3 text-sm text-tinta-suave">
+              Apresentação das telas que vêm em outros planos:
+            </li>
             {bloqueados.map((item) => {
               const Icone = ICONES_MENU[item.id];
+              const aberta = ativo(pathname, item) || telaApresentada === item.id;
               return (
                 <li key={item.id}>
                   <Link
                     href={`/conhecer?tela=${item.id}`}
-                    className="flex min-h-11 items-center gap-2 rounded-md px-3 text-[0.95rem] font-medium whitespace-nowrap text-tinta-fraca hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco"
+                    aria-current={aberta ? 'page' : undefined}
+                    onClick={() => setTelaClicada(item.id)}
+                    className={cn(
+                      'flex min-h-11 items-center gap-2 rounded-md px-3 text-[0.95rem] font-medium whitespace-nowrap hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
+                      aberta ? 'bg-superficie-2 text-tinta' : 'text-tinta-fraca',
+                    )}
                   >
                     <Icone aria-hidden className="size-[1.125rem]" strokeWidth={1.75} />
                     {item.rotulo}

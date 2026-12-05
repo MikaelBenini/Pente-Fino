@@ -2,7 +2,7 @@
 // confirmação. Aqui só o que é puro (ler a resposta, montar as listas e o resumo); quem
 // consulta a agenda e grava é packages/db/src/agendar-bot.ts.
 import { textoTolerancia } from './atraso.js';
-import { normalizar } from './bot.js';
+import { normalizar, opcaoZero } from './bot.js';
 import { formatarHora, formatarMoeda } from './formatacao.js';
 
 /** Quantos dias com horário livre o bot mostra de uma vez. */
@@ -160,7 +160,7 @@ export function textoEscolherCanal(): string {
     '',
     '1. Por aqui, na conversa',
     '2. Pelo site (seu nome e telefone já vão preenchidos)',
-    '0. Voltar ao menu',
+    ...opcaoZero('voltar ao menu'),
   ].join('\n');
 }
 
@@ -182,7 +182,7 @@ export function textoServicos(
     'Qual serviço você quer? Responda o número. Depois dá para adicionar outro.',
     '',
     lista(linhas),
-    '0. Voltar ao menu',
+    ...opcaoZero('voltar ao menu'),
     ...(link ? ['', `Prefere marcar pelo site? ${link}`] : []),
     '',
     DICA_VOLTAR_MENU,
@@ -229,7 +229,7 @@ export function textoMaisServico(
     'Quer adicionar mais algum serviço? Responda o número.',
     '',
     lista(linhas),
-    '0. Não, escolher o horário',
+    ...opcaoZero('escolher o horário'),
   ].join('\n');
 }
 
@@ -238,12 +238,12 @@ export function textoProfissionais(nomes: readonly string[]): string {
     'Com quem você quer ser atendido?',
     '',
     lista(nomes),
-    '0. Sem preferência (o primeiro livre)',
+    ...opcaoZero('o primeiro horário livre, com qualquer um'),
   ].join('\n');
 }
 
 export function textoDias(rotulos: readonly string[]): string {
-  return ['Qual dia fica melhor?', '', lista(rotulos), '0. Voltar ao menu'].join('\n');
+  return ['Qual dia fica melhor?', '', lista(rotulos), ...opcaoZero('voltar ao menu')].join('\n');
 }
 
 export function textoHorarios(
@@ -261,7 +261,7 @@ export function textoHorarios(
     ...(avisar
       ? [`${inicios.length + (temMais ? 2 : 1)}. Nenhum serve: me avise se vagar neste dia`]
       : []),
-    '0. Outro dia',
+    ...opcaoZero('escolher outro dia'),
   ].join('\n');
 }
 
@@ -292,7 +292,7 @@ export function textoConfirmar(r: ResumoAgendamento): string {
     '1. Confirmar',
     '2. Escolher outro horário',
     ...(r.trocarProfissional ? ['3. Trocar o profissional'] : []),
-    '0. Cancelar',
+    ...opcaoZero('cancelar'),
   ].join('\n');
 }
 
@@ -356,7 +356,7 @@ export function textoAcoesDoHorario(h: HorarioDoCliente, hoje: string): string {
     '',
     '1. Remarcar',
     '2. Cancelar',
-    '0. Voltar ao menu',
+    ...opcaoZero('voltar ao menu'),
   ].join('\n');
 }
 

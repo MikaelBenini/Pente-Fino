@@ -104,6 +104,21 @@ describe('ProvedorEvolution', () => {
     await expect(provedor.desconectar('nada')).resolves.toBeUndefined();
   });
 
+  it('desconectar sai da sessão e apaga a instância (o próximo Conectar mostra o QR)', async () => {
+    const { provedor, chamadas } = evolution({
+      'GET /instance/connectionState/pf-1': [200, { instance: { state: 'open' } }],
+      // Sessão quebrada: o logout falha, mas a instância é apagada do mesmo jeito.
+      'DELETE /instance/logout/pf-1': [400, { response: { message: 'not connected' } }],
+      'DELETE /instance/delete/pf-1': [200, {}],
+    });
+    await provedor.desconectar('pf-1');
+    expect(chamadas.map((c) => `${c.metodo} ${c.caminho}`)).toEqual([
+      'GET /instance/connectionState/pf-1',
+      'DELETE /instance/logout/pf-1',
+      'DELETE /instance/delete/pf-1',
+    ]);
+  });
+
   it('envia texto com a chave e devolve o id da mensagem', async () => {
     const { provedor, chamadas } = evolution({
       'POST /message/sendText/pf-1': [201, { key: { id: 'MSG1' } }],

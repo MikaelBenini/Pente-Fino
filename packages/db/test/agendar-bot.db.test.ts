@@ -155,7 +155,7 @@ describe('agendar pela conversa', () => {
     const horarios = await fala(tel, '1');
     expect(horarios).toContain('Horários livres hoje (ter, 01/12):\n\n1. 09:00\n2. 09:15');
     expect(horarios).toContain(
-      '7. Ver mais horários\n8. Nenhum serve: me avise se vagar neste dia\n0. Outro dia',
+      '7. Ver mais horários\n8. Nenhum serve: me avise se vagar neste dia\n\nDigite 0 para escolher outro dia',
     );
     const mais = await fala(tel, '7');
     expect(mais).toMatch(/1\. 10:30/);
@@ -200,7 +200,7 @@ describe('agendar pela conversa', () => {
     expect(mais).toContain('✅ Anotado: Corte');
     expect(mais).toContain('Quer adicionar mais algum serviço?');
     expect(mais).toMatch(/1\. Barba/);
-    expect(mais).toContain('0. Não, escolher o horário');
+    expect(mais).toContain('\n\nDigite 0 para escolher o horário');
     expect(await fala(t3, '9')).toContain('Responda o número de outro serviço');
     const dias = await fala(t3, '1'); // + Barba: não sobra outro, vai para o dia
     expect(dias).toContain('Qual dia fica melhor?');

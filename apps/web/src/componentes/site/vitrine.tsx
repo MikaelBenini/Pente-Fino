@@ -166,7 +166,7 @@ const CONVERSA_BARBEARIA: MensagemExemplo[] = [
   {
     de: 'bot',
     texto:
-      '✅ Anotado: Corte · R$ 45\nQuer adicionar mais algum?\n1. Barba · R$ 30\n0. Não, escolher o horário',
+      '✅ Anotado: Corte · R$ 45\nQuer adicionar mais algum?\n1. Barba · R$ 30\n\nDigite 0 para escolher o horário',
   },
   { de: 'cliente', texto: '1' },
   {

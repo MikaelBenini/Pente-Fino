@@ -18,7 +18,15 @@ export interface DialogoProps {
   fecharTocandoFora?: boolean;
 }
 
-/** Janela para formulários. No celular ocupa a largura toda e rola por dentro. */
+/** O que recebe foco dentro da janela, na ordem do Tab. */
+const FOCAVEIS =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Janela para formulários. No celular ocupa a largura toda e rola por dentro. O foco fica dentro
+ * enquanto ela está aberta (auditoria de 04/12/2026, padrão de diálogo modal do W3C): Tab no
+ * último volta ao primeiro e Shift+Tab no primeiro vai ao último.
+ */
 export function Dialogo({
   aberto,
   titulo,
@@ -41,6 +49,24 @@ export function Dialogo({
     <dialog
       ref={ref}
       aria-labelledby={`${id}-titulo`}
+      aria-modal="true"
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return;
+        const itens = [...e.currentTarget.querySelectorAll<HTMLElement>(FOCAVEIS)].filter(
+          (el) => el.offsetParent !== null || el === document.activeElement,
+        );
+        if (itens.length === 0) return;
+        const primeiro = itens[0]!;
+        const ultimo = itens[itens.length - 1]!;
+        const atual = document.activeElement;
+        if (e.shiftKey && (atual === primeiro || !e.currentTarget.contains(atual))) {
+          e.preventDefault();
+          ultimo.focus();
+        } else if (!e.shiftKey && (atual === ultimo || !e.currentTarget.contains(atual))) {
+          e.preventDefault();
+          primeiro.focus();
+        }
+      }}
       // `closedby` ainda não está nos tipos do React; no Safari vale o plano B do onClick.
       {...(fecharTocandoFora ? { closedby: 'any' } : {})}
       onCancel={(e) => {
