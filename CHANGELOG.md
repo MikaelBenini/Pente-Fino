@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (financeiro)
+
+- **Porcentagem dos custos com faturamento baixo:** com menos de R$ 500 de faturamento (ou acima de 200%), o Financeiro e os Resultados mostram os custos em reais, em vez de porcentagens como 17.182,9%.
+
 ### Mudado (site)
 
 - **"Ver tudo do sistema"** leva à página Recursos, que agora começa pelas telas do sistema em slides, tem os itens novos do bot (pedido e orçamento, assistente com IA opcional) e o título geral.

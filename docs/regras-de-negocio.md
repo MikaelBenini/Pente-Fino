@@ -47,6 +47,11 @@ fechada; ninguém digita de novo.
 Tudo sai de comandas **fechadas** do período e da unidade filtrada (`calcularIndicadores`,
 `indicadores.ts`).
 
+**Porcentagem sobre o faturamento** (auditoria de 04/12/2026): só aparece com faturamento de pelo
+menos R$ 500 e até 200% (`percentualMostravel`). Fora disso, a tela mostra os valores em reais.
+Exemplo: R$ 35,00 de faturamento e R$ 6.014,00 de custos dariam 17.182,9%; a tela mostra
+"Custos operacionais: R$ 6.014,00".
+
 | Indicador | Conta |
 | --- | --- |
 | Faturamento | serviços + produtos − descontos + mensalidades do clube recebidas no período. Receita não operacional fica fora. |

@@ -7,6 +7,7 @@ import {
   projetar,
   variacao,
   type ItemFechado,
+  percentualMostravel,
 } from './indicadores.js';
 
 const servico = (
@@ -274,5 +275,14 @@ describe('clube no resultado do mês (decisão do dono, 11/11/2026)', () => {
     expect(i.receitaClube).toBe(0);
     expect(i.faturamento).toBe(6500);
     expect(i.valorPorAtendimentoClube).toBeNull();
+  });
+});
+
+describe('porcentagem sobre o faturamento (auditoria de 04/12/2026)', () => {
+  it('com faturamento baixo ou porcentagem absurda, não mostra (a tela usa os reais)', () => {
+    expect(percentualMostravel(171.829, 3500)).toBe(false); // R$ 35,00 e 17.182,9%
+    expect(percentualMostravel(0.4, 40_000)).toBe(false); // R$ 400,00: base pequena
+    expect(percentualMostravel(2.5, 1_000_000)).toBe(false); // 250%
+    expect(percentualMostravel(0.62, 1_000_000)).toBe(true);
   });
 });

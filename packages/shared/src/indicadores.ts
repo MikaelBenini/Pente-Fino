@@ -377,3 +377,17 @@ export function lucratividadePorProduto(
 export function variacao(atual: number, anterior: number): number | null {
   return anterior === 0 ? null : (atual - anterior) / Math.abs(anterior);
 }
+
+/**
+ * Porcentagem sobre o faturamento que vale a pena mostrar (auditoria de 04/12/2026: R$ 35,00 de
+ * faturamento virou "17.182,9% de custos"). Abaixo de R$ 500 de faturamento, ou acima de 200%, a
+ * porcentagem não diz nada: a tela mostra os valores em reais.
+ */
+export const FATURAMENTO_MINIMO_PERCENTUAL = 50_000;
+export const PERCENTUAL_MAXIMO_MOSTRAVEL = 2;
+
+export function percentualMostravel(fracao: number, faturamentoCentavos: number): boolean {
+  return (
+    faturamentoCentavos >= FATURAMENTO_MINIMO_PERCENTUAL && fracao <= PERCENTUAL_MAXIMO_MOSTRAVEL
+  );
+}

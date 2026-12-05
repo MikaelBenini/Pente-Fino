@@ -7,6 +7,7 @@ import {
   variacao,
   type Indicadores,
   type Projecao,
+  percentualMostravel,
 } from '@pente-fino/shared';
 import { Botao, CartaoIndicador, type Comparacao } from '@pente-fino/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -119,14 +120,22 @@ export function PainelIndicadores({
       />
       <CartaoIndicador
         rotulo="Custos sobre o faturamento"
-        valor={formatarFracao(atual.percentualDespesas)}
-        comparacao={comparar(
-          atual.percentualDespesas,
-          anterior.percentualDespesas,
-          rotuloAnterior,
-          false,
-          'pontos',
-        )}
+        valor={
+          percentualMostravel(atual.percentualDespesas, atual.faturamento)
+            ? formatarFracao(atual.percentualDespesas)
+            : formatarMoeda(atual.despesasOperacionais)
+        }
+        comparacao={
+          percentualMostravel(atual.percentualDespesas, atual.faturamento)
+            ? comparar(
+                atual.percentualDespesas,
+                anterior.percentualDespesas,
+                rotuloAnterior,
+                false,
+                'pontos',
+              )
+            : undefined
+        }
         origem={`Comissões ${formatarFracao(atual.percentualComissoes)} + despesas ${formatarFracao(Math.max(0, atual.percentualDespesas - atual.percentualComissoes))} (fixas, variáveis e manutenção) ÷ faturamento. Investimento, retirada do dono e cartão ficam fora.`}
       />
     </div>
