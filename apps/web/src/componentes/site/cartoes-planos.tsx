@@ -20,9 +20,11 @@ import {
 import { eventoGoogle } from './tag-google';
 import { cn } from '@pente-fino/ui';
 import { Check, Minus, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTabelaPrecos } from '@/lib/consultas';
 import { LinkCadastro, useOfertaAtiva } from './oferta-lancamento';
+
+const semInscricao = () => () => {};
 
 const CHAMADA: Record<PlanoConta, string> = {
   agenda: 'Só a agenda, o link e o site, para começar.',
@@ -129,7 +131,16 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
   const [unidades, setUnidades] = useState(2);
   const economiaPro = resumoAnual('pro', 1, tabela).economia;
   // Auditoria de 04/12/2026: com a oferta no ar, o preço com o desconto aparece no mesmo bloco.
-  const { ativa: ofertaAtiva } = useOfertaAtiva();
+  // Só depois de hidratar: a resposta do cupom (pedida pela faixa do topo) pode chegar antes de
+  // estes cartões hidratarem, e o texto a mais que o HTML do servidor não tinha fazia o React
+  // remontar a página (erro 418), apagando o que a pessoa já tinha digitado nas calculadoras.
+  const hidratado = useSyncExternalStore(
+    semInscricao,
+    () => true,
+    () => false,
+  );
+  const { ativa } = useOfertaAtiva();
+  const ofertaAtiva = hidratado && ativa;
   const comOferta = (p: PlanoConta, valor: number) =>
     ofertaAtiva
       ? aplicarDesconto(valor, descontoQueVale(p, false, OFERTA_LANCAMENTO.descontoBp))
