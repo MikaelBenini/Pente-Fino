@@ -119,6 +119,18 @@ describe('ProvedorEvolution', () => {
     ]);
   });
 
+  it('desconectar falha se a Evolution não apagar a instância (sessão presa em "open")', async () => {
+    const { provedor } = evolution({
+      'GET /instance/connectionState/pf-1': [200, { instance: { state: 'open' } }],
+      'DELETE /instance/logout/pf-1': [500, { response: { message: ['Connection Closed'] } }],
+      'DELETE /instance/delete/pf-1': [
+        400,
+        { response: { message: ['Error: Connection Closed'] } },
+      ],
+    });
+    await expect(provedor.desconectar('pf-1')).rejects.toBeInstanceOf(ErroProvedorWhatsApp);
+  });
+
   it('envia texto com a chave e devolve o id da mensagem', async () => {
     const { provedor, chamadas } = evolution({
       'POST /message/sendText/pf-1': [201, { key: { id: 'MSG1' } }],

@@ -144,10 +144,13 @@ export class ProvedorEvolution implements ProvedorWhatsApp {
     // Testes da conta de QA (05/12/2026): com a sessão quebrada no celular, a Evolution seguia
     // dizendo "open" e o próximo Conectar voltava "conectado" sem QR. Apagar a instância faz o
     // próximo Conectar criar uma sessão nova, sempre com QR.
+    // Só o 404 é "já não existe". O 400 vem quando a Evolution ainda acha a sessão "open" e não
+    // consegue sair dela (produção, 05/12/2026): a instância continua lá, e quem chamou precisa
+    // saber para usar outra.
     try {
       await this.api('DELETE', `/instance/delete/${nome}`);
     } catch (e) {
-      if (!(e instanceof ErroProvedorWhatsApp && (e.status === 400 || e.status === 404))) throw e;
+      if (!(e instanceof ErroProvedorWhatsApp && e.status === 404)) throw e;
     }
   }
 

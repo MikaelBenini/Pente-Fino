@@ -19,6 +19,7 @@ export interface ProvedorWhatsApp {
   conectar(instancia: string, webhookUrl: string): Promise<EstadoConexao>;
   estado(instancia: string): Promise<EstadoConexao>;
   /** Desliga o número da instância (o celular sai de "Aparelhos conectados"). */
+  /** Sai da sessão e apaga a instância; falha se ela continuar existindo no provedor. */
   desconectar(instancia: string): Promise<void>;
   enviarTexto(
     instancia: string,

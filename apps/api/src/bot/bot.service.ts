@@ -652,8 +652,8 @@ export class BotService {
       // desconectou) e o provedor ainda dizia "conectado", com a sessão morta no celular. O dono
       // pediu para conectar: desfaz a sessão velha e começa outra, com QR novo.
       if (linha.status === 'desconectado' && e.status === 'conectado') {
-        await this.provedor.desconectar(linha.instancia);
-        e = await this.provedor.conectar(linha.instancia, this.config.whatsapp.webhookUrl);
+        const instancia = await this.desfazerSessao(unidadeId, linha.instancia);
+        e = await this.provedor.conectar(instancia, this.config.whatsapp.webhookUrl);
       }
       return await this.gravar(unidadeId, e);
     } catch (e) {
@@ -707,10 +707,32 @@ export class BotService {
       return r;
     });
     try {
-      await this.provedor.desconectar(linha.instancia);
+      await this.desfazerSessao(unidadeId, linha.instancia);
       return this.resposta(unidadeId, atualizada);
     } catch (e) {
       return this.falha(unidadeId, atualizada, e);
+    }
+  }
+
+  /**
+   * Apaga a sessão no provedor. Se ele não conseguir (produção, 05/12/2026: a Evolution seguia
+   * "open" com a sessão encerrada pelo celular e recusava apagar), a unidade passa a usar uma
+   * instância nova: o próximo Conectar começa do zero, com QR. A velha fica sem dono (o webhook
+   * dela não acha conexão) e é apagada quando der. Devolve a instância que vale agora.
+   */
+  private async desfazerSessao(unidadeId: string, instancia: string): Promise<string> {
+    try {
+      await this.provedor.desconectar(instancia);
+      return instancia;
+    } catch (e) {
+      const nova = `${instanciaDaUnidade(unidadeId)}-${Date.now().toString(36)}`;
+      this.logger.warn(
+        `WhatsApp da unidade ${unidadeId}: não deu para apagar ${instancia} (${(e as Error).message}); segue com ${nova}`,
+      );
+      await this.banco.daConta((tx) =>
+        tx.botConexao.update({ where: { unidadeId }, data: { instancia: nova } }),
+      );
+      return nova;
     }
   }
 }

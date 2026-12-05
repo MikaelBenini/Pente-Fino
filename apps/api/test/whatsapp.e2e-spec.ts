@@ -300,3 +300,27 @@ describe('duas unidades com WhatsApp ao mesmo tempo', () => {
     await (await fila.getJob(`${instanciaB}_${id}`))?.remove();
   });
 });
+
+// Produção (05/12/2026): com a sessão encerrada pelo celular, a Evolution seguia "open" e recusava
+// apagar a instância; o Conectar voltava "conectado" ao mesmo número. Agora a unidade passa a usar
+// uma instância nova e o Conectar mostra o QR.
+describe('instância que o provedor não apaga', () => {
+  it('desconectar troca a instância da unidade e o Conectar começa do zero', async () => {
+    const original = provedor.desconectar.bind(provedor);
+    provedor.desconectar = async () => {
+      throw new Error('DELETE /instance/delete → 400: Connection Closed');
+    };
+    try {
+      await dono.delete(`/bot/conexao/${a.unidadeA}`).expect(200);
+    } finally {
+      provedor.desconectar = original;
+    }
+    const linha = await naConta(prisma, a.contaId, (tx) =>
+      tx.botConexao.findUnique({ where: { unidadeId: a.unidadeA } }),
+    );
+    expect(linha?.instancia).toMatch(new RegExp(`^${instanciaDaUnidade(a.unidadeA)}-[a-z0-9]+$`));
+    const r = await dono.post(`/bot/conexao/${a.unidadeA}`).expect(200);
+    expect(r.body).toMatchObject({ status: 'aguardando_qr' });
+    expect(r.body.qr).toBeTruthy();
+  });
+});

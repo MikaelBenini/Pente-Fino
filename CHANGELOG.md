@@ -10,6 +10,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Corrigido (WhatsApp, 05/12/2026)
 
 - **Desconectar e conectar com a sessão quebrada:** o "sair da sessão" falhava no serviço do WhatsApp e o painel mostrava "O serviço do WhatsApp não respondeu". Agora a sessão é apagada mesmo assim e o Conectar mostra o QR Code.
+- **Sessão encerrada pelo celular que o serviço do WhatsApp não solta:** se ele não apagar a sessão antiga, a unidade passa a usar uma sessão nova; o Conectar mostra o QR Code em vez de voltar "conectado" ao mesmo número.
 
 ### Corrigido (testes da conta de QA, 05/12/2026)
 
