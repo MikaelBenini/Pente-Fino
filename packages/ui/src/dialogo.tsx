@@ -52,19 +52,21 @@ export function Dialogo({
       aria-modal="true"
       onKeyDown={(e) => {
         if (e.key !== 'Tab') return;
-        const itens = [...e.currentTarget.querySelectorAll<HTMLElement>(FOCAVEIS)].filter(
-          (el) => el.offsetParent !== null || el === document.activeElement,
-        );
+        // Visível: checkVisibility vale também para o que tem posição fixa (offsetParent nulo
+        // tirava o Fechar da lista e o Shift+Tab escapava; reteste de 05/12/2026).
+        const visivel = (el: HTMLElement) =>
+          el === document.activeElement ||
+          (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+        const itens = [...e.currentTarget.querySelectorAll<HTMLElement>(FOCAVEIS)].filter(visivel);
         if (itens.length === 0) return;
-        const primeiro = itens[0]!;
-        const ultimo = itens[itens.length - 1]!;
-        const atual = document.activeElement;
-        if (e.shiftKey && (atual === primeiro || !e.currentTarget.contains(atual))) {
+        const posicao = itens.indexOf(document.activeElement as HTMLElement);
+        // Do primeiro (ou de fora da lista) para trás vai ao último; do último para a frente, ao primeiro.
+        if (e.shiftKey && posicao <= 0) {
           e.preventDefault();
-          ultimo.focus();
-        } else if (!e.shiftKey && (atual === ultimo || !e.currentTarget.contains(atual))) {
+          itens[itens.length - 1]!.focus();
+        } else if (!e.shiftKey && (posicao === -1 || posicao === itens.length - 1)) {
           e.preventDefault();
-          primeiro.focus();
+          itens[0]!.focus();
         }
       }}
       // `closedby` ainda não está nos tipos do React; no Safari vale o plano B do onClick.

@@ -75,9 +75,9 @@ export function TelaOutroNegocio() {
         pergunta="Mais um negócio no mesmo login, com 20% de desconto na mensalidade dele"
       />
       <p className="text-tinta-suave">
-        Você entra nos dois com o mesmo e-mail e a mesma senha e troca pelo menu. Cada negócio tem a
-        sua agenda, os seus clientes, a sua equipe e a sua assinatura. O novo começa no teste
-        grátis.
+        Você entra em todos os seus negócios com o mesmo e-mail e a mesma senha e troca pelo menu.
+        Cada negócio tem a sua agenda, os seus clientes, a sua equipe e a sua assinatura. O novo
+        começa no teste grátis.
       </p>
       <div className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
         <Campo
@@ -107,7 +107,7 @@ export function TelaOutroNegocio() {
         <p className="text-sm">
           Depois do teste: <s className="text-tinta-suave tabular-nums">{formatarMoeda(cheio)}</s>{' '}
           <span className="font-semibold tabular-nums">{formatarMoeda(comDesconto)} por mês</span>{' '}
-          (20% de desconto por ser o seu segundo negócio).
+          (20% de desconto em cada negócio a mais no mesmo login).
         </p>
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         <Botao

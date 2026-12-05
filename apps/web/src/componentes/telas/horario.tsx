@@ -141,7 +141,7 @@ export function TelaHorario() {
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center justify-center gap-2 self-start font-semibold text-modulo-texto underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
         >
-          <MessageCircle aria-hidden className="size-5" /> Falar com a barbearia
+          <MessageCircle aria-hidden className="size-5" /> Falar com {d.barbearia} no WhatsApp
         </a>
       )}
     </Moldura>

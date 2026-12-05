@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  exemplosDoSegmento,
   dataLocal,
   formatarData,
   formatarMoeda,
@@ -348,6 +349,7 @@ function FormularioServico({
   const atual = servico && servico !== 'novo' ? servico : null;
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const { unidades, unidadeAtiva } = useApp();
+  const exemplos = exemplosDoSegmento(useVocabulario().segmento);
   const ativas = unidades.filter((u) => u.ativa);
   // "Disponível em": nasce na unidade escolhida (ou em todas, com "todas" no topo).
   const [unidadesEscolhidas, setUnidadesEscolhidas] = useState<string[] | null>(null);
@@ -441,7 +443,7 @@ function FormularioServico({
         <Campo
           id="servico-categoria"
           rotulo="Categoria"
-          dica="Ex.: Cabelo, Barba, Química"
+          dica={`Ex.: ${exemplos.categorias}`}
           {...register('categoria')}
         />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -488,7 +490,7 @@ function FormularioServico({
               id="servico-peso"
               rotulo="Peso em atendimentos"
               nomeBotoes="peso"
-              dica="Principal 1, extra 0, combo soma os inclusos (corte + barba = 2)"
+              dica={`Principal 1, extra 0, combo soma os inclusos (${exemplos.combo} = 2)`}
               min={0}
               max={10}
               valor={field.value ?? null}

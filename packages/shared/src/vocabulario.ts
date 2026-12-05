@@ -253,3 +253,33 @@ export function comVocabularioEmTudo<T>(valor: T, v: Vocabulario): T {
   }
   return valor;
 }
+
+/**
+ * Exemplos dos formulários conforme o segmento (reteste de 05/12/2026: o cadastro de serviço de
+ * um estúdio de unhas sugeria "Cabelo, Barba, Química" e o combo "corte + barba").
+ */
+export interface ExemplosDoSegmento {
+  /** Categorias de serviço ("Ex.: ..."). */
+  categorias: string;
+  /** Combo de dois serviços, para explicar o peso do atendimento. */
+  combo: string;
+}
+
+const EXEMPLOS: Record<Segmento, ExemplosDoSegmento> = {
+  barbearia: { categorias: 'Cabelo, Barba, Química', combo: 'corte + barba' },
+  salao: { categorias: 'Cabelo, Coloração, Tratamentos', combo: 'corte + escova' },
+  estetica: { categorias: 'Facial, Corporal, Depilação', combo: 'limpeza de pele + peeling' },
+  unhas: { categorias: 'Mãos, Pés, Sobrancelhas', combo: 'mão + pé' },
+  tatuagem: { categorias: 'Tatuagem, Piercing, Retoque', combo: 'tatuagem + piercing' },
+  academia: { categorias: 'Musculação, Aulas, Avaliação', combo: 'avaliação + treino' },
+  personal: { categorias: 'Treino, Avaliação, Consultoria', combo: 'avaliação + treino' },
+  outro: { categorias: 'Atendimento, Consulta, Pacote', combo: 'consulta + retorno' },
+};
+
+export function exemplosDoSegmento(
+  segmento: Segmento | string | null | undefined,
+): ExemplosDoSegmento {
+  return (SEGMENTOS as readonly string[]).includes(segmento ?? '')
+    ? EXEMPLOS[segmento as Segmento]
+    : EXEMPLOS.outro;
+}
