@@ -146,7 +146,7 @@ export function Vitrine() {
   );
 }
 
-/** Conversa do bot (como o cliente vê no WhatsApp): marcar corte e barba, sem IA. */
+/** Conversa do bot (como o cliente vê no WhatsApp): marcar corte e barba pelo menu. */
 type MensagemExemplo = { de: 'cliente' | 'bot'; texto: string };
 
 /** O exemplo de sempre: a barbearia marcando corte e barba. */

@@ -318,7 +318,7 @@ function AvisosEAutomacoes({ preco }: { preco: number }) {
       titulo: 'Bot que marca pela conversa',
       quem: 'Pro e Premium; no Básico, com as Automações; ou só ele, na Licença Atendimento',
       texto:
-        'O cliente escreve e o bot responde pelo menu que você monta (sem IA): vê preços e horários e marca o horário sozinho.',
+        'O cliente escreve e o bot responde pelo menu que você monta: vê preços e horários e marca o horário sozinho. Assistente com IA opcional.',
     },
     {
       titulo: 'Automações',

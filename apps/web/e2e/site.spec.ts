@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { CONCORRENTES } from '../src/conteudo/comparativos';
 
 // Site público: página inicial, planos, termos, privacidade, SEO e o caminho até o cadastro.
 
@@ -322,8 +323,8 @@ test('N2: comparação curta, com fonte e data, sem propaganda do concorrente', 
     .click();
   const geral = page.getByRole('table', { name: /^Pente Fino, AppBarber, Trinks, Booksy, GENDA/ });
   await expect(geral).toBeVisible();
-  // Tabela de bater o olho: um sistema por linha, o nome leva ao detalhe; sem texto genérico.
-  await expect(geral.getByRole('row')).toHaveCount(8);
+  // Tabela de bater o olho: um sistema por linha (mais o Pente Fino e o cabeçalho).
+  await expect(geral.getByRole('row')).toHaveCount(CONCORRENTES.length + 2);
   await expect(geral).not.toContainText('não mostra o preço');
   await expect(geral.getByLabel('O site não informa').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Para quem é cada um' })).toHaveCount(0);
@@ -445,7 +446,7 @@ test('página de vendas: as dores com a solução e a página Recursos', async (
   await expect(page.getByText('Fim de semana na calculadora fechando a comissão.')).toBeVisible();
   await page.goto('/recursos');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Tudo o que a barbearia precisa' }),
+    page.getByRole('heading', { level: 1, name: 'Tudo o que o sistema faz' }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'WhatsApp e automações' })).toBeVisible();
 });
@@ -488,7 +489,8 @@ test('página inicial leva às comparações: menu do topo e um link por sistema
 }, info) => {
   await page.goto('/barbearia');
   const nav = page.getByRole('navigation', { name: 'Compare com o sistema que você usa' });
-  await expect(nav.getByRole('link', { name: /^Pente Fino x / })).toHaveCount(6);
+  // Um link por sistema comparado (Avec e Cash Barber entraram em 04/12/2026).
+  await expect(nav.getByRole('link', { name: /^Pente Fino x / })).toHaveCount(CONCORRENTES.length);
   await nav.getByRole('link', { name: 'Pente Fino x Trinks' }).click();
   await expect(page).toHaveURL(/\/comparativo\/trinks$/);
   // No celular o topo só tem Planos, Entrar e Testar grátis ("Comparar" fica no rodapé).
@@ -499,4 +501,22 @@ test('página inicial leva às comparações: menu do topo e um link por sistema
     .getByRole('link', { name: 'Comparar' })
     .click();
   await expect(page).toHaveURL(/\/melhor-sistema-para-barbearia$/);
+});
+
+// Pedido do dono em 04/12/2026: "Ver tudo do sistema" levava à página antiga; comparações novas,
+// sem as linhas em que o Pente Fino não disputa.
+test('vitrine: ver tudo do sistema leva aos recursos; comparação nova sem nota fiscal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Ver tudo do sistema' }).click();
+  await expect(page).toHaveURL(/\/recursos$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Tudo o que o sistema faz' }),
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Telas do sistema' }).first()).toBeVisible();
+  await page.goto('/comparativo/avec');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Avec');
+  await expect(page.getByText('Nota fiscal', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('App nas lojas', { exact: true })).toHaveCount(0);
 });

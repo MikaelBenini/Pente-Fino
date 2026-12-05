@@ -2,7 +2,7 @@
 
 # Telas
 
-85 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+87 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -87,9 +87,11 @@
 | `/comanda-digital-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/comanda-digital-barbearia/page.tsx` |
 | `/comissao-de-barbeiro` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/comissao-de-barbeiro/page.tsx` |
 | `/comparativo/appbarber` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/appbarber/page.tsx` |
+| `/comparativo/avec` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/avec/page.tsx` |
 | `/comparativo/barbeiro-app` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/barbeiro-app/page.tsx` |
 | `/comparativo/bestbarbers` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/bestbarbers/page.tsx` |
 | `/comparativo/booksy` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/booksy/page.tsx` |
+| `/comparativo/cash-barber` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/cash-barber/page.tsx` |
 | `/comparativo/genda` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/genda/page.tsx` |
 | `/comparativo/trinks` | metadadosComparativo (`componentes/site/pagina-comparativo.tsx`) | `apps/web/src/app/(site)/comparativo/trinks/page.tsx` |
 | `/controle-financeiro-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/controle-financeiro-barbearia/page.tsx` |

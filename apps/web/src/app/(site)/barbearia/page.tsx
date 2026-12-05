@@ -278,7 +278,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'O bot de WhatsApp usa inteligência artificial?',
     resposta:
-      'Não. Ele responde com o menu e as palavras-chave que você escreve, agenda, remarca e cancela pela conversa e chama alguém da equipe quando o cliente pede. Nada é inventado, e não há custo por mensagem.',
+      'Só se você ligar. Ele responde com o menu e as palavras-chave que você escreve, agenda, remarca e cancela pela conversa e chama alguém da equipe quando o cliente pede, sem custo por mensagem. O assistente com IA é opcional: entra só no que o menu não entende, com limite de gasto que você define.',
   },
   {
     pergunta: 'Cobram por barbeiro?',
@@ -583,8 +583,8 @@ export default function Pagina() {
                 WhatsApp que agenda sozinho <SeloPlano recurso="bot" />
               </h3>
               <p className="text-tinta-suave">
-                O cliente marca, soma serviços, remarca e cancela pela conversa, 24 horas. Sem
-                inteligência artificial inventando resposta e sem custo por mensagem.
+                O cliente marca, soma serviços, remarca e cancela pela conversa, 24 horas, pelo menu
+                que você escreve e sem custo por mensagem.
               </p>
             </div>
             <ConversaWhatsapp />

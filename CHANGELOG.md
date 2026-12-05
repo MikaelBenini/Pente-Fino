@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (site)
+
+- **"Ver tudo do sistema"** leva à página Recursos, que agora começa pelas telas do sistema em slides, tem os itens novos do bot (pedido e orçamento, assistente com IA opcional) e o título geral.
+- **Comparações:** entram Avec e Cash Barber (só o que a página oficial de cada um diz, conferido em 04/12/2026). As linhas de nota fiscal e de app nas lojas saíram das tabelas.
+- Os textos do site que diziam "sem inteligência artificial" foram atualizados: o menu continua o caminho principal e o assistente com IA é opcional.
+
 ### Mudado (pedidos de 04/12/2026 e auditoria funcional)
 
 - **Avisos num painel:** o sino abre os avisos por cima da tela, como o chat do suporte, sem ir para outra página.
