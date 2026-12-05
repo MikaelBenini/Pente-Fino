@@ -4,9 +4,12 @@ import { formatarDataHora, type MensagemDoCliente } from '@pente-fino/shared';
 import { cn } from '@pente-fino/ui';
 import { useEffect, useRef } from 'react';
 
+// Testes da conta de QA (05/12/2026): "não enviada" não dizia se a mensagem ainda ia sair, se
+// saiu ou por que não saiu. Cada estado com o seu nome, e o motivo quando não saiu.
 const SITUACAO_ENVIO: Partial<Record<MensagemDoCliente['status'], string>> = {
-  pendente: 'enviando…',
-  falhou: 'não enviada',
+  pendente: 'na fila para enviar',
+  enviada: 'enviada',
+  falhou: 'falha no envio',
   descartada: 'não enviada',
 };
 
@@ -57,9 +60,14 @@ export function ListaMensagens({
             <p className="mt-1 text-xs text-tinta-suave">
               {doCliente ? 'Cliente' : 'Barbearia'} · {formatarDataHora(m.criadoEm)}
               {situacao && (
-                <span className={m.status === 'pendente' ? '' : 'text-perigo-texto'}>
+                <span
+                  className={
+                    m.status === 'falhou' || m.status === 'descartada' ? 'text-perigo-texto' : ''
+                  }
+                >
                   {' '}
                   · {situacao}
+                  {m.motivo && `: ${m.motivo}`}
                 </span>
               )}
             </p>

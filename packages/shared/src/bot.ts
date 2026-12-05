@@ -504,10 +504,19 @@ export function preencher(texto: string, valores: ValoresBot): string {
     .trim();
 }
 
+/**
+ * O atalho do 0 numa linha à parte, depois de uma linha em branco (testes da conta de QA,
+ * 05/12/2026): o WhatsApp lê "1. ... 2. ... 0. ..." como lista numerada e mostrava o 0 como o
+ * próximo número da lista.
+ */
+export function opcaoZero(acao: string): string[] {
+  return ['', `Digite 0 para ${acao}`];
+}
+
 /** A mensagem do menu como o cliente vê: texto, opções numeradas e o "0" nos submenus. */
 export function textoDoMenu(menu: MenuNo, valores: ValoresBot, submenu: boolean): string {
   const linhas = menu.opcoes.map((o, i) => `${i + 1}. ${preencher(o.rotulo, valores)}`);
-  if (submenu) linhas.push('0. Voltar');
+  if (submenu) linhas.push(...opcaoZero('voltar'));
   return `${preencher(menu.texto, valores)}\n\n${linhas.join('\n')}`;
 }
 
@@ -928,7 +937,7 @@ export function conflitosPalavrasChave(m: MenuBot): ConflitoPalavraChave[] {
  */
 export function opcoesEmLista(menu: MenuNo, valores: ValoresBot, submenu: boolean): string {
   const itens = menu.opcoes.map((o, i) => `${i + 1}. ${preencher(o.rotulo, valores)}`);
-  if (submenu) itens.push('0. Voltar');
+  if (submenu) itens.push(...opcaoZero('voltar'));
   return itens.join('\n');
 }
 

@@ -64,17 +64,27 @@ export function Tabela({
   rotulo,
   children,
   className,
+  rolavel = false,
 }: {
   rotulo: string;
   children: ReactNode;
   className?: string;
+  /**
+   * Tabela larga (auditoria de 04/12/2026: contas do admin a 320 px): a rolagem vira uma região
+   * com nome, alcançável pelo teclado, e no celular aparece a dica de arrastar.
+   */
+  rolavel?: boolean;
 }) {
   // `relative`: o texto só para leitor de tela (sr-only, absoluto) fica preso aqui dentro; sem
   // isso ele escapa da rolagem e alarga a página no celular (painel A8: /servicos com 748 px).
-  return (
+  const tabela = (
     <div
+      {...(rolavel
+        ? { role: 'region', 'aria-label': `${rotulo} (role para o lado)`, tabIndex: 0 }
+        : {})}
       className={cn(
         'relative overflow-x-auto rounded-lg border border-borda bg-superficie',
+        rolavel && 'focus-visible:outline-2 focus-visible:outline-foco',
         className,
       )}
     >
@@ -82,6 +92,15 @@ export function Tabela({
         <caption className="sr-only">{rotulo}</caption>
         {children}
       </table>
+    </div>
+  );
+  if (!rolavel) return tabela;
+  return (
+    <div className="flex flex-col gap-1">
+      <p aria-hidden className="text-xs text-tinta-suave md:hidden">
+        Arraste a tabela para o lado para ver todas as colunas.
+      </p>
+      {tabela}
     </div>
   );
 }

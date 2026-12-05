@@ -21,6 +21,7 @@ import {
   type ClienteEntrada,
   type ClienteResumo,
   type MensagemDoCliente,
+  motivoDaFalha,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { Papeis } from '../auth/decoradores.js';
@@ -247,6 +248,7 @@ export class ClientesController {
         direcao: m.direcao,
         texto: m.texto,
         status: m.status,
+        motivo: m.status === 'falhou' || m.status === 'descartada' ? motivoDaFalha(m.erro) : null,
         unidade: m.unidade.nome,
         criadoEm: m.criadoEm.toISOString(),
       }));

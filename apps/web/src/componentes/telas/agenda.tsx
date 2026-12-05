@@ -770,6 +770,16 @@ function NovoAgendamento({
       ? { profissionalId: pedidoInicial.profissionalId, inicio: pedidoInicial.inicio }
       : null,
   );
+  // Testes da conta de QA (05/12/2026): o formulário fica montado e abria sempre no dia em que a
+  // agenda carregou (hoje). Ao abrir, começa no dia que está na agenda.
+  const [abertoAntes, setAbertoAntes] = useState(aberto);
+  if (aberto !== abertoAntes) {
+    setAbertoAntes(aberto);
+    if (aberto && !pedidoInicial?.inicio) {
+      setDia(diaInicial);
+      setHorario(null);
+    }
+  }
   const [clienteAnterior, setClienteAnterior] = useState(clienteInicial);
   if (clienteInicial !== clienteAnterior) {
     setClienteAnterior(clienteInicial);

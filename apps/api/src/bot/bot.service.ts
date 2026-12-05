@@ -44,6 +44,7 @@ import {
   type SimularBotDados,
   normalizar,
   voltaAoBotPeloCliente,
+  motivoDaFalha,
 } from '@pente-fino/shared';
 import type { EstadoConexao, ProvedorWhatsApp } from '@pente-fino/whatsapp';
 import { auditar } from '../auditoria/auditoria.js';
@@ -554,7 +555,7 @@ export class BotService {
       caiuEm: Date | null;
       numeroEmUsoEm?: Date | null;
     } | null,
-    extra: { qr?: string | null; erro?: string | null } = {},
+    extra: { qr?: string | null; erro?: string | null; verificadoEm?: string | null } = {},
   ): ConexaoBot {
     return {
       unidadeId,
@@ -566,6 +567,7 @@ export class BotService {
         extra.erro ??
         (linha?.numeroEmUsoEm && linha.status !== 'conectado' ? TEXTO_NUMERO_EM_USO : null),
       teste: this.provedor.nome === 'falso',
+      verificadoEm: extra.verificadoEm ?? null,
     };
   }
 
@@ -580,7 +582,7 @@ export class BotService {
     // A consulta da tela também descobre a queda (se o webhook não chegou).
     if (this.alerta.caiuAgora(linha, agora))
       await this.alerta.avisar(Contexto.usuario().contaId, unidadeId, agora);
-    return this.resposta(unidadeId, linha, { qr: e.qr });
+    return this.resposta(unidadeId, linha, { qr: e.qr, verificadoEm: agora.toISOString() });
   }
 
   private falha(unidadeId: string, linha: Parameters<BotService['resposta']>[1], e: unknown) {
@@ -605,7 +607,27 @@ export class BotService {
     return {
       ...r,
       protecao: await this.banco.daConta((tx) => protecaoDoNumero(tx, unidadeId)),
+      ultimaFalha: await this.ultimaFalhaDeEnvio(unidadeId),
     };
+  }
+
+  /** A última mensagem que não saiu, se nenhuma saiu depois dela (últimas 24 horas). */
+  private async ultimaFalhaDeEnvio(unidadeId: string): Promise<ConexaoBot['ultimaFalha']> {
+    return this.banco.daConta(async (tx) => {
+      const desde = new Date(Date.now() - 24 * 3_600_000);
+      const falha = await tx.mensagem.findFirst({
+        where: { unidadeId, direcao: 'saida', status: 'falhou', criadoEm: { gte: desde } },
+        orderBy: { criadoEm: 'desc' },
+        select: { criadoEm: true, erro: true },
+      });
+      if (!falha) return null;
+      const depois = await tx.mensagem.findFirst({
+        where: { unidadeId, direcao: 'saida', status: 'enviada', criadoEm: { gt: falha.criadoEm } },
+        select: { id: true },
+      });
+      if (depois) return null;
+      return { em: falha.criadoEm.toISOString(), motivo: motivoDaFalha(falha.erro) };
+    });
   }
 
   /** Cria a instância da unidade (uma por unidade), aponta o webhook e devolve o QR. */
@@ -625,7 +647,14 @@ export class BotService {
       return tx.botConexao.update({ where: { unidadeId }, data: { provedor: this.provedor.nome } });
     });
     try {
-      const e = await this.provedor.conectar(linha.instancia, this.config.whatsapp.webhookUrl);
+      let e = await this.provedor.conectar(linha.instancia, this.config.whatsapp.webhookUrl);
+      // Testes da conta de QA (05/12/2026): o painel dizia desconectado (caiu ou o dono
+      // desconectou) e o provedor ainda dizia "conectado", com a sessão morta no celular. O dono
+      // pediu para conectar: desfaz a sessão velha e começa outra, com QR novo.
+      if (linha.status === 'desconectado' && e.status === 'conectado') {
+        await this.provedor.desconectar(linha.instancia);
+        e = await this.provedor.conectar(linha.instancia, this.config.whatsapp.webhookUrl);
+      }
       return await this.gravar(unidadeId, e);
     } catch (e) {
       return this.falha(unidadeId, linha, e);

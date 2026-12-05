@@ -189,6 +189,13 @@ export interface ConexaoBot {
   teste: boolean;
   /** Proteção do número (protecao-whatsapp.ts): só com o número conectado. */
   protecao?: ProtecaoDoNumero | null;
+  /** Quando o provedor confirmou este estado (nulo: não respondeu, é o último conhecido). */
+  verificadoEm?: string | null;
+  /**
+   * Última mensagem que não saiu depois do último envio que deu certo (testes da conta de QA,
+   * 05/12/2026): o painel mostra que o número não está enviando, mesmo dizendo "conectado".
+   */
+  ultimaFalha?: { em: string; motivo: string } | null;
 }
 
 /** Retomar as automáticas pausadas pela proteção (o dono resolveu a causa). */
@@ -219,6 +226,8 @@ export interface MensagemDoCliente {
   direcao: 'entrada' | 'saida';
   texto: string;
   status: 'recebida' | 'pendente' | 'enviada' | 'falhou' | 'descartada';
+  /** Por que não saiu (falhou ou descartada), em palavras de quem usa (motivoDaFalha). */
+  motivo?: string | null;
   unidade: string;
   criadoEm: string;
 }

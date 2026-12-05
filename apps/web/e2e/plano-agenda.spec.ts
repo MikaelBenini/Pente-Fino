@@ -35,6 +35,12 @@ test('Agenda: agenda do mês no Início, cadeado no menu e o Básico por 7 dias'
   // Abrir uma tela do Básico mostra o que ela faz e o convite.
   await page.goto('/comandas');
   await expect(page.getByText('Faz parte do plano Básico')).toBeVisible();
+  // Testes da conta de QA (05/12/2026): o menu diz que é apresentação e marca a tela aberta.
+  await expect(noBasico.getByText('Apresentação das telas que vêm em outros planos')).toBeVisible();
+  await expect(noBasico.getByRole('link', { name: /Comandas/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await page.getByRole('button', { name: 'Experimentar 7 dias' }).click();
   // Durante a experiência, as telas do Básico voltam ao menu, sem cadeado; as do Pro, não.
   await menu.getByRole('button', { name: 'Em outros planos' }).click();

@@ -646,138 +646,157 @@ function ContasAdmin({
         {filtradas.length} de {contas.data?.length ?? 0} contas
       </p>
       <Estado consulta={contas}>
-        {() => (
-          <Tabela rotulo="Contas das barbearias">
-            <thead>
-              <tr className="border-b border-borda">
-                {[
-                  'Barbearia',
-                  'Plano',
-                  'Situação',
-                  'Saúde',
-                  'Ativação',
-                  'Origem',
-                  'Criada',
-                  'Unidades',
-                  'Profissionais',
-                  'WhatsApp',
-                  'Fechadas (7 dias)',
-                  'Última fechada',
-                  'Último acesso',
-                ].map((c, i) => (
-                  <th key={c} scope="col" className={i === 0 ? `${th} ${FIXA}` : th}>
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {agrupadas.map((c) => {
-                const outro = c.id !== c.grupoId;
-                const doGrupo = tamanhoDoGrupo.get(c.grupoId) ?? 1;
-                // Fechado, o grupo mostra só a conta principal.
-                if (outro && principalVisivel.has(c.grupoId) && !grupoAberto(c.grupoId))
-                  return null;
-                return (
-                  <tr
-                    key={c.id}
-                    className={`border-b border-borda ${outro ? 'bg-superficie-2/40' : ''}`}
-                  >
-                    <th scope="row" className={`${td} ${FIXA} font-semibold`}>
-                      <span
-                        className={`flex flex-col ${outro ? 'border-l-2 border-modulo/60 pl-3' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onAbrirConta(c.id)}
-                          className="text-left underline decoration-borda-forte underline-offset-4 hover:decoration-modulo focus-visible:outline-2 focus-visible:outline-foco"
-                        >
-                          {c.nome}
-                        </button>
-                        {outro ? (
-                          <span className="text-xs font-normal text-tinta-suave">
-                            Outro negócio de {nomePorId.get(c.grupoId) ?? 'mesmo dono'}
-                          </span>
-                        ) : (
-                          doGrupo > 1 && (
-                            <button
-                              type="button"
-                              aria-expanded={grupoAberto(c.id)}
-                              onClick={() => alternarGrupo(c.id)}
-                              disabled={filtrando}
-                              className="mt-1 inline-flex min-h-8 w-fit items-center gap-1 rounded-md border border-borda px-2 text-xs font-semibold text-tinta-suave hover:border-borda-forte hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-70"
-                            >
-                              {grupoAberto(c.id)
-                                ? `Esconder os outros ${doGrupo - 1}`
-                                : `+ ${doGrupo - 1} ${doGrupo - 1 === 1 ? 'negócio' : 'negócios'} do mesmo dono`}
-                            </button>
-                          )
-                        )}
-                      </span>
+        {() =>
+          filtradas.length === 0 && (contas.data?.length ?? 0) > 0 ? (
+            // Auditoria de 04/12/2026: busca sem resultado diz o que fazer.
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-borda bg-superficie p-5">
+              <p className="font-semibold">Nenhuma conta corresponde à busca e aos filtros.</p>
+              <Botao
+                variante="secundario"
+                onClick={() => {
+                  setBusca('');
+                  setPlano('');
+                  setSituacao('');
+                  setVendedor('');
+                  setEtapa('');
+                }}
+              >
+                Limpar busca e filtros
+              </Botao>
+            </div>
+          ) : (
+            <Tabela rotulo="Contas das barbearias" rolavel>
+              <thead>
+                <tr className="border-b border-borda">
+                  {[
+                    'Barbearia',
+                    'Plano',
+                    'Situação',
+                    'Saúde',
+                    'Ativação',
+                    'Origem',
+                    'Criada',
+                    'Unidades',
+                    'Profissionais',
+                    'WhatsApp',
+                    'Fechadas (7 dias)',
+                    'Última fechada',
+                    'Último acesso',
+                  ].map((c, i) => (
+                    <th key={c} scope="col" className={i === 0 ? `${th} ${FIXA}` : th}>
+                      {c}
                     </th>
-                    <td className={td}>
-                      {NOME_PLANO[c.plano]} · {c.ciclo}
-                      {c.licenca !== 'barbearia' && (
-                        <span className="block text-xs text-tinta-suave">
-                          {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]}
-                        </span>
-                      )}
-                    </td>
-                    <td className={td}>
-                      <Ficha tom={TOM_STATUS[c.status]}>{NOME_STATUS[c.status]}</Ficha>
-                      {c.interna && (
-                        <span className="ml-1">
-                          <Ficha tom="neutro">Interna</Ficha>
-                        </span>
-                      )}
-                      {c.status === 'teste' && c.testeAte && (
-                        <span className="block text-xs text-tinta-suave">
-                          até {formatarData(c.testeAte)}
-                        </span>
-                      )}
-                    </td>
-                    <td className={td}>
-                      {/* Admin F4: nota de 0 a 100; o que tira pontos aparece embaixo. */}
-                      {c.saude ? (
-                        <>
-                          <Ficha tom={TOM_SAUDE[faixaDaSaude(c.saude.nota)]}>
-                            {c.saude.nota}
-                            <span className="sr-only"> de 100</span>
-                          </Ficha>
-                          {c.saude.motivos[0] && (
-                            <span className="block max-w-48 text-xs text-tinta-suave">
-                              {c.saude.motivos[0]}
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {agrupadas.map((c) => {
+                  const outro = c.id !== c.grupoId;
+                  const doGrupo = tamanhoDoGrupo.get(c.grupoId) ?? 1;
+                  // Fechado, o grupo mostra só a conta principal.
+                  if (outro && principalVisivel.has(c.grupoId) && !grupoAberto(c.grupoId))
+                    return null;
+                  return (
+                    <tr
+                      key={c.id}
+                      className={`border-b border-borda ${outro ? 'bg-superficie-2/40' : ''}`}
+                    >
+                      <th scope="row" className={`${td} ${FIXA} font-semibold`}>
+                        <span
+                          className={`flex flex-col ${outro ? 'border-l-2 border-modulo/60 pl-3' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onAbrirConta(c.id)}
+                            className="text-left underline decoration-borda-forte underline-offset-4 hover:decoration-modulo focus-visible:outline-2 focus-visible:outline-foco"
+                          >
+                            {c.nome}
+                          </button>
+                          {outro ? (
+                            <span className="text-xs font-normal text-tinta-suave">
+                              Outro negócio de {nomePorId.get(c.grupoId) ?? 'mesmo dono'}
                             </span>
+                          ) : (
+                            doGrupo > 1 && (
+                              <button
+                                type="button"
+                                aria-expanded={grupoAberto(c.id)}
+                                onClick={() => alternarGrupo(c.id)}
+                                disabled={filtrando}
+                                className="mt-1 inline-flex min-h-8 w-fit items-center gap-1 rounded-md border border-borda px-2 text-xs font-semibold text-tinta-suave hover:border-borda-forte hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-70"
+                              >
+                                {grupoAberto(c.id)
+                                  ? `Esconder os outros ${doGrupo - 1}`
+                                  : `+ ${doGrupo - 1} ${doGrupo - 1 === 1 ? 'negócio' : 'negócios'} do mesmo dono`}
+                              </button>
+                            )
                           )}
-                        </>
-                      ) : (
-                        <span className="text-tinta-suave">—</span>
-                      )}
-                    </td>
-                    <td className={`${td} tabular-nums whitespace-nowrap`}>
-                      {c.ativacao}/{TOTAL_PASSOS_ATIVACAO}
-                      <span className="sr-only"> primeiros passos feitos</span>
-                    </td>
-                    <td className={`${td} text-sm`}>
-                      {c.origem ?? <span className="text-tinta-suave">{SEM_ORIGEM}</span>}
-                    </td>
-                    <td className={`${td} tabular-nums`}>{formatarData(c.criadaEm)}</td>
-                    <td className={`${td} tabular-nums`}>{c.unidades}</td>
-                    <td className={`${td} tabular-nums`}>{c.profissionais}</td>
-                    <td className={td}>{c.whatsappConectado ? 'Conectado' : 'Não'}</td>
-                    <td className={`${td} tabular-nums`}>{c.fechadas7Dias}</td>
-                    <td className={`${td} tabular-nums`}>
-                      {c.ultimaFechadaEm ? formatarDataHora(c.ultimaFechadaEm) : '—'}
-                    </td>
-                    <td className={`${td} tabular-nums`}>
-                      {c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : '—'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Tabela>
-        )}
+                        </span>
+                      </th>
+                      <td className={td}>
+                        {NOME_PLANO[c.plano]} · {c.ciclo}
+                        {c.licenca !== 'barbearia' && (
+                          <span className="block text-xs text-tinta-suave">
+                            {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]}
+                          </span>
+                        )}
+                      </td>
+                      <td className={td}>
+                        <Ficha tom={TOM_STATUS[c.status]}>{NOME_STATUS[c.status]}</Ficha>
+                        {c.interna && (
+                          <span className="ml-1">
+                            <Ficha tom="neutro">Interna</Ficha>
+                          </span>
+                        )}
+                        {c.status === 'teste' && c.testeAte && (
+                          <span className="block text-xs text-tinta-suave">
+                            até {formatarData(c.testeAte)}
+                          </span>
+                        )}
+                      </td>
+                      <td className={td}>
+                        {/* Admin F4: nota de 0 a 100; o que tira pontos aparece embaixo. */}
+                        {c.saude ? (
+                          <>
+                            <Ficha tom={TOM_SAUDE[faixaDaSaude(c.saude.nota)]}>
+                              {c.saude.nota}
+                              <span className="sr-only"> de 100</span>
+                            </Ficha>
+                            {c.saude.motivos[0] && (
+                              <span className="block max-w-48 text-xs text-tinta-suave">
+                                {c.saude.motivos[0]}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-tinta-suave">—</span>
+                        )}
+                      </td>
+                      <td className={`${td} tabular-nums whitespace-nowrap`}>
+                        {c.ativacao}/{TOTAL_PASSOS_ATIVACAO}
+                        <span className="sr-only"> primeiros passos feitos</span>
+                      </td>
+                      <td className={`${td} text-sm`}>
+                        {c.origem ?? <span className="text-tinta-suave">{SEM_ORIGEM}</span>}
+                      </td>
+                      <td className={`${td} tabular-nums`}>{formatarData(c.criadaEm)}</td>
+                      <td className={`${td} tabular-nums`}>{c.unidades}</td>
+                      <td className={`${td} tabular-nums`}>{c.profissionais}</td>
+                      <td className={td}>{c.whatsappConectado ? 'Conectado' : 'Não'}</td>
+                      <td className={`${td} tabular-nums`}>{c.fechadas7Dias}</td>
+                      <td className={`${td} tabular-nums`}>
+                        {c.ultimaFechadaEm ? formatarDataHora(c.ultimaFechadaEm) : '—'}
+                      </td>
+                      <td className={`${td} tabular-nums`}>
+                        {c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Tabela>
+          )
+        }
       </Estado>
     </section>
   );

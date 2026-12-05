@@ -16,6 +16,7 @@ import {
   type MensagemDoCliente,
   type Papel,
   type SessaoBot,
+  motivoDaFalha,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
@@ -241,6 +242,7 @@ export class ConversasService {
         direcao: m.direcao,
         texto: m.texto,
         status: m.status,
+        motivo: m.status === 'falhou' || m.status === 'descartada' ? motivoDaFalha(m.erro) : null,
         unidade: s.unidade.nome,
         criadoEm: m.criadoEm.toISOString(),
       }));

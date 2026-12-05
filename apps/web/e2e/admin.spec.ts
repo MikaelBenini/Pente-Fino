@@ -106,6 +106,11 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   await expect(tabela.getByRole('columnheader', { name: 'Saúde' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Ordenar por' }).selectOption('risco');
   await page.getByRole('combobox', { name: 'Ordenar por' }).selectOption('criada');
+  // Auditoria de 04/12/2026: busca sem resultado diz o que fazer e limpa os filtros.
+  await page.getByLabel('Buscar barbearia').fill('nenhuma-conta-com-este-nome');
+  await expect(page.getByText('Nenhuma conta corresponde à busca e aos filtros.')).toBeVisible();
+  await page.getByRole('button', { name: 'Limpar busca e filtros' }).click();
+  await expect(page.getByLabel('Buscar barbearia')).toHaveValue('');
   // Ficha da conta: busca, abre e estende o teste com motivo (fica no histórico).
   await page.getByLabel('Buscar barbearia').fill('Plano Básico');
   await tabela.getByRole('button', { name: 'Barbearia Plano Básico' }).click();

@@ -23,6 +23,7 @@ export * from './permissoes.js';
 export * from './planos.js';
 export * from './licencas.js';
 export * from './protecao-whatsapp.js';
+export * from './falha-envio.js';
 export * from './publico.js';
 export * from './link-horario.js';
 export * from './push.js';

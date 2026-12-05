@@ -1,6 +1,7 @@
 // Tolerância de atraso e remarcação rápida (Etapa 14, pedido de 2026-11-05): o sistema
 // identifica o atraso, mas só o "Não veio" confirmado pelo barbeiro (ou pela recepção) cancela.
 // Regras puras; a API grava e o worker manda a remarcação.
+import { opcaoZero } from './bot.js';
 import { formatarHora } from './formatacao.js';
 
 /** Depois do "Não veio", este tempo para desfazer antes de qualquer mensagem sair. */
@@ -56,7 +57,7 @@ export function textoRemarcarAtraso(d: {
     '',
     ...d.opcoes.map((o, i) => `${i + 1}. ${o.rotulo}, às ${formatarHora(o.inicio)}`),
     ...(d.link ? [`${outro}. Outro dia (pelo site): ${d.link}`] : []),
-    '0. Agora não',
+    ...opcaoZero('deixar para depois'),
     '',
     'Responda o número que eu já marco.',
   ].join('\n');

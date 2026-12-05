@@ -116,3 +116,37 @@ test('site: o foco do teclado fica visível nos links e botões', async ({ page 
   const contorno = await foco.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(contorno).not.toBe('none');
 });
+
+// Auditoria de 04/12/2026: o foco saía do diálogo de Novo agendamento com Tab e Shift+Tab.
+test('diálogo prende o foco: Shift+Tab no primeiro vai ao último e Tab no último volta', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'celular', 'teclado no computador');
+  await entrar(page, 'recepcao.centro@demo.pentefino.dev');
+  await page.goto('/agenda');
+  await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
+  const dialogo = page.getByRole('dialog', { name: 'Novo agendamento' });
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo).toHaveAttribute('aria-modal', 'true');
+  await dialogo.getByRole('button', { name: 'Fechar' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  const dentro = () => dialogo.evaluate((d) => d.contains(document.activeElement));
+  expect(await dentro()).toBe(true);
+  // Do último, o Tab volta ao Fechar.
+  await page.keyboard.press('Tab');
+  await expect(dialogo.getByRole('button', { name: 'Fechar' })).toBeFocused();
+});
+
+// Testes da conta de QA (05/12/2026): o Novo agendamento abria em hoje, e não no dia da agenda.
+test('novo agendamento abre no dia que está na agenda', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'uma vez basta');
+  await entrar(page, 'recepcao.centro@demo.pentefino.dev');
+  await page.goto('/agenda');
+  await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
+  const dialogo = page.getByRole('dialog', { name: 'Novo agendamento' });
+  const hoje = await dialogo.getByLabel('Dia').inputValue();
+  await dialogo.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Próximo' }).first().click();
+  await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
+  await expect(dialogo.getByLabel('Dia')).not.toHaveValue(hoje);
+});

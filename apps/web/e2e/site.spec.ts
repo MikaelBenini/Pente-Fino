@@ -520,3 +520,15 @@ test('vitrine: ver tudo do sistema leva aos recursos; comparação nova sem nota
   await expect(page.getByText('Nota fiscal', { exact: true })).toHaveCount(0);
   await expect(page.getByText('App nas lojas', { exact: true })).toHaveCount(0);
 });
+
+// Auditoria de 04/12/2026: com a oferta no ar, o preço com o desconto fica no mesmo bloco.
+test('planos: preço com o cupom da oferta ao lado do preço cheio', async ({ page }) => {
+  await page.goto('/planos');
+  await page.getByRole('radio', { name: 'Mensal' }).click();
+  const pro = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+  await expect(pro).toContainText('R$ 149,90');
+  await expect(pro).toContainText(/R\$ 104,93\/mês com o cupom LANCAMENTO \(30% para sempre/);
+  await expect(page.getByText(/também no anual e nas unidades extras/)).toBeVisible();
+});

@@ -55,7 +55,7 @@ describe('tolerância de atraso', () => {
         link: 'https://app/agendar?u=x&c=abc',
       }),
     ).toBe(
-      'Oi, João. Seu horário das 14:00 foi cancelado pelo atraso. Quer remarcar?\n\n1. Hoje (ter, 01/12), às 14:30\n2. Outro dia (pelo site): https://app/agendar?u=x&c=abc\n0. Agora não\n\nResponda o número que eu já marco.',
+      'Oi, João. Seu horário das 14:00 foi cancelado pelo atraso. Quer remarcar?\n\n1. Hoje (ter, 01/12), às 14:30\n2. Outro dia (pelo site): https://app/agendar?u=x&c=abc\n\nDigite 0 para deixar para depois\n\nResponda o número que eu já marco.',
     );
   });
 });

@@ -81,6 +81,7 @@ import {
   type FluxoAnuncio,
   DIAS_SEM_REPETIR_ANUNCIO,
   linkDeAgendamento,
+  falhaDeConexao,
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -1419,8 +1420,8 @@ export async function registrarEnvio(
   mensagemId: string,
   r: { ok: true; idExterno: string | null; proativa?: boolean } | { ok: false; erro: string },
 ): Promise<void> {
-  await naConta(prisma, contaId, (tx) =>
-    tx.mensagem.update({
+  await naConta(prisma, contaId, async (tx) => {
+    const m = await tx.mensagem.update({
       where: { id: mensagemId },
       data: r.ok
         ? {
@@ -1431,8 +1432,13 @@ export async function registrarEnvio(
             proativa: r.proativa ?? false,
           }
         : { status: 'falhou', erro: r.erro.slice(0, 500) },
-    }),
-  );
+    });
+    // Testes da conta de QA (05/12/2026): o envio falhava com a sessão caída e o painel seguia
+    // "conectado". A falha de conexão marca o número como desconectado (painel, conversas e o
+    // aviso de queda passam a dizer a mesma coisa) até o dono conectar de novo.
+    if (!r.ok && falhaDeConexao(r.erro))
+      await registrarEstadoConexao(tx, m.unidadeId, { status: 'desconectado', numero: null });
+  });
 }
 
 /**

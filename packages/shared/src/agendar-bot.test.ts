@@ -44,7 +44,9 @@ describe('textos', () => {
       ],
       'https://app/agendar?u=centro',
     );
-    expect(t).toContain('1. Corte · R$ 45,00 · 30 min\n2. Barba · R$ 35,00 · 20 min\n0. Voltar');
+    expect(t).toContain(
+      '1. Corte · R$ 45,00 · 30 min\n2. Barba · R$ 35,00 · 20 min\n\nDigite 0 para voltar',
+    );
     expect(t).toContain('pelo site? https://app/agendar?u=centro');
   });
 
@@ -55,7 +57,7 @@ describe('textos', () => {
       true,
     );
     expect(t).toBe(
-      'Horários livres na segunda, 09/11:\n\n1. 09:00\n2. 09:30\n3. Ver mais horários\n0. Outro dia',
+      'Horários livres na segunda, 09/11:\n\n1. 09:00\n2. 09:30\n3. Ver mais horários\n\nDigite 0 para escolher outro dia',
     );
     expect(
       textoConfirmar({
@@ -78,7 +80,7 @@ describe('somar serviços', () => {
     expect(t).toContain('✅ Anotado: Corte · R$');
     expect(t).toContain('30 min');
     expect(t).toMatch(/1\. Barba · R\$\s?30,00 · 20 min/);
-    expect(t).toContain('0. Não, escolher o horário');
+    expect(t).toContain('\n\nDigite 0 para escolher o horário');
   });
 });
 

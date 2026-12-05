@@ -5,6 +5,7 @@ import {
   conflitosPalavrasChave,
   formatarData,
   formatarDataHora,
+  formatarHora,
   formatarTelefone,
   MAXIMO_OPCOES,
   NOME_ACAO_BOT,
@@ -1307,9 +1308,10 @@ function Simulador({ e }: { e: EstadoBot }) {
   };
   // Atalhos: os números do último menu que o bot mandou.
   const ultimoBot = [...falas].reverse().find((f) => f.de === 'bot' && f.texto)?.texto ?? '';
-  const atalhos = [...ultimoBot.matchAll(/^(\d)\. (.+)$/gm)].map((m) => ({
-    n: m[1]!,
-    rotulo: m[2]!,
+  // O 0 vem numa linha à parte ("Digite 0 para voltar", opcaoZero): também vira atalho.
+  const atalhos = [...ultimoBot.matchAll(/^(?:(\d)\. (.+)|Digite (\d) para (.+))$/gm)].map((m) => ({
+    n: (m[1] ?? m[3])!,
+    rotulo: m[2] ?? `${m[4]![0]!.toUpperCase()}${m[4]!.slice(1)}`,
   }));
 
   return (
@@ -1702,6 +1704,24 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
           {caiu ? 'Caiu' : NOME_STATUS[c.status]}
         </Ficha>
       </div>
+
+      {/* Testes da conta de QA (05/12/2026): de quando é o estado mostrado. */}
+      {c.verificadoEm && (
+        <p className="-mt-2 text-xs text-tinta-suave">
+          Conferido com o WhatsApp às {formatarHora(c.verificadoEm)}
+        </p>
+      )}
+
+      {conectado && c.ultimaFalha && (
+        <Aviso tom="erro">
+          <p className="font-semibold">
+            As mensagens não estão saindo desde {formatarDataHora(c.ultimaFalha.em)}.
+          </p>
+          <p className="mt-1">
+            {c.ultimaFalha.motivo} Toque em “Desconectar” e conecte de novo com o QR Code.
+          </p>
+        </Aviso>
+      )}
 
       {caiu && (
         <Aviso tom="erro">
