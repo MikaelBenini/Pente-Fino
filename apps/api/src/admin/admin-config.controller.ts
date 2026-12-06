@@ -29,8 +29,9 @@ import {
   configuracaoSmtp,
   configuracaoIaCreditos,
   decifrar,
+  ferramentasParaTesteDaIa,
 } from '@pente-fino/db';
-import { testarChaveIa } from '@pente-fino/ia';
+import { testarChaveIa, type FerramentaIa } from '@pente-fino/ia';
 import {
   avisoGeralSchema,
   configClubeOnlineSchema,
@@ -690,7 +691,8 @@ export class AdminConfigController {
         resposta: null,
         ms: 0,
       };
-    return testarChaveIa(chave);
+    // Com as ferramentas do bot: o mesmo pedido da conversa, não só uma pergunta solta.
+    return testarChaveIa(chave, undefined, ferramentasParaTesteDaIa() as unknown as FerramentaIa[]);
   }
 
   @Post('configuracoes/modelos-email/:chave/teste')

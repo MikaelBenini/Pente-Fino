@@ -1,6 +1,7 @@
 // Avisos da assinatura por e-mail (Etapa 15.1), na rotina diária do worker: fim do teste (3 dias
 // antes), próxima cobrança da conta manual (7 dias antes, criando a cobrança em aberto) e cobrança
-// vencida (no dia seguinte ao vencimento). Os textos vêm dos modelos de e-mail.
+// vencida (no dia seguinte ao vencimento) e conta parada (no dia em que fica só para consulta:
+// o bot e as mensagens automáticas param; pedido do dono em 06/12/2026). Os textos vêm dos modelos de e-mail.
 import {
   dataLocal,
   diasRestantesTeste,
@@ -9,6 +10,7 @@ import {
   formatarMoeda,
   proximaCobrancaManual,
   TABELA_PADRAO,
+  TOLERANCIA_ATRASO_DIAS,
   tabelaVigente,
   type TabelaPrecosPlanos,
   type ChaveModeloEmail,
@@ -105,6 +107,33 @@ export async function rotinaAvisosDaAssinatura(
             linkAssinatura,
           ),
         );
+
+    // Conta parada: avisa uma vez, no dia em que fica só para consulta.
+    if (conta.status === 'teste' && conta.testeAte && !pagou && dataLocal(conta.testeAte) === ontem)
+      saida.push(
+        ...avisar(
+          'conta_parada',
+          { motivo: 'O teste grátis terminou ontem sem um plano escolhido.' },
+          linkAssinatura,
+        ),
+      );
+    const maisAntiga = faturas
+      .filter((f) => f.status === 'aberta' || f.status === 'recusada')
+      .map((f) => dia(f.vencimento))
+      .filter((v) => v < hoje)
+      .sort()[0];
+    // Em teste sem nunca ter pago, quem decide é o fim do teste (situacaoAssinatura).
+    const emTeste = conta.status === 'teste' && !pagou;
+    if (!emTeste && maisAntiga && maisAntiga === somarDias(hoje, -(TOLERANCIA_ATRASO_DIAS + 1)))
+      saida.push(
+        ...avisar(
+          'conta_parada',
+          {
+            motivo: `A mensalidade que venceu em ${ddmmaaaa(maisAntiga)} continua em aberto há mais de ${TOLERANCIA_ATRASO_DIAS} dias.`,
+          },
+          linkAssinatura,
+        ),
+      );
 
     // Conta manual: próxima cobrança em aberto 7 dias antes, com o aviso.
     // Conta interna (da própria equipe) não recebe cobrança manual (admin R5).

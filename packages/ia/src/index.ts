@@ -82,6 +82,8 @@ export function traduzirErro(e: unknown): unknown {
 export async function testarChaveIa(
   chave: string,
   cliente?: Pick<Anthropic, 'messages'>,
+  /** As ferramentas do bot: o teste manda o mesmo pedido da conversa e pega schema recusado. */
+  ferramentas: readonly FerramentaIa[] = [],
 ): Promise<{ ok: boolean; mensagem: string; resposta: string | null; ms: number }> {
   const c = cliente ?? new Anthropic({ apiKey: chave, maxRetries: 0, timeout: 20_000 });
   const inicio = Date.now();
@@ -89,6 +91,7 @@ export async function testarChaveIa(
     const r = await c.messages.create({
       model: MODELO_IA_BOT,
       max_tokens: 20,
+      ...(ferramentas.length ? { tools: ferramentas.map(definicao) } : {}),
       messages: [{ role: 'user', content: 'Responda só: funcionando' }],
     });
     const texto = r.content

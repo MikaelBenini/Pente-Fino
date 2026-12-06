@@ -182,6 +182,20 @@ const minutosLocal = (iso: string) => {
  * As ferramentas da IA, presas a este cliente e a esta unidade. Os efeitos (lembretes, aviso à
  * equipe, vaga) ficam em `efeitos` para o worker tratar depois da resposta.
  */
+/**
+ * As ferramentas do bot como vão à Anthropic, sem banco por trás, para testar a chave com o mesmo
+ * pedido da conversa (reteste de 06/12/2026: o teste sem ferramentas passava e a conversa falhava).
+ */
+export function ferramentasParaTesteDaIa(agora = new Date()): FerramentaDoBanco[] {
+  const semConversa = { contaId: '', unidadeId: '', dados: { agora } } as unknown as ContextoDaIa;
+  return ferramentasDaIa(null as unknown as PrismaClient, semConversa, []).map((f) => ({
+    ...f,
+    executar: async () => {
+      throw new Error('Teste da chave: a ferramenta não executa.');
+    },
+  }));
+}
+
 export function ferramentasDaIa(
   prisma: PrismaClient,
   c: ContextoDaIa,

@@ -10,6 +10,7 @@ import {
   contextoDaIa,
   criarPrisma,
   ferramentasDaIa,
+  ferramentasParaTesteDaIa,
   gravarRespostaDaIa,
   instanciaDaUnidade,
   naConta,
@@ -301,5 +302,16 @@ describe('IA do bot no banco', () => {
         agora,
       }),
     ).toBeNull();
+  });
+
+  it('ferramentas para testar a chave: as mesmas do bot, sem banco e sem executar', async () => {
+    const reais = ferramentasDaIa(
+      prisma,
+      { contaId: conta, unidadeId, dados: { agora } } as never,
+      [],
+    );
+    const teste = ferramentasParaTesteDaIa(agora);
+    expect(teste.map((f) => f.nome)).toEqual(reais.map((f) => f.nome));
+    await expect(teste[0]!.executar({} as never)).rejects.toThrow('não executa');
   });
 });
