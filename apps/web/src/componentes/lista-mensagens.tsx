@@ -14,7 +14,8 @@ const SITUACAO_ENVIO: Partial<Record<MensagemDoCliente['status'], string>> = {
 };
 
 /**
- * Mensagens do WhatsApp como no celular: cliente à esquerda, barbearia à direita. Desce
+ * Mensagens do WhatsApp como no celular: cliente à esquerda, o negócio à direita
+ * ("Equipe" quando alguém respondeu, "Bot" no automático; auditoria de 06/12/2026). Desce
  * sozinha até a última quando chega mensagem nova.
  */
 export function ListaMensagens({
@@ -58,7 +59,8 @@ export function ListaMensagens({
               )}
             </p>
             <p className="mt-1 text-xs text-tinta-suave">
-              {doCliente ? 'Cliente' : 'Barbearia'} · {formatarDataHora(m.criadoEm)}
+              {doCliente ? 'Cliente' : m.daEquipe ? 'Equipe' : 'Bot'} ·{' '}
+              {formatarDataHora(m.criadoEm)}
               {situacao && (
                 <span
                   className={

@@ -220,6 +220,8 @@ describe('IA do bot no banco', () => {
       dia: '2026-12-01',
       servico_ids: [corte],
       profissional_id: null,
+      de: null,
+      ate: null,
     })) as { horarios: { inicio: string; profissional_id: string; hora: string }[] };
     expect(livres.horarios[0]!.hora).toBe('09:00');
     const h = livres.horarios[2]!;
@@ -227,8 +229,12 @@ describe('IA do bot no banco', () => {
       servico_ids: [corte],
       inicio: h.inicio,
       profissional_id: h.profissional_id,
-    })) as { ok: boolean; confirmacao: string };
-    expect(marcado.confirmacao).toContain('Pronto, horário marcado!');
+      qualquer_profissional: true,
+    })) as { ok: boolean; aviso: string };
+    expect(marcado.ok).toBe(true);
+    // O resumo do bot vai depois da resposta da IA, com o jeito de remarcar ou cancelar.
+    expect(efeitos[0]?.confirmacao).toContain('Pronto, horário marcado!');
+    expect(efeitos[0]?.confirmacao).toMatch(/Remarque ou cancele por aqui: http|MEUS HORÁRIOS/);
     expect(efeitos[0]?.agendamento).toBeDefined();
     const meus = (await f.meus_horarios!({})) as { agendamento_id: string }[];
     expect(meus).toHaveLength(1);
@@ -359,5 +365,205 @@ describe('IA do bot no banco', () => {
       );
       await ligarIa({ modo: 'chave_propria' });
     }
+  });
+});
+
+// Auditoria de 06/12/2026: a IA disse que não havia vaga das 14h às 16h com a tarde livre na
+// Agenda (a ferramenta devolvia só os primeiros horários do dia, todos de manhã).
+describe('horarios_livres com faixa do cliente', () => {
+  const dia = '2026-12-07';
+  let bia = '';
+  let corte25 = '';
+  type Livres = {
+    total: number;
+    mais: boolean;
+    horarios: { hora: string; inicio: string; profissional_id: string; profissional: string }[];
+  };
+  const ferramentas = async (telefone: string, efeitos: EfeitoDaIa[] = []) => {
+    await fala(telefone, 'oi');
+    const c = await contextoDaIa(prisma, {
+      contaId: conta,
+      unidadeId,
+      telefone,
+      agora,
+      appUrl: 'http://app.teste',
+      chavePlataforma,
+    });
+    if ('indisponivel' in c) throw new Error(c.indisponivel);
+    return Object.fromEntries(
+      ferramentasDaIa(prisma, c, efeitos).map((x) => [
+        x.nome,
+        x.executar as (e: unknown) => Promise<never>,
+      ]),
+    );
+  };
+
+  beforeAll(async () => {
+    // Rafael atende de manhã (9h–12h); Bia, só à tarde (14h–16h).
+    await naMinhaConta(async (tx) => {
+      const u = await tx.usuario.create({
+        data: { nome: 'Bia Lopes', email: `bia-ia-${conta}@teste.dev` },
+      });
+      const p = await tx.profissional.create({
+        data: { usuarioId: u.id, unidadeId, dataEntrada: new Date('2026-01-01') },
+      });
+      bia = p.id;
+      await tx.horarioProfissional.createMany({
+        data: [0, 1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+          profissionalId: p.id,
+          diaSemana,
+          inicioMin: 14 * 60,
+          fimMin: 16 * 60,
+        })),
+      });
+      const s = await tx.servico.create({
+        data: { nome: 'Acabamento', duracaoMin: 25, unidadeIds: [unidadeId] },
+      });
+      corte25 = s.id;
+      await tx.precoServico.create({
+        data: { servicoId: s.id, unidadeId, valor: 2000, vigenciaInicio: new Date('2026-01-01') },
+      });
+    });
+  });
+
+  it('das 14h às 16h devolve os horários da tarde que a Agenda mostra', async () => {
+    const f = await ferramentas('5511955550101');
+    const r = (await f.horarios_livres!({
+      dia,
+      servico_ids: [corte],
+      profissional_id: null,
+      de: '14:00',
+      ate: '16:00',
+    })) as Livres;
+    expect(r.total).toBeGreaterThan(0);
+    expect(r.horarios[0]!.hora).toBe('14:00');
+    expect(r.horarios.at(-1)!.hora).toBe('15:30');
+    expect(r.horarios.every((h) => h.hora >= '14:00' && h.profissional_id === bia)).toBe(true);
+  });
+
+  it('sem faixa, a lista não fica só com a manhã', async () => {
+    const f = await ferramentas('5511955550102');
+    const r = (await f.horarios_livres!({
+      dia,
+      servico_ids: [corte],
+      profissional_id: null,
+      de: null,
+      ate: null,
+    })) as Livres;
+    expect(r.horarios[0]!.hora).toBe('09:00');
+    expect(r.horarios.some((h) => h.hora >= '14:00')).toBe(true);
+    expect(r.total).toBeGreaterThanOrEqual(r.horarios.length);
+  });
+
+  it('manhã cheia para a profissional da tarde e faixa sem vaga: total zero', async () => {
+    const f = await ferramentas('5511955550103');
+    const manha = (await f.horarios_livres!({
+      dia,
+      servico_ids: [corte],
+      profissional_id: bia,
+      de: null,
+      ate: '12:00',
+    })) as Livres;
+    expect(manha).toMatchObject({ total: 0, mais: false, horarios: [] });
+    const noite = (await f.horarios_livres!({
+      dia,
+      servico_ids: [corte],
+      profissional_id: null,
+      de: '17:00',
+      ate: null,
+    })) as Livres;
+    expect(noite.total).toBe(0);
+  });
+
+  it('serviço de 25 minutos: o último início ainda termina até as 16h', async () => {
+    const f = await ferramentas('5511955550104');
+    const r = (await f.horarios_livres!({
+      dia,
+      servico_ids: [corte25],
+      profissional_id: bia,
+      de: '14:00',
+      ate: '16:00',
+    })) as Livres;
+    expect(r.total).toBeGreaterThan(0);
+    const [h, m] = r.horarios.at(-1)!.hora.split(':').map(Number);
+    expect(h! * 60 + m! + 25).toBeLessThanOrEqual(16 * 60);
+  });
+
+  it('horário tomado antes da confirmação: marcar recusa e a lista nova não o mostra', async () => {
+    const f1 = await ferramentas('5511955550105');
+    const f2 = await ferramentas('5511955550106');
+    const consulta = {
+      dia,
+      servico_ids: [corte],
+      profissional_id: bia,
+      de: '14:00',
+      ate: '14:00',
+    };
+    const [h] = ((await f1.horarios_livres!(consulta)) as Livres).horarios;
+    const marcar = {
+      servico_ids: [corte],
+      inicio: h!.inicio,
+      profissional_id: h!.profissional_id,
+      qualquer_profissional: false,
+    };
+    expect(((await f2.marcar!(marcar)) as { ok: boolean }).ok).toBe(true);
+    await expect(f1.marcar!(marcar)).rejects.toThrow();
+    expect(((await f1.horarios_livres!(consulta)) as Livres).total).toBe(0);
+  });
+
+  it('sem preferência: o mostrado foi ocupado, o horário fica com outro livre na mesma hora', async () => {
+    // Carla também atende à tarde: às 14h do dia 08 há duas profissionais livres.
+    const carla = await naMinhaConta(async (tx) => {
+      const u = await tx.usuario.create({
+        data: { nome: 'Carla Dias', email: `carla-ia-${conta}@teste.dev` },
+      });
+      const p = await tx.profissional.create({
+        data: { usuarioId: u.id, unidadeId, dataEntrada: new Date('2026-01-01') },
+      });
+      await tx.horarioProfissional.createMany({
+        data: [0, 1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+          profissionalId: p.id,
+          diaSemana,
+          inicioMin: 14 * 60,
+          fimMin: 16 * 60,
+        })),
+      });
+      return p.id;
+    });
+    const efeitos: EfeitoDaIa[] = [];
+    const f1 = await ferramentas('5511955550107', efeitos);
+    const f2 = await ferramentas('5511955550108');
+    const consulta = {
+      dia: '2026-12-08',
+      servico_ids: [corte],
+      profissional_id: null,
+      de: '14:00',
+      ate: '14:00',
+    };
+    const [h] = ((await f1.horarios_livres!(consulta)) as Livres).horarios;
+    // Empate (ninguém marcado no dia): a ordem fixa pelo id.
+    expect(h!.profissional_id).toBe([bia, carla].sort()[0]);
+    await f2.marcar!({
+      servico_ids: [corte],
+      inicio: h!.inicio,
+      profissional_id: h!.profissional_id,
+      qualquer_profissional: false,
+    });
+    expect(
+      (
+        (await f1.marcar!({
+          servico_ids: [corte],
+          inicio: h!.inicio,
+          profissional_id: h!.profissional_id,
+          qualquer_profissional: true,
+        })) as { ok: boolean }
+      ).ok,
+    ).toBe(true);
+    const ag = await naMinhaConta((tx) =>
+      tx.agendamento.findUniqueOrThrow({ where: { id: efeitos[0]!.agendamento!.id } }),
+    );
+    expect(ag.profissionalId).toBe([bia, carla].sort()[1]);
+    // O resumo enviado ao cliente já traz quem vai atender.
+    expect(efeitos[0]!.confirmacao).toContain(ag.profissionalId === carla ? 'Carla' : 'Bia');
   });
 });

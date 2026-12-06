@@ -249,6 +249,7 @@ export class ClientesController {
         texto: m.texto,
         status: m.status,
         motivo: m.status === 'falhou' || m.status === 'descartada' ? motivoDaFalha(m.erro) : null,
+        daEquipe: m.autorId !== null || m.peloCelular,
         unidade: m.unidade.nome,
         criadoEm: m.criadoEm.toISOString(),
       }));

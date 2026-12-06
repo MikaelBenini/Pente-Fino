@@ -387,7 +387,7 @@ export function textoRemarcado(
     ...(tolerancia ? [tolerancia] : []),
     '',
     `Te esperamos na ${barbearia}.`,
-    ...(link ? [comoMudar(link, '')] : []),
+    comoMudar(link, 'Precisa mudar? Responda MEUS HORÁRIOS.'),
   ].join('\n');
 }
 

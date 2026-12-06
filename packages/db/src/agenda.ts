@@ -4,6 +4,7 @@ import {
   dataLocal,
   diaDaSemana,
   horariosLivres,
+  ordemSemPreferencia,
   instanteLocal,
   lerRegrasAgendamento,
   momentoProximoCliente,
@@ -201,9 +202,28 @@ export async function calcularLivres(
       where: { unidadeId, ativo: true, ...(profissionalId ? { id: profissionalId } : {}) },
     })
   ).filter((p) => !opcoes.servicoIds || fazOsServicos(p.servicoIds, opcoes.servicoIds));
+  // Ordem do "sem preferência": quem pega primeiro um horário é o menos ocupado do dia (regra
+  // única para bot, IA e link; antes valia a ordem em que o banco devolvia).
+  const inicioDoDia = new Date(`${dia}T00:00:00-03:00`);
+  const marcados = await tx.agendamento.groupBy({
+    by: ['profissionalId'],
+    where: {
+      profissionalId: { in: profs.map((p) => p.id) },
+      inicio: { gte: inicioDoDia, lt: new Date(inicioDoDia.getTime() + 86_400_000) },
+      status: { notIn: ['cancelado', 'falta'] },
+      ...(opcoes.ignorar ? { id: { not: opcoes.ignorar } } : {}),
+    },
+    _count: { _all: true },
+  });
+  const ordenados = ordemSemPreferencia(
+    profs.map((p) => ({
+      ...p,
+      marcadosNoDia: marcados.find((m) => m.profissionalId === p.id)?._count._all ?? 0,
+    })),
+  );
   const aPartirDe = new Date(agora.getTime() + (opcoes.antecedenciaMin ?? 0) * 60_000);
   const r: HorarioLivre[] = [];
-  for (const p of profs) {
+  for (const p of ordenados) {
     const inicios = horariosLivres({
       expediente: await expedienteDoProfissional(tx, p.id, unidadeId, dia),
       ocupados: comFolga(

@@ -228,6 +228,8 @@ export interface MensagemDoCliente {
   status: 'recebida' | 'pendente' | 'enviada' | 'falhou' | 'descartada';
   /** Por que não saiu (falhou ou descartada), em palavras de quem usa (motivoDaFalha). */
   motivo?: string | null;
+  /** Saída escrita pela equipe (painel ou celular); falso = o bot ou uma automática mandou. */
+  daEquipe?: boolean;
   unidade: string;
   criadoEm: string;
 }
