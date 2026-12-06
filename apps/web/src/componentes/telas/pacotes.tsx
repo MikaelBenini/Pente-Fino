@@ -110,6 +110,7 @@ export function TelaPacotes() {
 }
 
 function FormPacote({ pacote, onFechar }: { pacote: PacoteDetalhe | null; onFechar: () => void }) {
+  const { segmento } = useVocabulario();
   const unidades = useUnidades();
   const servicos = useServicos();
   const [unidadeId, setUnidadeId] = useState(pacote?.unidadeId ?? '');
@@ -164,7 +165,7 @@ function FormPacote({ pacote, onFechar }: { pacote: PacoteDetalhe | null; onFech
         <Campo
           id="pacote-nome"
           rotulo="Nome"
-          placeholder="Ex.: 10 drenagens"
+          placeholder={`Ex.: ${exemplosDoSegmento(segmento).nomePacote}`}
           value={nome}
           onChange={(e) => setNome(e.target.value)}
         />
