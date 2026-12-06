@@ -66,7 +66,9 @@ const ligarIa = (config: object) =>
 beforeAll(async () => {
   prisma = criarPrisma();
   await naMinhaConta(async (tx) => {
-    await tx.conta.create({ data: { id: conta, nome: 'Barbearia Navalha', plano: 'pro' } });
+    await tx.conta.create({
+      data: { id: conta, nome: 'Barbearia Navalha', status: 'ativa', plano: 'pro' },
+    });
     const u = await tx.unidade.create({
       data: {
         nome: 'Centro',

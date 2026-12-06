@@ -49,6 +49,7 @@ beforeAll(async () => {
       data: {
         id: conta,
         nome: 'Barbearia Anúncio',
+        status: 'ativa',
         plano: 'pro',
         fluxoAnuncio: { ativo: true, frases: [FRASE], etapas: [ETAPA], final: 'Já passei.' },
       },

@@ -41,7 +41,9 @@ const saidas = (telefone: string) =>
 beforeAll(async () => {
   prisma = criarPrisma();
   await naConta(prisma, conta, async (tx) => {
-    await tx.conta.create({ data: { id: conta, nome: 'Barbearia Travas', plano: 'pro' } });
+    await tx.conta.create({
+      data: { id: conta, nome: 'Barbearia Travas', status: 'ativa', plano: 'pro' },
+    });
     const a = await tx.unidade.create({ data: { nome: 'Unidade A' } });
     const b = await tx.unidade.create({ data: { nome: 'Unidade B' } });
     unidadeB = b.id;
@@ -59,7 +61,7 @@ beforeAll(async () => {
     });
   });
   await naConta(prisma, outraConta, async (tx) => {
-    await tx.conta.create({ data: { id: outraConta, nome: 'Outra barbearia' } });
+    await tx.conta.create({ data: { id: outraConta, nome: 'Outra barbearia', status: 'ativa' } });
     const u = await tx.unidade.create({ data: { nome: 'Outra' } });
     await tx.botConexao.create({
       data: {

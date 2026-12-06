@@ -45,6 +45,18 @@ export async function estadoAssinatura(
   };
 }
 
+/**
+ * A conta está só para consulta (teste acabado sem pagamento, bloqueada, suspensa ou cancelada)?
+ * Pedido do dono em 06/12/2026: aí o bot e o assistente não respondem e nenhuma mensagem
+ * automática sai; tudo volta quando o pagamento é confirmado.
+ */
+export async function contaParada(
+  tx: Prisma.TransactionClient,
+  agora = new Date(),
+): Promise<boolean> {
+  return (await estadoAssinatura(tx, agora)).somenteLeitura;
+}
+
 /** A conta atual (dentro de naConta) tem o recurso, com as Automações contratadas à parte? */
 export async function temNaConta(tx: Prisma.TransactionClient, r: Recurso): Promise<boolean> {
   const conta = await tx.conta.findFirst({

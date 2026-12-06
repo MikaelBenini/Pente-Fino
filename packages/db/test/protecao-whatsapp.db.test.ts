@@ -60,7 +60,9 @@ const situacao = (id: string) =>
 
 beforeAll(async () => {
   prisma = criarPrisma();
-  await naMinha((tx) => tx.conta.create({ data: { id: conta, nome: 'Proteção', plano: 'pro' } }));
+  await naMinha((tx) =>
+    tx.conta.create({ data: { id: conta, nome: 'Proteção', status: 'ativa', plano: 'pro' } }),
+  );
 });
 
 afterAll(async () => {
@@ -239,7 +241,9 @@ describe('número exclusivo (relatório de produção, 30/11/2026)', () => {
     await naMinha((tx) => registrarEstadoConexao(tx, u, { status: 'conectado', numero }, agora));
     try {
       const v = await naConta(prisma, outra, async (tx) => {
-        await tx.conta.create({ data: { id: outra, nome: 'Outro negócio', plano: 'pro' } });
+        await tx.conta.create({
+          data: { id: outra, nome: 'Outro negócio', status: 'ativa', plano: 'pro' },
+        });
         const u2 = await tx.unidade.create({ data: { nome: 'Outra' } });
         await tx.botConexao.create({
           data: { unidadeId: u2.id, instancia: instanciaDaUnidade(u2.id), status: 'aguardando_qr' },

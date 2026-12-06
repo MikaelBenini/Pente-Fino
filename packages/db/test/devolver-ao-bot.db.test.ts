@@ -141,7 +141,9 @@ async function estados(telefone: string) {
 beforeAll(async () => {
   prisma = criarPrisma();
   await naMinhaConta(async (tx) => {
-    await tx.conta.create({ data: { id: conta, nome: 'Seu Pente Fino', plano: 'pro' } });
+    await tx.conta.create({
+      data: { id: conta, nome: 'Seu Pente Fino', status: 'ativa', plano: 'pro' },
+    });
     const u = await tx.unidade.create({
       data: {
         nome: 'Unidade principal',

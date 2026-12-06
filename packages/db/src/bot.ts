@@ -1,6 +1,6 @@
 // O bot do WhatsApp no banco: o que o motor precisa saber da unidade, o atendimento de uma
 // mensagem recebida e o envio das respostas. Usado pela API (simulador, webhook) e pelo worker.
-import { temNaConta } from './assinatura.js';
+import { contaParada, temNaConta } from './assinatura.js';
 import {
   dataLocal,
   PALAVRAS_ASSISTENTE_IA,
@@ -939,6 +939,9 @@ export async function atenderMensagem(
         // Sem as Automações (Agenda ou Básico sem contratar), o WhatsApp só manda os avisos do
         // agendamento: a mensagem fica em Conversas e o bot não responde sozinho.
         if (!(await temNaConta(tx, 'bot'))) return { tipo: 'sem_bot' } as const;
+        // Conta só para consulta (teste acabado sem pagamento, bloqueada, suspensa, cancelada):
+        // a mensagem fica em Conversas e o bot não responde (pedido do dono em 06/12/2026).
+        if (await contaParada(tx)) return { tipo: 'sem_bot' } as const;
         // Número de outra unidade (ou de outra barbearia do sistema): a mensagem fica em
         // Conversas, mas o bot não responde; dois bots se respondendo viram um loop.
         const [doSistema] = await tx.$queryRaw<{ sim: boolean }[]>`
@@ -1274,6 +1277,10 @@ export async function prepararEnvio(
       select: { id: true },
     });
     if (!falou) return descartar('O número nunca falou com a unidade.');
+    // Conta só para consulta: nada automático sai (lembrete, retorno, aviso...). Pedido do dono
+    // em 06/12/2026.
+    if (m.autorId === null && (await contaParada(tx, agora)))
+      return descartar('A conta está só para consulta: as mensagens automáticas estão paradas.');
     // Número conectado ao sistema (outra unidade, outra barbearia): nada automático vai para ele
     // (pedido do dono em 18/11/2026). A resposta escrita pela equipe no painel continua saindo.
     if (m.autorId === null) {
