@@ -241,6 +241,12 @@ R$ 5.000 previstos) fecha em −R$ 800.
   ordem fixa do id (`ordemSemPreferencia`). Ao gravar, se quem foi mostrado acabou de ser ocupado
   e outro está livre na mesma hora, o horário fica com o outro. **(E17)** Às 14h, Bia tem 3
   atendimentos no dia e Carla tem 1: o horário vai para **Carla**.
+- **Retorno por serviço:** se a última visita teve serviço com "convidar a voltar depois de"
+  (`servico.retorno_dias`, 7 a 365), o convite de retorno e o "Para recuperar" usam o menor
+  desses prazos; sem ele, o tempo de costume do cliente (`intervaloDeRetorno`). **(E18)** Manutenção
+  de unhas com 21 dias, cliente que costuma voltar a cada 30: o convite sai no **22º dia**.
+- **Vagas abertas** (Início): blocos de 30 min livres de hoje daqui em diante, sem sobrepor, somando
+  os profissionais (`vagasNosInicios`).
 - **Horários que a IA oferece:** a faixa pedida pelo cliente vale antes de limitar a lista
   (`horariosNaFaixaIa`, até 16 horários; sem faixa, espalhados pelo dia). A IA só diz que não há
   vaga quando a consulta devolve total 0.

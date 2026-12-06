@@ -53,6 +53,22 @@ describe('painel do dia', () => {
     expect(r[1]!.texto).toBe('2 clientes esperando atendente no WhatsApp');
   });
 
+  it('horários sem confirmação do cliente e vagas livres (com ou sem lista de espera)', () => {
+    const r = pendenciasDoDia({
+      ...base,
+      totais: { ...base.totais, aConfirmar: 2, vagasAbertas: 3, naEspera: 1 },
+    });
+    expect(r.map((p) => [p.chave, p.texto])).toEqual([
+      ['sem-confirmacao', '2 horários de hoje ainda sem a confirmação do cliente'],
+      ['vagas', '3 vagas livres hoje e 1 cliente na lista de espera: ofereça o horário'],
+    ]);
+    const semEspera = pendenciasDoDia({ ...base, totais: { ...base.totais, vagasAbertas: 1 } });
+    expect(semEspera[0]).toMatchObject({
+      tom: 'neutro',
+      texto: '1 vaga livre hoje: dá para encaixar quem pedir',
+    });
+  });
+
   it('caixa: não aberto só vira aviso depois do meio-dia; fechado com diferença é alerta', () => {
     const naoAberto = { ...base, caixa: { situacao: 'nao_aberto' as const, divergencia: null } };
     expect(pendenciasDoDia({ ...naoAberto, depoisDoMeioDia: false })).toEqual([]);

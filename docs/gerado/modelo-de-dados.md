@@ -19,7 +19,7 @@
 | [HorarioProfissional](#horarioprofissional) | `horario_profissional` | 8 | sim | Expediente semanal. Minutos desde a meia-noite, no fuso da unidade. |
 | [BloqueioAgenda](#bloqueioagenda) | `bloqueio_agenda` | 8 | sim | Almoço, folga, compromisso: tira o horário da agenda. |
 | [RegraComissao](#regracomissao) | `regra_comissao` | 9 | sim | Percentual (pontos-base) ou valor fixo, nunca os dois. Vale a partir de vigencia_inicio. |
-| [Servico](#servico) | `servico` | 16 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
+| [Servico](#servico) | `servico` | 17 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
 | [PrecoProfissional](#precoprofissional) | `preco_profissional` | 8 | sim | Uma linha por mudança de preço. O preço vigente é a maior vigência até a data. Preço próprio do barbeiro para um serviço (o barbeiro muda no perfil dele). Vale quando marcam com ele e na comanda dele; valor nulo a partir de uma data = volta para o preço da unidade. |
 | [PrecoServico](#precoservico) | `preco_servico` | 8 | sim |  |
 | [Produto](#produto) | `produto` | 11 | sim |  |
@@ -701,6 +701,7 @@ Tabela `servico`. Peso: principal 1, extra 0, combo = soma dos inclusos. Define 
 | nome | String | sim |  |
 | categoria | String | não |  |
 | descricao | String | não | O que inclui, preparo, o que levar (o assistente com IA usa para responder). |
+| retornoDias | Int | não | Depois de quantos dias convidar o cliente a voltar quando ele fez este serviço (7 a 365; nulo = intervalo habitual do cliente).; coluna `retorno_dias` |
 | duracaoMin | Int | sim | coluna `duracao_min` |
 | custoProduto | Int | sim | Custo de produto gasto no serviço, em centavos.; padrão 0; coluna `custo_produto` |
 | ehExtra | Boolean | sim | padrão false; coluna `eh_extra` |

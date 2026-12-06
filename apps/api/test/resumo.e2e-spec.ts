@@ -131,6 +131,9 @@ describe('resumo do dia', () => {
   it('hoje: o que já foi feito, por profissional', async () => {
     const r = (await dono.get(`/resumo/dia?data=${hoje}`).expect(200)).body as ResumoDoDia;
     expect(r.totais).toMatchObject({ fechadas: 1, faturamento: 5000, clientes: 1, comissao: 2000 });
+    // Hoje: vagas livres daqui em diante e lista de espera (zero aqui) entram no resumo.
+    expect(typeof r.totais.vagasAbertas).toBe('number');
+    expect(r.totais).toMatchObject({ aConfirmar: 0, naEspera: 0 });
     const p = r.profissionais.find((x) => x.profissionalId === ids.prof)!;
     expect(p).toMatchObject({ nome: 'Barbeiro Teste', faturamento: 5000 });
     expect(p.itens[0]).toMatchObject({
@@ -152,6 +155,8 @@ describe('resumo do dia', () => {
       valorEmAberto: 5000,
       primeiraVez: 2,
       aniversariantes: 2,
+      // Fora do dia de hoje, vagas não se aplicam.
+      vagasAbertas: null,
     });
     expect(r.totais.ocupacao.disponivelMin).toBeGreaterThan(0);
     const p = r.profissionais.find((x) => x.profissionalId === ids.prof)!;

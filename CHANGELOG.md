@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (o que pede ação e retorno por serviço, 06/12/2026)
+
+- **"Precisa de você agora" no Início** ganhou dois avisos: os horários de hoje que o cliente ainda não confirmou e as vagas livres de hoje daqui em diante. Quando há gente na lista de espera, o aviso das vagas sugere oferecer o horário a ela.
+- **Retorno por serviço:** no cadastro de serviço, "Convidar a voltar depois de (dias)" (ex.: manutenção de unhas a cada 21 dias). Se o cliente fez esse serviço na última visita, o convite de retorno e a lista "Para recuperar" usam esse prazo. Vazio, continua valendo o tempo de costume de cada cliente.
+
 ### Corrigido (agendamento pelo WhatsApp, auditoria de 06/12/2026)
 
 - **A IA não nega mais horário que a Agenda mostra livre:** quando o cliente pede um período ("das 14h às 16h", "de tarde"), a IA consulta só esse período; antes ela via apenas os primeiros horários do dia e dizia que a tarde estava cheia. Ela só diz que não há vaga depois de uma consulta completa; se a consulta falhar, diz que não conseguiu consultar.

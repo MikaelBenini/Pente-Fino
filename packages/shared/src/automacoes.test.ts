@@ -4,6 +4,7 @@ import {
   horarioDoEnvio,
   deveConvidarRetorno,
   ehAniversario,
+  intervaloDeRetorno,
   intervaloHabitual,
   lerAutomacoes,
   motivosParaRecuperar,
@@ -19,6 +20,16 @@ describe('intervalo habitual', () => {
     ).toBe(21);
     expect(intervaloHabitual([d('2026-11-01'), d('2026-11-05')], 30)).toBe(14);
     expect(intervaloHabitual([d('2025-01-01'), d('2026-01-01')], 30)).toBe(120);
+  });
+});
+
+describe('intervalo de retorno por serviço', () => {
+  it('serviço com retorno próprio vale (o menor deles); sem ele, o intervalo habitual', () => {
+    const visitas = [d('2026-11-01')];
+    expect(intervaloDeRetorno(visitas, 30, [21, null])).toBe(21);
+    expect(intervaloDeRetorno(visitas, 30, [45, 21])).toBe(21);
+    expect(intervaloDeRetorno(visitas, 30, [null])).toBe(30);
+    expect(intervaloDeRetorno(visitas, 30, [])).toBe(30);
   });
 });
 

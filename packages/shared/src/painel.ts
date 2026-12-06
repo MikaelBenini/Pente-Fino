@@ -16,6 +16,12 @@ export interface DadosPainelDia {
   totais: Pick<ContagemDia, 'pendentes' | 'aguardandoFechamento' | 'faltas' | 'aAtender'> & {
     primeiraVez: number;
     aniversariantes: number;
+    /** Horários de hoje que ainda vão começar sem a confirmação do cliente. */
+    aConfirmar?: number;
+    /** Vagas livres de hoje a partir de agora; null/ausente = não se aplica. */
+    vagasAbertas?: number | null;
+    /** Clientes na lista de espera para hoje. */
+    naEspera?: number;
   };
   /** Caixa da unidade (só com uma unidade escolhida); null = não se aplica. */
   caixa: { situacao: 'nao_aberto' | 'aberto' | 'fechado'; divergencia: number | null } | null;
@@ -101,6 +107,22 @@ export function pendenciasDoDia(d: DadosPainelDia): PendenciaDoDia[] {
       tom: 'aviso',
       rota: '/comandas',
       texto: `${n(prontas, 'comanda pronta', 'comandas prontas')} para receber e fechar`,
+    });
+  if (d.totais.aConfirmar)
+    r.push({
+      chave: 'sem-confirmacao',
+      tom: 'aviso',
+      rota: '/agenda',
+      texto: `${n(d.totais.aConfirmar, 'horário de hoje ainda sem', 'horários de hoje ainda sem')} a confirmação do cliente`,
+    });
+  if (d.totais.vagasAbertas)
+    r.push({
+      chave: 'vagas',
+      tom: d.totais.naEspera ? 'aviso' : 'neutro',
+      rota: '/agenda',
+      texto: d.totais.naEspera
+        ? `${n(d.totais.vagasAbertas, 'vaga livre', 'vagas livres')} hoje e ${n(d.totais.naEspera, 'cliente', 'clientes')} na lista de espera: ofereça o horário`
+        : `${n(d.totais.vagasAbertas, 'vaga livre', 'vagas livres')} hoje: dá para encaixar quem pedir`,
     });
   if (d.caixa?.situacao === 'nao_aberto' && d.depoisDoMeioDia)
     r.push({

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Transacao } from '@pente-fino/db';
+import { calcularLivres, type Transacao } from '@pente-fino/db';
 import {
   calcularIndicadores,
   contarDia,
@@ -21,6 +21,8 @@ import {
   type SaudeDaConta,
   type StatusComanda,
   type NegocioNoResumo,
+  VAGA_MIN,
+  vagasNosInicios,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { Erros } from '../comum/erros.js';
@@ -289,6 +291,25 @@ export class ResumoService {
         profissionalId ? null : await this.resultados.clube(tx, dia, dia, filtro),
       );
       const visiveis = itens.filter((i) => i.situacao !== 'cancelada');
+      // O que pede ação hoje (auditoria de 06/12/2026): horários ainda sem a confirmação do
+      // cliente, vagas livres daqui em diante e quem espera por elas.
+      const ehHoje = dia === dataLocal(agora);
+      let vagasAbertas: number | null = null;
+      let naEspera = 0;
+      if (ehHoje) {
+        vagasAbertas = 0;
+        for (const p of todos.filter((x) => x.ativo))
+          for (const l of await calcularLivres(tx, p.unidadeId, dia, VAGA_MIN, p.id, agora))
+            vagasAbertas += vagasNosInicios(l.inicios);
+        naEspera = await tx.listaEspera.count({
+          where: {
+            unidadeId: { in: [...new Set(todos.map((p) => p.unidadeId))] },
+            dia: data(dia),
+            status: 'aguardando',
+            ...(profissionalId ? { OR: [{ profissionalId }, { profissionalId: null }] } : {}),
+          },
+        });
+      }
       return {
         data: dia,
         totais: {
@@ -300,6 +321,11 @@ export class ResumoService {
           ocupacao: somar(profissionais.map((p) => p.ocupacao)),
           primeiraVez: visiveis.filter((i) => i.primeiraVez).length,
           aniversariantes: visiveis.filter((i) => i.aniversario).length,
+          aConfirmar: ehHoje
+            ? agendamentos.filter((a) => a.status === 'agendado' && a.inicio > agora).length
+            : 0,
+          vagasAbertas,
+          naEspera,
         },
         profissionais,
       };

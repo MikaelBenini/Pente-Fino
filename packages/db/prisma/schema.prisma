@@ -797,6 +797,9 @@ model Servico {
   categoria       String?
   /// O que inclui, preparo, o que levar (o assistente com IA usa para responder).
   descricao       String?
+  /// Depois de quantos dias convidar o cliente a voltar quando ele fez este serviço (7 a 365; nulo =
+  /// intervalo habitual do cliente).
+  retornoDias     Int?     @map("retorno_dias")
   duracaoMin      Int      @map("duracao_min")
   /// Custo de produto gasto no serviço, em centavos.
   custoProduto    Int      @default(0) @map("custo_produto")

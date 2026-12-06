@@ -3,7 +3,7 @@
 // Na academia (Fase 1c, A3), o check-in também é visita: o aluno que parou de entrar "sumiu".
 import type { Prisma, Transacao } from '@pente-fino/db';
 import {
-  intervaloHabitual,
+  intervaloDeRetorno,
   lerAutomacoes,
   motivosParaRecuperar,
   NOTA_BAIXA,
@@ -31,7 +31,12 @@ export async function clientesParaRecuperar(
         clienteId: { not: null },
         fechadaEm: { gte: new Date(agora.getTime() - 365 * 86_400_000) },
       },
-      select: { clienteId: true, fechadaEm: true },
+      select: {
+        clienteId: true,
+        fechadaEm: true,
+        itens: { select: { servico: { select: { retornoDias: true } } } },
+      },
+      orderBy: { fechadaEm: 'desc' },
     }),
     tx.avaliacao.findMany({
       where: {
@@ -58,6 +63,14 @@ export async function clientesParaRecuperar(
     }),
   ]);
   const visitas = new Map<string, Date[]>();
+  // Retorno próprio dos serviços da última visita (fechadas vem da mais recente para a mais antiga).
+  const retornos = new Map<string, (number | null)[]>();
+  for (const c of fechadas)
+    if (!retornos.has(c.clienteId!))
+      retornos.set(
+        c.clienteId!,
+        c.itens.map((i) => i.servico?.retornoDias ?? null),
+      );
   for (const c of fechadas)
     visitas.set(c.clienteId!, [...(visitas.get(c.clienteId!) ?? []), c.fechadaEm!]);
   for (const e of entradas)
@@ -101,6 +114,7 @@ export async function clientesParaRecuperar(
         motivos: motivosParaRecuperar({
           visitas: v,
           padraoDias,
+          retornoDosServicos: retornos.get(c.id) ?? [],
           temHorarioMarcado: comHorario.has(c.id),
           notaBaixaAberta: !!baixa,
           ultimaFalta: faltaPorCliente.get(c.id) ?? null,
@@ -108,7 +122,9 @@ export async function clientesParaRecuperar(
         }),
         ultimaVisita: ultima?.toISOString() ?? null,
         diasSemVir: ultima ? Math.floor((agora.getTime() - ultima.getTime()) / 86_400_000) : null,
-        intervaloDias: v.length ? intervaloHabitual(v, padraoDias) : null,
+        intervaloDias: v.length
+          ? intervaloDeRetorno(v, padraoDias, retornos.get(c.id) ?? [])
+          : null,
         conviteRetornoEm: c.retornoConvidadoEm?.toISOString() ?? null,
         notaBaixa: baixa
           ? {

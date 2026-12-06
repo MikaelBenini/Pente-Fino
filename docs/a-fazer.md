@@ -6,6 +6,10 @@ lista anterior (11/11 a 24/11) está em [historico/a-fazer-2026-11.md](historico
 
 **Não escreva senhas, tokens nem chaves aqui:** este arquivo vai para o git.
 
+## Agendamento (auditoria de 06/12/2026)
+
+- [ ] **Reserva pela capacidade da unidade** (sala, cadeira ou equipamento), com a recepção definindo quem atende depois: proposta em [ADR 0023](decisoes/0023-reserva-por-capacidade.md), espera a aprovação do dono antes de começar
+
 ## Plano multissegmento (pedido do dono em 27/11/2026)
 
 Detalhe, esforço, riscos e perguntas de cada fase em

@@ -187,6 +187,14 @@ export const servicoSchema = z.object({
   categoria: textoOpcional(40),
   /** O que inclui, preparo, o que levar: o assistente com IA usa para responder. */
   descricao: textoOpcional(300),
+  /** Convidar a voltar depois de quantos dias (nulo = o intervalo habitual do cliente). */
+  retornoDias: z
+    .number()
+    .int()
+    .min(7, { error: 'Pelo menos 7 dias.' })
+    .max(365, { error: 'No máximo 365 dias.' })
+    .nullable()
+    .default(null),
   duracaoMin: z
     .number({ error: 'Informe a duração.' })
     .int()
