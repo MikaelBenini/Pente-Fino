@@ -46,7 +46,17 @@ describe('assistente com IA', () => {
       quando: 'nao_entender_ou_pedido',
       horario: 'qualquer',
       limiteMensalCentavos: 5000,
+      ficha: { sobre: 'Barbearia clássica no centro, especialista em navalha.' },
     };
+    // Ligar sem a ficha do negócio (06/12/2026): recusado, com o campo.
+    const semFicha = await dono
+      .put('/conta/ia', {
+        ...corpo,
+        ficha: undefined,
+        chave: 'sk-ant-api03-chave-de-teste-da-barbearia',
+      })
+      .expect(400);
+    expect(JSON.stringify(semFicha.body)).toContain('o que o negócio faz');
     await dono.put('/conta/ia', corpo).expect(400);
     const r = await dono
       .put('/conta/ia', { ...corpo, chave: 'sk-ant-api03-chave-de-teste-da-barbearia' })

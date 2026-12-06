@@ -5,15 +5,20 @@
 // que horário, quem paga e até quanto gastar —, com o resumo em uma frase no topo. O gestor só vê.
 import {
   exemplosDoSegmento,
+  faltaNaFichaIa,
   formatarMoeda,
   formatarNumero,
   lerMoeda,
   PACOTES_CREDITOS_IA,
   respostasNoPacoteIa,
+  PERGUNTAS_FICHA_IA_MAXIMO,
+  perguntasDeTesteIa,
   RECADO_IA_MAXIMO,
   resumoDaConfigIa,
+  temAgenda,
   valorParaCampo,
   type ConfigIa,
+  type FichaIa,
   type HorarioIa,
   type ModoIa,
   type QuandoIa,
@@ -22,6 +27,7 @@ import {
 } from '@pente-fino/shared';
 import { Botao, Campo, CampoTexto, cn } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { useAcao } from '@/lib/consultas';
@@ -93,6 +99,7 @@ function Painel({ s }: { s: SituacaoIa }) {
   const [quando, setQuando] = useState<QuandoIa>(s.config.quando);
   const [horario, setHorario] = useState<HorarioIa>(s.config.horario);
   const [recado, setRecado] = useState(s.config.recado);
+  const [ficha, setFicha] = useState<FichaIa>(s.config.ficha);
   const [limite, setLimite] = useState(valorParaCampo(s.config.limiteMensalCentavos));
   const [novaChave, setNovaChave] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -109,6 +116,15 @@ function Painel({ s }: { s: SituacaoIa }) {
     quando,
     horario,
     recado: recado.trim(),
+    ficha: {
+      ...ficha,
+      sobre: ficha.sobre.trim(),
+      regras: ficha.regras.trim(),
+      naoFazer: ficha.naoFazer.trim(),
+      perguntas: ficha.perguntas
+        .map((p) => ({ pergunta: p.pergunta.trim(), resposta: p.resposta.trim() }))
+        .filter((p) => p.pergunta || p.resposta),
+    },
     limiteMensalCentavos: limiteCentavos ?? s.config.limiteMensalCentavos,
   };
   const ligado = usar === 'sim';
@@ -149,6 +165,11 @@ function Painel({ s }: { s: SituacaoIa }) {
           setErro(null);
           setSalvo(false);
           if (limiteCentavos === null) return setErro('Informe até quanto gastar por mês.');
+          const falta = ligado ? faltaNaFichaIa(rascunho.ficha) : null;
+          if (falta) {
+            document.getElementById('ia-sobre')?.focus();
+            return setErro(falta);
+          }
           try {
             await salvar.mutateAsync({
               ...rascunho,
@@ -183,6 +204,8 @@ function Painel({ s }: { s: SituacaoIa }) {
 
         {ligado && (
           <>
+            <FichaDoNegocio ficha={ficha} onMudar={setFicha} desabilitada={!dono} />
+
             <Pergunta
               id="ia-quando"
               titulo="Quando ele responde?"
@@ -315,7 +338,7 @@ function Painel({ s }: { s: SituacaoIa }) {
 
             <CampoTexto
               id="ia-recado"
-              rotulo="Recado para o assistente (opcional)"
+              rotulo="Observações para o assistente (opcional)"
               dica={`O jeito do seu negócio, em poucas frases. Ex.: “Sempre ofereça o combo ${exemplosDoSegmento(v.segmento).combo}.” “Não atendemos criança.” Até ${RECADO_IA_MAXIMO} letras.`}
               rows={3}
               maxLength={RECADO_IA_MAXIMO}
@@ -343,6 +366,146 @@ function Painel({ s }: { s: SituacaoIa }) {
 
       {s.config.modo === 'creditos' && dono && <ComprarCreditos />}
     </div>
+  );
+}
+
+/**
+ * Ficha do negócio (pedido do dono em 06/12/2026): o que só o dono sabe, para a IA não frustrar o
+ * cliente. O resto (tipo de negócio, serviços, endereço, horário, menu do bot) ela já recebe.
+ */
+function FichaDoNegocio({
+  ficha,
+  onMudar,
+  desabilitada,
+}: {
+  ficha: FichaIa;
+  onMudar: (f: FichaIa) => void;
+  desabilitada: boolean;
+}) {
+  const v = useVocabulario();
+  const { usuario } = useApp();
+  const comAgenda = temAgenda(usuario.licenca, !!usuario.agenda);
+  const mudar = (parte: Partial<FichaIa>) => onMudar({ ...ficha, ...parte });
+  const mudarPergunta = (i: number, parte: Partial<FichaIa['perguntas'][number]>) =>
+    mudar({ perguntas: ficha.perguntas.map((p, j) => (j === i ? { ...p, ...parte } : p)) });
+  const testes = perguntasDeTesteIa(ficha, comAgenda);
+
+  return (
+    <fieldset disabled={desabilitada} className="flex min-w-0 flex-col gap-4">
+      <legend className="mb-1 text-lg font-semibold">Ficha do negócio</legend>
+      <p className="text-sm text-tinta-suave">
+        O assistente já sabe o tipo de negócio ({v.nomeSegmento.toLowerCase()}), os serviços e
+        preços, o endereço, o horário e as respostas do menu do bot. Conte aqui o que só você sabe:
+        é o que evita resposta vaga para o cliente.
+      </p>
+      <CampoTexto
+        id="ia-sobre"
+        rotulo="O que o negócio faz"
+        dica="Uma ou duas frases: o que você oferece, para quem e o que tem de diferente."
+        rows={2}
+        maxLength={400}
+        required
+        value={ficha.sobre}
+        onChange={(e) => mudar({ sobre: e.target.value })}
+      />
+      <Pergunta
+        id="ia-tom"
+        titulo="Jeito de falar"
+        desabilitada={desabilitada}
+        valor={ficha.tom}
+        onEscolher={(tom) => mudar({ tom })}
+        opcoes={[
+          {
+            valor: 'descontraido',
+            titulo: 'Descontraído',
+            detalhe: 'Simpático, como uma conversa de WhatsApp.',
+          },
+          { valor: 'formal', titulo: 'Formal', detalhe: 'Educado, sem gírias nem emojis.' },
+        ]}
+      />
+
+      <div className="flex flex-col gap-3">
+        <h3 className="font-semibold">Perguntas que os clientes sempre fazem</h3>
+        {ficha.perguntas.length === 0 && (
+          <p className="text-sm text-tinta-suave">
+            Ex.: “O que preciso levar?”, “Aceita cartão?”, “Tem estacionamento?”
+          </p>
+        )}
+        {ficha.perguntas.map((p, i) => (
+          <div key={i} className="flex flex-col gap-2 rounded-md border border-borda p-3">
+            <Campo
+              id={`ia-pergunta-${i}`}
+              rotulo={`Pergunta ${i + 1}`}
+              maxLength={150}
+              value={p.pergunta}
+              onChange={(e) => mudarPergunta(i, { pergunta: e.target.value })}
+            />
+            <CampoTexto
+              id={`ia-resposta-${i}`}
+              rotulo={`Resposta ${i + 1}`}
+              rows={2}
+              maxLength={400}
+              value={p.resposta}
+              onChange={(e) => mudarPergunta(i, { resposta: e.target.value })}
+            />
+            <Botao
+              type="button"
+              variante="fantasma"
+              className="self-start"
+              onClick={() => mudar({ perguntas: ficha.perguntas.filter((_, j) => j !== i) })}
+            >
+              Tirar a pergunta {i + 1}
+            </Botao>
+          </div>
+        ))}
+        {ficha.perguntas.length < PERGUNTAS_FICHA_IA_MAXIMO && (
+          <Botao
+            type="button"
+            variante="secundario"
+            className="self-start"
+            onClick={() =>
+              mudar({ perguntas: [...ficha.perguntas, { pergunta: '', resposta: '' }] })
+            }
+          >
+            Adicionar pergunta
+          </Botao>
+        )}
+      </div>
+
+      <CampoTexto
+        id="ia-regras"
+        rotulo="Regras da casa (opcional)"
+        dica="Atraso, cancelamento, formas de pagamento, sinal."
+        rows={2}
+        maxLength={600}
+        value={ficha.regras}
+        onChange={(e) => mudar({ regras: e.target.value })}
+      />
+      <CampoTexto
+        id="ia-nao-fazer"
+        rotulo="O que o assistente nunca deve prometer (opcional)"
+        dica="Ex.: dar desconto, garantir resultado, atender sem horário."
+        rows={2}
+        maxLength={400}
+        value={ficha.naoFazer}
+        onChange={(e) => mudar({ naoFazer: e.target.value })}
+      />
+
+      <div className="flex flex-col gap-1 rounded-md border border-borda bg-superficie-2 p-3 text-sm">
+        <p className="font-semibold">Depois de salvar, teste como cliente</p>
+        <ul className="list-disc pl-5">
+          {testes.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <Link
+          href="/bot?aba=testar"
+          className="self-start font-semibold underline underline-offset-4 hover:decoration-modulo"
+        >
+          Testar o bot
+        </Link>
+      </div>
+    </fieldset>
   );
 }
 

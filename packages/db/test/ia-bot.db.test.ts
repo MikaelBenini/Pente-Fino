@@ -173,7 +173,11 @@ describe('IA do bot no banco', () => {
     expect(c.historico.some((m) => m.texto === 'quero cortar o cabelo semana que vem')).toBe(true);
     expect(c.jaAvisou).toBe(false);
     expect(c.sistema).toContain('Barbearia Navalha');
-    expect(c.sistema).not.toContain('Orientações do dono');
+    expect(c.sistema).not.toContain('Observações do dono');
+    // Tipo de negócio e o menu do bot vão sempre; a conta pro marca horário (ferramentas todas).
+    expect(c.sistema).toContain('Tipo de negócio: Barbearia.');
+    expect(c.sistema).toContain('O que o menu do bot responde');
+    expect(c.temAgenda).toBe(true);
   });
 
   it('recado do dono entra no prompt, abaixo das regras', async () => {
@@ -188,7 +192,7 @@ describe('IA do bot no banco', () => {
     });
     if ('indisponivel' in c) throw new Error(c.indisponivel);
     expect(c.sistema).toMatch(
-      /chame a equipe[\s\S]*Orientações do dono[\s\S]*combo corte \+ barba/,
+      /chame a equipe[\s\S]*Observações do dono[\s\S]*combo corte \+ barba/,
     );
     await ligarIa({ modo: 'chave_propria' });
   });
@@ -313,5 +317,47 @@ describe('IA do bot no banco', () => {
     const teste = ferramentasParaTesteDaIa(agora);
     expect(teste.map((f) => f.nome)).toEqual(reais.map((f) => f.nome));
     await expect(teste[0]!.executar({} as never)).rejects.toThrow('não executa');
+  });
+
+  it('ficha do negócio no prompt; sem a Agenda, só preços e chamar a equipe', async () => {
+    await ligarIa({
+      modo: 'chave_propria',
+      ficha: {
+        sobre: 'Barbearia clássica no centro, especialista em navalha.',
+        perguntas: [{ pergunta: 'Tem estacionamento?', resposta: 'Sim, convênio na Rua B.' }],
+        regras: 'Atraso de 15 minutos remarca.',
+      },
+    });
+    await naMinhaConta((tx) =>
+      tx.conta.update({
+        where: { id: conta },
+        data: { licenca: 'atendimento', agendaContratada: false },
+      }),
+    );
+    try {
+      const c = await contextoDaIa(prisma, {
+        contaId: conta,
+        unidadeId,
+        telefone: '5511955550003',
+        agora,
+        appUrl: 'http://app.teste',
+        chavePlataforma,
+      });
+      if ('indisponivel' in c) throw new Error(c.indisponivel);
+      expect(c.sistema).toContain('O que o negócio faz: Barbearia clássica no centro');
+      expect(c.sistema).toContain('Tem estacionamento? → Sim, convênio na Rua B.');
+      expect(c.sistema).toContain('Regras da casa: Atraso de 15 minutos remarca.');
+      expect(c.sistema).toContain('não marca horário pelo WhatsApp');
+      expect(c.temAgenda).toBe(false);
+      expect(ferramentasDaIa(prisma, c, []).map((f) => f.nome)).toEqual([
+        'servicos',
+        'chamar_equipe',
+      ]);
+    } finally {
+      await naMinhaConta((tx) =>
+        tx.conta.update({ where: { id: conta }, data: { licenca: 'barbearia' } }),
+      );
+      await ligarIa({ modo: 'chave_propria' });
+    }
   });
 });

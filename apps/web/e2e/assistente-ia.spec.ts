@@ -30,8 +30,19 @@ test('assistente com IA: painel simples, ligar com a chave própria e desligar',
       .getByLabel(/^(Chave da Anthropic|Trocar a chave)/)
       .fill('sk-ant-api03-chave-de-teste-do-navegador');
     await page.getByLabel(/Gastar no máximo/).fill('30,00');
+    // Ficha do negócio (06/12/2026): sem o "o que o negócio faz", não liga.
+    await page.getByRole('button', { name: 'Salvar assistente' }).click();
+    await expect(page.getByText(/o que o negócio faz antes de ligar/)).toBeVisible();
+    await expect(page.getByLabel('O que o negócio faz')).toBeFocused();
     await page
-      .getByLabel('Recado para o assistente (opcional)')
+      .getByLabel('O que o negócio faz')
+      .fill('Barbearia clássica no centro, especialista em navalha e barba.');
+    await page.getByRole('button', { name: 'Adicionar pergunta' }).click();
+    await page.getByLabel('Pergunta 1').fill('Tem estacionamento?');
+    await page.getByLabel('Resposta 1', { exact: true }).fill('Sim, convênio na Rua B.');
+    await expect(page.getByRole('link', { name: 'Testar o bot' })).toBeVisible();
+    await page
+      .getByLabel('Observações para o assistente (opcional)')
       .fill('Sempre ofereça o combo corte + barba.');
     // O resumo muda antes de salvar.
     await expect(resumo).toContainText(
@@ -46,9 +57,10 @@ test('assistente com IA: painel simples, ligar com a chave própria e desligar',
     await page.reload();
     await page.getByRole('tab', { name: '2. Respostas' }).click();
     await page.getByRole('tab', { name: 'Assistente com IA' }).click();
-    await expect(page.getByLabel('Recado para o assistente (opcional)')).toHaveValue(
+    await expect(page.getByLabel('Observações para o assistente (opcional)')).toHaveValue(
       'Sempre ofereça o combo corte + barba.',
     );
+    await expect(page.getByLabel('Pergunta 1')).toHaveValue('Tem estacionamento?');
     await expect(page.locator('body')).not.toContainText('sk-ant-api03');
   } finally {
     await page.getByLabel('Não, só o menu').check();

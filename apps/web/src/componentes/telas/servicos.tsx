@@ -21,6 +21,7 @@ import {
   Botao,
   Campo,
   CampoQuantidade,
+  CampoTexto,
   Dialogo,
   EstadoVazio,
   Marcador,
@@ -370,6 +371,7 @@ function FormularioServico({
       ? {
           ...atual,
           categoria: atual.categoria ?? '',
+          descricao: atual.descricao ?? '',
           custoTexto: valorParaCampo(atual.custoProduto),
           minimoTexto: atual.precoMinimo === null ? '' : valorParaCampo(atual.precoMinimo),
           maximoTexto: atual.precoMaximo === null ? '' : valorParaCampo(atual.precoMaximo),
@@ -377,6 +379,7 @@ function FormularioServico({
       : {
           nome: '',
           categoria: '',
+          descricao: '',
           duracaoMin: 30,
           custoTexto: '0,00',
           ehExtra: false,
@@ -409,6 +412,7 @@ function FormularioServico({
       await salvar.mutateAsync({
         ...d,
         categoria: d.categoria || null,
+        descricao: d.descricao || null,
         custoProduto,
         ativo: d.ativo ?? true,
         precoLivre: livre,
@@ -445,6 +449,15 @@ function FormularioServico({
           rotulo="Categoria"
           dica={`Ex.: ${exemplos.categorias}`}
           {...register('categoria')}
+        />
+        <CampoTexto
+          id="servico-descricao"
+          rotulo="Descrição (opcional)"
+          dica="O que inclui, quanto tempo leva, o que levar. O assistente com IA usa para responder."
+          rows={2}
+          maxLength={300}
+          erro={formState.errors.descricao?.message}
+          {...register('descricao')}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <Controller

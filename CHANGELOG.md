@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Adicionado (assistente com IA, 06/12/2026)
+
+- **Ficha do negócio:** antes de ligar o assistente, o dono conta o que o negócio faz, o jeito de falar, as perguntas que os clientes sempre fazem (com a resposta), as regras da casa e o que a IA nunca deve prometer. Sem o "o que o negócio faz", o assistente não liga. O recado virou "Observações".
+- **A IA sabe mais sem o dono digitar:** o tipo de negócio, as respostas do menu do bot e a descrição de cada serviço (campo novo, opcional, no cadastro de serviços).
+- **Sem a Agenda,** a IA não tenta marcar horário: fala de preços e chama a equipe.
+- **Teste antes de ligar:** a ficha sugere 3 perguntas para testar como cliente, com o atalho para Bot → Testar.
+
 ### Corrigido (assistente com IA, 06/12/2026)
 
 - **O assistente com IA não respondia** ("O assistente não está disponível agora" mesmo com a chave testada; no modo em que só a IA responde, o cliente ficava sem resposta): as ferramentas de ver horários e marcar mandavam à Anthropic um limite de lista que ela não aceita. Agora vão só as regras aceitas, e o tamanho da lista continua conferido antes de executar.

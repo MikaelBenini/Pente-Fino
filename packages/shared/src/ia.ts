@@ -44,6 +44,49 @@ export type HorarioIa = (typeof HORARIO_IA)[number];
 /** Tamanho máximo do recado do dono para o assistente. */
 export const RECADO_IA_MAXIMO = 600;
 
+/** Até quantas perguntas frequentes a ficha do negócio guarda. */
+export const PERGUNTAS_FICHA_IA_MAXIMO = 10;
+/** Mínimo do "o que o negócio faz" para o assistente poder ser ligado. */
+export const SOBRE_FICHA_IA_MINIMO = 20;
+
+const textoFicha = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, { error: `No máximo ${max} letras.` })
+    .default('');
+
+/**
+ * Ficha do negócio (pedido do dono em 06/12/2026): o que o assistente precisa saber para não
+ * frustrar o cliente. Preenchida antes de ligar; vai no prompt, abaixo das regras fixas.
+ */
+export const fichaIaSchema = z.object({
+  /** O que o negócio faz, em uma ou duas frases. */
+  sobre: textoFicha(400),
+  tom: z.enum(['descontraido', 'formal']).default('descontraido'),
+  perguntas: z
+    .array(
+      z.object({
+        pergunta: z.string().trim().min(3, { error: 'Escreva a pergunta.' }).max(150),
+        resposta: z.string().trim().min(2, { error: 'Escreva a resposta.' }).max(400),
+      }),
+    )
+    .max(PERGUNTAS_FICHA_IA_MAXIMO, { error: `No máximo ${PERGUNTAS_FICHA_IA_MAXIMO} perguntas.` })
+    .default([]),
+  /** Atraso, cancelamento, pagamento, sinal. */
+  regras: textoFicha(600),
+  /** O que o assistente nunca deve prometer ou fazer. */
+  naoFazer: textoFicha(400),
+});
+export type FichaIa = z.infer<typeof fichaIaSchema>;
+
+/** A ficha tem o mínimo para ligar o assistente? Devolve o que falta, ou null. */
+export function faltaNaFichaIa(f: FichaIa): string | null {
+  if (f.sobre.trim().length < SOBRE_FICHA_IA_MINIMO)
+    return 'Conte em uma ou duas frases o que o negócio faz antes de ligar o assistente.';
+  return null;
+}
+
 export const configIaSchema = z.object({
   modo: z.enum(MODOS_IA).default('desligada'),
   quando: z.enum(QUANDO_IA).default('nao_entender_ou_pedido'),
@@ -57,6 +100,7 @@ export const configIaSchema = z.object({
     .trim()
     .max(RECADO_IA_MAXIMO, { error: `No máximo ${RECADO_IA_MAXIMO} letras.` })
     .default(''),
+  ficha: fichaIaSchema.default(fichaIaSchema.parse({})),
   /** Teto de gasto no mês, em centavos (chave própria e créditos); ao chegar, volta ao menu. */
   limiteMensalCentavos: z
     .number()
@@ -132,9 +176,13 @@ export const chaveAnthropicSchema = z
     error: 'Cole a chave da Anthropic (começa com sk-ant-).',
   });
 
-export const salvarConfigIaSchema = configIaSchema.extend({
-  chave: chaveAnthropicSchema.optional(),
-});
+export const salvarConfigIaSchema = configIaSchema
+  .extend({ chave: chaveAnthropicSchema.optional() })
+  // Ligar exige a ficha do negócio: sem ela, a IA não sabe o que atende e frustra o cliente.
+  .superRefine((c, ctx) => {
+    const falta = c.modo === 'desligada' ? null : faltaNaFichaIa(c.ficha);
+    if (falta) ctx.addIssue({ code: 'custom', path: ['ficha', 'sobre'], message: falta });
+  });
 
 // ─── Chave dos créditos (administração) ───────────────────────────────────
 

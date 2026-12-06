@@ -149,7 +149,8 @@ export async function servicosParaAgendar(
   const r: ServicoParaAgendar[] = [];
   for (const s of servicos) {
     const preco = await precoServicoVigente(tx, s.id, unidadeId, dia);
-    if (preco !== undefined) r.push({ id: s.id, nome: s.nome, preco, duracaoMin: s.duracaoMin });
+    if (preco !== undefined)
+      r.push({ id: s.id, nome: s.nome, preco, duracaoMin: s.duracaoMin, descricao: s.descricao });
   }
   return r;
 }
