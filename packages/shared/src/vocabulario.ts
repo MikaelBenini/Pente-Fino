@@ -263,17 +263,51 @@ export interface ExemplosDoSegmento {
   categorias: string;
   /** Combo de dois serviços, para explicar o peso do atendimento. */
   combo: string;
+  /** Pacote de sessões ("Ex.: ..."), na tela de Pacotes (reteste de 06/12/2026: unhas via "drenagem"). */
+  pacote: string;
 }
 
 const EXEMPLOS: Record<Segmento, ExemplosDoSegmento> = {
-  barbearia: { categorias: 'Cabelo, Barba, Química', combo: 'corte + barba' },
-  salao: { categorias: 'Cabelo, Coloração, Tratamentos', combo: 'corte + escova' },
-  estetica: { categorias: 'Facial, Corporal, Depilação', combo: 'limpeza de pele + peeling' },
-  unhas: { categorias: 'Mãos, Pés, Sobrancelhas', combo: 'mão + pé' },
-  tatuagem: { categorias: 'Tatuagem, Piercing, Retoque', combo: 'tatuagem + piercing' },
-  academia: { categorias: 'Musculação, Aulas, Avaliação', combo: 'avaliação + treino' },
-  personal: { categorias: 'Treino, Avaliação, Consultoria', combo: 'avaliação + treino' },
-  outro: { categorias: 'Atendimento, Consulta, Pacote', combo: 'consulta + retorno' },
+  barbearia: {
+    categorias: 'Cabelo, Barba, Química',
+    combo: 'corte + barba',
+    pacote: '4 cortes por R$ 160, válidos por 2 meses',
+  },
+  salao: {
+    categorias: 'Cabelo, Coloração, Tratamentos',
+    combo: 'corte + escova',
+    pacote: '4 escovas por R$ 200, válidas por 2 meses',
+  },
+  estetica: {
+    categorias: 'Facial, Corporal, Depilação',
+    combo: 'limpeza de pele + peeling',
+    pacote: '10 sessões de drenagem por R$ 1.000, válidas por 6 meses',
+  },
+  unhas: {
+    categorias: 'Mãos, Pés, Sobrancelhas',
+    combo: 'mão + pé',
+    pacote: '4 manutenções de unha por R$ 240, válidas por 2 meses',
+  },
+  tatuagem: {
+    categorias: 'Tatuagem, Piercing, Retoque',
+    combo: 'tatuagem + piercing',
+    pacote: '3 sessões de fechamento por R$ 1.500, válidas por 6 meses',
+  },
+  academia: {
+    categorias: 'Musculação, Aulas, Avaliação',
+    combo: 'avaliação + treino',
+    pacote: '10 aulas avulsas por R$ 250, válidas por 3 meses',
+  },
+  personal: {
+    categorias: 'Treino, Avaliação, Consultoria',
+    combo: 'avaliação + treino',
+    pacote: '8 treinos por R$ 640, válidos por 1 mês',
+  },
+  outro: {
+    categorias: 'Atendimento, Consulta, Pacote',
+    combo: 'consulta + retorno',
+    pacote: '5 sessões por R$ 500, válidas por 3 meses',
+  },
 };
 
 export function exemplosDoSegmento(

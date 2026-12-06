@@ -4,6 +4,7 @@
 // 180 dias"); o balcão vende ao cliente aqui ou na ficha dele. Cada sessão sai com valor zero na
 // comanda e conta no saldo; o valor do pacote entra no faturamento no dia da venda.
 import {
+  exemplosDoSegmento,
   disponivelNaUnidade,
   FORMAS_PAGAMENTO,
   formatarMoeda,
@@ -21,6 +22,7 @@ import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { useAcao, useServicos } from '@/lib/consultas';
 import { useUnidades } from '@/lib/sessao';
+import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
@@ -37,6 +39,7 @@ export function TelaPacotes() {
   const { papeis } = useApp();
   const gestao = papeis.some((p) => p === 'dono' || p === 'gestor');
   const pacotes = usePacotes();
+  const { segmento } = useVocabulario();
   const [editando, setEditando] = useState<PacoteDetalhe | 'novo' | null>(null);
   const [vendendo, setVendendo] = useState<PacoteDetalhe | null>(null);
   return (
@@ -59,7 +62,7 @@ export function TelaPacotes() {
             <EstadoVazio
               icone={Layers}
               titulo="Nenhum pacote ainda"
-              texto="Ex.: 10 sessões de drenagem por R$ 1.000, válidas por 6 meses."
+              texto={`Ex.: ${exemplosDoSegmento(segmento).pacote}.`}
             />
           ) : (
             <ul className="grid gap-3 md:grid-cols-2" aria-label="Pacotes">
