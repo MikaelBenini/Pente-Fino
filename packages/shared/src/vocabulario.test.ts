@@ -118,3 +118,15 @@ describe('exemplos dos formulários por segmento', () => {
     expect(exemplosDoSegmento('xyz').categorias).toBe('Atendimento, Consulta, Pacote');
   });
 });
+
+describe('exemplos de pacote por segmento (reteste de 06/12/2026)', () => {
+  it('só a estética fala em drenagem; unhas sugere manutenções', async () => {
+    const { exemplosDoSegmento, SEGMENTOS } = await import('./index.js');
+    for (const s of SEGMENTOS) {
+      const e = exemplosDoSegmento(s);
+      expect(e.nomePacote.length).toBeGreaterThan(0);
+      if (s !== 'estetica') expect(`${e.pacote} ${e.nomePacote}`).not.toMatch(/drenag/i);
+    }
+    expect(exemplosDoSegmento('unhas').nomePacote).toBe('4 manutenções');
+  });
+});
