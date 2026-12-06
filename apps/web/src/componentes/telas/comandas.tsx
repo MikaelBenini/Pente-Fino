@@ -1112,7 +1112,9 @@ function Fechamento({
   // Sinal recebido adiantado (e não devolvido) já entrou: abate do que falta receber.
   const sinal = comanda.sinais.filter((s) => !s.devolvidoEm).reduce((t, s) => t + s.valor, 0);
   const total = comanda.totalLiquido - Math.max(0, desconto) - sinal;
-  const sinalCobre = total === 0 && sinal > 0;
+  // Nada a receber (reteste de 06/12/2026): o clube, o pacote, o sinal ou o desconto cobrem tudo.
+  // Antes só o sinal liberava; a comanda do clube de R$ 0,00 não fechava.
+  const nadaAReceber = total === 0;
   const atuais = linhas ?? [{ forma: 'pix' as const, valor: valorParaCampo(comanda.aReceber) }];
   const valores = atuais.map((l) => lerMoeda(l.valor));
   const somado = valores.reduce<number>((s, v) => s + (v ?? 0), 0);
@@ -1123,7 +1125,7 @@ function Fechamento({
   const valido =
     desconto >= 0 &&
     desconto <= comanda.totalLiquido &&
-    (sinalCobre || (valores.every((v) => v !== null && v > 0) && falta === 0));
+    (nadaAReceber || (valores.every((v) => v !== null && v > 0) && falta === 0));
 
   function fechar() {
     setLinhas(null);
@@ -1176,8 +1178,14 @@ function Fechamento({
               O sinal passa {formatarMoeda(-total)} do total. Devolva o sinal ou lance o que falta.
             </Aviso>
           )}
-          {sinalCobre && <p className="text-tinta-suave">O sinal cobre o total: nada a receber.</p>}
-          <fieldset className="min-w-0" hidden={sinalCobre || total < 0}>
+          {nadaAReceber && (
+            <p className="text-tinta-suave">
+              {sinal > 0
+                ? 'O sinal cobre o total: nada a receber.'
+                : 'Nada a receber: o atendimento está coberto (clube, pacote ou desconto). Continue para fechar.'}
+            </p>
+          )}
+          <fieldset className="min-w-0" hidden={nadaAReceber || total < 0}>
             <legend className="mb-1 text-sm font-medium">Formas de pagamento</legend>
             <div className="flex flex-col gap-3">
               {atuais.map((l, i) => (
@@ -1235,7 +1243,7 @@ function Fechamento({
               </Botao>
             </div>
           </fieldset>
-          {falta !== 0 && !sinalCobre && total >= 0 && (
+          {falta !== 0 && !nadaAReceber && total >= 0 && (
             <p role="status" className="font-denso text-lg tabular-nums text-aviso-texto">
               {falta > 0
                 ? `Faltam ${formatarMoeda(falta)}`
@@ -1263,7 +1271,7 @@ function Fechamento({
                 <span>{formatarMoeda(sinal)}</span>
               </li>
             )}
-            {(sinalCobre ? [] : atuais).map((l, i) => (
+            {(nadaAReceber ? [] : atuais).map((l, i) => (
               <li key={i} className="flex justify-between gap-6">
                 <span>{NOME_FORMA[l.forma]}</span>
                 <span>{formatarMoeda(valores[i] ?? 0)}</span>
@@ -1276,7 +1284,7 @@ function Fechamento({
         onConfirmar={async () => {
           await onConcluir({
             desconto: Math.max(0, desconto),
-            pagamentos: sinalCobre
+            pagamentos: nadaAReceber
               ? []
               : atuais.map((l, i) => ({ forma: l.forma, valor: valores[i]! })),
           });
