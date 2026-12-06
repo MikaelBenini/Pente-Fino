@@ -58,6 +58,36 @@ test('pacotes: ligar a função, cadastrar, vender e ver o saldo na ficha', asyn
     await expect(
       ficha.getByRole('list', { name: 'Pacotes do cliente' }).getByRole('listitem'),
     ).toContainText('restam 4 de 4');
+
+    // Reteste de 06/12/2026: a comanda coberta (R$ 0,00) fecha sem forma de pagamento.
+    await page.keyboard.press('Escape');
+    await page.goto('/comandas');
+    await page.getByRole('button', { name: 'Abrir comanda' }).first().click();
+    const nova = page.getByRole('dialog', { name: 'Abrir comanda' });
+    await nova.getByLabel('Cliente', { exact: true }).fill(`Cliente Pacote ${sufixo}`);
+    await nova.getByRole('button', { name: new RegExp(`Cliente Pacote ${sufixo}`) }).click();
+    await nova
+      .getByLabel(/^Corte · /)
+      .first()
+      .check();
+    await nova.getByRole('button', { name: 'Abrir comanda' }).click();
+    await page.waitForURL(/\/comandas\?id=/);
+    await page.getByRole('button', { name: 'Receber e fechar' }).click();
+    const fechar = page.getByRole('dialog', { name: 'Receber e fechar' });
+    await expect(fechar.getByText(/Nada a receber/)).toBeVisible();
+    await fechar.getByRole('button', { name: 'Continuar' }).click();
+    await page
+      .getByRole('dialog', { name: 'Fechar comanda de R$ 0,00?' })
+      .getByRole('button', { name: 'Fechar comanda' })
+      .click();
+    const caixa = page.getByRole('dialog', { name: 'O caixa de hoje não foi aberto' });
+    const fechada = page.getByText('Fechada', { exact: true }).filter({ visible: true });
+    await Promise.race([fechada.waitFor(), caixa.waitFor()]);
+    if (await caixa.isVisible()) {
+      await caixa.getByLabel('Troco na gaveta (R$)').fill('100,00');
+      await caixa.getByRole('button', { name: /Abrir o caixa/ }).click();
+    }
+    await expect(fechada).toBeVisible();
   } finally {
     await page.goto('/configuracoes');
     const marcada = page.getByLabel(/Pacotes de sessões com saldo/);

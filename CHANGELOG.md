@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (Clube, 06/12/2026)
+
+- **Comanda de R$ 0,00 coberta pelo clube ou pelo pacote fecha sem pagamento:** em "Receber e fechar", o "Continuar" ficava desabilitado porque a tela pedia uma forma de pagamento com valor. Agora a tela diz "Nada a receber" e fecha; o uso do clube ou a sessão do pacote contam uma vez e a comissão sai sobre a tabela.
+
 ### Corrigido (reteste de ponta a ponta, 06/12/2026)
 
 - **Negócio trocado em outra aba:** as outras abas recarregam já no negócio novo. Antes, a lista continuava a do negócio anterior, e abrir um cadastro dava "Cliente não encontrado".
