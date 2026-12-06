@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (reteste dos seis tipos de negócio, 06/12/2026)
+
+- **Pacotes:** o exemplo da tela vazia segue o tipo de negócio (unhas: "4 manutenções de unha por R$ 240"); antes, todo negócio via "drenagem".
+- **Tela que não abre logo depois de uma atualização do sistema:** o painel recarrega sozinho uma vez e carrega a versão nova. Nos outros erros, aparece "Esta tela não abriu" com "Tentar de novo" no lugar da mensagem genérica do navegador.
+
 ### Adicionado (o que pede ação e retorno por serviço, 06/12/2026)
 
 - **"Precisa de você agora" no Início** ganhou dois avisos: os horários de hoje que o cliente ainda não confirmou e as vagas livres de hoje daqui em diante. Quando há gente na lista de espera, o aviso das vagas sugere oferecer o horário a ela.
