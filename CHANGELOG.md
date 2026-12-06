@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Melhorado (reteste por segmento, 06/12/2026)
+
+- **Oferta de outro plano** (ex.: Comandas no plano Agenda): mostra o que o plano atual já tem e diz qual plano libera a tela ("Mudar para o Básico").
+- **Pacotes e Clube conferidos de ponta a ponta:** os testes automáticos comprovam que a sessão sai uma vez só, volta quando a comanda é cancelada e não sai de novo quando a comanda é reaberta e fechada outra vez.
+
 ### Corrigido (reteste dos seis tipos de negócio, 06/12/2026)
 
 - **Pacotes:** os exemplos da tela vazia e do campo "Nome" seguem o tipo de negócio (unhas: "4 manutenções de unha por R$ 240" e "Ex.: 4 manutenções"); antes, todo negócio via "drenagem".

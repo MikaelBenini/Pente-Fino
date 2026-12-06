@@ -373,6 +373,37 @@ export function textoRecursoBloqueado(
   return `${nome}: faz parte do plano ${NOME_PLANO[desde]}. Seu plano é o ${seu}; mude de plano para usar.`;
 }
 
+/**
+ * O que o plano atual já faz, para a oferta de outro plano (reteste de 06/12/2026: a oferta da
+ * comanda no plano Agenda não dizia o que o cliente já consegue fazer). `profissionais` vem do
+ * vocabulário do segmento ("profissionais", "tatuadores"...).
+ */
+export function oQueOPlanoJaTem(plano: PlanoConta, profissionais = 'profissionais'): string[] {
+  const { profissionais: limite } = LIMITES_PLANO[plano];
+  const equipe = Number.isFinite(limite)
+    ? `Até ${limite} ${profissionais}`
+    : `${profissionais[0]!.toUpperCase()}${profissionais.slice(1)} e unidades sem limite`;
+  const porPlano: Record<PlanoConta, string[]> = {
+    agenda: [
+      'Agenda com horários e bloqueios',
+      'Link para o cliente marcar sozinho e o site do negócio',
+      'Lembretes e avisos do horário no WhatsApp',
+    ],
+    basico: [
+      'Agenda, link de agendamento e site',
+      'Comanda, caixa, despesas e comissões',
+      'Resultados do mês: quanto entrou e quanto sobra',
+    ],
+    pro: [
+      'Tudo do Básico',
+      'Bot do WhatsApp e Automações (retorno, aniversário, lista de espera)',
+      'Clube de assinatura',
+    ],
+    premium: ['Tudo do Pro', 'Mais de uma unidade, com a visão da rede'],
+  };
+  return [...porPlano[plano], equipe];
+}
+
 export interface RecursoPlano {
   nome: string;
   /** Plano a partir do qual o recurso vem. */

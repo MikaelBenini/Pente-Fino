@@ -8,6 +8,8 @@ import {
   formatarMoeda,
   podeExperimentar,
   NOME_PLANO,
+  nomeDoPlano,
+  oQueOPlanoJaTem,
   PRECO_AUTOMACOES,
   PRECOS_PLANO,
   RECURSO_DA_TELA,
@@ -23,6 +25,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { chaveAssinatura, useSituacaoConta } from '@/lib/consultas';
+import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina } from '../pagina';
@@ -103,7 +106,8 @@ export function TelaConhecer() {
 }
 
 export function ConhecerBasico({ tela }: { tela: IdMenu }) {
-  const { papeis, menu, bloqueados } = useApp();
+  const { papeis, menu, bloqueados, usuario } = useApp();
+  const v = useVocabulario();
   const situacao = useSituacaoConta().data;
   const cliente = useQueryClient();
   const [erro, setErro] = useState<string | null>(null);
@@ -153,6 +157,18 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
             : `O ${NOME_PLANO[planoDaTela]} custa ${formatarMoeda(PRECOS_PLANO[planoDaTela].mensal)} por mês.${comAutomacoes ? ` No Básico, vem com as Automações (mais ${formatarMoeda(PRECO_AUTOMACOES.mensal)} por mês).` : ''}`}{' '}
           O que você já tem continua igual.
         </p>
+        {situacao && (
+          <div className="flex flex-col gap-2 rounded-md bg-superficie-2 p-4">
+            <h3 className="font-semibold">
+              No seu plano ({nomeDoPlano(situacao.plano, usuario.licenca)}) você já tem
+            </h3>
+            <ul className="flex flex-col gap-1 text-tinta-suave">
+              {oQueOPlanoJaTem(situacao.plano, v.profissional.muitos).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         <div className="flex flex-wrap items-center gap-3">
           {dono && pode && (
@@ -165,10 +181,10 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
               href="/configuracoes?aba=assinatura"
               className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
             >
-              Mudar de plano
+              Mudar para o {NOME_PLANO[planoDaTela]}
             </Link>
           ) : (
-            <p className="text-tinta-suave">Peça ao dono da conta para mudar de plano.</p>
+            <p className="text-tinta-suave">{`Peça ao dono da conta para mudar para o ${NOME_PLANO[planoDaTela]}.`}</p>
           )}
         </div>
         {dono && !pode && situacao?.experimentaAte && (
