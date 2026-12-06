@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (assistente com IA, 06/12/2026)
+
+- **O assistente com IA não respondia** ("O assistente não está disponível agora" mesmo com a chave testada; no modo em que só a IA responde, o cliente ficava sem resposta): as ferramentas de ver horários e marcar mandavam à Anthropic um limite de lista que ela não aceita. Agora vão só as regras aceitas, e o tamanho da lista continua conferido antes de executar.
+- **Causa visível:** quando a Anthropic recusa o pedido, o painel mostra o aviso com a resposta dela e o registro do servidor guarda o motivo (antes aparecia só "não respondeu").
+- **Saudação sem endereço:** a unidade sem endereço não mostra mais "Estamos em."; a frase sai inteira.
+
 ### Mudado (conta só para consulta e créditos de IA, 06/12/2026)
 
 - **Conta só para consulta** (teste grátis vencido sem pagamento, fatura vencida há mais de 5 dias, conta suspensa ou cancelada): o bot do WhatsApp para de responder, as mensagens automáticas (lembretes, retorno, aniversário, avisos) não saem e a IA não entra. A mensagem que a equipe escreve na conversa continua saindo. O aviso no painel diz isso.

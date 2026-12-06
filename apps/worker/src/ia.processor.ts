@@ -112,16 +112,21 @@ export function processadorDaIa(dep: DependenciasDaIa) {
       if (!(e instanceof ErroProvedorIa)) throw e;
       await enviar([TEXTO_IA_INDISPONIVEL], false);
       // Só o dono resolve: avisa na central (uma vez por dia e motivo).
-      if (e.motivo === 'chave_invalida' || e.motivo === 'sem_credito')
+      if (
+        e.motivo === 'chave_invalida' ||
+        e.motivo === 'sem_credito' ||
+        e.motivo === 'pedido_recusado'
+      )
         for (const n of await avisarProblemaDaIa(dep.prisma, {
           contaId: t.contaId,
           unidadeId: t.unidadeId,
           motivo: e.motivo,
+          detalhe: e.detalhe,
           modo: ctx.modo,
           agora,
         }))
           await dep.adicionarNotificacao(n);
-      return `ia: provedor (${e.motivo})`;
+      return `ia: provedor (${e.motivo})${e.detalhe ? `: ${e.detalhe}` : ''}`;
     }
 
     if (r.uso.entrada + r.uso.saida > 0) {

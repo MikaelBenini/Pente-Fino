@@ -679,6 +679,11 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       }),
       { connection, concurrency: 4 },
     );
+    // A IA não respondeu por causa do provedor: a causa fica no registro (teste de 06/12/2026).
+    this.ia.on('completed', (job, resultado: string) => {
+      if (resultado.startsWith('ia: provedor'))
+        this.logger.warn(`Resposta da IA (mensagem ${job.data.mensagemId}): ${resultado}`);
+    });
     this.ia.on('failed', (job, erro) =>
       this.logger.error(
         `Resposta da IA falhou (mensagem ${job?.data.mensagemId}): ${erro.message}`,

@@ -1,7 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { ferramenta, mensagensDoHistorico, responderComIa, testarChaveIa } from './index.js';
+import {
+  ErroProvedorIa,
+  ferramenta,
+  mensagensDoHistorico,
+  responderComIa,
+  schemaParaApi,
+  testarChaveIa,
+  traduzirErro,
+} from './index.js';
 
 const usage = { input_tokens: 100, output_tokens: 20 } as Anthropic.Usage;
 const msg = (content: unknown[], stop_reason: Anthropic.StopReason): Anthropic.Message =>
@@ -152,5 +160,50 @@ describe('responderComIa', () => {
       ),
     );
     expect(semCredito.mensagem).toMatch(/sem crédito/);
+  });
+
+  it('schema no modo estrito: sem maxItems, tamanho de texto e números; campos com esses nomes ficam', () => {
+    const api = schemaParaApi(
+      z.toJSONSchema(
+        z.object({
+          servico_ids: z.array(z.uuid()).min(1).max(5),
+          dia: z.iso.date(),
+          nome: z.string().min(2).max(40),
+          pattern: z.number().int().min(0).max(9),
+          lista: z.array(z.string()).min(2),
+        }),
+      ),
+    );
+    const texto = JSON.stringify(api);
+    for (const proibida of [
+      'maxItems',
+      'minLength',
+      'maxLength',
+      'minimum',
+      'maximum',
+      '$schema',
+      '"pattern":"',
+    ])
+      expect(texto).not.toContain(proibida);
+    expect(texto).toContain('"minItems":1');
+    expect(texto).not.toContain('"minItems":2');
+    expect((api as { properties: Record<string, unknown> }).properties).toHaveProperty('pattern');
+    expect(texto).toContain('"format":"date"');
+  });
+
+  it('pedido recusado (400) não vira "não respondeu": motivo próprio com o detalhe', () => {
+    const e = traduzirErro(
+      new Anthropic.BadRequestError(
+        400,
+        undefined,
+        'tools.0: maxItems is not supported',
+        new Headers(),
+      ),
+    );
+    expect(e).toBeInstanceOf(ErroProvedorIa);
+    expect(e).toMatchObject({
+      motivo: 'pedido_recusado',
+      detalhe: expect.stringContaining('maxItems'),
+    });
   });
 });
