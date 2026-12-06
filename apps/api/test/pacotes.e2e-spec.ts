@@ -181,4 +181,37 @@ describe('pacotes de sessões', () => {
       .body as { atual: Indicadores };
     expect(r.atual.receitaPacotes).toBe(48000);
   });
+
+  // Reteste de 06/12/2026 ("fechar o ciclo de Pacotes"): a sessão sai uma vez só e volta quando
+  // a comanda é cancelada; reabrir e fechar de novo não desconta outra vez.
+  it('cancelar a comanda devolve a sessão; reabrir e fechar de novo não desconta duas vezes', async () => {
+    await recepcao.post('/pacotes/vender', { pacoteId, clienteId, forma: 'pix' }).expect(201);
+    const saldo = async () =>
+      (
+        (await recepcao.get(`/pacotes/cliente/${clienteId}`).expect(200)).body as PacoteDoCliente[]
+      ).find((p) => p.situacao === 'ativo' || (p.situacao === 'esgotado' && p.usadas < 3))!;
+    expect((await saldo()).saldo).toBe(3);
+    const usada = await comanda([drenagem]);
+    expect(usada.itens[0]).toMatchObject({ precoUnitario: 0, cobertoPacote: true });
+    expect((await saldo()).saldo).toBe(2);
+    await recepcao
+      .post(`/comandas/${usada.id}/cancelar`, { motivo: 'Cliente desistiu' })
+      .expect(200);
+    expect((await saldo()).saldo).toBe(3);
+
+    const outra = await comanda([drenagem]);
+    await dono.post(`/comandas/${outra.id}/fechar`, { pagamentos: [] }).expect(200);
+    expect((await saldo()).saldo).toBe(2);
+    await dono
+      .post(`/comandas/${outra.id}/reabrir`, { motivo: 'Conferência do saldo' })
+      .expect(200);
+    expect((await saldo()).saldo).toBe(2);
+    await dono.post(`/comandas/${outra.id}/fechar`, { pagamentos: [] }).expect(200);
+    const depois = await saldo();
+    expect(depois).toMatchObject({ usadas: 1, saldo: 2 });
+    // Sem pacote ativo no fim (o cenário fica limpo).
+    await recepcao
+      .post(`/pacotes/vendidos/${depois.id}/cancelar`, { motivo: 'Limpeza do teste' })
+      .expect(204);
+  });
 });

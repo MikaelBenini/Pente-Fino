@@ -244,6 +244,16 @@ describe('clube na comanda', () => {
     const depois = (await recepcao.get(`/clube/cliente/${assinante}`).expect(200)).body
       .adesao as AdesaoDetalhe;
     expect(depois.restantes.find((r) => r.servicoId === corte)?.restam).toBe(1);
+
+    // Reabrir e fechar de novo a comanda coberta não conta o uso outra vez (reteste de 06/12/2026).
+    await dono.post(`/comandas/${c1.id}/reabrir`, { motivo: 'Conferência do clube' }).expect(200);
+    const refechada = (await dono.post(`/comandas/${c1.id}/fechar`, { pagamentos: [] }).expect(200))
+      .body as ComandaDetalhe;
+    expect(refechada.totalLiquido).toBe(0);
+    const aposReabrir = (await recepcao.get(`/clube/cliente/${assinante}`).expect(200)).body
+      .adesao as AdesaoDetalhe;
+    expect(aposReabrir.usosNoCiclo).toBe(depois.usosNoCiclo);
+    expect(aposReabrir.restantes.find((r) => r.servicoId === corte)?.restam).toBe(1);
   });
 
   it('fora da unidade do plano, o plano não cobre', async () => {

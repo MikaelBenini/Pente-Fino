@@ -345,3 +345,14 @@ describe('plano Agenda', () => {
     expect(nova!.automacoes).toEqual({ mensal: 1000, anualPorMes: 825 });
   });
 });
+
+describe('oQueOPlanoJaTem (oferta de outro plano)', () => {
+  it('plano Agenda: agenda, link, avisos e o limite da equipe no vocabulário do negócio', async () => {
+    const { oQueOPlanoJaTem } = await import('./planos.js');
+    const r = oQueOPlanoJaTem('agenda', 'tatuadores');
+    expect(r[0]).toMatch(/Agenda/);
+    expect(r.at(-1)).toBe('Até 2 tatuadores');
+    expect(r.join(' ')).not.toMatch(/[Cc]omanda/);
+    expect(oQueOPlanoJaTem('premium').at(-1)).toBe('Profissionais e unidades sem limite');
+  });
+});
