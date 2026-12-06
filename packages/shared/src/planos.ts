@@ -36,6 +36,13 @@ export const NOME_PLANO: Readonly<Record<PlanoConta, string>> = {
   pro: 'Pro',
   premium: 'Premium',
 };
+/**
+ * Nome do plano para quem usa (pedido do dono em 06/12/2026: a Assinatura da licença Bot de
+ * WhatsApp mostrava "Agenda", o nome interno do plano único dessa licença).
+ */
+export function nomeDoPlano(plano: PlanoConta, licenca: Licenca): string {
+  return licenca === 'atendimento' ? 'Bot de WhatsApp' : NOME_PLANO[plano];
+}
 
 /**
  * Limites da conta pela licença e pelo plano. Na Licença Atendimento cada número de WhatsApp
@@ -354,11 +361,16 @@ export const temRecurso = (plano: PlanoConta, r: Recurso, automacoes = false) =>
   (automacoes && automacoesAParte(plano) && RECURSOS_DAS_AUTOMACOES.includes(r));
 
 /** Frase do bloqueio (API) e do convite (tela). */
-export function textoRecursoBloqueado(r: Recurso, plano: PlanoConta): string {
+export function textoRecursoBloqueado(
+  r: Recurso,
+  plano: PlanoConta,
+  licenca: Licenca = 'barbearia',
+): string {
   const { nome, desde } = RECURSOS[r];
+  const seu = nomeDoPlano(plano, licenca);
   if (automacoesAParte(plano) && RECURSOS_DAS_AUTOMACOES.includes(r))
-    return `${nome}: vem com as Automações (mais R$ 10 por mês) ou a partir do plano Pro. Seu plano é o ${NOME_PLANO[plano]}.`;
-  return `${nome}: faz parte do plano ${NOME_PLANO[desde]}. Seu plano é o ${NOME_PLANO[plano]}; mude de plano para usar.`;
+    return `${nome}: vem com as Automações (mais R$ 10 por mês) ou a partir do plano Pro. Seu plano é o ${seu}.`;
+  return `${nome}: faz parte do plano ${NOME_PLANO[desde]}. Seu plano é o ${seu}; mude de plano para usar.`;
 }
 
 export interface RecursoPlano {

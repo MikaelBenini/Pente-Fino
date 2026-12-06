@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  nomeDoPlano,
   dataLocal,
   formatarData,
   formatarMoeda,
@@ -89,7 +90,7 @@ export function Assinatura() {
                   Plano
                 </h2>
                 <p className="text-xl font-semibold">
-                  {NOME_PLANO[d.plano]}{' '}
+                  {nomeDoPlano(d.plano, d.licenca)}{' '}
                   <span className="text-base font-normal text-tinta-suave">
                     · {d.ciclo === 'anual' ? 'anual' : 'mensal'}
                   </span>
@@ -478,7 +479,10 @@ function Assinar({
             rotulo="Plano"
             value={plano}
             onChange={(e) => setPlano(e.target.value as typeof plano)}
-            opcoes={PLANOS_DA_LICENCA[licenca].map((p) => ({ valor: p, rotulo: NOME_PLANO[p] }))}
+            opcoes={PLANOS_DA_LICENCA[licenca].map((p) => ({
+              valor: p,
+              rotulo: nomeDoPlano(p, licenca),
+            }))}
           />
           <Selecao
             id="assinar-ciclo"

@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (licença Bot de WhatsApp, 06/12/2026)
+
+- **Automações e assistente com IA:** salvar retorno, aniversário, aviso do clube e o assistente dava "vem com as Automações... Seu plano é o Agenda", embora a licença já inclua as Automações. A rotina diária de retorno e aniversário também não rodava para essa licença.
+- **Assinatura:** o plano aparece como "Bot de WhatsApp", não mais "Agenda".
+
 ### Corrigido (reteste de 05/12/2026)
 
 - **Início da licença Bot sem Agenda:** mostra o WhatsApp (conectado ou não), quem espera atendente, as conversas de hoje e o que dá para fazer; a Agenda aparece só como adicional, com o preço. Antes mostrava calendário e "Agenda ocupada".
