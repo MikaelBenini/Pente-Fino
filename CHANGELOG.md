@@ -11,6 +11,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **O assistente com IA não respondia** ("O assistente não está disponível agora" mesmo com a chave testada; no modo em que só a IA responde, o cliente ficava sem resposta): as ferramentas de ver horários e marcar mandavam à Anthropic um limite de lista que ela não aceita. Agora vão só as regras aceitas, e o tamanho da lista continua conferido antes de executar.
 - **Causa visível:** quando a Anthropic recusa o pedido, o painel mostra o aviso com a resposta dela e o registro do servidor guarda o motivo (antes aparecia só "não respondeu").
+- **Testar a chave da IA** (administração, créditos) manda as ferramentas do bot, como na conversa: um pedido que a Anthropic recusaria aparece no teste, não no cliente.
 - **Saudação sem endereço:** a unidade sem endereço não mostra mais "Estamos em."; a frase sai inteira.
 
 ### Mudado (conta só para consulta e créditos de IA, 06/12/2026)

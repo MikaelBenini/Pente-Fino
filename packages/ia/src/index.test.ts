@@ -206,4 +206,19 @@ describe('responderComIa', () => {
       detalhe: expect.stringContaining('maxItems'),
     });
   });
+
+  it('testar a chave com as ferramentas do bot: manda o mesmo pedido da conversa, no modo estrito', async () => {
+    const ok = falso([msg([{ type: 'text', text: 'funcionando' }], 'end_turn')]);
+    const marcar = ferramenta({
+      nome: 'marcar',
+      descricao: 'Marca o horário',
+      entrada: z.object({ servico_ids: z.array(z.uuid()).min(1).max(5) }),
+      executar: async () => ({ ok: true }),
+    });
+    await testarChaveIa('k', ok.cliente, [marcar]);
+    const pedido = ok.create.mock.calls[0]![0];
+    expect(pedido.tools).toHaveLength(1);
+    expect(JSON.stringify(pedido.tools)).not.toContain('maxItems');
+    expect(pedido.tools![0]).toMatchObject({ name: 'marcar', strict: true });
+  });
 });
