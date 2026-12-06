@@ -11,6 +11,7 @@ import {
   resumoDaConfigIa,
   lerConfigIa,
   milesimosParaCentavos,
+  respostasNoPacoteIa,
   salvarConfigIaSchema,
 } from './ia.js';
 
@@ -107,5 +108,14 @@ describe('IA do bot (Fase 4)', () => {
     expect(configIaSchema.safeParse({ recado: 'x'.repeat(RECADO_IA_MAXIMO + 1) }).success).toBe(
       false,
     );
+  });
+
+  it('pacote de R$ 5 para experimentar: aceito e rende umas 2 mil respostas', () => {
+    expect(comprarCreditosIaSchema.safeParse({ valorCentavos: 500 }).success).toBe(true);
+    expect(comprarCreditosIaSchema.safeParse({ valorCentavos: 300 }).success).toBe(false);
+    // Resposta média: 138 milésimos de custo, 207 com a margem; os R$ 0,50 do mínimo ficam parados.
+    expect(respostasNoPacoteIa(500)).toBe(2_170);
+    expect(respostasNoPacoteIa(2_000)).toBe(9_420);
+    expect(respostasNoPacoteIa(40)).toBe(0);
   });
 });

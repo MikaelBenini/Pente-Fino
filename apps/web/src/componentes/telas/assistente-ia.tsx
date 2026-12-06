@@ -6,8 +6,10 @@
 import {
   exemplosDoSegmento,
   formatarMoeda,
+  formatarNumero,
   lerMoeda,
   PACOTES_CREDITOS_IA,
+  respostasNoPacoteIa,
   RECADO_IA_MAXIMO,
   resumoDaConfigIa,
   valorParaCampo,
@@ -380,6 +382,10 @@ function ComprarCreditos() {
       </h3>
       <p className="text-sm text-tinta-suave">
         Pix, boleto ou cartão, pelo Asaas. O saldo entra assim que o pagamento é confirmado.
+      </p>
+      <p>
+        Para experimentar, {formatarMoeda(PACOTES_CREDITOS_IA[0])} rendem cerca de{' '}
+        {formatarNumero(respostasNoPacoteIa(PACOTES_CREDITOS_IA[0]))} respostas do assistente.
       </p>
       {pedirDocumento && (
         <Campo

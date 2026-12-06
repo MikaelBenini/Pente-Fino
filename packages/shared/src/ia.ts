@@ -232,6 +232,19 @@ export function estimativaMensalIa(d: {
   );
 }
 
+/**
+ * Quantas respostas médias um pacote de créditos rende (com a margem e sem o saldo mínimo, que
+ * fica parado), arredondado para baixo na dezena. Só para a tela: o gasto real varia.
+ */
+export function respostasNoPacoteIa(valorCentavos: number, cotacao?: number): number {
+  const porResposta = cobradoEmMilesimos(
+    custoEmMilesimos(TOKENS_MEDIOS_POR_RESPOSTA_IA, MODELO_IA_BOT, cotacao),
+    'creditos',
+  );
+  const uteis = Math.max(0, valorCentavos * 1000 - SALDO_MINIMO_IA_MILESIMOS);
+  return Math.floor(uteis / porResposta / 10) * 10;
+}
+
 /** O cliente pediu para conversar com o assistente (palavras exatas, já normalizadas). */
 export const PALAVRAS_ASSISTENTE_IA = [
   'assistente',
@@ -287,8 +300,11 @@ export const MARGEM_CREDITOS_IA = 0.5;
  */
 export const SALDO_MINIMO_IA_MILESIMOS = 50 * 1000;
 
-/** Pacotes de créditos à venda, em centavos. */
-export const PACOTES_CREDITOS_IA = [2_000, 5_000, 10_000] as const;
+/**
+ * Pacotes de créditos à venda, em centavos. O de R$ 5 (pedido do dono em 06/12/2026) é para
+ * experimentar o assistente; é também o valor mínimo de uma cobrança no Asaas.
+ */
+export const PACOTES_CREDITOS_IA = [500, 2_000, 5_000, 10_000] as const;
 
 export const comprarCreditosIaSchema = z.object({
   valorCentavos: z
