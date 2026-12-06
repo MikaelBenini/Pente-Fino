@@ -236,6 +236,14 @@ R$ 5.000 previstos) fecha em −R$ 800.
   humano (bot pausado). Toda mudança fica em `bot_sessao_evento`, com a origem.
 - **Trava contra loop**: muitas mensagens dos dois lados em 2 minutos, contando desde a última
   devolução, param o bot e passam a conversa para a equipe (`pareceLoop`).
+- **"Sem preferência" de profissional** (bot, assistente com IA e link): com mais de um
+  profissional livre no horário, fica com quem tem menos atendimentos marcados no dia; empate, a
+  ordem fixa do id (`ordemSemPreferencia`). Ao gravar, se quem foi mostrado acabou de ser ocupado
+  e outro está livre na mesma hora, o horário fica com o outro. **(E17)** Às 14h, Bia tem 3
+  atendimentos no dia e Carla tem 1: o horário vai para **Carla**.
+- **Horários que a IA oferece:** a faixa pedida pelo cliente vale antes de limitar a lista
+  (`horariosNaFaixaIa`, até 16 horários; sem faixa, espalhados pelo dia). A IA só diz que não há
+  vaga quando a consulta devolve total 0.
 
 ## 10. Planos
 

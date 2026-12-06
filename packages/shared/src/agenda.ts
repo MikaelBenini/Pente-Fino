@@ -59,3 +59,16 @@ export function instanteLocal(data: string, minutos: number): Date {
 export function diaDaSemana(data: string): number {
   return new Date(`${data}T12:00:00Z`).getUTCDay();
 }
+
+/**
+ * "Sem preferência" (auditoria de 06/12/2026): quando mais de um profissional está livre no
+ * horário, fica com quem tem menos atendimentos marcados no dia; empate, a ordem fixa do id. A
+ * mesma regra no bot, no assistente com IA e no link de agendamento.
+ */
+export function ordemSemPreferencia<T extends { id: string; marcadosNoDia: number }>(
+  profissionais: readonly T[],
+): T[] {
+  return [...profissionais].sort(
+    (a, b) => a.marcadosNoDia - b.marcadosNoDia || a.id.localeCompare(b.id),
+  );
+}

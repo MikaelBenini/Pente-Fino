@@ -10,6 +10,8 @@ import {
   dataLocal,
   faixaDeAlertaIa,
   HISTORICO_IA,
+  HORA_IA,
+  horariosNaFaixaIa,
   lerRegrasAgendamento,
   MODELO_IA_BOT,
   rotuloDoDia,
@@ -58,6 +60,11 @@ export interface EfeitoDaIa {
   agendamento?: { id: string; inicio: string };
   mudanca?: PassoDaAgenda['mudanca'];
   vaga?: VagaLiberada;
+  /**
+   * O resumo do bot (com o link ou o jeito de remarcar e cancelar), enviado como está depois da
+   * resposta da IA (auditoria de 06/12/2026: a IA resumia e o link sumia).
+   */
+  confirmacao?: string;
 }
 
 export interface ContextoDaIa {
@@ -152,6 +159,7 @@ export async function contextoDaIa(
         ? [
             'Use sempre as ferramentas para serviços, preços, horários e agendamentos; nunca invente preço, horário ou nome de profissional.',
             'Só marque, remarque ou cancele depois que o cliente confirmar o serviço, o dia e a hora. Mostre poucas opções de horário por vez.',
+            'Para horários, chame horarios_livres com o dia, os serviços, o profissional (ou nulo) e o período que o cliente pediu em de/ate. Só diga que não há horário quando horarios_livres responder total 0 para esse dia e período; se a ferramenta der erro, diga que não conseguiu consultar agora e ofereça chamar a equipe. Se mais for verdadeiro, ofereça outros horários com um período menor. Se o cliente não escolheu profissional, use profissional_id nulo e marque com qualquer_profissional verdadeiro.',
           ]
         : [
             'Use a ferramenta de serviços para preços; nunca invente preço. Este negócio não marca horário pelo WhatsApp: se o cliente quiser marcar ou fazer um pedido, chame a equipe.',
@@ -246,11 +254,19 @@ export function ferramentasDaIa(
   const confirmar = (a: AgendaNaConversa) =>
     naMinhaConta(async (tx) => {
       const p = await passoDaAgenda(tx, { ...a, passo: 'confirmar' }, '1', c.dados);
-      if (p.agendamento)
-        efeitos.push({ agendamento: p.agendamento, mudanca: p.mudanca, vaga: p.vaga });
       if (!p.agendamento)
         throw new Error(p.respostas.join(' ') || 'Não deu para marcar esse horário.');
-      return { ok: true, confirmacao: p.respostas[0] };
+      efeitos.push({
+        agendamento: p.agendamento,
+        mudanca: p.mudanca,
+        vaga: p.vaga,
+        confirmacao: p.respostas[0],
+      });
+      return {
+        ok: true,
+        aviso:
+          'O resumo do horário, com o jeito de remarcar ou cancelar, vai sozinho logo depois da sua resposta. Não repita o resumo: responda em uma frase curta.',
+      };
     });
 
   const todas: FerramentaDoBanco[] = [
@@ -282,13 +298,21 @@ export function ferramentasDaIa(
     {
       nome: 'horarios_livres',
       descricao:
-        'Horários livres num dia (AAAA-MM-DD) para os serviços escolhidos. profissional_id nulo = qualquer profissional. Devolve inicio e profissional_id para marcar.',
+        'Horários livres num dia (AAAA-MM-DD) para os serviços escolhidos. profissional_id nulo = qualquer profissional. Se o cliente pediu um período ("de tarde", "das 14h às 16h"), passe de/ate em HH:MM (horário de Brasília); sem período, de e ate nulos. Devolve total (quantos livres há na faixa), mais (se há outros além dos listados) e, para cada horário, inicio e profissional_id para marcar.',
       entrada: z.object({
         dia: z.iso.date(),
         servico_ids: z.array(uuid).min(1).max(5),
         profissional_id: uuid.nullable(),
+        de: z.string().regex(HORA_IA).nullable(),
+        ate: z.string().regex(HORA_IA).nullable(),
       }),
-      executar: async (e: { dia: string; servico_ids: string[]; profissional_id: string | null }) =>
+      executar: async (e: {
+        dia: string;
+        servico_ids: string[];
+        profissional_id: string | null;
+        de: string | null;
+        ate: string | null;
+      }) =>
         naMinhaConta(async (tx) => {
           if (e.dia < hoje) throw new Error('Esse dia já passou.');
           const profs = await profissionaisDaUnidade(tx, c.unidadeId);
@@ -298,10 +322,20 @@ export function ferramentasDaIa(
             c.dados,
             e.dia,
           );
+          // A faixa do cliente vem antes do limite (auditoria de 06/12/2026: a lista cortada nos
+          // primeiros horários do dia escondia a tarde livre).
+          const r = horariosNaFaixaIa(
+            livres.map((h) => ({ ...h, hora: minutosLocal(h.inicio) })),
+            { de: e.de, ate: e.ate },
+          );
           return {
             dia: rotuloDoDia(e.dia, hoje),
-            horarios: livres.slice(0, 16).map((h) => ({
-              hora: minutosLocal(h.inicio),
+            faixa:
+              e.de || e.ate ? `${e.de ?? 'abertura'} até ${e.ate ?? 'o fim do dia'}` : 'o dia todo',
+            total: r.total,
+            mais: r.mais,
+            horarios: r.horarios.map((h) => ({
+              hora: h.hora,
               inicio: h.inicio,
               profissional_id: h.profissionalId,
               profissional: profs.find((p) => p.id === h.profissionalId)?.nome ?? '',
@@ -312,16 +346,22 @@ export function ferramentasDaIa(
     {
       nome: 'marcar',
       descricao:
-        'Marca o horário (só depois de o cliente confirmar). inicio e profissional_id vêm de horarios_livres.',
+        'Marca o horário (só depois de o cliente confirmar). inicio e profissional_id vêm de horarios_livres. qualquer_profissional = true quando o cliente não escolheu profissional (se o mostrado for ocupado nesse meio tempo, fica com outro livre no mesmo horário).',
       entrada: z.object({
         servico_ids: z.array(uuid).min(1).max(5),
         inicio: z.iso.datetime(),
         profissional_id: uuid,
+        qualquer_profissional: z.boolean(),
       }),
-      executar: async (e: { servico_ids: string[]; inicio: string; profissional_id: string }) => {
+      executar: async (e: {
+        servico_ids: string[];
+        inicio: string;
+        profissional_id: string;
+        qualquer_profissional: boolean;
+      }) => {
         const dia = dataLocal(new Date(e.inicio));
         return confirmar({
-          ...agendaBase(e.servico_ids, e.profissional_id),
+          ...agendaBase(e.servico_ids, e.qualquer_profissional ? null : e.profissional_id),
           dia,
           escolha: { inicio: new Date(e.inicio).toISOString(), profissionalId: e.profissional_id },
         });

@@ -21,6 +21,7 @@ import { conferirCheckin } from './checkin.js';
 import { conferirReserva, presencaDaTurma } from './turmas.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
+import { ordemSemPreferencia } from './agenda.js';
 
 const item = (d: Partial<Parameters<typeof calcularIndicadores>[0][number]['itens'][number]>) => ({
   tipo: 'servico' as const,
@@ -329,5 +330,15 @@ describe('regras-de-negocio.md: bot de WhatsApp com a Agenda adicional (ADR 0021
 describe('regras-de-negocio.md: porcentagem sobre o faturamento', () => {
   it('R$ 35,00 de faturamento e R$ 6.014,00 de custos: não mostra 17.182,9%', () => {
     expect(percentualMostravel(601_400 / 3_500, 3_500)).toBe(false);
+  });
+});
+
+describe('regras-de-negocio.md: "sem preferência" de profissional', () => {
+  it('(E17) Bia com 3 atendimentos no dia, Carla com 1: o horário vai para Carla', () => {
+    const [primeira] = ordemSemPreferencia([
+      { id: 'bia', marcadosNoDia: 3 },
+      { id: 'carla', marcadosNoDia: 1 },
+    ]);
+    expect(primeira!.id).toBe('carla');
   });
 });

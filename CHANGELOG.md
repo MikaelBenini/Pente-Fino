@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (agendamento pelo WhatsApp, auditoria de 06/12/2026)
+
+- **A IA não nega mais horário que a Agenda mostra livre:** quando o cliente pede um período ("das 14h às 16h", "de tarde"), a IA consulta só esse período; antes ela via apenas os primeiros horários do dia e dizia que a tarde estava cheia. Ela só diz que não há vaga depois de uma consulta completa; se a consulta falhar, diz que não conseguiu consultar.
+- **Confirmação com o jeito de remarcar ou cancelar:** depois de marcar ou remarcar pela IA, o cliente recebe o resumo do horário com o link para remarcar ou cancelar (ou, sem link, "responda MEUS HORÁRIOS"). A confirmação de remarcação pelo menu também passou a trazer essa linha.
+- **"Sem preferência" com regra fixa:** quando mais de um profissional está livre no horário, fica com quem tem menos atendimentos marcados no dia (empate: sempre a mesma ordem), no bot, na IA e no link de agendamento. Se o profissional mostrado foi ocupado enquanto o cliente confirmava, o horário passa para outro livre na mesma hora.
+- **Histórico de mensagens do cliente:** as mensagens enviadas aparecem como "Equipe" (quem respondeu pelo painel ou pelo celular) ou "Bot" (automáticas), no lugar de "Barbearia".
+
 ### Adicionado (assistente com IA, 06/12/2026)
 
 - **Ficha do negócio:** antes de ligar o assistente, o dono conta o que o negócio faz, o jeito de falar, as perguntas que os clientes sempre fazem (com a resposta), as regras da casa e o que a IA nunca deve prometer. Sem o "o que o negócio faz", o assistente não liga. O recado virou "Observações".

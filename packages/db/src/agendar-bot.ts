@@ -197,6 +197,32 @@ export async function horariosDoDia(
     .sort((x, y) => x.inicio.localeCompare(y.inicio));
 }
 
+/**
+ * Em "sem preferência", troca o profissional da escolha quando ele não está mais livre no horário
+ * e outro está (o primeiro na ordem do "sem preferência"). Sem ninguém livre, deixa como está e a
+ * gravação recusa o horário ocupado.
+ */
+async function outroLivreNoHorario(
+  tx: Tx,
+  a: AgendaNaConversa,
+  d: DadosDaConversa,
+): Promise<AgendaNaConversa> {
+  const { inicio, profissionalId } = a.escolha!;
+  const livres = (
+    await calcularLivres(
+      tx,
+      d.unidadeId,
+      a.dia!,
+      await duracaoDosServicos(tx, a.servicoIds),
+      undefined,
+      d.agora,
+      { antecedenciaMin: d.regras.antecedenciaMin, servicoIds: a.servicoIds },
+    )
+  ).filter((l) => l.inicios.includes(inicio));
+  if (livres.length === 0 || livres.some((l) => l.profissionalId === profissionalId)) return a;
+  return { ...a, escolha: { inicio, profissionalId: livres[0]!.profissionalId } };
+}
+
 async function resumo(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa): Promise<ResumoAgendamento> {
   const { inicio, profissionalId } = a.escolha!;
   const dia = dataLocal(new Date(inicio));
@@ -842,6 +868,10 @@ export async function passoDaAgenda(
           agenda,
           'Responda 1 para confirmar, 2 para outro horário, 3 para trocar o profissional ou 0 para cancelar.',
         );
+      // "Sem preferência": confere e escolhe o profissional na hora de gravar. Se quem foi mostrado
+      // acabou de ser ocupado e outro está livre no mesmo horário, o horário fica com ele.
+      if (!agenda.remarcarId && agenda.profissionalId === null && !d.simulacao)
+        agenda.escolha = (await outroLivreNoHorario(tx, agenda, d)).escolha;
       const r = await resumo(tx, agenda, d);
       if (d.simulacao)
         return {

@@ -2,10 +2,14 @@ import { TEXTO_AVISO_IA, TEXTO_IA_INDISPONIVEL, type TrabalhoIa } from '@pente-f
 import type { Job } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+let efeitosDaChamada: unknown[] | undefined;
 const db = vi.hoisted(() => ({
   contextoDaIa: vi.fn(),
   chaveIaCreditos: vi.fn(async () => undefined),
-  ferramentasDaIa: vi.fn(() => []),
+  ferramentasDaIa: vi.fn((_p: unknown, _c: unknown, efeitos: unknown[]) => {
+    efeitosDaChamada = efeitos;
+    return [];
+  }),
   gravarRespostaDaIa: vi.fn(),
   registrarUsoDaIa: vi.fn(async () => ({ custo: 10, notificacoes: [] })),
   lembretesDoAgendamento: vi.fn(async () => []),
@@ -95,6 +99,32 @@ describe('processador da IA', () => {
       expect.objectContaining({ modo: 'chave_propria', ferramentas: ['horarios_livres'] }),
     );
     expect(agendar).toHaveBeenCalledWith({ contaId: 'c', instancia: 'i', saidas: ['s1', 's2'] });
+  });
+
+  it('marcou: o resumo do bot (com o link para remarcar ou cancelar) vai depois da resposta', async () => {
+    db.contextoDaIa.mockResolvedValue({ ...contexto, jaAvisou: true });
+    const resumo =
+      'Pronto, horário marcado! ✅\nPrecisa mudar? Remarque ou cancele por aqui: http://app/h/x';
+    const { d } = deps(
+      vi.fn(async (p: { ferramentas: unknown }) => {
+        void p;
+        efeitosDaChamada?.push({
+          agendamento: { id: 'a', inicio: '2026-12-07T17:00:00Z' },
+          confirmacao: resumo,
+        });
+        return {
+          texto: 'Marcado para segunda às 14h!',
+          paraEquipe: false,
+          uso: { entrada: 100, saida: 20, cacheLeitura: 0, cacheEscrita: 0 },
+          chamadas: ['marcar'],
+        };
+      }),
+    );
+    await processadorDaIa(d)(job);
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ textos: ['Marcado para segunda às 14h!', resumo] }),
+    );
   });
 
   it('a IA chamou a equipe: a conversa passa para a recepção', async () => {
