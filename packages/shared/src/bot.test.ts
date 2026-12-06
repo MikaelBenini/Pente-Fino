@@ -57,6 +57,15 @@ describe('texto', () => {
     );
     expect(preencher('{desconhecida}', {})).toBe('{desconhecida}');
     expect(preencher('Estamos aqui.\n{mapa}\nAté já.', {})).toBe('Estamos aqui.\nAté já.');
+    // Reteste de 06/12/2026: sem endereço, a frase que dependia dele sai inteira.
+    expect(
+      preencher('Estamos em {endereco}.\n{mapa}\nFuncionamos {horario}.', {
+        horario: 'com horário a combinar',
+      }),
+    ).toBe('Funcionamos com horário a combinar.');
+    expect(preencher('Estamos em {endereco}.', { endereco: 'Rua A, 10' })).toBe(
+      'Estamos em Rua A, 10.',
+    );
   });
 
   it('monta o menu numerado, com 0 só nos submenus', () => {

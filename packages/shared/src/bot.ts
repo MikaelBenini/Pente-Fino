@@ -481,18 +481,30 @@ export function normalizar(texto: string): string {
 
 export type ValoresBot = Partial<Record<VariavelBot, string | null>>;
 
+/** Preposição logo antes de uma variável: sem o valor, a frase não fica de pé ("Estamos em."). */
+const PREPOSICAO_ANTES =
+  /(?:^|\s)(?:em|no|na|nos|nas|de|do|da|dos|das|pelo|pela|ao|à|às|para)\s+$/i;
+
 /**
  * Troca {variavel} pelo valor. Sem valor, a variável some e a pontuação em volta é arrumada;
- * uma linha que só tinha variáveis vazias sai inteira.
+ * uma linha que só tinha variáveis vazias sai inteira, e também a que perdeu o complemento de
+ * uma preposição (reteste de 06/12/2026: "Estamos em." sem o endereço da unidade).
  */
 export function preencher(texto: string, valores: ValoresBot): string {
+  const vazia = (nome: string) => nome in VARIAVEIS_BOT && !valores[nome as VariavelBot]?.trim();
   const trocar = (linha: string) =>
     linha.replace(/\{(\w+)\}/g, (inteiro, nome: string) =>
       nome in VARIAVEIS_BOT ? (valores[nome as VariavelBot] ?? '') : inteiro,
     );
+  const semComplemento = (linha: string) =>
+    [...linha.matchAll(/\{(\w+)\}/g)].some(
+      (m) => vazia(m[1]!) && PREPOSICAO_ANTES.test(linha.slice(0, m.index)),
+    );
   return texto
     .split('\n')
-    .filter((linha) => !/\{\w+\}/.test(linha) || trocar(linha).trim() !== '')
+    .filter(
+      (linha) => !/\{\w+\}/.test(linha) || (trocar(linha).trim() !== '' && !semComplemento(linha)),
+    )
     .map((linha) =>
       trocar(linha)
         .replace(/[ \t]+([,!?.])/g, '$1')

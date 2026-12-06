@@ -47,8 +47,11 @@ export interface ResultadoIa {
 /** Erro do provedor que não é culpa da conversa: chave inválida, sem saldo, fora do ar. */
 export class ErroProvedorIa extends Error {
   constructor(
-    readonly motivo: 'chave_invalida' | 'sem_credito' | 'limite_do_provedor' | 'indisponivel',
+    readonly motivo:
+      'chave_invalida' | 'sem_credito' | 'limite_do_provedor' | 'pedido_recusado' | 'indisponivel',
     mensagem: string,
+    /** O que o provedor respondeu (sem a chave), para o registro e o aviso. */
+    readonly detalhe: string | null = null,
   ) {
     super(mensagem);
   }
@@ -63,8 +66,12 @@ export function traduzirErro(e: unknown): unknown {
   // Conta da Anthropic sem crédito (teste de 01/12/2026: vinha como "não respondeu").
   if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message))
     return new ErroProvedorIa('sem_credito', 'A conta da Anthropic está sem crédito.');
+  // Pedido recusado (teste de 06/12/2026: o schema das ferramentas tinha o que o modo estrito
+  // não aceita e aparecia como "não respondeu", sem causa): erro nosso, com o detalhe.
+  if (e instanceof Anthropic.BadRequestError)
+    return new ErroProvedorIa('pedido_recusado', 'A Anthropic recusou o pedido.', e.message);
   if (e instanceof Anthropic.APIError || e instanceof Anthropic.APIConnectionError)
-    return new ErroProvedorIa('indisponivel', 'A Anthropic não respondeu.');
+    return new ErroProvedorIa('indisponivel', 'A Anthropic não respondeu.', e.message);
   return e;
 }
 
@@ -106,6 +113,7 @@ export async function testarChaveIa(
               'A chave é válida, mas a conta da Anthropic está sem crédito. Coloque crédito em console.anthropic.com (Billing).',
             limite_do_provedor:
               'A chave é válida, mas a Anthropic limitou as chamadas agora. Tente de novo em instantes.',
+            pedido_recusado: `A Anthropic recusou o pedido: ${t.detalhe ?? 'sem detalhe'}`,
             indisponivel: 'A Anthropic não respondeu. Tente de novo em instantes.',
           }[t.motivo]
         : 'Não foi possível testar a chave agora.';
@@ -137,17 +145,38 @@ const somar = (u: UsoTokens, r: Anthropic.Usage): UsoTokens => ({
   cacheEscrita: u.cacheEscrita + (r.cache_creation_input_tokens ?? 0),
 });
 
+/** Palavras do JSON Schema que o modo estrito (`strict: true`) recusa com erro 400. */
+const FORA_DO_MODO_ESTRITO = new Set([
+  '$schema',
+  'pattern',
+  'maxItems',
+  'uniqueItems',
+  'minLength',
+  'maxLength',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minProperties',
+  'maxProperties',
+]);
+
 /**
- * O schema para a API: sem `$schema` e sem `pattern` (o modo estrito aceita um subconjunto do
- * JSON Schema). A conferência completa continua no zod, antes de executar.
+ * O schema para a API: só o subconjunto do JSON Schema que o modo estrito aceita (`minItems` só 0
+ * ou 1). A conferência completa (tamanho da lista, formato) continua no zod, antes de executar.
  */
-function schemaParaApi(valor: unknown): unknown {
-  if (Array.isArray(valor)) return valor.map(schemaParaApi);
+export function schemaParaApi(valor: unknown, nomesDeCampos = false): unknown {
+  if (Array.isArray(valor)) return valor.map((v) => schemaParaApi(v));
   if (!valor || typeof valor !== 'object') return valor;
   return Object.fromEntries(
     Object.entries(valor)
-      .filter(([k]) => k !== '$schema' && k !== 'pattern')
-      .map(([k, v]) => [k, schemaParaApi(v)]),
+      // Dentro de `properties` as chaves são nomes de campos, não palavras do schema.
+      .filter(
+        ([k, v]) =>
+          nomesDeCampos || (!FORA_DO_MODO_ESTRITO.has(k) && !(k === 'minItems' && Number(v) > 1)),
+      )
+      .map(([k, v]) => [k, schemaParaApi(v, !nomesDeCampos && k === 'properties')]),
   );
 }
 

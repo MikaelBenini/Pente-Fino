@@ -486,25 +486,32 @@ export async function avisarProblemaDaIa(
   d: {
     contaId: string;
     unidadeId: string;
-    motivo: 'chave_invalida' | 'sem_credito';
+    motivo: 'chave_invalida' | 'sem_credito' | 'pedido_recusado';
+    /** O que o provedor respondeu (pedido recusado). */
+    detalhe?: string | null;
     modo: 'chave_propria' | 'creditos';
     agora?: Date;
   },
 ) {
   const agora = d.agora ?? new Date();
+  const titulo = {
+    chave_invalida: 'O assistente parou: a chave da Anthropic foi recusada',
+    sem_credito: 'O assistente parou: a conta da Anthropic está sem crédito',
+    pedido_recusado: 'O assistente não conseguiu responder: a Anthropic recusou o pedido',
+  }[d.motivo];
+  const texto =
+    d.motivo === 'pedido_recusado'
+      ? `O bot respondeu com o menu de sempre. Não é a sua chave: a equipe do Pente Fino foi avisada.${d.detalhe ? ` Resposta da Anthropic: ${d.detalhe.slice(0, 300)}` : ''}`
+      : d.modo === 'creditos'
+        ? 'O bot voltou ao menu de sempre. A equipe do Pente Fino já foi avisada.'
+        : d.motivo === 'chave_invalida'
+          ? 'O bot voltou ao menu de sempre. Confira ou troque a chave em Bot → Respostas → Assistente com IA.'
+          : 'O bot voltou ao menu de sempre. Ponha crédito na sua conta da Anthropic (console.anthropic.com → Plans & Billing).';
   return naConta(prisma, d.contaId, (tx) =>
     gravarAviso(tx, d.contaId, d.unidadeId, {
       tipo: 'ia_limite',
-      titulo:
-        d.motivo === 'chave_invalida'
-          ? 'O assistente parou: a chave da Anthropic foi recusada'
-          : 'O assistente parou: a conta da Anthropic está sem crédito',
-      texto:
-        d.modo === 'creditos'
-          ? 'O bot voltou ao menu de sempre. A equipe do Pente Fino já foi avisada.'
-          : d.motivo === 'chave_invalida'
-            ? 'O bot voltou ao menu de sempre. Confira ou troque a chave em Bot → Respostas → Assistente com IA.'
-            : 'O bot voltou ao menu de sempre. Ponha crédito na sua conta da Anthropic (console.anthropic.com → Plans & Billing).',
+      titulo,
+      texto,
       link: '/bot',
       chave: `ia_problema:${d.motivo}:${dataLocal(agora)}`,
     }),
