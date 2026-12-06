@@ -60,6 +60,19 @@ export function intervaloHabitual(visitas: readonly Date[], padrao: number): num
 }
 
 /**
+ * Intervalo do convite de retorno: se a última visita teve serviço com retorno próprio (ex.:
+ * manutenção de unhas em 21 dias), vale o menor deles; senão, o intervalo habitual do cliente.
+ */
+export function intervaloDeRetorno(
+  visitas: readonly Date[],
+  padrao: number,
+  retornoDosServicos: readonly (number | null)[],
+): number {
+  const proprios = retornoDosServicos.filter((d): d is number => typeof d === 'number' && d > 0);
+  return proprios.length ? Math.min(...proprios) : intervaloHabitual(visitas, padrao);
+}
+
+/**
  * Convite de retorno: passou do intervalo habitual desde a última visita, sem horário marcado
  * e sem convite desde essa visita (um por ciclo).
  */
@@ -158,6 +171,8 @@ export interface ClienteParaRecuperar {
 export function motivosParaRecuperar(d: {
   visitas: readonly Date[];
   padraoDias: number;
+  /** Retorno próprio dos serviços da última visita (ex.: unhas em 21 dias). */
+  retornoDosServicos?: readonly (number | null)[];
   temHorarioMarcado: boolean;
   notaBaixaAberta: boolean;
   ultimaFalta: Date | null;
@@ -178,7 +193,7 @@ export function motivosParaRecuperar(d: {
     ultima &&
     deveConvidarRetorno({
       ultimaVisita: ultima,
-      intervaloDias: intervaloHabitual(d.visitas, d.padraoDias),
+      intervaloDias: intervaloDeRetorno(d.visitas, d.padraoDias, d.retornoDosServicos ?? []),
       convidadoEm: null,
       temHorarioMarcado: d.temHorarioMarcado,
       agora: d.agora,

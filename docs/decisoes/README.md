@@ -26,3 +26,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0020 | [IA opcional no bot (substitui a 0007)](0020-ia-opcional-no-bot.md) | Aceita (ajustada pela 0022) | 2026-12-01 |
 | 0021 | [Bot para qualquer negócio e Agenda adicional](0021-bot-para-qualquer-negocio-e-agenda-adicional.md) | Aceita | 2026-11-30 |
 | 0022 | [Ficha do negócio antes de ligar a IA](0022-ficha-do-negocio-para-a-ia.md) | Aceita | 2026-12-06 |
+| 0023 | [Reserva pela capacidade da unidade, com o responsável definido depois](0023-reserva-por-capacidade.md) | Proposta | 2026-12-06 |

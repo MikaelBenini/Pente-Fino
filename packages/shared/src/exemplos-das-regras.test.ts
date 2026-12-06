@@ -22,6 +22,7 @@ import { conferirReserva, presencaDaTurma } from './turmas.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 import { ordemSemPreferencia } from './agenda.js';
+import { deveConvidarRetorno, intervaloDeRetorno } from './automacoes.js';
 
 const item = (d: Partial<Parameters<typeof calcularIndicadores>[0][number]['itens'][number]>) => ({
   tipo: 'servico' as const,
@@ -340,5 +341,28 @@ describe('regras-de-negocio.md: "sem preferência" de profissional', () => {
       { id: 'carla', marcadosNoDia: 1 },
     ]);
     expect(primeira!.id).toBe('carla');
+  });
+});
+
+describe('regras-de-negocio.md: retorno por serviço', () => {
+  it('(E18) unhas com 21 dias e costume de 30: o convite sai no 22º dia', () => {
+    const ultimaVisita = new Date('2026-11-01T15:00:00Z');
+    const visitas = [
+      new Date('2026-09-02T15:00:00Z'),
+      new Date('2026-10-02T15:00:00Z'),
+      ultimaVisita,
+    ];
+    const intervaloDias = intervaloDeRetorno(visitas, 30, [21]);
+    expect(intervaloDias).toBe(21);
+    const em = (dia: string) =>
+      deveConvidarRetorno({
+        ultimaVisita,
+        intervaloDias,
+        convidadoEm: null,
+        temHorarioMarcado: false,
+        agora: new Date(`${dia}T15:00:00Z`),
+      });
+    expect(em('2026-11-21')).toBe(false);
+    expect(em('2026-11-22')).toBe(true);
   });
 });

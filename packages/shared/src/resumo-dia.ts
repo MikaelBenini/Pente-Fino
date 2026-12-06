@@ -219,8 +219,32 @@ export interface ResumoDoDia {
     ocupacao: Ocupacao;
     primeiraVez: number;
     aniversariantes: number;
+    /** Horários de hoje que ainda vão começar e o cliente não confirmou. */
+    aConfirmar?: number;
+    /** Vagas livres de hoje a partir de agora (blocos de VAGA_MIN); null fora do dia de hoje. */
+    vagasAbertas?: number | null;
+    /** Clientes aguardando na lista de espera para hoje. */
+    naEspera?: number;
   };
   profissionais: ProfissionalDoDia[];
+}
+
+/** Tamanho de uma vaga no "Precisa de você agora": um atendimento curto. */
+export const VAGA_MIN = 30;
+
+/**
+ * Quantas vagas cabem nos inícios livres de um profissional (de 15 em 15 min), sem sobrepor: pega
+ * o primeiro, pula a duração, pega o próximo (auditoria de 06/12/2026: "vagas abertas" no resumo).
+ */
+export function vagasNosInicios(inicios: readonly string[], duracaoMin = VAGA_MIN): number {
+  let vagas = 0;
+  let livreApos = -Infinity;
+  for (const t of [...inicios].map((i) => Date.parse(i)).sort((a, b) => a - b))
+    if (t >= livreApos) {
+      vagas += 1;
+      livreApos = t + duracaoMin * 60_000;
+    }
+  return vagas;
 }
 
 export interface ResumoDoMes {

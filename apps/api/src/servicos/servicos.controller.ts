@@ -58,6 +58,7 @@ function paraDetalhe(
     nome: string;
     categoria: string | null;
     descricao: string | null;
+    retornoDias: number | null;
     duracaoMin: number;
     custoProduto: number;
     ehExtra: boolean;
@@ -75,6 +76,7 @@ function paraDetalhe(
     nome: s.nome,
     categoria: s.categoria,
     descricao: s.descricao,
+    retornoDias: s.retornoDias,
     duracaoMin: s.duracaoMin,
     custoProduto: custo ? s.custoProduto : 0,
     ehExtra: s.ehExtra,

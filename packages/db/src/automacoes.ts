@@ -11,7 +11,7 @@ import {
   dataLocal,
   deveConvidarRetorno,
   ehAniversario,
-  intervaloHabitual,
+  intervaloDeRetorno,
   lerAutomacoes,
   LIMITE_AUTOMACOES_DIA,
   preencher,
@@ -104,12 +104,25 @@ export async function rodarAutomacoes(
         clienteId: { not: null },
         fechadaEm: { gte: new Date(agora.getTime() - 365 * 86_400_000) },
       },
-      select: { clienteId: true, unidadeId: true, fechadaEm: true },
+      select: {
+        clienteId: true,
+        unidadeId: true,
+        fechadaEm: true,
+        itens: { select: { servico: { select: { retornoDias: true } } } },
+      },
       orderBy: { fechadaEm: 'desc' },
     });
-    const visitas = new Map<string, { unidadeId: string; datas: Date[] }>();
+    // retornos: o retorno próprio dos serviços da última visita (ex.: unhas em 21 dias).
+    const visitas = new Map<
+      string,
+      { unidadeId: string; datas: Date[]; retornos: (number | null)[] }
+    >();
     for (const c of fechadas) {
-      const v = visitas.get(c.clienteId!) ?? { unidadeId: c.unidadeId, datas: [] };
+      const v = visitas.get(c.clienteId!) ?? {
+        unidadeId: c.unidadeId,
+        datas: [],
+        retornos: c.itens.map((i) => i.servico?.retornoDias ?? null),
+      };
       v.datas.push(c.fechadaEm!);
       visitas.set(c.clienteId!, v);
     }
@@ -257,7 +270,7 @@ export async function rodarAutomacoes(
         v &&
         deveConvidarRetorno({
           ultimaVisita: v.datas[0]!,
-          intervaloDias: intervaloHabitual(v.datas, config.retornoDiasPadrao),
+          intervaloDias: intervaloDeRetorno(v.datas, config.retornoDiasPadrao, v.retornos),
           convidadoEm: c.retornoConvidadoEm,
           temHorarioMarcado: comHorario.has(c.id),
           agora,

@@ -328,8 +328,13 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
 }
 
 const formServico = servicoSchema
-  .extend({ custoTexto: z.string(), minimoTexto: z.string(), maximoTexto: z.string() })
-  .omit({ custoProduto: true, precoMinimo: true, precoMaximo: true });
+  .extend({
+    custoTexto: z.string(),
+    minimoTexto: z.string(),
+    maximoTexto: z.string(),
+    retornoTexto: z.string(),
+  })
+  .omit({ custoProduto: true, precoMinimo: true, precoMaximo: true, retornoDias: true });
 
 /** Campo de valor opcional: vazio = sem limite (null); texto inválido = undefined. */
 function valorOpcional(texto: string): number | null | undefined {
@@ -375,6 +380,7 @@ function FormularioServico({
           custoTexto: valorParaCampo(atual.custoProduto),
           minimoTexto: atual.precoMinimo === null ? '' : valorParaCampo(atual.precoMinimo),
           maximoTexto: atual.precoMaximo === null ? '' : valorParaCampo(atual.precoMaximo),
+          retornoTexto: atual.retornoDias === null ? '' : String(atual.retornoDias),
         }
       : {
           nome: '',
@@ -388,44 +394,55 @@ function FormularioServico({
           precoLivre: false,
           minimoTexto: '',
           maximoTexto: '',
+          retornoTexto: '',
         },
   });
   const ehExtra = useWatch({ control, name: 'ehExtra' });
   const precoLivre = useWatch({ control, name: 'precoLivre' });
 
-  const enviar = handleSubmit(async ({ custoTexto, minimoTexto, maximoTexto, ...d }) => {
-    setErroGeral(null);
-    const custoProduto = lerMoeda(custoTexto);
-    if (custoProduto === null || custoProduto < 0)
-      return setError('custoTexto', { message: 'Valor inválido. Ex.: 1,50' });
-    const livre = !!d.precoLivre;
-    const precoMinimo = livre ? valorOpcional(minimoTexto) : null;
-    const precoMaximo = livre ? valorOpcional(maximoTexto) : null;
-    if (precoMinimo === undefined)
-      return setError('minimoTexto', { message: 'Valor inválido. Ex.: 80,00' });
-    if (precoMaximo === undefined)
-      return setError('maximoTexto', { message: 'Valor inválido. Ex.: 250,00' });
-    if (precoMinimo !== null && precoMaximo !== null && precoMinimo > precoMaximo)
-      return setError('minimoTexto', { message: 'O mínimo não pode ser maior que o máximo.' });
-    if (escolhidas.length === 0) return setErroGeral('Escolha pelo menos uma unidade.');
-    try {
-      await salvar.mutateAsync({
-        ...d,
-        categoria: d.categoria || null,
-        descricao: d.descricao || null,
-        custoProduto,
-        ativo: d.ativo ?? true,
-        precoLivre: livre,
-        precoMinimo,
-        precoMaximo,
-        unidadeIds: escolhidas,
-      } as Omit<ServicoDetalhe, 'id'>);
-      setUnidadesEscolhidas(null);
-      onFechar();
-    } catch (e) {
-      setErroGeral(aplicarErroDaApi(e, setError));
-    }
-  });
+  const enviar = handleSubmit(
+    async ({ custoTexto, minimoTexto, maximoTexto, retornoTexto, ...d }) => {
+      setErroGeral(null);
+      // Retorno por serviço: vazio = o intervalo de costume do cliente.
+      const retornoDias = retornoTexto.trim() ? Number(retornoTexto.trim()) : null;
+      if (
+        retornoDias !== null &&
+        (!Number.isInteger(retornoDias) || retornoDias < 7 || retornoDias > 365)
+      )
+        return setError('retornoTexto', { message: 'De 7 a 365 dias, ou deixe vazio.' });
+      const custoProduto = lerMoeda(custoTexto);
+      if (custoProduto === null || custoProduto < 0)
+        return setError('custoTexto', { message: 'Valor inválido. Ex.: 1,50' });
+      const livre = !!d.precoLivre;
+      const precoMinimo = livre ? valorOpcional(minimoTexto) : null;
+      const precoMaximo = livre ? valorOpcional(maximoTexto) : null;
+      if (precoMinimo === undefined)
+        return setError('minimoTexto', { message: 'Valor inválido. Ex.: 80,00' });
+      if (precoMaximo === undefined)
+        return setError('maximoTexto', { message: 'Valor inválido. Ex.: 250,00' });
+      if (precoMinimo !== null && precoMaximo !== null && precoMinimo > precoMaximo)
+        return setError('minimoTexto', { message: 'O mínimo não pode ser maior que o máximo.' });
+      if (escolhidas.length === 0) return setErroGeral('Escolha pelo menos uma unidade.');
+      try {
+        await salvar.mutateAsync({
+          ...d,
+          categoria: d.categoria || null,
+          descricao: d.descricao || null,
+          custoProduto,
+          ativo: d.ativo ?? true,
+          precoLivre: livre,
+          precoMinimo,
+          precoMaximo,
+          retornoDias,
+          unidadeIds: escolhidas,
+        } as Omit<ServicoDetalhe, 'id'>);
+        setUnidadesEscolhidas(null);
+        onFechar();
+      } catch (e) {
+        setErroGeral(aplicarErroDaApi(e, setError));
+      }
+    },
+  );
 
   return (
     <Dialogo
@@ -486,6 +503,14 @@ function FormularioServico({
             {...register('custoTexto')}
           />
         </div>
+        <Campo
+          id="servico-retorno"
+          rotulo="Convidar a voltar depois de (dias, opcional)"
+          inputMode="numeric"
+          dica="Ex.: manutenção a cada 21 dias. Vazio: o bot usa o tempo de costume de cada cliente."
+          erro={formState.errors.retornoTexto?.message}
+          {...register('retornoTexto')}
+        />
         <Marcador
           id="servico-extra"
           rotulo="É extra (sobrancelha, hidratação…): conta nos indicadores de extras"

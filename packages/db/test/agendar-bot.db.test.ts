@@ -1281,6 +1281,25 @@ describe('automações: retorno e aniversário', () => {
       agendamentos: 0,
     });
   });
+
+  it('retorno por serviço: o serviço da última visita manda no intervalo (21 dias < costume de 30)', async () => {
+    const tel5 = '5511988880005';
+    const e = await cliente(tel5);
+    await visita(e, '2026-11-05'); // 26 dias antes da rotina: dentro do padrão de 30
+    await rodarAutomacoes(prisma, conta, rotina, 'http://app.teste', () => 0);
+    expect(await textosPara(tel5)).toEqual([]);
+    await naMinhaConta((tx) =>
+      tx.servico.update({ where: { id: corte }, data: { retornoDias: 21 } }),
+    );
+    try {
+      await rodarAutomacoes(prisma, conta, rotina, 'http://app.teste', () => 0);
+      expect((await textosPara(tel5)).map((m) => m.automacao)).toEqual(['retorno']);
+    } finally {
+      await naMinhaConta((tx) =>
+        tx.servico.update({ where: { id: corte }, data: { retornoDias: null } }),
+      );
+    }
+  });
 });
 
 describe('clube: aviso de vencimento e opção no bot', () => {
