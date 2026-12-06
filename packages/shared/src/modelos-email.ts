@@ -14,6 +14,7 @@ export const CHAVES_MODELO_EMAIL = [
   'cobranca_aviso',
   'cobranca_vencida',
   'pagamento_recebido',
+  'conta_parada',
   'conta_sem_confirmar',
   'conta_sera_apagada',
   'whatsapp_caiu',
@@ -147,6 +148,18 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
       botao: null,
     },
   },
+  conta_parada: {
+    nome: 'Conta só para consulta',
+    quando:
+      'No dia seguinte ao fim do teste sem pagamento e no dia em que a fatura vencida passa da tolerância (o bot e as mensagens automáticas param).',
+    variaveis: ['nome', 'conta', 'motivo'],
+    padrao: {
+      assunto: 'A {{conta}} está só para consulta: o bot do WhatsApp parou',
+      corpo:
+        'Olá, {{nome}}!\n\n{{motivo}} Por isso a {{conta}} ficou só para consulta no Pente Fino.\n\nEnquanto isso:\n- O bot do WhatsApp não responde os seus clientes\n- Lembretes, retorno, aniversário e avisos automáticos não saem\n- A equipe consegue consultar, mas não lançar\n\nAssim que o pagamento for feito, tudo volta a funcionar na hora. Seus dados continuam guardados.',
+      botao: 'Ver minha assinatura',
+    },
+  },
   conta_sem_confirmar: {
     nome: 'Conta sem confirmar o e-mail',
     quando: 'Cadastro pelo site sem confirmar o e-mail: 2 dias antes de a conta ser apagada.',
@@ -209,6 +222,7 @@ export const EXEMPLO_VARIAVEIS: Readonly<Record<string, string>> = {
   unidade: 'Centro',
   passo: 'Cadastrar os serviços com preço',
   porque: 'Sem preço não tem agenda nem lucro.',
+  motivo: 'O teste grátis terminou ontem sem um plano escolhido.',
 };
 
 const textoModeloSchema = z.object({

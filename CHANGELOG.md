@@ -16,6 +16,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Mudado (conta só para consulta e créditos de IA, 06/12/2026)
 
 - **Conta só para consulta** (teste grátis vencido sem pagamento, fatura vencida há mais de 5 dias, conta suspensa ou cancelada): o bot do WhatsApp para de responder, as mensagens automáticas (lembretes, retorno, aniversário, avisos) não saem e a IA não entra. A mensagem que a equipe escreve na conversa continua saindo. O aviso no painel diz isso.
+- **E-mail ao dono quando a conta para:** no dia seguinte ao fim do teste sem pagamento e no dia em que a fatura vencida passa dos 5 dias de tolerância, o dono recebe "A {conta} está só para consulta: o bot do WhatsApp parou", com o que deixou de funcionar e o botão para a assinatura. O texto pode ser editado em /admin → Configurações → Modelos de e-mail.
 - **IA com os créditos do Pente Fino:** só responde com saldo de pelo menos R$ 0,50, para a última resposta nunca passar do que foi pago.
 
 ### Corrigido (licença Bot de WhatsApp, 06/12/2026)

@@ -155,6 +155,22 @@ describe('avisos da assinatura', () => {
     expect(aviso!.texto).toContain('Ver planos: https://app/configuracoes?aba=assinatura');
   });
 
+  it('teste vencido: no dia seguinte, avisa que a conta parou e o bot também', async () => {
+    expect(
+      await rotinaAvisosDaAssinatura(app, emTeste, { agora: new Date('2026-12-04T12:00:00Z') }),
+    ).toEqual([]);
+    const avisos = await rotinaAvisosDaAssinatura(app, emTeste, {
+      agora: new Date('2026-12-05T12:00:00Z'),
+    });
+    expect(avisos.map((a) => a.assunto)).toEqual([
+      'A Barbearia Testando está só para consulta: o bot do WhatsApp parou',
+    ]);
+    expect(avisos[0]!.texto).toContain('O teste grátis terminou ontem');
+    expect(
+      await rotinaAvisosDaAssinatura(app, emTeste, { agora: new Date('2026-12-06T12:00:00Z') }),
+    ).toEqual([]);
+  });
+
   it('cobrança vencida: no dia seguinte ao vencimento, para a conta automática também', async () => {
     await naConta(app, contaAsaas, async (tx) => {
       const dono = await tx.usuario.create({
@@ -182,5 +198,22 @@ describe('avisos da assinatura', () => {
     expect(avisos.map((a) => a.assunto)).toEqual([
       'Mensalidade da Barbearia Asaas em aberto desde 10/12/2026',
     ]);
+  });
+
+  it('fatura vencida passou da tolerância: avisa uma vez que a conta parou', async () => {
+    // Mesma fatura do teste anterior (vencida em 10/12): só consulta a partir de 16/12.
+    expect(
+      await rotinaAvisosDaAssinatura(app, contaAsaas, { agora: new Date('2026-12-15T15:00:00Z') }),
+    ).toEqual([]);
+    const avisos = await rotinaAvisosDaAssinatura(app, contaAsaas, {
+      agora: new Date('2026-12-16T15:00:00Z'),
+    });
+    expect(avisos.map((a) => a.assunto)).toEqual([
+      'A Barbearia Asaas está só para consulta: o bot do WhatsApp parou',
+    ]);
+    expect(avisos[0]!.texto).toContain('venceu em 10/12/2026');
+    expect(
+      await rotinaAvisosDaAssinatura(app, contaAsaas, { agora: new Date('2026-12-17T15:00:00Z') }),
+    ).toEqual([]);
   });
 });
