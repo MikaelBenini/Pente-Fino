@@ -520,3 +520,15 @@ describe('site pronto em outro segmento (relatório de produção, 30/11/2026)',
     );
   });
 });
+
+describe('site inicial por segmento (auditoria de 06/12/2026)', () => {
+  it('salão, unhas e estética não nascem com corte, barba nem navalha', () => {
+    for (const segmento of ['salao', 'unhas', 'estetica', 'tatuagem']) {
+      const texto = JSON.stringify(siteInicial('Studio Teste', vocabulario(segmento)));
+      expect(texto, segmento).not.toMatch(/\bcort(e|a|ar)\b|barba|navalha/i);
+    }
+    expect(JSON.stringify(siteInicial('Barbearia do Carlos', vocabulario('barbearia')))).toMatch(
+      /barba/,
+    );
+  });
+});

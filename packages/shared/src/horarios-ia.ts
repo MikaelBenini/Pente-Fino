@@ -12,7 +12,10 @@ export const HORA_IA = /^([01]\d|2[0-3]):[0-5]\d$/;
 export interface FaixaDeHorarios {
   /** Primeiro horário aceito, "HH:MM" local (inclusive). Nulo = desde a abertura. */
   de: string | null;
-  /** Último horário de início aceito, "HH:MM" local (inclusive). Nulo = até o fim do dia. */
+  /**
+   * Fim do período, "HH:MM" local: o início fica antes dele ("das 14h às 16h" vai até 15h45, como
+   * a Agenda; auditoria de 06/12/2026). Nulo = até o fim do dia.
+   */
   ate: string | null;
 }
 
@@ -34,7 +37,7 @@ export function horariosNaFaixaIa<T extends { hora: string }>(
   maximo = HORARIOS_IA_MAXIMO,
 ): HorariosParaIa<T> {
   const naFaixa = livres
-    .filter((h) => (!faixa.de || h.hora >= faixa.de) && (!faixa.ate || h.hora <= faixa.ate))
+    .filter((h) => (!faixa.de || h.hora >= faixa.de) && (!faixa.ate || h.hora < faixa.ate))
     .sort((a, b) => a.hora.localeCompare(b.hora));
   const total = naFaixa.length;
   if (total <= maximo) return { horarios: naFaixa, total, mais: false };

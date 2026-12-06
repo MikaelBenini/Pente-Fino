@@ -124,7 +124,8 @@ test('diálogo prende o foco: Shift+Tab no primeiro vai ao último e Tab no últ
   // Reteste de 05/12/2026: vale também na tela estreita (o Fechar não pode sair da volta).
   await entrar(page, 'recepcao.centro@demo.pentefino.dev');
   await page.goto('/agenda');
-  await page.getByRole('button', { name: 'Novo agendamento' }).first().click();
+  await page.getByRole('button', { name: 'Novo agendamento' }).first().focus();
+  await page.keyboard.press('Enter');
   const dialogo = page.getByRole('dialog', { name: 'Novo agendamento' });
   await expect(dialogo).toBeVisible();
   await expect(dialogo).toHaveAttribute('aria-modal', 'true');
@@ -135,6 +136,15 @@ test('diálogo prende o foco: Shift+Tab no primeiro vai ao último e Tab no últ
   // Do último, o Tab volta ao Fechar.
   await page.keyboard.press('Tab');
   await expect(dialogo.getByRole('button', { name: 'Fechar' })).toBeFocused();
+  // Auditoria de 06/12/2026: a volta inteira com Tab não sai da janela, e Escape devolve o foco
+  // ao botão que a abriu.
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    expect(await dentro()).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialogo).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Novo agendamento' }).first()).toBeFocused();
 });
 
 // Testes da conta de QA (05/12/2026): o Novo agendamento abria em hoje, e não no dia da agenda.

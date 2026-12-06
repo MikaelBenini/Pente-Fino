@@ -298,7 +298,7 @@ export function ferramentasDaIa(
     {
       nome: 'horarios_livres',
       descricao:
-        'Horários livres num dia (AAAA-MM-DD) para os serviços escolhidos. profissional_id nulo = qualquer profissional. Se o cliente pediu um período ("de tarde", "das 14h às 16h"), passe de/ate em HH:MM (horário de Brasília); sem período, de e ate nulos. Devolve total (quantos livres há na faixa), mais (se há outros além dos listados) e, para cada horário, inicio e profissional_id para marcar.',
+        'Horários livres num dia (AAAA-MM-DD) para os serviços escolhidos. profissional_id nulo = qualquer profissional. Se o cliente pediu um período ("de tarde", "das 14h às 16h"), passe de/ate em HH:MM (horário de Brasília; ate é o fim do período: "das 14h às 16h" = de 14:00, ate 16:00, e o último início fica antes das 16h); sem período, de e ate nulos. Devolve total (quantos livres há na faixa), mais (se há outros além dos listados) e, para cada horário, inicio e profissional_id para marcar.',
       entrada: z.object({
         dia: z.iso.date(),
         servico_ids: z.array(uuid).min(1).max(5),

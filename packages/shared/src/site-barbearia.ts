@@ -426,7 +426,7 @@ export function siteInicial(
             id: 'depoimentos',
             tipo: 'depoimentos',
             visivel: false,
-            titulo: 'Quem corta aqui, volta',
+            titulo: ehBarbearia ? 'Quem corta aqui, volta' : 'Quem vem aqui, volta',
             itens: [],
           },
           {
@@ -460,7 +460,9 @@ export function siteInicial(
             tipo: 'cabecalho',
             visivel: true,
             titulo: 'A equipe',
-            texto: 'Escolha com quem você quer cortar, ou deixe que o primeiro livre te atenda.',
+            texto: ehBarbearia
+              ? 'Escolha com quem você quer cortar, ou deixe que o primeiro livre te atenda.'
+              : 'Escolha quem vai te atender, ou deixe que o primeiro livre te atenda.',
           },
           { id: 'barbeiros', tipo: 'barbeiros', visivel: true },
           {
@@ -539,7 +541,7 @@ export function ligarPagina(site: SiteBarbearia, pagina: (typeof PAGINAS_EXTRAS)
             tipo: 'cabecalho',
             visivel: true,
             titulo: 'Nosso trabalho',
-            texto: 'Alguns dos cortes e barbas que saíram daqui.',
+            texto: 'Alguns dos trabalhos que saíram daqui.',
           },
           { id: 'galeria', tipo: 'galeria', visivel: true, titulo: '', itens: [] },
           {

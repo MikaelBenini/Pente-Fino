@@ -415,6 +415,29 @@ function Assinar({
     licenca,
     agenda,
   );
+  // Auditoria de 06/12/2026: a oferta de 30% mostrava só o preço cheio. O total com o desconto
+  // aparece junto da oferta e, com cupom, o cheio riscado ao lado do que será cobrado.
+  const semDesconto = valorDaCobranca(
+    plano,
+    ciclo,
+    unidades,
+    tabela,
+    0,
+    automacoes,
+    licenca,
+    agenda,
+  );
+  const comOferta = valorDaCobranca(
+    plano,
+    ciclo,
+    unidades,
+    tabela,
+    OFERTA_LANCAMENTO.descontoBp,
+    automacoes,
+    licenca,
+    agenda,
+  );
+  const porPeriodo = `${ciclo === 'anual' ? 'por ano' : 'por mês'}${unidades > 1 ? ` (${unidades} unidades)` : ''}`;
   // Plano Agenda: o cupom só vale com as Automações juntas.
   const cupomParado = plano === 'agenda' && !automacoes && !incluidas && descontoEfetivo > 0;
   return (
@@ -515,7 +538,11 @@ function Assinar({
                 <Aviso tom="info">
                   Oferta de lançamento: 30% de desconto em toda mensalidade, para sempre (enquanto a
                   assinatura estiver ativa), para quem assinar até{' '}
-                  {formatarData(`${OFERTA_LANCAMENTO.ate}T12:00:00Z`)}.{' '}
+                  {formatarData(`${OFERTA_LANCAMENTO.ate}T12:00:00Z`)}. Neste plano:{' '}
+                  <strong>
+                    {formatarMoeda(comOferta)} {porPeriodo}
+                  </strong>{' '}
+                  em vez de {formatarMoeda(semDesconto)}.{' '}
                   {textoVagasOferta(oferta.data.restantes)
                     ? `${textoVagasOferta(oferta.data.restantes)}. `
                     : ''}
@@ -563,6 +590,13 @@ function Assinar({
             </p>
           )}
           <p className="font-denso text-lg tabular-nums sm:col-span-2">
+            {valor < semDesconto && (
+              <>
+                <s className="text-tinta-suave" aria-label={`De ${formatarMoeda(semDesconto)}`}>
+                  {formatarMoeda(semDesconto)}
+                </s>{' '}
+              </>
+            )}
             {formatarMoeda(valor)}{' '}
             <span className="font-sans text-base text-tinta-suave">
               {ciclo === 'anual' ? 'por ano' : 'por mês'}

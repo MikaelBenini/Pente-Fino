@@ -497,7 +497,7 @@ describe('horarios_livres com faixa do cliente', () => {
       servico_ids: [corte],
       profissional_id: bia,
       de: '14:00',
-      ate: '14:00',
+      ate: '14:15',
     };
     const [h] = ((await f1.horarios_livres!(consulta)) as Livres).horarios;
     const marcar = {
@@ -538,7 +538,7 @@ describe('horarios_livres com faixa do cliente', () => {
       servico_ids: [corte],
       profissional_id: null,
       de: '14:00',
-      ate: '14:00',
+      ate: '14:15',
     };
     const [h] = ((await f1.horarios_livres!(consulta)) as Livres).horarios;
     // Empate (ninguém marcado no dia): a ordem fixa pelo id.

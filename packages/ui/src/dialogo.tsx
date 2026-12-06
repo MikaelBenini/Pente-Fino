@@ -18,6 +18,13 @@ export interface DialogoProps {
   fecharTocandoFora?: boolean;
 }
 
+/** Devolve o foco a quem abriu a janela, se ele ainda está na tela. */
+function devolverFoco(origem: { current: HTMLElement | null }) {
+  const el = origem.current;
+  origem.current = null;
+  if (el?.isConnected) requestAnimationFrame(() => el.focus());
+}
+
 /** O que recebe foco dentro da janela, na ordem do Tab. */
 const FOCAVEIS =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -38,12 +45,21 @@ export function Dialogo({
 }: DialogoProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  // Quem abriu a janela recebe o foco de volta ao fechar, também quando a tela tira a janela do
+  // ar já fechada (auditoria de 06/12/2026: Escape no "Novo agendamento" deixava o foco perdido).
+  const origem = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (aberto && !d.open) d.showModal?.();
+    if (aberto && !d.open) {
+      const ativo = document.activeElement;
+      origem.current = ativo instanceof HTMLElement && !d.contains(ativo) ? ativo : null;
+      d.showModal?.();
+    }
     if (!aberto && d.open) d.close();
+    if (!aberto) devolverFoco(origem);
   }, [aberto]);
+  useEffect(() => () => devolverFoco(origem), []);
 
   return (
     <dialog

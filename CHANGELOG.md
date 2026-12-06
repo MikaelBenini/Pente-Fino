@@ -7,6 +7,16 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (auditoria consolidada, 06/12/2026)
+
+- **Fechar duas vezes conta uma vez só:** dois cliques em "Fechar" (ou repetir depois de uma falha de rede) deixam uma comanda fechada e um uso do clube ou do pacote; o segundo pedido é recusado sem mexer em nada. Vale também para cancelar e reabrir.
+- **Faixa de horário da IA igual à Agenda:** "das 14h às 16h" oferece de 14h a 15h45 (8 horários); 16h ficava de fora na Agenda e entrava na IA.
+- **Ficha do cliente que não abre:** em vez de só "Cliente não encontrado", a ficha confere se a sessão mudou de negócio (e recarrega no certo), atualiza a lista e pede para procurar de novo antes de cadastrar outro.
+- **Oferta de lançamento em Planos:** o aviso mostra o preço que fica com o desconto (ex.: "R$ 104,93/mês em vez de R$ 149,90") e o preço cheio aparece riscado.
+- **Teclado nas janelas:** fechar com Esc devolve o foco ao botão que abriu (ex.: "Novo agendamento"); o Tab continua dentro da janela.
+- **Site novo de salão, estética, unhas e tatuagem:** os textos iniciais deixaram de falar em corte e barba.
+- **Admin:** a busca de contas sem resultado explica que procura pelo nome do negócio e como voltar a ver todas.
+
 ### Corrigido (Clube, 06/12/2026)
 
 - **Comanda de R$ 0,00 coberta pelo clube ou pelo pacote fecha sem pagamento:** em "Receber e fechar", o "Continuar" ficava desabilitado porque a tela pedia uma forma de pagamento com valor. Agora a tela diz "Nada a receber" e fecha; o uso do clube ou a sessão do pacote contam uma vez e a comissão sai sobre a tabela.

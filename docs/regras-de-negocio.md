@@ -248,8 +248,9 @@ R$ 5.000 previstos) fecha em −R$ 800.
 - **Vagas abertas** (Início): blocos de 30 min livres de hoje daqui em diante, sem sobrepor, somando
   os profissionais (`vagasNosInicios`).
 - **Horários que a IA oferece:** a faixa pedida pelo cliente vale antes de limitar a lista
-  (`horariosNaFaixaIa`, até 16 horários; sem faixa, espalhados pelo dia). A IA só diz que não há
-  vaga quando a consulta devolve total 0.
+  (`horariosNaFaixaIa`, até 16 horários; sem faixa, espalhados pelo dia). O fim da faixa fica de
+  fora, como na Agenda: "das 14h às 16h", de 15 em 15 min, são 8 horários (14h a 15h45). A IA só
+  diz que não há vaga quando a consulta devolve total 0.
 
 ## 10. Planos
 
