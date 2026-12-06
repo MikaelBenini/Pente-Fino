@@ -795,6 +795,8 @@ model Servico {
   contaId         String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   nome            String
   categoria       String?
+  /// O que inclui, preparo, o que levar (o assistente com IA usa para responder).
+  descricao       String?
   duracaoMin      Int      @map("duracao_min")
   /// Custo de produto gasto no serviço, em centavos.
   custoProduto    Int      @default(0) @map("custo_produto")

@@ -23,5 +23,6 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0017 | [Ficha e anamnese: dado sensível cifrado, permissão própria e registro de leitura](0017-ficha-clinica-e-lgpd.md) | Aceita | 2026-11-28 |
 | 0018 | [Fase 2: bolinhas por papel, a comanda continua e a identidade de cada negócio](0018-fase-2-bolinhas-e-identidade.md) | Aceita | 2026-11-29 |
 | 0019 | [Plano de acesso e check-in: o clube dá entrada](0019-plano-de-acesso-e-checkin.md) | Aceita | 2026-11-30 |
-| 0020 | [IA opcional no bot (substitui a 0007)](0020-ia-opcional-no-bot.md) | Aceita | 2026-12-01 |
+| 0020 | [IA opcional no bot (substitui a 0007)](0020-ia-opcional-no-bot.md) | Aceita (ajustada pela 0022) | 2026-12-01 |
 | 0021 | [Bot para qualquer negócio e Agenda adicional](0021-bot-para-qualquer-negocio-e-agenda-adicional.md) | Aceita | 2026-11-30 |
+| 0022 | [Ficha do negócio antes de ligar a IA](0022-ficha-do-negocio-para-a-ia.md) | Aceita | 2026-12-06 |

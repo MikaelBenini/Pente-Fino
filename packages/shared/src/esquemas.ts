@@ -185,6 +185,8 @@ export interface UsuarioEquipe {
 export const servicoSchema = z.object({
   nome: z.string().trim().min(2, { error: 'Informe o nome do serviço.' }).max(80),
   categoria: textoOpcional(40),
+  /** O que inclui, preparo, o que levar: o assistente com IA usa para responder. */
+  descricao: textoOpcional(300),
   duracaoMin: z
     .number({ error: 'Informe a duração.' })
     .int()

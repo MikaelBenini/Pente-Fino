@@ -146,6 +146,8 @@ export interface ServicoParaAgendar {
   nome: string;
   preco: number;
   duracaoMin: number;
+  /** O que inclui, preparo (o assistente com IA usa). */
+  descricao?: string | null;
 }
 
 /** Canal de agendamento guardado no cliente: o último que ele usou. */

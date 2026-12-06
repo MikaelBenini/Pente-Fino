@@ -5,6 +5,7 @@
 import {
   agendaNova,
   cobradoEmMilesimos,
+  conhecimentoDoMenuIa,
   custoEmMilesimos,
   dataLocal,
   faixaDeAlertaIa,
@@ -12,6 +13,8 @@ import {
   lerRegrasAgendamento,
   MODELO_IA_BOT,
   rotuloDoDia,
+  temAgenda,
+  textoDaFichaIa,
   type AgendaNaConversa,
   type ConfigIa,
   type UsoTokens,
@@ -32,7 +35,13 @@ import { cancelarPeloCliente } from './agenda.js';
 import { vagaDe } from './espera.js';
 import { gravarAviso } from './central-avisos.js';
 import { chaveDaConta, cifrar, decifrar } from './cifra.js';
-import { contextoDaConversa, origemDaConversa, unidadeDoBot } from './bot.js';
+import {
+  contextoDaConversa,
+  lerMenu,
+  menuPublicado,
+  origemDaConversa,
+  unidadeDoBot,
+} from './bot.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 import { gastoESaldoDaIa, iaDisponivel } from './ia-conta.js';
@@ -63,6 +72,8 @@ export interface ContextoDaIa {
   historico: { de: 'cliente' | 'bot'; texto: string }[];
   /** A IA já se apresentou nesta conversa. */
   jaAvisou: boolean;
+  /** A conta marca horário (sem a Agenda, as ferramentas de horário não vão para a IA). */
+  temAgenda: boolean;
   dados: DadosDaConversa;
 }
 
@@ -85,7 +96,10 @@ export async function contextoDaIa(
   return naConta(prisma, d.contaId, async (tx) => {
     const disp = await iaDisponivel(tx, d.agora);
     if (!disp.pode) return { indisponivel: disp.motivo };
-    const conta = await tx.conta.findFirstOrThrow({ select: { iaChaveCifrada: true } });
+    const conta = await tx.conta.findFirstOrThrow({
+      select: { iaChaveCifrada: true, segmento: true, licenca: true, agendaContratada: true },
+    });
+    const comAgenda = temAgenda(conta.licenca, conta.agendaContratada);
     let chave: string | undefined;
     if (disp.config.modo === 'chave_propria') {
       if (!d.chavePlataforma || !conta.iaChaveCifrada) return { indisponivel: 'sem_chave' };
@@ -123,18 +137,36 @@ export async function contextoDaIa(
       select: { direcao: true, texto: true },
     });
     const hoje = dataLocal(d.agora);
+    const menu = conhecimentoDoMenuIa(lerMenu((await menuPublicado(tx, d.unidadeId)).menu), {
+      barbearia: ctx.barbearia,
+      unidade: ctx.unidade,
+      endereco: ctx.endereco,
+      mapa: ctx.mapa,
+      horario: ctx.horario,
+      link: ctx.link,
+    });
     const sistema = [
       `Você é o assistente de WhatsApp da ${ctx.barbearia} (unidade ${ctx.unidade}). Responda em português do Brasil, curto e simpático, como numa conversa de WhatsApp (1 a 3 frases, sem markdown).`,
       `Hoje é ${rotuloDoDia(hoje, hoje)}, ${hoje}. Endereço: ${ctx.endereco ?? 'não informado'}. Funcionamento: ${ctx.horario}.`,
-      'Use sempre as ferramentas para serviços, preços, horários e agendamentos; nunca invente preço, horário ou nome de profissional.',
-      'Só marque, remarque ou cancele depois que o cliente confirmar o serviço, o dia e a hora. Mostre poucas opções de horário por vez.',
+      ...(comAgenda
+        ? [
+            'Use sempre as ferramentas para serviços, preços, horários e agendamentos; nunca invente preço, horário ou nome de profissional.',
+            'Só marque, remarque ou cancele depois que o cliente confirmar o serviço, o dia e a hora. Mostre poucas opções de horário por vez.',
+          ]
+        : [
+            'Use a ferramenta de serviços para preços; nunca invente preço. Este negócio não marca horário pelo WhatsApp: se o cliente quiser marcar ou fazer um pedido, chame a equipe.',
+          ]),
       'Você só enxerga e muda os horários deste cliente. Não fale de outros clientes, de dinheiro do negócio nem de assuntos fora do atendimento.',
       'Se não souber, se o cliente reclamar, pedir uma pessoa ou o assunto sair do atendimento, chame a equipe com a ferramenta chamar_equipe.',
       `Nome do cliente: ${cliente.nome}.`,
-      // Recado do dono (painel): orienta o tom e as ofertas, sempre abaixo das regras acima.
+      // Ficha do negócio e o menu do bot (06/12/2026): o que o assistente sabe do negócio, sempre
+      // abaixo das regras acima.
+      'Sobre o negócio (use para responder; o que não estiver aqui nem nas ferramentas, diga que vai confirmar com a equipe):',
+      ...textoDaFichaIa(disp.config.ficha, conta.segmento),
+      ...(menu ? [menu] : []),
       ...(disp.config.recado
         ? [
-            `Orientações do dono para o atendimento (siga quando não contrariarem as regras acima):\n${disp.config.recado}`,
+            `Observações do dono para o atendimento (siga quando não contrariarem as regras acima):\n${disp.config.recado}`,
           ]
         : []),
     ].join('\n');
@@ -150,6 +182,7 @@ export async function contextoDaIa(
         .reverse()
         .map((m) => ({ de: m.direcao === 'entrada' ? 'cliente' : 'bot', texto: m.texto }) as const),
       jaAvisou: (sessao?.sessao as { iaAvisou?: boolean } | null)?.iaAvisou === true,
+      temAgenda: comAgenda,
       dados: {
         unidadeId: d.unidadeId,
         clienteId: cliente.id,
@@ -220,10 +253,11 @@ export function ferramentasDaIa(
       return { ok: true, confirmacao: p.respostas[0] };
     });
 
-  return [
+  const todas: FerramentaDoBanco[] = [
     {
       nome: 'servicos',
-      descricao: 'Serviços da unidade com preço e duração (use os ids nas outras ferramentas).',
+      descricao:
+        'Serviços da unidade com preço, duração e o que incluem (use os ids nas outras ferramentas).',
       entrada: z.object({}),
       executar: async () =>
         naMinhaConta(async (tx) =>
@@ -232,6 +266,7 @@ export function ferramentasDaIa(
             nome: s.nome,
             preco: `R$ ${(s.preco / 100).toFixed(2).replace('.', ',')}`,
             duracaoMin: s.duracaoMin,
+            ...(s.descricao ? { descricao: s.descricao } : {}),
           })),
         ),
     },
@@ -348,6 +383,10 @@ export function ferramentasDaIa(
       executar: async () => ({ ok: true, aviso: 'A equipe vai responder por aqui.' }),
     },
   ];
+  // Sem a Agenda (licença Bot de WhatsApp): só preços e chamar a equipe; horário não se marca aqui.
+  return c.temAgenda === false
+    ? todas.filter((f) => f.nome === 'servicos' || f.nome === 'chamar_equipe')
+    : todas;
 }
 
 /**
