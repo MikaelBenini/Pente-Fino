@@ -12,6 +12,7 @@ import { Botao, Campo, Dialogo, Selecao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
+import { useVocabulario } from '@/lib/vocabulario';
 import { INVALIDAR_OPERACAO, useAcao } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 
@@ -50,6 +51,7 @@ export function Bloqueios({
   aberto: boolean;
   onFechar: () => void;
 }) {
+  const v = useVocabulario();
   const [profissionalId, setProfissionalId] = useState(profissionais[0]?.id ?? '');
   const prof = profissionalId || profissionais[0]?.id || '';
   const [tipo, setTipo] = useState<Tipo>('uma');
@@ -139,7 +141,7 @@ export function Bloqueios({
           <div className="grid gap-4 sm:grid-cols-2">
             <Selecao
               id="bloqueio-prof"
-              rotulo="Barbeiro"
+              rotulo={v.Profissional}
               value={prof}
               onChange={(e) => setProfissionalId(e.target.value)}
               opcoes={profissionais.map((p) => ({ valor: p.id, rotulo: p.nome }))}

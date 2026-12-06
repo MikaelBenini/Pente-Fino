@@ -936,7 +936,7 @@ function NovoAgendamento({
           />
           <Selecao
             id="agendar-prof"
-            rotulo="Barbeiro"
+            rotulo={v.Profissional}
             value={profissionalId}
             onChange={(e) => {
               setProfissionalId(e.target.value);

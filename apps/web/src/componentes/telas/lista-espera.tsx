@@ -131,6 +131,7 @@ function Incluir({
   onFeito: () => void;
   invalidar: readonly unknown[];
 }) {
+  const v = useVocabulario();
   const servicos = useServicos();
   const profissionais = useProfissionais();
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null);
@@ -190,7 +191,7 @@ function Incluir({
       <div className="grid gap-4 sm:grid-cols-2">
         <Selecao
           id="espera-profissional"
-          rotulo="Barbeiro"
+          rotulo={v.Profissional}
           value={profissionalId}
           onChange={(e) => setProfissionalId(e.target.value)}
           opcoes={[

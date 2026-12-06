@@ -218,7 +218,7 @@ export function MoverComanda({
         <div className="grid gap-4 sm:grid-cols-2">
           <Selecao
             id="mover-prof"
-            rotulo="Barbeiro"
+            rotulo={v.Profissional}
             value={profissionalId}
             onChange={(e) => setProfissionalId(e.target.value)}
             opcoes={profissionais.map((p) => ({ valor: p.id, rotulo: p.nome }))}

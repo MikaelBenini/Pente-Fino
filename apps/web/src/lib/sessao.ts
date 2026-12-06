@@ -114,6 +114,19 @@ export function guardarNegocio(contaId: string, trocou = false) {
   }
 }
 
+/**
+ * Outra aba trocou de negócio (reteste de 06/12/2026: "Cliente não encontrado" ao abrir um
+ * cadastro da lista): a sessão do navegador já é do outro negócio, então esta aba recarrega para
+ * não mostrar dados de um negócio e consultar o outro. Devolve a função que para de escutar.
+ */
+export function aoTrocarNegocioEmOutraAba(contaAtual: string, recarregar: () => void) {
+  const ouvir = (e: StorageEvent) => {
+    if (e.key === CHAVE_NEGOCIO && e.newValue && e.newValue !== contaAtual) recarregar();
+  };
+  window.addEventListener('storage', ouvir);
+  return () => window.removeEventListener('storage', ouvir);
+}
+
 /** Troca de negócio (mesmo login) e recarrega o painel já nele. */
 export async function trocarDeNegocio(contaId: string, destino = '/inicio') {
   await api('auth/trocar-conta', { corpo: { contaId } });

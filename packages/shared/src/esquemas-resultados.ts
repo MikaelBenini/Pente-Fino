@@ -126,7 +126,7 @@ export const copiarFixasSchema = z.object({
       z
         .object({
           origemId: uuid('Despesa').optional(),
-          profissionalId: uuid('Barbeiro').optional(),
+          profissionalId: uuid('Profissional').optional(),
           valor: centavos.min(1, { error: 'O valor precisa ser maior que zero.' }),
           vencimento: dataIso.nullable(),
         })

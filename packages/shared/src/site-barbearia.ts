@@ -116,7 +116,7 @@ export const BLOCOS_SITE = {
   tabela: { rotulo: 'Lista de serviços', paginas: ['servicos'] },
   /** Lote 7h: os planos do clube cadastrados no sistema, com "Assinar". */
   planos: { rotulo: 'Planos do clube', paginas: ['clube'] },
-  barbeiros: { rotulo: 'Barbeiros', paginas: ['equipe'] },
+  barbeiros: { rotulo: 'Equipe', paginas: ['equipe'] },
   contato: { rotulo: 'Endereço, horário e contatos', paginas: ['contato'] },
   perguntas: {
     rotulo: 'Perguntas frequentes',

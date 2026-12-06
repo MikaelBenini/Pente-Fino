@@ -44,6 +44,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
+import { useVocabulario } from '@/lib/vocabulario';
 import {
   chavesOperacao,
   INVALIDAR_OPERACAO,
@@ -225,6 +226,7 @@ function NovaComanda({
   aberto: boolean;
   onFechar: () => void;
 }) {
+  const v = useVocabulario();
   const router = useRouter();
   const profissionais = useProfissionais();
   const servicos = useServicos();
@@ -272,7 +274,7 @@ function NovaComanda({
         <BuscaCliente id="nova-comanda" valor={cliente} onEscolher={setCliente} />
         <Selecao
           id="nova-comanda-prof"
-          rotulo="Barbeiro"
+          rotulo={v.Profissional}
           value={prof}
           onChange={(e) => setProfissionalId(e.target.value)}
           opcoes={doLocal.map((p) => ({ valor: p.id, rotulo: p.nome }))}

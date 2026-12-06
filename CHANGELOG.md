@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (reteste de ponta a ponta, 06/12/2026)
+
+- **Negócio trocado em outra aba:** as outras abas recarregam já no negócio novo. Antes, a lista continuava a do negócio anterior, e abrir um cadastro dava "Cliente não encontrado".
+- **Tela de erro também na raiz do painel:** uma falha no carregamento (como logo depois de uma atualização) mostra a tela do sistema, com recarga automática, no lugar de "This page couldn't load".
+- **"Barbeiro" fixo em outros negócios:** a nova comanda, o novo agendamento, mover horário, bloqueios e lista de espera usam o nome do profissional do segmento (ex.: "Manicure"); nas avaliações, a nota do negócio deixou de se chamar "Barbearia"; no editor do site, o bloco "Barbeiros" virou "Equipe". O conferidor de textos fixos passou a pegar palavra sozinha com maiúscula.
+
 ### Melhorado (reteste por segmento, 06/12/2026)
 
 - **Oferta de outro plano** (ex.: Comandas no plano Agenda): mostra o que o plano atual já tem e diz qual plano libera a tela ("Mudar para o Básico").

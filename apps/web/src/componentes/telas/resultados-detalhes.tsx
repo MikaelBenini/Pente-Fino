@@ -20,6 +20,7 @@ import {
 import { BarraMeta, Botao, Campo, cn, Dialogo, EstadoVazio, Selecao } from '@pente-fino/ui';
 import { ChartLine, Package, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useVocabulario } from '@/lib/vocabulario';
 import { api, ErroApi } from '@/lib/api';
 import {
   chavesResultados,
@@ -702,6 +703,7 @@ export function AgendaEAvaliacoes({ de, ate }: { de: string; ate: string }) {
 }
 
 function Avaliacoes({ r }: { r: ResumoAvaliacoes }) {
+  const v = useVocabulario();
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-avaliacoes">
       <div>
@@ -719,7 +721,7 @@ function Avaliacoes({ r }: { r: ResumoAvaliacoes }) {
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <ResumoDeNotas titulo="Atendimento" resumo={r.atendimento} />
-        <ResumoDeNotas titulo="Barbearia" resumo={r.barbearia} />
+        <ResumoDeNotas titulo={v.Estabelecimento} resumo={r.barbearia} />
       </div>
       {r.baixas.length > 0 && (
         <div className="flex flex-col gap-2">

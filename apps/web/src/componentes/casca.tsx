@@ -53,6 +53,7 @@ import { FaixaAvisoGeral } from './faixa-aviso-geral';
 import { usePushAparelho } from './notificacoes-aparelho';
 import { useFilaOffline } from '@/lib/fila';
 import {
+  aoTrocarNegocioEmOutraAba,
   escolherUnidade,
   lerUnidade,
   papeisAtivos,
@@ -130,6 +131,13 @@ export function Casca({ children }: { children: ReactNode }) {
       `${url.pathname}${url.search}${url.hash}`,
     );
   }, [pathname, unidades.data]);
+
+  // Negócio trocado em outra aba: esta recarrega já no negócio da sessão.
+  const contaDaSessao = usuario.data?.contaId;
+  useEffect(() => {
+    if (!contaDaSessao) return;
+    return aoTrocarNegocioEmOutraAba(contaDaSessao, () => window.location.reload());
+  }, [contaDaSessao]);
 
   const contexto = useMemo<ContextoApp | null>(() => {
     if (!usuario.data || !unidades.data) return null;
