@@ -25,6 +25,7 @@ import {
   horaDoCliente,
   horarioDoEnvio,
 } from '@pente-fino/shared';
+import { contaParada } from './assinatura.js';
 import { mensagensDoBot, situacaoDaUnidade } from './bot.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -76,6 +77,8 @@ export async function rodarAutomacoes(
     const config = lerAutomacoes(conta.automacoes);
     if (!config.retorno && !config.aniversario && !config.avisoClube) return [];
     // Plano sem as Automações (Agenda ou Básico sem contratar): nada sai.
+    // Conta só para consulta: nada sai (pedido do dono em 06/12/2026).
+    if (await contaParada(tx, agora)) return [];
     // A licença Bot de WhatsApp já traz as Automações (06/12/2026: antes nada saía para ela).
     if (
       !temRecurso(

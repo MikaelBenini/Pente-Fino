@@ -83,14 +83,15 @@ export function situacaoAssinatura(
       situacao: 'suspensa',
       somenteLeitura: true,
       mensagem:
-        'A conta está suspensa: dá para consultar tudo, mas não lançar. Fale com o suporte.',
+        'A conta está suspensa: dá para consultar tudo, mas não lançar. O bot do WhatsApp e as mensagens automáticas estão parados. Fale com o suporte.',
     };
   if (conta.status === 'cancelada')
     return {
       ...base,
       situacao: 'cancelada',
       somenteLeitura: true,
-      mensagem: 'A assinatura foi cancelada. Seus dados continuam aqui para consulta.',
+      mensagem:
+        'A assinatura foi cancelada. O bot do WhatsApp e as mensagens automáticas estão parados. Seus dados continuam aqui para consulta.',
     };
 
   const pagou = faturas.some((f) => f.status === 'paga');
@@ -113,7 +114,7 @@ export function situacaoAssinatura(
       somenteLeitura: true,
       diasRestantesTeste: restantes,
       mensagem:
-        'Seu teste grátis terminou. O sistema está só para consulta: assine para voltar a lançar. Seus dados continuam aqui.',
+        'Seu teste grátis terminou. O sistema está só para consulta e o bot do WhatsApp e as mensagens automáticas estão parados. Assine para voltar a usar. Seus dados continuam aqui.',
     };
   }
 
@@ -141,7 +142,7 @@ export function situacaoAssinatura(
       situacao: 'bloqueada',
       somenteLeitura: true,
       diasEmAtraso: atraso,
-      mensagem: `A fatura está vencida há ${atraso} dias. O sistema está só para consulta até o pagamento. Seus dados continuam aqui.`,
+      mensagem: `A fatura está vencida há ${atraso} dias. O sistema está só para consulta até o pagamento. O bot do WhatsApp e as mensagens automáticas estão parados. Seus dados continuam aqui.`,
     };
   const faltam = TOLERANCIA_ATRASO_DIAS - atraso;
   return {

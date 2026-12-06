@@ -54,7 +54,9 @@ beforeAll(async () => {
   prisma = criarPrisma();
   await naMinhaConta(async (tx) => {
     // Pro: o bot responde (no Agenda e no Básico, só com as Automações).
-    await tx.conta.create({ data: { id: conta, nome: 'Barbearia Navalha', plano: 'pro' } });
+    await tx.conta.create({
+      data: { id: conta, nome: 'Barbearia Navalha', status: 'ativa', plano: 'pro' },
+    });
     const u = await tx.unidade.create({ data: { nome: 'Barbearia Centro', endereco: 'Rua A, 1' } });
     unidadeId = u.id;
     instancia = instanciaDaUnidade(u.id);
@@ -66,7 +68,7 @@ beforeAll(async () => {
     });
   });
   await naConta(prisma, outraConta, async (tx) => {
-    await tx.conta.create({ data: { id: outraConta, nome: 'Outra' } });
+    await tx.conta.create({ data: { id: outraConta, nome: 'Outra', status: 'ativa' } });
     const u = await tx.unidade.create({ data: { nome: 'Outra unidade' } });
     await tx.botConexao.create({ data: { unidadeId: u.id, instancia: instanciaDaUnidade(u.id) } });
   });

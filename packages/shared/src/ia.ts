@@ -279,6 +279,14 @@ export interface SituacaoIa {
  */
 export const MARGEM_CREDITOS_IA = 0.5;
 
+/**
+ * Saldo mínimo para o assistente responder nos créditos (pedido do dono em 06/12/2026): o saldo é
+ * conferido antes e descontado depois, e uma resposta (ou duas ao mesmo tempo) podia passar do que
+ * sobrou, gastando a chave da plataforma sem cobrar. Com R$ 0,50, uma resposta grande cabe. Em
+ * milésimos de centavo.
+ */
+export const SALDO_MINIMO_IA_MILESIMOS = 50 * 1000;
+
 /** Pacotes de créditos à venda, em centavos. */
 export const PACOTES_CREDITOS_IA = [2_000, 5_000, 10_000] as const;
 

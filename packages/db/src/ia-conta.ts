@@ -1,6 +1,13 @@
 // A IA da conta pode responder agora? (Fase 4, ADR 0020). Separado de ia-bot.ts para o bot
 // consultar sem depender das ferramentas.
-import { dataLocal, lerConfigIa, milesimosParaCentavos, type ConfigIa } from '@pente-fino/shared';
+import {
+  dataLocal,
+  lerConfigIa,
+  milesimosParaCentavos,
+  SALDO_MINIMO_IA_MILESIMOS,
+  type ConfigIa,
+} from '@pente-fino/shared';
+import { contaParada } from './assinatura.js';
 import type { Prisma } from './generated/prisma/client.js';
 
 type Tx = Prisma.TransactionClient;
@@ -25,17 +32,21 @@ export async function gastoESaldoDaIa(tx: Tx, agora: Date) {
 
 export type IaDisponivel =
   | { pode: true; config: ConfigIa }
-  | { pode: false; motivo: 'desligada' | 'sem_chave' | 'sem_saldo' | 'limite_do_mes' };
+  | {
+      pode: false;
+      motivo: 'desligada' | 'sem_chave' | 'sem_saldo' | 'limite_do_mes' | 'conta_parada';
+    };
 
 /** Se a IA pode responder agora nesta conta. */
 export async function iaDisponivel(tx: Tx, agora: Date): Promise<IaDisponivel> {
   const conta = await tx.conta.findFirstOrThrow({ select: { ia: true, iaChaveCifrada: true } });
   const config = lerConfigIa(conta.ia);
   if (config.modo === 'desligada') return { pode: false, motivo: 'desligada' };
+  if (await contaParada(tx, agora)) return { pode: false, motivo: 'conta_parada' };
   if (config.modo === 'chave_propria' && !conta.iaChaveCifrada)
     return { pode: false, motivo: 'sem_chave' };
   const { gastoMesCentavos, saldoMilesimos } = await gastoESaldoDaIa(tx, agora);
-  if (config.modo === 'creditos' && saldoMilesimos <= 0)
+  if (config.modo === 'creditos' && saldoMilesimos < SALDO_MINIMO_IA_MILESIMOS)
     return { pode: false, motivo: 'sem_saldo' };
   if (gastoMesCentavos >= config.limiteMensalCentavos)
     return { pode: false, motivo: 'limite_do_mes' };

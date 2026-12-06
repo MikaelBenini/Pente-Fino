@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudado (conta só para consulta e créditos de IA, 06/12/2026)
+
+- **Conta só para consulta** (teste grátis vencido sem pagamento, fatura vencida há mais de 5 dias, conta suspensa ou cancelada): o bot do WhatsApp para de responder, as mensagens automáticas (lembretes, retorno, aniversário, avisos) não saem e a IA não entra. A mensagem que a equipe escreve na conversa continua saindo. O aviso no painel diz isso.
+- **IA com os créditos do Pente Fino:** só responde com saldo de pelo menos R$ 0,50, para a última resposta nunca passar do que foi pago.
+
 ### Corrigido (licença Bot de WhatsApp, 06/12/2026)
 
 - **Automações e assistente com IA:** salvar retorno, aniversário, aviso do clube e o assistente dava "vem com as Automações... Seu plano é o Agenda", embora a licença já inclua as Automações. A rotina diária de retorno e aniversário também não rodava para essa licença.
