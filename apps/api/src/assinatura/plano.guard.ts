@@ -1,6 +1,12 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { recursoDaConta, textoRecursoBloqueado, type PlanoConta } from '@pente-fino/shared';
+import {
+  automacoesIncluidasNaLicenca,
+  recursoDaConta,
+  textoRecursoBloqueado,
+  type Licenca,
+  type PlanoConta,
+} from '@pente-fino/shared';
 import type { Request } from 'express';
 import { RECURSO_DO_PLANO, type ExigenciaDePlano } from '../auth/decoradores.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -15,7 +21,13 @@ const LEITURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 export class PlanoGuard implements CanActivate {
   private readonly guardados = new Map<
     string,
-    { ate: number; plano: PlanoConta; automacoes: boolean; experimentaAte: Date | null }
+    {
+      ate: number;
+      plano: PlanoConta;
+      licenca: Licenca;
+      automacoes: boolean;
+      experimentaAte: Date | null;
+    }
   >();
 
   constructor(
@@ -35,26 +47,37 @@ export class PlanoGuard implements CanActivate {
       return true;
     const conta = await this.plano(usuario.contaId);
     if (!recursoDaConta(conta, exige.recurso))
-      throw Erros.recursoDoPlano(textoRecursoBloqueado(exige.recurso, conta.plano));
+      throw Erros.recursoDoPlano(textoRecursoBloqueado(exige.recurso, conta.plano, conta.licenca));
     return true;
   }
 
   /** O plano da conta e as Automações contratadas à parte (guardados por 15 s). */
-  async plano(
-    contaId: string,
-  ): Promise<{ plano: PlanoConta; automacoes: boolean; experimentaAte: Date | null }> {
+  async plano(contaId: string): Promise<{
+    plano: PlanoConta;
+    licenca: Licenca;
+    automacoes: boolean;
+    experimentaAte: Date | null;
+  }> {
     const agora = Date.now();
     const guardado = this.guardados.get(contaId);
     if (guardado && guardado.ate > agora) return guardado;
     const conta = await this.banco.daConta((tx) =>
       tx.conta.findFirstOrThrow({
-        select: { plano: true, automacoesContratadas: true, experimentaBasicoAte: true },
+        select: {
+          plano: true,
+          licenca: true,
+          automacoesContratadas: true,
+          experimentaBasicoAte: true,
+        },
       }),
     );
     const valor = {
       ate: agora + VALIDADE_MS,
       plano: conta.plano,
-      automacoes: conta.automacoesContratadas,
+      licenca: conta.licenca,
+      // Pedido do dono em 06/12/2026: a licença Bot de WhatsApp já traz as Automações; o painel
+      // deixava salvar e a API recusava (só olhava as contratadas à parte).
+      automacoes: conta.automacoesContratadas || automacoesIncluidasNaLicenca(conta.licenca),
       experimentaAte: conta.experimentaBasicoAte,
     };
     this.guardados.set(contaId, valor);

@@ -108,6 +108,31 @@ describe('recursos por plano', () => {
     bloqueado(await dono.post('/comandas', {}));
   });
 
+  // Pedido do dono em 06/12/2026: a licença Bot de WhatsApp já traz as Automações; a API
+  // recusava salvar o retorno e o assistente ("Seu plano é o Agenda").
+  it('licença Bot de WhatsApp: Automações liberadas sem contratar à parte', async () => {
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.conta.updateMany({ data: { licenca: 'atendimento' } }),
+    );
+    try {
+      await mudarPlano('agenda');
+      const r = await dono.put('/bot/automacoes', {
+        retorno: false,
+        aniversario: false,
+        avisoClube: true,
+      });
+      expect(r.body?.erro?.codigo).not.toBe('recurso_do_plano');
+      // Fora do que a licença traz, a frase usa o nome do produto, não o plano interno.
+      expect(bloqueado(await dono.post('/comandas', {}))).toContain(
+        'Seu plano é o Bot de WhatsApp',
+      );
+    } finally {
+      await naConta(prisma, a.contaId, (tx) =>
+        tx.conta.updateMany({ data: { licenca: 'barbearia' } }),
+      );
+    }
+  });
+
   // ADR 0015 (27/11/2026): no Agenda as Automações deixaram de ser vendidas (quem quer só o bot
   // assina a Licença Atendimento); quem já tinha continua com elas.
   it('Agenda: Automações não são mais contratadas; quem já tinha continua', async () => {

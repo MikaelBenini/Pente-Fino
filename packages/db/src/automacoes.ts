@@ -17,6 +17,7 @@ import {
   preencher,
   RESPOSTA_ATE_H,
   temRecurso,
+  automacoesIncluidasNaLicenca,
   variantesTelefone,
   type Automacao,
   type NumerosAutomacao,
@@ -75,7 +76,15 @@ export async function rodarAutomacoes(
     const config = lerAutomacoes(conta.automacoes);
     if (!config.retorno && !config.aniversario && !config.avisoClube) return [];
     // Plano sem as Automações (Agenda ou Básico sem contratar): nada sai.
-    if (!temRecurso(conta.plano, 'automacoes', conta.automacoesContratadas)) return [];
+    // A licença Bot de WhatsApp já traz as Automações (06/12/2026: antes nada saía para ela).
+    if (
+      !temRecurso(
+        conta.plano,
+        'automacoes',
+        conta.automacoesContratadas || automacoesIncluidasNaLicenca(conta.licenca),
+      )
+    )
+      return [];
     const hoje = dataLocal(agora);
     // Mensagens de cada unidade (a que personalizou usa as dela; decisão do dono em 16/11/2026).
     const mensagensPorUnidade = new Map<string, Awaited<ReturnType<typeof mensagensDoBot>>>();
