@@ -12,7 +12,7 @@ export default async function Imagem({ params }: { params: Promise<{ slug: strin
   const unidade = s && s.unidade.toLowerCase() !== s.barbearia.toLowerCase() ? s.unidade : null;
   return imagemDaPrevia({
     previa: s?.previa ?? null,
-    barbearia: s?.barbearia ?? 'Barbearia',
+    barbearia: s?.barbearia ?? 'Pente Fino',
     unidade,
     linha: s?.previa.descricao ?? (s?.site.slogan || s?.endereco || null),
     botao: s?.slugAgendamento ? 'Agende online' : 'Conheça',

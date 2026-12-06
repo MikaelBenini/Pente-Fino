@@ -37,6 +37,8 @@ const PERMITIDO = [
   /^apps\/web\/src\/componentes\/admin\//,
   /^apps\/api\/src\/admin\//,
   /^packages\/shared\/src\/vocabulario\.ts$/,
+  // Nomes dos produtos à venda (Licença Barbearia, produto "Barbearia"): nome próprio do produto.
+  /^packages\/shared\/src\/licencas\.ts$/,
   /^apps\/web\/src\/conteudo\//,
   // Cadastro público: vem do site de vendas (barbearias) até a Fase 1b pôr a escolha do segmento.
   /^apps\/web\/src\/componentes\/telas\/cadastro\.tsx$/,
@@ -117,7 +119,10 @@ export function textosFixos() {
             : [];
         for (const t of [...textos, ...jsx, ...soltoJsx]) {
           // Chave de rota/arquivo e nomes técnicos: "barbearia" em slug, import ou caminho.
-          if (/^['"`]@?[\w./-]*['"`]$/.test(t) && !/\s/.test(t)) continue;
+          // Palavra sozinha com maiúscula ("Barbeiro" num rótulo) é texto visível (reteste de
+          // 06/12/2026: o campo da comanda passou por aqui).
+          if (/^['"`]@?[\w./-]*['"`]$/.test(t) && !/\s/.test(t) && !/^['"`][A-ZÀ-Ú]/.test(t))
+            continue;
           // Rota com parâmetros (/resultados?aba=barbeiros): sem espaço e com ? ou =.
           if (!/\s/.test(t) && /[?=]/.test(t)) continue;
           if (PALAVRA.test(t)) {
