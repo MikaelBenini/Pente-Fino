@@ -46,3 +46,18 @@ test('com "não rastrear" ligado, o site não manda nada', async ({ browser }) =
   expect(enviados).toBe(0);
   await contexto.close();
 });
+
+// 07/12/2026: a entrada sai na hora (o navegador do Instagram fecha sem esperar o lote) e o tempo
+// com a página à vista separa quem saiu na hora de quem leu sem rolar.
+test('a entrada sai na hora e o tempo à vista vira a marca de 10 s', async ({ page }) => {
+  await page.clock.install();
+  const eventos: { tipo: string; valor?: unknown }[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/visitas') && r.method() === 'POST')
+      eventos.push(...(r.postDataJSON() as { eventos: typeof eventos }).eventos);
+  });
+  await page.goto('/');
+  await expect.poll(() => eventos).toContainEqual({ tipo: 'entrada', pagina: '/' });
+  await page.clock.runFor(11_000);
+  await expect.poll(() => eventos).toContainEqual({ tipo: 'tempo', pagina: '/', valor: 10 });
+});

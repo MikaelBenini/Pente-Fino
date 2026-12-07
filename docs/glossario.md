@@ -24,15 +24,19 @@ Os termos do produto e o nome deles no código (que é em português).
 | Clube | `ItemClube`, `AdesaoClube` | Planos de assinatura, combos e convênios do cliente final. |
 | Clube online | `AssinaturaClubeOnline`, `RecebimentoOnline` | Clube cobrado pelo Asaas, com split para a subconta da barbearia. |
 | Lista de espera | `ListaEspera` | Quem quer um horário num dia; recebe a vaga quando abre. |
-| Bot | `BotMenu`, `BotSessao`, `Mensagem` | Atendimento automático no WhatsApp por menu e palavras-chave (sem IA). |
+| Bot | `BotMenu`, `BotSessao`, `Mensagem` | Atendimento automático no WhatsApp por menu e palavras-chave; a IA é opcional, desligada por padrão (ADR 0020). |
 | Sessão do bot / conversa | `BotSessao` | O estado da conversa de um número com uma unidade. |
 | Assistente da equipe | `AssistenteEquipe` | Avisos pelo WhatsApp para a própria equipe (próximo cliente, agenda do dia). |
 | Central de avisos | `Aviso` | Avisos por pessoa no painel e no celular (push). |
 | Minha página / site | `unidade.siteRascunho`, `sitePublicado` | O site da barbearia, montado em blocos. |
 | Link de agendamento | `unidade.slug` → `/b/<slug>` | Página pública onde o cliente marca sozinho. |
 | Resultados do mês | tela `resultados` | Todos os números do mês num lugar só. |
-| Plano | `conta.plano` (`agenda`, `basico`, `pro`, `premium`) | A assinatura do Pente Fino que a conta paga. |
-| Automações | `conta.automacoesContratadas` (e `conta.automacoes`, a configuração) | Adicional que libera bot, lista de espera, pesquisa e automações no Agenda e no Básico. |
+| Licença | `conta.licenca` (barbearia, beleza, estetica, tatuagem, fitness, atendimento) | O produto contratado: define preço, planos e recursos (ADR 0015). Só a administração troca. |
+| Produto | `PRODUTOS`, `produtoDaConta` | O nome que a tela mostra no lugar de licença + tipo de negócio, num campo só (ex.: "Salão de beleza", "Bot de WhatsApp"). |
+| Bot de WhatsApp | licença `atendimento` (plano interno `agenda`) | O bot para qualquer negócio, por número de WhatsApp; na tela, sempre "Bot de WhatsApp", nunca "Agenda" (`nomeDoPlano`). |
+| Agenda adicional | `conta.agendaContratada`, `conta.agendaCortesia` | O que o Bot de WhatsApp soma para marcar horário (agenda, link público, marcar pela conversa); `temAgenda`, `agendaCobrada` (ADR 0021). |
+| Plano | `conta.plano` (`agenda`, `basico`, `pro`, `premium`) | A assinatura do Pente Fino que a conta paga, dentro da licença. |
+| Automações | `conta.automacoesContratadas` (e `conta.automacoes`, a configuração) | Adicional que libera bot, lista de espera, pesquisa e automações no Básico; no Agenda, só para quem já tinha (desde 27/11/2026). Já vêm no Pro, no Premium e no Bot de WhatsApp. |
 | Conta interna | `conta.interna` | Conta da própria equipe, fora das métricas e da cobrança. |
 | RLS | políticas `isolamento_conta` | Row Level Security do PostgreSQL, que filtra cada tabela pela conta da sessão. |
 | `naConta()` | `packages/db/src/index.ts` | Abre a transação já dentro da conta (define `app.conta_id`). |

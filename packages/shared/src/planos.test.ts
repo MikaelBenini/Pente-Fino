@@ -364,7 +364,7 @@ describe('textos do plano pela licença (07/12/2026)', () => {
   it('o Bot de WhatsApp não herda o nome nem os limites do plano Agenda', () => {
     expect(nomeDoPlano('agenda', 'atendimento')).toBe('Bot de WhatsApp');
     expect(textoLimitesDoPlano('agenda', 'atendimento')).toBe(
-      '1 número de WhatsApp (outro número por mais R$ 29,90/mês)',
+      '1 número de WhatsApp, até 3 profissionais (outro número por mais R$ 29,90/mês)',
     );
     expect(textoLimitesDoPlano('agenda')).toBe('1 unidade, até 2 profissionais');
     expect(textoLimitesDoPlano('premium')).toBe('Várias unidades · profissionais ilimitados');

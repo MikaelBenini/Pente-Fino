@@ -57,6 +57,7 @@ export class VisitasService {
         novo: boolean | null;
         origem: string | null;
         rolou: number | null;
+        ficou: number | null;
         cliques: string[] | null;
       }[]
     >`
@@ -64,6 +65,7 @@ export class VisitasService {
              bool_or(novo) AS novo,
              max(origem) AS origem,
              max(CASE WHEN tipo = 'rolagem' THEN valor::int END) AS rolou,
+             max(CASE WHEN tipo = 'tempo' THEN valor::int END) AS ficou,
              array_agg(DISTINCT valor) FILTER (WHERE tipo = 'clique') AS cliques
         FROM evento_visita_site
        WHERE criado_em >= ${desde}
@@ -73,6 +75,7 @@ export class VisitasService {
       novo: l.novo,
       origem: l.origem,
       rolou: l.rolou ?? 0,
+      ficou: l.ficou ?? 0,
       cliques: l.cliques ?? [],
     }));
     const inicioHoje = instanteLocal(hoje, 0).getTime();
@@ -93,7 +96,7 @@ export class VisitasPublicoController {
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Eventos anônimos da visita à página de vendas (entrada, rolagem, clique)',
+    summary: 'Eventos anônimos da visita à página de vendas (entrada, rolagem, tempo, clique)',
   })
   registrar(@Corpo(loteVisitaSchema) d: LoteVisita): Promise<void> {
     return this.visitas.registrar(d);

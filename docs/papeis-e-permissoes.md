@@ -20,7 +20,7 @@ papéis em uma unidade ou em todas (`papel_usuario.unidade_id` vazio = todas). A
 | Comissões | todas | a unidade dele | não | só a própria |
 | Metas | definir | ver | ver | ver a própria |
 | Bot e configurações | sim | bot da unidade | conversas | não |
-| Convidar pessoas | dono, gestor, recepção, barbeiro | recepção, barbeiro | não | não |
+| Convidar pessoas | dono, gestor, recepção, profissional | recepção, profissional | não | não |
 | Assinatura, importação, acesso do suporte | sim | não | não | não |
 | Exportar dados | sim | a unidade dele | não | não |
 
@@ -29,7 +29,13 @@ Regras de código: `podeNaUnidade`, `papeisNaUnidade`, `unidadesPermitidas`, `PO
 (`menu.ts`). O que a recepção vê, dono e gestor também veem (testado em `menu.test.ts`).
 
 Além do papel, o **plano** libera ou não cada recurso (`temRecurso`): ver
-[gerado/planos.md](gerado/planos.md). Conta parada (teste vencido, cancelada, bloqueada) fica só
+[gerado/planos.md](gerado/planos.md). A **licença** também tira telas do menu, sem cadeado
+(`menuDaLicenca`): o Bot de WhatsApp (Licença Atendimento) nunca mostra comanda, caixa,
+resultados, financeiro, comissões, desempenho, produtos, clube nem site; sem a Agenda adicional,
+também não mostra Agenda e Hoje, e Serviços e Equipe dependem das funções `catalogo` e `equipe`
+(tabela em [gerado/menu-por-papel.md](gerado/menu-por-papel.md)). Na API, comanda, caixa e o resto
+da operação ficam bloqueados pelo plano interno da licença (Agenda, sem os recursos do Básico em
+diante), e o link público pelo `temAgenda`. Conta parada (teste vencido, cancelada, bloqueada) fica só
 para consulta: lê e exporta, não grava (`AssinaturaGuard`).
 
 ## Na plataforma (`/admin`)

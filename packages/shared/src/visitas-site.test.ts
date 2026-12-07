@@ -13,6 +13,7 @@ const v = (p: Partial<VisitaResumida>): VisitaResumida => ({
   novo: null,
   origem: null,
   rolou: 0,
+  ficou: 0,
   cliques: [],
   ...p,
 });
@@ -23,10 +24,11 @@ describe('resumirVisitas', () => {
       v({
         novo: true,
         rolou: 100,
+        ficou: 60,
         cliques: ['planos', 'planos', 'cadastro'],
         origem: 'google ads',
       }),
-      v({ novo: false, rolou: 50, cliques: ['whatsapp'], origem: 'instagram.com' }),
+      v({ novo: false, rolou: 50, ficou: 10, cliques: ['whatsapp'], origem: 'instagram.com' }),
       v({ novo: true, rolou: 25, origem: 'google ads' }),
       v({ rolou: 0 }),
     ]);
@@ -34,7 +36,8 @@ describe('resumirVisitas', () => {
     expect(r.novas).toBe(2);
     expect(r.rolagem).toEqual({ 25: 3, 50: 2, 75: 1, 100: 1 });
     expect(r.cliques).toEqual({ planos: 1, cadastro: 1, whatsapp: 1, video: 0, chat: 0 });
-    expect(r.funil.map((e) => e.visitas)).toEqual([4, 2, 1, 1]);
+    expect(r.tempo).toEqual({ 10: 2, 30: 1, 60: 1 });
+    expect(r.funil.map((e) => e.visitas)).toEqual([4, 2, 2, 1, 1]);
     expect(r.origens).toEqual([
       { origem: 'google ads', visitas: 2 },
       { origem: 'Direto', visitas: 1 },

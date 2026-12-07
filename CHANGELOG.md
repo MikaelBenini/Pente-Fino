@@ -7,6 +7,17 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Melhorado (conversão do site, 07/12/2026)
+
+- **Primeira tela no celular:** título direto ("Seu WhatsApp responde sozinho"), "Testar o bot grátis" como ação principal (antes, "Ver os produtos" só descia a página) e a conversa de exemplo logo abaixo. Os botões de teste já levam o cupom da oferta.
+- **Faixa da oferta e aviso de cookies menores no celular:** a faixa cabe numa linha. O aviso de cookies virou uma barra baixa e só aparece depois da primeira rolagem ou de 4 s, sem cobrir o botão principal na chegada.
+- **Medição das visitas mais fiel:** a entrada é enviada na hora e o resto logo depois; na saída, o envio usa o `sendBeacon`. Antes os eventos saíam em lotes de 5 s, que se perdiam quando o navegador do Instagram fechava. Novo "Quanto tempo ficaram" (10, 30 e 60 s com a página à vista) e a etapa "Ficou 10 s ou mais" no funil do admin.
+
+### Corrigido (documentação e planos, 07/12/2026)
+
+- Bot de WhatsApp: o cadastro mostra também o limite de 3 profissionais por número. As mensagens de limite e de plano errado dizem "Bot de WhatsApp", não "Licença Atendimento".
+- Documentação revista (produto, glossário, fluxos, papéis): licenças, Bot de WhatsApp com Agenda adicional, IA opcional e Automações fora do Agenda. Gerados: a Agenda adicional aparece em `planos.md`, e o menu do Bot de WhatsApp em `menu-por-papel.md`.
+
 ### Corrigido (planos por produto, 07/12/2026)
 
 - **Cadastro do Bot de WhatsApp:** o plano aparece como "Bot de WhatsApp · R$ 49,90/mês · 1 número de WhatsApp", não mais como "Agenda, 1 unidade, até 2 profissionais". A economia no anual conta só o Bot de WhatsApp. A Agenda aparece como adicional, com o que o bot faz sem ela.

@@ -24,10 +24,13 @@ stateDiagram-v2
 
 ## Conta nova e configuração guiada
 
-1. A pessoa se cadastra no site (`/cadastro`), escolhe o plano e começa o teste de 14 dias, sem
-   cartão. A origem do cadastro (campanha, indicação) fica gravada.
-2. A **configuração guiada** (`/configuracao-inicial`) pede: dados da barbearia, unidade e horário
-   de funcionamento, serviços com preço (com catálogo pronto) e barbeiros.
+1. A pessoa se cadastra no site (`/cadastro`), com o produto vindo do link (`?licenca=`; sem ele,
+   Barbearia), escolhe o plano e começa o teste de 14 dias, sem cartão. A origem do cadastro
+   (campanha, indicação) fica gravada.
+2. Licença com mais de um tipo de negócio (Beleza: salão ou unhas) pergunta "Qual é o seu
+   negócio?" no primeiro acesso. A **configuração guiada** (`/configuracao-inicial`) pede: dados
+   do negócio, unidade e horário de funcionamento, serviços com preço (com catálogo pronto do
+   ramo) e profissionais.
 3. O cartão "Primeiros passos" no Início marca sozinho o que já foi feito: convidar a equipe,
    conectar o WhatsApp, primeiro agendamento, primeira comanda fechada, meta do mês.
 4. A assinatura do sistema é cobrada pelo Asaas (Configurações → Assinatura); a conta parada fica
@@ -65,7 +68,7 @@ stateDiagram-v2
 - **Pelo link** (`/b/<slug>`): escolhe serviço, barbeiro e horário livre; o horário entra na agenda
   com a comanda prevista. Recebe o link `/horario?t=...` para ver, remarcar ou cancelar dentro do
   prazo da unidade. Pode entrar na lista de espera do dia.
-- **Pelo WhatsApp** (bot sem IA):
+- **Pelo WhatsApp** (menu e palavras-chave; IA opcional no lugar do "não entendi"):
   1. Manda qualquer mensagem; recebe as boas-vindas e o menu numerado.
   2. Agendar: escolhe serviços (pode somar), profissional, dia e horário livre; ou manda uma
      frase ("quero cortar amanhã às 15h") e o bot entende por regras.
@@ -77,6 +80,19 @@ stateDiagram-v2
   6. Depois do atendimento, a pesquisa de 1 a 5; nota baixa avisa dono e gestor.
 - **Pelo site da barbearia** (`/s/<slug>` ou domínio próprio): página montada em blocos pela
   barbearia, com os botões levando ao link de agendamento ou ao WhatsApp.
+
+## Bot de WhatsApp (qualquer negócio)
+
+1. O cadastro vem de `/cadastro?licenca=atendimento&plano=agenda`: "Bot de WhatsApp", R$ 49,90
+   por número, com a opção de somar a **Agenda** (mais R$ 10,00).
+2. A conta começa no segmento "outro" e o menu enxuto: Início, Clientes, Bot, Conversas,
+   Configurações e Ajuda. Os primeiros passos são conectar o WhatsApp e montar o menu.
+3. Sem a Agenda, o menu de fábrica do bot é "Produtos e preços", "Fazer um pedido ou
+   orçamento" (passa para a equipe), "Endereço e horário" e "Falar com um atendente"; o bot nunca
+   oferece marcar horário e o link público não existe. Serviços e Equipe se ligam em
+   Configurações → Funções.
+4. O dono contrata a Agenda em Configurações → Assinatura: Agenda no menu, "Agendar" no bot e o
+   link de agendamento, e a cobrança muda na hora.
 
 ## Conversas com a equipe
 

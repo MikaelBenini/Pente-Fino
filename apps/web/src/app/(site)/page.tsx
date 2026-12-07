@@ -18,6 +18,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BotaoVideo } from '@/componentes/site/botao-video';
 import { LinkBotao } from '@/componentes/site/link-botao';
+import { LinkCadastro } from '@/componentes/site/oferta-lancamento';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
 import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
 import { VideoApresentacao } from '@/componentes/site/video-apresentacao';
@@ -38,6 +39,7 @@ const PRECO_BOT = formatarMoeda(
 );
 const PRECO_AGENDA = formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal);
 const PRECO_SISTEMA = formatarMoeda(precoPorMes('agenda', 'mensal'));
+const CADASTRO_BOT = 'licenca=atendimento&plano=agenda';
 
 /** O bot atendendo um negócio que não marca horário: produtos, preço e pedido para a equipe. */
 const CONVERSA_LOJA = [
@@ -71,7 +73,8 @@ interface Produto {
   detalhePreco: string;
   itens: readonly string[];
   extra?: string;
-  acao: { rotulo: string; href: string };
+  /** O resto do link de cadastro (o cupom da oferta entra sozinho enquanto vale). */
+  acao: { rotulo: string; extra: string };
   saibaMais?: { rotulo: string; href: string };
   destaque?: boolean;
 }
@@ -93,7 +96,7 @@ const PRODUTOS: readonly Produto[] = [
       'Assistente com IA opcional para o que o menu não entende',
     ],
     extra: `Atende com horário marcado? Some a Agenda por mais ${PRECO_AGENDA}/mês: o cliente marca pela conversa e recebe lembrete.`,
-    acao: { rotulo: 'Testar o bot grátis', href: '/cadastro?licenca=atendimento&plano=agenda' },
+    acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },
     destaque: true,
   },
   {
@@ -110,7 +113,7 @@ const PRODUTOS: readonly Produto[] = [
       'Lucro real por serviço, barbeiro e unidade',
       'Bot que marca pela conversa do Pro em diante',
     ],
-    acao: { rotulo: 'Testar grátis', href: '/cadastro' },
+    acao: { rotulo: 'Testar grátis', extra: '' },
     saibaMais: { rotulo: 'Ver tudo do sistema', href: '/recursos' },
   },
   {
@@ -126,7 +129,7 @@ const PRODUTOS: readonly Produto[] = [
       'Ficha e anamnese protegidas, fotos de antes e depois',
       'Termo de consentimento assinado pelo link',
     ],
-    acao: { rotulo: 'Testar grátis', href: '/cadastro?licenca=beleza' },
+    acao: { rotulo: 'Testar grátis', extra: 'licenca=beleza' },
     saibaMais: { rotulo: 'Ver os planos', href: '/planos' },
   },
 ];
@@ -225,27 +228,36 @@ export default function Pagina() {
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_50%_at_80%_25%,color-mix(in_oklch,var(--modulo)_12%,transparent),transparent_70%)]"
         />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr]">
-          <div className="animar-escalonado flex flex-col items-start gap-6">
-            <h1 className="font-denso text-5xl leading-[0.92] font-bold uppercase sm:text-7xl">
-              Atenda no WhatsApp e organize o seu negócio
+        {/* Conversão (07/12/2026): quem vem do Instagram chega no celular e decide na primeira
+            tela. Promessa em uma frase, o teste grátis como ação principal e a conversa logo
+            abaixo, sem o "Ver os produtos" que só descia a página. */}
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-8 pb-12 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+          <div className="animar-escalonado flex flex-col items-start gap-5 sm:gap-6">
+            <h1 className="font-denso text-[2.75rem] leading-[0.92] font-bold uppercase sm:text-7xl">
+              Seu WhatsApp responde sozinho
             </h1>
             <p className="max-w-xl text-lg text-tinta-suave">
-              Um bot que responde seus clientes na hora, para qualquer negócio. E, para quem atende
-              com horário marcado, o sistema completo: agenda, comanda, caixa e quanto sobrou no fim
-              do mês.
+              O bot mostra seus preços, recebe pedidos e chama você quando o cliente precisa de
+              alguém. Para barbearia, salão e estética, tem também o sistema completo: agenda,
+              comanda, caixa e o lucro do mês.
             </p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <LinkBotao href="#produtos" grande>
-                Ver os produtos
+              <LinkCadastro extra={CADASTRO_BOT} grande>
+                Testar o bot grátis
+              </LinkCadastro>
+              <LinkBotao href="#produtos" variante="contorno" grande>
+                Ver produtos e preços
               </LinkBotao>
-              <BotaoVideo>Ver em 1 minuto</BotaoVideo>
+              {/* No celular, o vídeo fica na própria seção: duas ações bastam na primeira tela. */}
+              <span className="hidden sm:flex">
+                <BotaoVideo>Ver em 1 minuto</BotaoVideo>
+              </span>
             </div>
             <ul className="flex flex-col gap-2 text-sm text-tinta-suave sm:flex-row sm:gap-6">
               {[
                 `${DIAS_TESTE} dias grátis, sem cartão`,
+                'Seu número continua o mesmo',
                 'Sem custo por mensagem',
-                'Funciona no celular',
               ].map((s) => (
                 <li key={s} className="flex items-center gap-2">
                   <Check aria-hidden className="size-4 shrink-0 text-acao-texto" />
@@ -312,9 +324,9 @@ export default function Pagina() {
                 </p>
               )}
               <div className="flex flex-col gap-2">
-                <LinkBotao href={p.acao.href} variante={p.destaque ? 'acao' : 'contorno'}>
+                <LinkCadastro extra={p.acao.extra} variante={p.destaque ? 'acao' : 'contorno'}>
                   {p.acao.rotulo}
-                </LinkBotao>
+                </LinkCadastro>
                 {p.saibaMais && (
                   <Link
                     href={p.saibaMais.href}
@@ -400,12 +412,12 @@ export default function Pagina() {
             Sem cartão. A configuração é guiada e o seu WhatsApp começa a responder no mesmo dia.
           </p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>
+            <LinkCadastro extra={CADASTRO_BOT} grande>
               Testar o bot de WhatsApp
-            </LinkBotao>
-            <LinkBotao href="/cadastro" variante="contorno" grande>
+            </LinkCadastro>
+            <LinkCadastro variante="contorno" grande>
               Testar o sistema completo
-            </LinkBotao>
+            </LinkCadastro>
           </div>
         </div>
       </section>

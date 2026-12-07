@@ -20,6 +20,12 @@ export const ROTULO_ALVO: Record<AlvoClique, string> = {
 /** Marcas de rolagem (% da página). */
 export const MARCAS_ROLAGEM = [25, 50, 75, 100] as const;
 
+/**
+ * Marcas de tempo com a página à vista, em segundos (07/12/2026: 37 de 43 visitas do Instagram só
+ * mandavam a entrada, e não dava para saber se a pessoa saiu na hora ou leu sem rolar).
+ */
+export const MARCAS_TEMPO = [10, 30, 60] as const;
+
 const pagina = z
   .string()
   .trim()
@@ -34,6 +40,7 @@ export const eventoVisitaSchema = z.discriminatedUnion('tipo', [
     valor: z.literal(MARCAS_ROLAGEM),
   }),
   z.object({ tipo: z.literal('clique'), pagina, valor: z.enum(ALVOS_CLIQUE) }),
+  z.object({ tipo: z.literal('tempo'), pagina, valor: z.literal(MARCAS_TEMPO) }),
 ]);
 export type EventoVisita = z.infer<typeof eventoVisitaSchema>;
 
@@ -70,6 +77,8 @@ export interface VisitaResumida {
   origem: string | null;
   /** Maior marca de rolagem atingida (0 = não rolou até 25%). */
   rolou: number;
+  /** Maior marca de tempo à vista (0 = saiu antes de 10 s ou a medição não chegou). */
+  ficou: number;
   cliques: string[];
 }
 
@@ -78,9 +87,11 @@ export interface ResumoVisitas {
   novas: number;
   /** Quantas visitas chegaram a cada marca de rolagem. */
   rolagem: Record<(typeof MARCAS_ROLAGEM)[number], number>;
+  /** Quantas visitas ficaram com a página à vista até cada marca de tempo. */
+  tempo: Record<(typeof MARCAS_TEMPO)[number], number>;
   /** Quantas visitas clicaram em cada alvo (uma vez por visita). */
   cliques: Record<AlvoClique, number>;
-  /** Funil: entrou → rolou metade → viu os planos → foi ao cadastro. */
+  /** Funil: entrou → ficou 10 s → rolou metade → viu os planos → foi ao cadastro. */
   funil: { etapa: string; visitas: number }[];
   /** As origens que mais trazem visita (até 8), "Direto" para sem origem. */
   origens: { origem: string; visitas: number }[];
@@ -88,6 +99,7 @@ export interface ResumoVisitas {
 
 export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisitas {
   const rolagem = { 25: 0, 50: 0, 75: 0, 100: 0 } as ResumoVisitas['rolagem'];
+  const tempo = { 10: 0, 30: 0, 60: 0 } as ResumoVisitas['tempo'];
   const cliques = Object.fromEntries(ALVOS_CLIQUE.map((a) => [a, 0])) as ResumoVisitas['cliques'];
   const porOrigem = new Map<string, number>();
   let novas = 0;
@@ -95,6 +107,7 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
   for (const v of visitas) {
     if (v.novo) novas++;
     for (const m of MARCAS_ROLAGEM) if (v.rolou >= m) rolagem[m]++;
+    for (const m of MARCAS_TEMPO) if (v.ficou >= m) tempo[m]++;
     const unicos = new Set(v.cliques);
     for (const a of ALVOS_CLIQUE) if (unicos.has(a)) cliques[a]++;
     if (unicos.has('planos') || unicos.has('cadastro')) planos++;
@@ -105,9 +118,11 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
     visitas: visitas.length,
     novas,
     rolagem,
+    tempo,
     cliques,
     funil: [
       { etapa: 'Entrou', visitas: visitas.length },
+      { etapa: 'Ficou 10 s ou mais', visitas: tempo[10] },
       { etapa: 'Rolou até a metade', visitas: rolagem[50] },
       { etapa: 'Viu os planos', visitas: planos },
       { etapa: 'Foi ao cadastro', visitas: cliques.cadastro },

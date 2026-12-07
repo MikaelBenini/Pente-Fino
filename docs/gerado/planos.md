@@ -11,7 +11,7 @@ Fonte: `packages/shared/src/planos.ts` (a API confere com `temRecurso` e `verifi
 | Pro | R$ 149,90 | R$ 124,90 | 1 | 10 |
 | Premium | R$ 249,90 | R$ 207,90 | ilimitado | ilimitado |
 
-Unidade extra (Premium): R$ 99,90 por mês (R$ 82,90 no anual). Automações à parte nos planos Agenda e Básico: R$ 10,00 por mês (R$ 8,25 no anual), destravam bot, listaEspera, avaliacoes, automacoes; no Agenda, só para quem já tinha (desde 27/11/2026 quem quer só o bot assina a Licença Atendimento, `podeContratarAutomacoes`). Teste grátis: 14 dias.
+Unidade extra (Premium): R$ 99,90 por mês (R$ 82,90 no anual). Automações à parte nos planos Agenda e Básico: R$ 10,00 por mês (R$ 8,25 no anual), destravam bot, listaEspera, avaliacoes, automacoes; no Agenda, só para quem já tinha (desde 27/11/2026 quem quer só o bot assina o Bot de WhatsApp, a Licença Atendimento, `podeContratarAutomacoes`). Teste grátis: 14 dias.
 
 ## Preço por licença (ADR 0015)
 
@@ -26,7 +26,7 @@ Fonte: `packages/shared/src/licencas.ts`. Barbearia e Beleza usam a tabela acima
 | Fitness | academias, estúdios e personal trainers | não | — | R$ 149,90 / R$ 124,90 | R$ 249,90 / R$ 207,90 | R$ 349,90 / R$ 290,90 |
 | Atendimento | qualquer negócio que quer atender no WhatsApp (loja, restaurante, serviço, clínica...) | sim | R$ 49,90 / R$ 41,90 | — | — | — |
 
-Licença Atendimento: as Automações vêm no preço, 3 profissionais por número de WhatsApp e número extra a R$ 29,90 por mês (R$ 24,90 no anual).
+Licença Atendimento (na tela, **Bot de WhatsApp**: `nomeDoPlano`, `textoLimitesDoPlano`): as Automações vêm no preço, 3 profissionais por número de WhatsApp e número extra a R$ 29,90 por mês (R$ 24,90 no anual). **Agenda adicional** (ADR 0021): R$ 10,00 por mês (R$ 8,25 no anual), `conta.agenda_contratada` (quem já tinha ficou com cortesia, `agenda_cortesia`); sem ela, o bot não marca horário, não há link público e o menu não mostra Agenda e Hoje (`temAgenda`, `agendaCobrada`).
 
 ## Recursos conferidos pela API
 

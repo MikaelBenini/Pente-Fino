@@ -252,7 +252,7 @@ async function gerarPlanosEMenu() {
     p += `| ${sh.NOME_PLANO[plano]} | ${reais(sh.PRECOS_PLANO[plano].mensal)} | ${reais(sh.PRECOS_PLANO[plano].anualPorMes)} | ${n(l.unidades)} | ${n(l.profissionais)} |\n`;
   }
   p += `\nUnidade extra (Premium): ${reais(sh.PRECO_UNIDADE_EXTRA.mensal)} por mês (${reais(sh.PRECO_UNIDADE_EXTRA.anualPorMes)} no anual). `;
-  p += `Automações à parte nos planos ${sh.PLANOS_COM_AUTOMACOES_A_PARTE.map((x) => sh.NOME_PLANO[x]).join(' e ')}: ${reais(sh.PRECO_AUTOMACOES.mensal)} por mês (${reais(sh.PRECO_AUTOMACOES.anualPorMes)} no anual), destravam ${sh.RECURSOS_DAS_AUTOMACOES.join(', ')}; no Agenda, só para quem já tinha (desde 27/11/2026 quem quer só o bot assina a Licença Atendimento, \`podeContratarAutomacoes\`). `;
+  p += `Automações à parte nos planos ${sh.PLANOS_COM_AUTOMACOES_A_PARTE.map((x) => sh.NOME_PLANO[x]).join(' e ')}: ${reais(sh.PRECO_AUTOMACOES.mensal)} por mês (${reais(sh.PRECO_AUTOMACOES.anualPorMes)} no anual), destravam ${sh.RECURSOS_DAS_AUTOMACOES.join(', ')}; no Agenda, só para quem já tinha (desde 27/11/2026 quem quer só o bot assina o Bot de WhatsApp, a Licença Atendimento, \`podeContratarAutomacoes\`). `;
   p += `Teste grátis: ${sh.DIAS_TESTE} dias.\n\n`;
   p += `## Preço por licença (ADR 0015)\n\nFonte: \`packages/shared/src/licencas.ts\`. Barbearia e Beleza usam a tabela acima (com vigência); as demais, a tabela da licença. Mensal / anual por mês.\n\n`;
   p += `| Licença | Para quem | À venda | ${sh.PLANOS.map((x) => sh.NOME_PLANO[x]).join(' | ')} |\n| --- | --- | --- | ${sh.PLANOS.map(() => '---').join(' | ')} |\n`;
@@ -264,7 +264,8 @@ async function gerarPlanosEMenu() {
     });
     p += `| ${sh.NOME_LICENCA[lic]} | ${celula(sh.PARA_QUEM_LICENCA[lic])} | ${sh.LICENCAS_A_VENDA.includes(lic) ? 'sim' : 'não'} | ${celulas.join(' | ')} |\n`;
   }
-  p += `\nLicença Atendimento: as Automações vêm no preço, ${sh.PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais por número de WhatsApp e número extra a ${reais(sh.PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal)} por mês (${reais(sh.PRECO_NUMERO_EXTRA_ATENDIMENTO.anualPorMes)} no anual).\n\n`;
+  p += `\nLicença Atendimento (na tela, **Bot de WhatsApp**: \`nomeDoPlano\`, \`textoLimitesDoPlano\`): as Automações vêm no preço, ${sh.PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais por número de WhatsApp e número extra a ${reais(sh.PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal)} por mês (${reais(sh.PRECO_NUMERO_EXTRA_ATENDIMENTO.anualPorMes)} no anual). `;
+  p += `**Agenda adicional** (ADR 0021): ${reais(sh.PRECO_AGENDA_ATENDIMENTO.mensal)} por mês (${reais(sh.PRECO_AGENDA_ATENDIMENTO.anualPorMes)} no anual), \`conta.agenda_contratada\` (quem já tinha ficou com cortesia, \`agenda_cortesia\`); sem ela, o bot não marca horário, não há link público e o menu não mostra Agenda e Hoje (\`temAgenda\`, \`agendaCobrada\`).\n\n`;
   p += `## Recursos conferidos pela API\n\n| Recurso | O que é | A partir de |\n| --- | --- | --- |\n`;
   for (const [id, r] of Object.entries(sh.RECURSOS)) p += `| \`${id}\` | ${celula(r.nome)} | ${sh.NOME_PLANO[r.desde]} |\n`;
 
@@ -282,6 +283,22 @@ async function gerarPlanosEMenu() {
   m += `| Tela | Rota | Bolinha | ${papeis.join(' | ')} | Recurso do plano |\n| --- | --- | --- | ${papeis.map(() => '---').join(' | ')} | --- |\n`;
   for (const i of sh.ITENS_MENU)
     m += `| ${i.rotulo} | \`${i.rota}\` | ${bolinhaDe(i.id)} | ${papeis.map((x) => (i.papeis.includes(x) ? 'sim' : '')).join(' | ')} | ${sh.RECURSO_DA_TELA?.[i.id] ?? ''} |\n`;
+  // A licença também tira telas do menu (\`menuDaLicenca\`): o Bot de WhatsApp, com e sem a Agenda.
+  // Conta nova do bot: segmento "outro", com as funções de fábrica dele (\`funcoesDaConta\`).
+  const doDono = sh.menuPara(['dono']);
+  const padrao = sh.funcoesDaConta('outro', null);
+  const comOpcionais = [...padrao, ...sh.FUNCOES_SO_DO_BOT];
+  const doBot = (agenda, funcoes) =>
+    sh.menuDasFuncoes(sh.menuDaLicenca(doDono, 'atendimento', { agenda, funcoes }), funcoes);
+  const semAgenda = doBot(false, padrao);
+  const semAgendaComFuncoes = doBot(false, comOpcionais);
+  const comAgenda = doBot(true, padrao);
+  const tem = (lista, id) => (lista.some((x) => x.id === id) ? 'sim' : '');
+  m += `\n## Menu do Bot de WhatsApp (Licença Atendimento)\n\nFonte: \`menuDaLicenca\` (\`packages/shared/src/licencas.ts\`), visto pelo dono numa conta nova (segmento \`outro\`). Sem a Agenda adicional, Serviços e Equipe só aparecem com as funções \`catalogo\` e \`equipe\` (Configurações → Funções).\n\n`;
+  m += `| Tela | Rota | Sem a Agenda | Sem a Agenda, com Serviços e Equipe ligados | Com a Agenda |\n| --- | --- | --- | --- | --- |\n`;
+  for (const i of doDono)
+    if (tem(comAgenda, i.id) || tem(semAgendaComFuncoes, i.id))
+      m += `| ${i.rotulo} | \`${i.rota}\` | ${tem(semAgenda, i.id)} | ${tem(semAgendaComFuncoes, i.id)} | ${tem(comAgenda, i.id)} |\n`;
   return { planos: p, menu: m };
 }
 

@@ -17,8 +17,12 @@ barbeiro e por unidade, a partir de uma comanda lançada uma vez só (o **lança
 o agendamento cria a comanda, o barbeiro completa e confirma, a recepção fecha; caixa, comissão e
 indicadores atualizam sozinhos).
 
-Hoje o produto atende **barbearias**. O [plano multissegmento](plano-multissegmento.md) leva o
-sistema a salões, clínicas de estética, academias e estúdios.
+Hoje o produto é vendido como cinco produtos, cada um com a sua licença (ADR 0015 e 0021):
+**Barbearia**, **Salão de beleza** e **Unhas e sobrancelhas** (Licença Beleza), **Clínica de
+estética**, **Tatuagem e piercing** e o **Bot de WhatsApp** para qualquer negócio (Licença
+Atendimento). A tela fala a língua de cada ramo (`vocabulario()`). Academias e personal trainers
+(Licença Fitness) ficam fora da venda até a Fase 1c do
+[plano multissegmento](plano-multissegmento.md).
 
 ## Problema que resolve
 
@@ -64,7 +68,6 @@ Lista completa de rotas: [gerado/api.md](gerado/api.md). Telas: [gerado/telas.md
 
 ## O que fica fora (hoje)
 
-- Atendimento por IA (proposta de IA opcional na Fase 4 do plano multissegmento).
 - App nativo nas lojas (o PWA instala sem loja).
 - Emissão de nota fiscal da barbearia para o cliente e contabilidade (o sistema exporta o
   arquivo do mês para o contador; a nota da mensalidade do Pente Fino sai pelo Asaas).
@@ -108,7 +111,9 @@ Preços de tabela no plano mensal, levantados em novembro de 2026. Vários conco
 
 ### Preços praticados
 
-A tabela vigente sai do código: [gerado/planos.md](gerado/planos.md). Em resumo:
+A tabela vigente sai do código: [gerado/planos.md](gerado/planos.md), com o preço de cada
+licença. Em resumo, a Licença Barbearia (a Beleza usa a mesma tabela; Estética e Tatuagem têm a
+sua):
 
 | Plano | Mensal | Anual por mês | Limites |
 | --- | --- | --- | --- |
@@ -117,7 +122,12 @@ A tabela vigente sai do código: [gerado/planos.md](gerado/planos.md). Em resumo
 | Pro | R$ 149,90 | R$ 124,90 | 1 unidade, até 10 profissionais |
 | Premium | R$ 249,90 | R$ 207,90 | profissionais ilimitados, 1 unidade incluída |
 | Unidade extra (Premium) | R$ 99,90 | R$ 82,90 | por unidade |
-| Automações (Agenda e Básico) | R$ 10,00 | R$ 8,25 | bot que marca pela conversa, lista de espera, pesquisa, retorno e aniversário |
+| Automações (Básico) | R$ 10,00 | R$ 8,25 | bot que marca pela conversa, lista de espera, pesquisa, retorno e aniversário; no Agenda, só para quem já tinha (desde 27/11/2026) |
+
+O **Bot de WhatsApp** (Licença Atendimento) é vendido à parte: R$ 49,90 por mês por número de
+WhatsApp (anual R$ 41,90), com as Automações incluídas, até 3 profissionais por número e outro
+número por R$ 29,90. A **Agenda** é adicional, por R$ 10,00 por mês (anual R$ 8,25): sem ela, o
+bot mostra produtos e preços, recebe pedidos e passa para a equipe, mas não marca horário.
 
 O que cada plano destrava (conferido pela API com `temRecurso`):
 
@@ -157,14 +167,15 @@ A frase de venda que resume isso: **"Saiba quanto sobra, não só quanto entrou.
 ### Onde ainda perde
 
 - **Um segmento só.** Os concorrentes maiores (Trinks, Avec) atendem salão, estética e
-  barbearia; hoje o Pente Fino fala só com barbearia. É a Fase 1 do
-  [plano multissegmento](plano-multissegmento.md).
+  barbearia. Resolvido na Fase 1 do [plano multissegmento](plano-multissegmento.md): licenças
+  de beleza, estética e tatuagem, com o vocabulário de cada ramo.
 - **App com a marca da barbearia nas lojas.** AppBarber e Modo Gestor vendem; fica fora (o PWA
   instala sem loja).
 - **Marketplace de clientes novos.** Força do Booksy e do Trinks; fica fora, exige escala de
   público.
-- **IA no atendimento.** Avec vende como adicional; aqui o bot é por menu, sem custo por mensagem.
-  A IA opcional, paga pelo próprio cliente, é a Fase 4 do plano.
+- **IA no atendimento.** Avec vende como adicional; aqui o bot é por menu, sem custo por mensagem,
+  e a IA é opcional (ADR 0020): desligada por padrão, entra no lugar do "não entendi", com a
+  chave do próprio negócio ou créditos pré-pagos.
 
 (Página de agendamento online, sinal adiantado e teste grátis sem cartão, que apareciam aqui em
 03/11, já estão no produto.)

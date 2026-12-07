@@ -1,7 +1,7 @@
 'use client';
 
 import Script from 'next/script';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { capturarOrigem, promoverOrigem } from '@/lib/origem';
 
 /** Contêiner do Google Tag Manager (Google Ads). Público: aparece no HTML de qualquer forma. */
@@ -94,7 +94,20 @@ const assinar = (f: () => void) => {
 /** Aviso de cookies: aparece até o visitante escolher; a escolha fica neste navegador. */
 export function AvisoCookies() {
   const escolha = useSyncExternalStore(assinar, lerEscolha, () => 'aceito' as Escolha);
-  if (escolha || !ID_GTM) return null;
+  // Conversão (07/12/2026): o aviso não cobre a primeira tela na chegada; aparece depois da
+  // primeira rolagem ou de 4 s. Nada é medido pelo Google antes da escolha.
+  const [aVista, setAVista] = useState(false);
+  useEffect(() => {
+    if (escolha || !ID_GTM) return;
+    const mostrar = () => setAVista(true);
+    const t = setTimeout(mostrar, 4000);
+    window.addEventListener('scroll', mostrar, { once: true, passive: true });
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('scroll', mostrar);
+    };
+  }, [escolha]);
+  if (escolha || !ID_GTM || !aVista) return null;
   const escolher = (e: Escolha) => {
     try {
       localStorage.setItem(CHAVE, e);
@@ -108,14 +121,19 @@ export function AvisoCookies() {
   return (
     <>
       {/* Espaço no fim da página: o aviso não cobre o último botão (ex.: "Criar conta"). */}
-      <div aria-hidden className="h-36 sm:h-24" />
+      <div aria-hidden className="h-20 sm:h-24" />
+      {/* No celular, uma barra baixa à esquerda do botão do chat. */}
       <div
         role="region"
         aria-label="Cookies"
-        className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border border-borda-forte bg-superficie-2 p-4 shadow-2xl sm:flex-row sm:items-center sm:justify-between"
+        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-20 z-40 flex items-center gap-2 rounded-xl border border-borda-forte bg-superficie-2 p-2 pl-3 shadow-2xl sm:inset-x-3 sm:mx-auto sm:max-w-3xl sm:justify-between sm:gap-3 sm:p-4"
       >
-        <p className="text-sm text-tinta-suave">
-          Usamos cookies para medir de onde vêm as visitas e melhorar nossos anúncios. Você escolhe.{' '}
+        <p className="text-xs text-tinta-suave sm:text-sm">
+          <span className="sm:hidden">Cookies para medir os anúncios. </span>
+          <span className="hidden sm:inline">
+            Usamos cookies para medir de onde vêm as visitas e melhorar nossos anúncios. Você
+            escolhe.{' '}
+          </span>
           <a href="/privacidade" className="underline underline-offset-4 hover:text-tinta">
             Privacidade
           </a>
@@ -124,14 +142,14 @@ export function AvisoCookies() {
           <button
             type="button"
             onClick={() => escolher('recusado')}
-            className="min-h-11 rounded-md border border-borda px-4 font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco"
+            className="min-h-11 rounded-md border border-borda px-3 text-sm font-semibold hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco sm:px-4 sm:text-base"
           >
             Recusar
           </button>
           <button
             type="button"
             onClick={() => escolher('aceito')}
-            className="min-h-11 rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-foco"
+            className="min-h-11 rounded-md bg-acao px-3 text-sm font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-foco sm:px-4 sm:text-base"
           >
             Aceitar
           </button>
