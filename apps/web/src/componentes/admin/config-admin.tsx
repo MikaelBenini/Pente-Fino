@@ -10,7 +10,9 @@ import {
   type ResultadoTesteSmtp,
   type SmtpNaTela,
   emailDoModelo,
+  modeloPersonalizadoSchema,
   montarEmail,
+  variaveisDesconhecidas,
   EXEMPLO_VARIAVEIS,
   type ChaveModeloEmail,
   type ModeloEmailNaTela,
@@ -24,16 +26,22 @@ import {
   NOME_PLANO,
   PLANOS,
   TEXTO_MOTIVO_RECUSA,
+  avisoGeralSchema,
+  configClubeOnlineSchema,
+  configTesteSchema,
+  cupomSchema,
+  tabelaPrecosPlanosSchema,
 } from '@pente-fino/shared';
-import { Abas, Botao, Campo, CampoTexto, Selecao } from '@pente-fino/ui';
+import { Abas, Botao, Campo, CampoTexto, ModalConfirmacao, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { ErroApi } from '@/lib/api';
+import { errosPorCampo } from '@/lib/validacao';
 import { Aviso } from '../aviso';
 import { Estado, Ficha, Tabela, td, th } from '../pagina';
 import { adminApi } from './admin-api';
 import { FaixaAvisoGeral } from '../faixa-aviso-geral';
-import { PublicoDoAviso, publicoLimpo } from './publico-aviso';
+import { PublicoDoAviso, publicoLimpo, useAlcanceDoAviso } from './publico-aviso';
 import { LimpezaNaSaude } from './limpeza-admin';
 import { NotaFiscalAdmin, NotasNaSaude } from './nota-fiscal-admin';
 import { useTabelasAdmin } from './precos-admin';
@@ -43,12 +51,28 @@ import { CampoTelefone } from '../campos';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível salvar.';
-/** datetime-local (horário de São Paulo) ↔ ISO. */
+/** datetime-local incompleto ou inválido → null (em vez de lançar erro na edição). */
+const deCampoSeguro = (v: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return null;
+  const d = new Date(`${v}:00-03:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+/** ISO → datetime-local (horário de São Paulo). */
 const paraCampo = (iso: string) =>
   new Date(new Date(iso).getTime() - 3 * 3_600_000).toISOString().slice(0, 16);
-const deCampo = (v: string) => new Date(`${v}:00-03:00`).toISOString();
 
-function Salvar({ rotulo, enviar }: { rotulo: string; enviar: () => Promise<void> }) {
+function Salvar({
+  rotulo,
+  enviar,
+  bloqueado = null,
+  variante,
+}: {
+  rotulo: string;
+  enviar: () => Promise<void>;
+  /** O que falta corrigir: desabilita o botão e diz o motivo ao lado. */
+  bloqueado?: string | null;
+  variante?: 'secundario';
+}) {
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -56,6 +80,8 @@ function Salvar({ rotulo, enviar }: { rotulo: string; enviar: () => Promise<void
     <div className="flex flex-col gap-2">
       <Botao
         className="self-start"
+        variante={variante}
+        disabled={!!bloqueado}
         carregando={enviando}
         onClick={async () => {
           setErro(null);
@@ -73,6 +99,7 @@ function Salvar({ rotulo, enviar }: { rotulo: string; enviar: () => Promise<void
       >
         {rotulo}
       </Botao>
+      {bloqueado && <p className="text-sm text-tinta-suave">Para salvar: {bloqueado}</p>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {ok && (
         <p role="status" className="text-sm text-acao-texto">
@@ -83,28 +110,76 @@ function Salvar({ rotulo, enviar }: { rotulo: string; enviar: () => Promise<void
   );
 }
 
-/** Aviso geral para todas as barbearias e o teste grátis do cadastro pelo site. */
+type AreaConfig = 'comercial' | 'comunicacao' | 'financeiro' | 'atendimento' | 'integracoes';
+
+/**
+ * Configurações da plataforma em cinco áreas (reteste de 07/12/2026: 11 seções numa página só,
+ * com uns 12.800 px no celular). Cada área mostra primeiro o que está em vigor; os formulários de
+ * criar abrem sob demanda.
+ */
 export function ConfiguracoesAdmin({ onIrPara }: { onIrPara: (aba: string) => void }) {
   const config = useQuery({
     queryKey: ['admin', 'configuracoes'],
     queryFn: () => adminApi<ConfiguracaoPublica>('configuracoes'),
   });
+  const [area, setArea] = useState<AreaConfig>('comercial');
+  const comConfig = (f: (c: ConfiguracaoPublica) => ReactNode) => (
+    <Estado consulta={config}>{() => f(config.data!)}</Estado>
+  );
+  const coluna = (...filhos: ReactNode[]) => <div className="flex flex-col gap-6">{filhos}</div>;
   return (
-    <div className="flex flex-col gap-6">
-      <Estado consulta={config}>{() => <Formularios c={config.data!} />}</Estado>
-      <Estado consulta={config}>{() => <NotaFiscalAdmin atual={config.data!.notaFiscal} />}</Estado>
-      <SmtpAdmin />
-      <IaCreditosAdmin />
-      <PrecosAdmin onIrPara={onIrPara} />
-      <CuponsAdmin onIrPara={onIrPara} />
-      <ModelosEmailAdmin />
-      <RespostasChatAdmin />
-    </div>
+    <Abas
+      rotulo="Configurações"
+      atual={area}
+      onTrocar={(id) => setArea(id as AreaConfig)}
+      abas={[
+        {
+          id: 'comercial',
+          rotulo: 'Comercial',
+          conteudo: coluna(
+            <PrecosAdmin key="precos" onIrPara={onIrPara} />,
+            <CuponsAdmin key="cupons" onIrPara={onIrPara} />,
+            comConfig((c) => <TesteGratis key="teste" c={c} />),
+          ),
+        },
+        {
+          id: 'comunicacao',
+          rotulo: 'Comunicação',
+          conteudo: coluna(
+            comConfig((c) => <AvisoGeralAdmin key="aviso" c={c} />),
+            <ModelosEmailAdmin key="modelos" />,
+            comConfig((c) => <WhatsappComercial key="whatsapp" c={c} />),
+          ),
+        },
+        {
+          id: 'financeiro',
+          rotulo: 'Financeiro e fiscal',
+          conteudo: coluna(
+            comConfig((c) => <NotaFiscalAdmin key="nota" atual={c.notaFiscal} />),
+            comConfig((c) => <TaxaClube key="taxa" c={c} />),
+          ),
+        },
+        { id: 'atendimento', rotulo: 'Atendimento', conteudo: <RespostasChatAdmin /> },
+        {
+          id: 'integracoes',
+          rotulo: 'Integrações',
+          conteudo: coluna(<SmtpAdmin key="smtp" />, <IaCreditosAdmin key="ia" />),
+        },
+      ]}
+    />
   );
 }
 
-function Formularios({ c }: { c: ConfiguracaoPublica }) {
+const cartao = 'flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4';
+
+function useAtualizarConfig() {
   const cliente = useQueryClient();
+  return () => cliente.invalidateQueries({ queryKey: ['admin', 'configuracoes'] });
+}
+
+/** Aviso no topo do painel: período validado na edição, prévia e confirmação com o alcance. */
+function AvisoGeralAdmin({ c }: { c: ConfiguracaoPublica }) {
+  const atualizar = useAtualizarConfig();
   const agora = new Date();
   const [texto, setTexto] = useState(c.avisoGeral?.texto ?? '');
   const [tom, setTom] = useState(c.avisoGeral?.tom ?? 'info');
@@ -112,213 +187,286 @@ function Formularios({ c }: { c: ConfiguracaoPublica }) {
   const [fim, setFim] = useState(
     paraCampo(c.avisoGeral?.fim ?? new Date(agora.getTime() + 86_400_000).toISOString()),
   );
-  // Admin F8: para quem vai o aviso (nada marcado = todas as barbearias).
+  // Admin F8: para quem vai o aviso (nada marcado = todas as contas).
   const [publico, setPublico] = useState<PublicoAviso>(c.avisoGeral?.publico ?? {});
-  const [dias, setDias] = useState(String(c.teste.dias));
-  const [versao, setVersao] = useState(c.teste.versaoTermos);
-  const [taxaClube, setTaxaClube] = useState(
-    (c.clubeOnline.taxaBp / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }),
-  );
-  const [whatsapp, setWhatsapp] = useState(mascararTelefone(c.contatoSite.whatsapp));
-  const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin', 'configuracoes'] });
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
+  const [publicado, setPublicado] = useState(false);
+  const alcance = useAlcanceDoAviso(publico);
+
+  // Reteste de 07/12/2026: com o fim antes do início, "Publicar aviso" continuava ativo.
+  const corpo = {
+    texto,
+    tom,
+    inicio: deCampoSeguro(inicio),
+    fim: deCampoSeguro(fim),
+    publico: publicoLimpo(publico),
+  };
+  const erros = errosPorCampo(avisoGeralSchema, corpo);
+  if (!erros.fim && corpo.fim && Date.parse(corpo.fim) <= agora.getTime())
+    erros.fim = 'O fim já passou: escolha uma data futura.';
+  const falta = texto.trim().length < 5 ? 'Escreva o aviso (pelo menos 5 letras).' : null;
+  const pode = !falta && Object.keys(erros).length === 0;
+
+  async function publicar() {
+    setEnviando(true);
+    setErroEnvio(null);
+    try {
+      await adminApi('configuracoes/aviso-geral', { metodo: 'PUT', corpo: { aviso: corpo } });
+      await atualizar();
+      setPublicado(true);
+      setConfirmando(false);
+    } catch (e) {
+      setErroEnvio(mensagemDe(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section
-        aria-labelledby="titulo-aviso-geral"
-        className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-      >
-        <h2 id="titulo-aviso-geral" className="text-lg font-semibold">
-          Aviso geral
-        </h2>
-        <p className="text-sm text-tinta-suave">
-          Aparece no topo do painel entre o início e o fim, para todas as barbearias ou só para o
-          público escolhido.
-        </p>
-        <Campo
-          id="aviso-texto"
-          rotulo="Texto"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+    <section aria-labelledby="titulo-aviso-geral" className={cartao}>
+      <h2 id="titulo-aviso-geral" className="text-lg font-semibold">
+        Aviso geral
+      </h2>
+      <p className="text-sm text-tinta-suave">
+        {c.avisoGeral
+          ? `No ar de ${formatarDataHora(c.avisoGeral.inicio)} a ${formatarDataHora(c.avisoGeral.fim)}.`
+          : 'Nenhum aviso no ar.'}{' '}
+        Aparece no topo do painel entre o início e o fim, para todas as contas ou só para o público
+        escolhido.
+      </p>
+      <Campo
+        id="aviso-texto"
+        rotulo="Texto"
+        value={texto}
+        erro={texto && falta ? falta : undefined}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          setPublicado(false);
+        }}
+      />
+      <div className="max-w-xs">
+        <Selecao
+          id="aviso-tom"
+          rotulo="Tipo"
+          value={tom}
+          onChange={(e) => setTom(e.target.value as typeof tom)}
+          opcoes={[
+            { valor: 'info', rotulo: 'Novidade' },
+            { valor: 'manutencao', rotulo: 'Manutenção' },
+          ]}
         />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Selecao
-            id="aviso-tom"
-            rotulo="Tipo"
-            value={tom}
-            onChange={(e) => setTom(e.target.value as typeof tom)}
-            opcoes={[
-              { valor: 'info', rotulo: 'Novidade' },
-              { valor: 'manutencao', rotulo: 'Manutenção' },
-            ]}
-          />
-          <Campo
-            id="aviso-inicio"
-            rotulo="De"
-            type="datetime-local"
-            dica="Horário de Brasília"
-            value={inicio}
-            onChange={(e) => setInicio(e.target.value)}
-          />
-          <Campo
-            id="aviso-fim"
-            rotulo="Até"
-            type="datetime-local"
-            dica="Horário de Brasília"
-            value={fim}
-            onChange={(e) => setFim(e.target.value)}
-          />
-        </div>
-        <PublicoDoAviso publico={publico} onMudar={setPublico} />
-        {texto.trim() && (
-          <figure aria-label="Prévia do aviso" className="flex flex-col gap-1">
-            <figcaption className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-              Prévia: como a barbearia vê no topo do painel
-            </figcaption>
-            <div className="overflow-hidden rounded-md border border-borda">
-              <FaixaAvisoGeral
-                aviso={{ texto, tom, inicio: deCampo(inicio), fim: deCampo(fim) }}
-                previa
-              />
-            </div>
-          </figure>
-        )}
-        <div className="flex flex-wrap gap-3">
+      </div>
+      {/* Duas colunas largas: no computador a hora cabia cortada em três colunas. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo
+          id="aviso-inicio"
+          rotulo="De"
+          type="datetime-local"
+          dica="Horário de Brasília"
+          value={inicio}
+          erro={erros.inicio}
+          onChange={(e) => setInicio(e.target.value)}
+        />
+        <Campo
+          id="aviso-fim"
+          rotulo="Até"
+          type="datetime-local"
+          dica="Horário de Brasília"
+          min={inicio || undefined}
+          value={fim}
+          erro={erros.fim}
+          onChange={(e) => setFim(e.target.value)}
+        />
+      </div>
+      <PublicoDoAviso publico={publico} onMudar={setPublico} />
+      {texto.trim() && corpo.inicio && corpo.fim && (
+        <figure aria-label="Prévia do aviso" className="flex flex-col gap-1">
+          <figcaption className="text-sm font-semibold text-tinta-suave">
+            Prévia: como a conta vê no topo do painel
+          </figcaption>
+          <div className="overflow-hidden rounded-md border border-borda">
+            <FaixaAvisoGeral aviso={{ texto, tom, inicio: corpo.inicio, fim: corpo.fim }} previa />
+          </div>
+        </figure>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Botao disabled={!pode} onClick={() => setConfirmando(true)}>
+          Publicar aviso
+        </Botao>
+        {c.avisoGeral && (
           <Salvar
-            rotulo="Publicar aviso"
+            rotulo="Tirar o aviso"
+            variante="secundario"
             enviar={async () => {
               await adminApi('configuracoes/aviso-geral', {
                 metodo: 'PUT',
-                corpo: {
-                  aviso: {
-                    texto,
-                    tom,
-                    inicio: deCampo(inicio),
-                    fim: deCampo(fim),
-                    publico: publicoLimpo(publico),
-                  },
-                },
+                corpo: { aviso: null },
               });
+              setTexto('');
               await atualizar();
             }}
           />
-          {c.avisoGeral && (
-            <Salvar
-              rotulo="Tirar o aviso"
-              enviar={async () => {
-                await adminApi('configuracoes/aviso-geral', {
-                  metodo: 'PUT',
-                  corpo: { aviso: null },
-                });
-                setTexto('');
-                await atualizar();
-              }}
-            />
-          )}
-        </div>
-      </section>
+        )}
+      </div>
+      {!pode && (
+        <p className="text-sm text-tinta-suave" role="status">
+          Para publicar: {falta ?? erros.inicio ?? erros.fim ?? Object.values(erros)[0]}
+        </p>
+      )}
+      {publicado && (
+        <p role="status" className="text-sm text-acao-texto">
+          Aviso publicado.
+        </p>
+      )}
+      <ModalConfirmacao
+        aberto={confirmando}
+        titulo="Publicar o aviso?"
+        textoConfirmar="Publicar aviso"
+        carregando={enviando}
+        onCancelar={() => setConfirmando(false)}
+        onConfirmar={() => void publicar()}
+        descricao={
+          <span className="flex flex-col gap-2">
+            <span>
+              <strong>{alcance.descricao}</strong>
+              {alcance.veem !== null &&
+                ` · ${alcance.veem} ${alcance.veem === 1 ? 'conta vê' : 'contas veem'} hoje`}
+            </span>
+            {corpo.inicio && corpo.fim && (
+              <span>
+                De {formatarDataHora(corpo.inicio)} a {formatarDataHora(corpo.fim)}.
+              </span>
+            )}
+            <span className="rounded-md border border-borda p-2">{texto}</span>
+            {erroEnvio && <span className="text-perigo-texto">{erroEnvio}</span>}
+          </span>
+        }
+      />
+    </section>
+  );
+}
 
-      <section
-        aria-labelledby="titulo-teste-gratis"
-        className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-      >
-        <h2 id="titulo-teste-gratis" className="text-lg font-semibold">
-          Teste grátis e termos
-        </h2>
-        <p className="text-sm text-tinta-suave">
-          Vale para quem se cadastra pelo site a partir de agora. Quem já está em teste não muda.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Campo
-            id="teste-dias"
-            rotulo="Dias de teste"
-            inputMode="numeric"
-            value={dias}
-            onChange={(e) => setDias(e.target.value.replace(/\D/g, ''))}
-          />
-          <Campo
-            id="teste-versao"
-            rotulo="Versão dos termos em vigor"
-            type="date"
-            dica="O cadastro grava o aceite desta versão."
-            value={versao}
-            onChange={(e) => setVersao(e.target.value)}
-          />
-        </div>
-        <Salvar
-          rotulo="Salvar teste e termos"
-          enviar={async () => {
-            await adminApi('configuracoes/teste', {
-              metodo: 'PUT',
-              corpo: { dias: Number(dias) || 0, versaoTermos: versao },
-            });
-            await atualizar();
-          }}
+function TesteGratis({ c }: { c: ConfiguracaoPublica }) {
+  const atualizar = useAtualizarConfig();
+  const [dias, setDias] = useState(String(c.teste.dias));
+  const [versao, setVersao] = useState(c.teste.versaoTermos);
+  const corpo = { dias: Number(dias) || 0, versaoTermos: versao };
+  const erros = errosPorCampo(configTesteSchema, corpo);
+  return (
+    <section aria-labelledby="titulo-teste-gratis" className={cartao}>
+      <h2 id="titulo-teste-gratis" className="text-lg font-semibold">
+        Teste grátis e termos
+      </h2>
+      <p className="text-sm text-tinta-suave">
+        Em vigor: {c.teste.dias} dias de teste, termos de{' '}
+        {formatarData(`${c.teste.versaoTermos}T12:00:00Z`)}. Vale para quem se cadastra pelo site a
+        partir de agora; quem já está em teste não muda.
+      </p>
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+        <Campo
+          id="teste-dias"
+          rotulo="Dias de teste"
+          inputMode="numeric"
+          dica="De 1 a 60."
+          value={dias}
+          erro={erros.dias}
+          onChange={(e) => setDias(e.target.value.replace(/\D/g, ''))}
         />
-      </section>
+        <Campo
+          id="teste-versao"
+          rotulo="Versão dos termos em vigor"
+          type="date"
+          dica="O cadastro grava o aceite desta versão."
+          value={versao}
+          erro={erros.versaoTermos}
+          onChange={(e) => setVersao(e.target.value)}
+        />
+      </div>
+      <Salvar
+        rotulo="Salvar teste e termos"
+        bloqueado={Object.values(erros)[0] ?? null}
+        enviar={async () => {
+          await adminApi('configuracoes/teste', { metodo: 'PUT', corpo });
+          await atualizar();
+        }}
+      />
+    </section>
+  );
+}
 
-      <section
-        aria-labelledby="titulo-clube-online"
-        className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-      >
-        <h2 id="titulo-clube-online" className="text-lg font-semibold">
-          Clube online: taxa da plataforma
-        </h2>
-        <p className="text-sm text-tinta-suave">
-          Parte de cada mensalidade do clube paga pelo link que fica com o Pente Fino (o resto vai
-          direto para a conta da barbearia no Asaas). Vale para as assinaturas novas; as que já
-          existem seguem com a taxa de quando o cliente assinou. 0 zera.
-        </p>
-        <div className="max-w-48">
-          <Campo
-            id="clube-taxa"
-            rotulo="Taxa (%)"
-            inputMode="decimal"
-            dica="De 0 a 20%."
-            value={taxaClube}
-            onChange={(e) => setTaxaClube(e.target.value.replace(/[^\d,.]/g, ''))}
-          />
-        </div>
-        <Salvar
-          rotulo="Salvar taxa do clube"
-          enviar={async () => {
-            const pct = Number(taxaClube.replace(',', '.'));
-            await adminApi('configuracoes/clube-online', {
-              metodo: 'PUT',
-              corpo: { taxaBp: Number.isFinite(pct) ? Math.round(pct * 100) : -1 },
-            });
-            await atualizar();
-          }}
+function TaxaClube({ c }: { c: ConfiguracaoPublica }) {
+  const atualizar = useAtualizarConfig();
+  const [taxa, setTaxa] = useState(
+    (c.clubeOnline.taxaBp / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }),
+  );
+  const pct = taxa.trim() === '' ? Number.NaN : Number(taxa.replace(',', '.'));
+  const taxaBp = Number.isFinite(pct) ? Math.round(pct * 100) : Number.NaN;
+  const erro = Number.isNaN(taxaBp)
+    ? 'Digite a taxa em %, ex.: 5 ou 2,5.'
+    : errosPorCampo(configClubeOnlineSchema, { taxaBp }).taxaBp;
+  return (
+    <section aria-labelledby="titulo-clube-online" className={cartao}>
+      <h2 id="titulo-clube-online" className="text-lg font-semibold">
+        Clube online: taxa da plataforma
+      </h2>
+      <p className="text-sm text-tinta-suave">
+        Em vigor: {(c.clubeOnline.taxaBp / 100).toLocaleString('pt-BR')}% de cada mensalidade do
+        clube paga pelo link (o resto vai direto para a conta do negócio no Asaas). Vale para as
+        assinaturas novas; as que já existem seguem com a taxa de quando o cliente assinou.
+      </p>
+      <div className="max-w-56">
+        <Campo
+          id="clube-taxa"
+          rotulo="Taxa (%)"
+          inputMode="decimal"
+          dica="De 0 a 20%. 0 zera."
+          value={taxa}
+          erro={erro}
+          onChange={(e) => setTaxa(e.target.value.replace(/[^\d,.]/g, ''))}
         />
-      </section>
-      <section
-        aria-labelledby="titulo-contato-site"
-        className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-      >
-        <h2 id="titulo-contato-site" className="text-lg font-semibold">
-          WhatsApp comercial do site
-        </h2>
-        <p className="text-sm text-tinta-suave">
-          Aparece no rodapé e no fim da página de vendas, com a mensagem pronta. Os cliques contam
-          em &ldquo;Visitantes da página de vendas&rdquo;. Vazio tira o WhatsApp do site.
-        </p>
-        <div className="max-w-xs">
-          <CampoTelefone
-            id="contato-site-whatsapp"
-            rotulo="WhatsApp com DDD"
-            valor={whatsapp}
-            onValor={setWhatsapp}
-          />
-        </div>
-        <Salvar
-          rotulo="Salvar WhatsApp"
-          enviar={async () => {
-            await adminApi('configuracoes/contato-site', { metodo: 'PUT', corpo: { whatsapp } });
-            await atualizar();
-          }}
+      </div>
+      <Salvar
+        rotulo="Salvar taxa do clube"
+        bloqueado={erro ?? null}
+        enviar={async () => {
+          await adminApi('configuracoes/clube-online', { metodo: 'PUT', corpo: { taxaBp } });
+          await atualizar();
+        }}
+      />
+    </section>
+  );
+}
+
+function WhatsappComercial({ c }: { c: ConfiguracaoPublica }) {
+  const atualizar = useAtualizarConfig();
+  const [whatsapp, setWhatsapp] = useState(mascararTelefone(c.contatoSite.whatsapp));
+  return (
+    <section aria-labelledby="titulo-contato-site" className={cartao}>
+      <h2 id="titulo-contato-site" className="text-lg font-semibold">
+        WhatsApp comercial do site
+      </h2>
+      <p className="text-sm text-tinta-suave">
+        Aparece no rodapé e no fim da página de vendas, com a mensagem pronta. Os cliques contam em
+        &ldquo;Visitantes da página de vendas&rdquo;. Vazio tira o WhatsApp do site.
+      </p>
+      <div className="max-w-xs">
+        <CampoTelefone
+          id="contato-site-whatsapp"
+          rotulo="WhatsApp com DDD"
+          valor={whatsapp}
+          onValor={setWhatsapp}
         />
-      </section>
-    </div>
+      </div>
+      <Salvar
+        rotulo="Salvar WhatsApp"
+        enviar={async () => {
+          await adminApi('configuracoes/contato-site', { metodo: 'PUT', corpo: { whatsapp } });
+          await atualizar();
+        }}
+      />
+    </section>
   );
 }
 
@@ -837,6 +985,8 @@ function FormSmtp({ atual }: { atual: SmtpNaTela | null }) {
   );
   const [acao, setAcao] = useState<'salvar' | 'conexao' | 'email' | 'env' | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // Fechado até escolher editar (reteste do admin de 07/12/2026); o teste fica à mão.
+  const [editando, setEditando] = useState(false);
   const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin', 'smtp'] });
   const dados = () => ({
     host,
@@ -861,6 +1011,7 @@ function FormSmtp({ atual }: { atual: SmtpNaTela | null }) {
   const salvar = async (): Promise<Resultado> => {
     await adminApi('configuracoes/smtp', { metodo: 'PUT', corpo: dados() });
     setSenha('');
+    setEditando(false);
     await atualizar();
     return { ok: true, texto: 'SMTP salvo. Os próximos e-mails já saem por ele.' };
   };
@@ -893,80 +1044,17 @@ function FormSmtp({ atual }: { atual: SmtpNaTela | null }) {
     return { ok: true, texto: 'Voltou a usar o SMTP do .env do servidor.' };
   };
   return (
-    <section
-      aria-labelledby="titulo-smtp"
-      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4 lg:col-span-2"
-    >
+    <section aria-labelledby="titulo-smtp" className={cartao}>
       <h2 id="titulo-smtp" className="text-lg font-semibold">
         E-mail (SMTP)
       </h2>
       <p className="text-sm text-tinta-suave">
         {atual
-          ? `Enviando por ${atual.host}.`
+          ? `Enviando por ${atual.host}:${atual.porta}, como ${atual.remetente}.`
           : 'Sem configuração aqui: os e-mails saem pelo SMTP do .env do servidor.'}{' '}
         A senha fica cifrada e não aparece de novo.
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Campo
-          id="smtp-host"
-          rotulo="Servidor"
-          value={host}
-          onChange={(e) => setHost(e.target.value)}
-        />
-        <Campo
-          id="smtp-porta"
-          rotulo="Porta"
-          inputMode="numeric"
-          value={porta}
-          onChange={(e) => setPorta(e.target.value.replace(/\D/g, ''))}
-        />
-        <label className="flex min-h-11 items-center gap-2 self-end">
-          <input
-            type="checkbox"
-            checked={seguro}
-            onChange={(e) => setSeguro(e.target.checked)}
-            className="size-5 accent-[var(--modulo)]"
-          />
-          TLS desde o início (porta 465)
-        </label>
-        <Campo
-          id="smtp-usuario"
-          rotulo="Usuário"
-          value={usuario}
-          onChange={(e) => setUsuario(e.target.value)}
-        />
-        <Campo
-          id="smtp-senha"
-          rotulo="Senha"
-          type="password"
-          autoComplete="new-password"
-          dica={atual?.temSenha ? 'Em branco: mantém a senha guardada.' : undefined}
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-        />
-        <Campo
-          id="smtp-remetente"
-          rotulo="Remetente"
-          value={remetente}
-          onChange={(e) => setRemetente(e.target.value)}
-        />
-      </div>
       <div className="flex flex-wrap gap-3">
-        <Botao
-          carregando={acao === 'salvar'}
-          disabled={!!acao}
-          onClick={() => executar('salvar', salvar)}
-        >
-          Salvar SMTP
-        </Botao>
-        <Botao
-          variante="secundario"
-          carregando={acao === 'conexao'}
-          disabled={!!acao}
-          onClick={() => executar('conexao', testarConexao)}
-        >
-          Testar conexão
-        </Botao>
         <Botao
           variante="secundario"
           carregando={acao === 'email'}
@@ -975,9 +1063,14 @@ function FormSmtp({ atual }: { atual: SmtpNaTela | null }) {
         >
           Mandar e-mail de teste
         </Botao>
+        {!editando && (
+          <Botao variante="secundario" onClick={() => setEditando(true)}>
+            {atual ? 'Editar SMTP' : 'Configurar SMTP aqui'}
+          </Botao>
+        )}
         {atual && (
           <Botao
-            variante="secundario"
+            variante="fantasma"
             carregando={acao === 'env'}
             disabled={!!acao}
             onClick={() => executar('env', voltarAoEnv)}
@@ -986,6 +1079,79 @@ function FormSmtp({ atual }: { atual: SmtpNaTela | null }) {
           </Botao>
         )}
       </div>
+      {editando && (
+        <form
+          aria-label="Editar SMTP"
+          className="flex flex-col gap-3 rounded-md border border-borda-forte p-3"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Campo
+              id="smtp-host"
+              rotulo="Servidor"
+              value={host}
+              onChange={(e) => setHost(e.target.value)}
+            />
+            <Campo
+              id="smtp-porta"
+              rotulo="Porta"
+              inputMode="numeric"
+              value={porta}
+              onChange={(e) => setPorta(e.target.value.replace(/\D/g, ''))}
+            />
+            <label className="flex min-h-11 items-center gap-2 self-end">
+              <input
+                type="checkbox"
+                checked={seguro}
+                onChange={(e) => setSeguro(e.target.checked)}
+                className="size-5 accent-[var(--modulo)]"
+              />
+              TLS desde o início (porta 465)
+            </label>
+            <Campo
+              id="smtp-usuario"
+              rotulo="Usuário"
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
+            />
+            <Campo
+              id="smtp-senha"
+              rotulo="Senha"
+              type="password"
+              autoComplete="new-password"
+              dica={atual?.temSenha ? 'Em branco: mantém a senha guardada.' : undefined}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+            />
+            <Campo
+              id="smtp-remetente"
+              rotulo="Remetente"
+              value={remetente}
+              onChange={(e) => setRemetente(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Botao
+              carregando={acao === 'salvar'}
+              disabled={!!acao}
+              onClick={() => executar('salvar', salvar)}
+            >
+              Salvar SMTP
+            </Botao>
+            <Botao
+              variante="secundario"
+              carregando={acao === 'conexao'}
+              disabled={!!acao}
+              onClick={() => executar('conexao', testarConexao)}
+            >
+              Testar conexão
+            </Botao>
+            <Botao variante="fantasma" disabled={!!acao} onClick={() => setEditando(false)}>
+              Cancelar
+            </Botao>
+          </div>
+        </form>
+      )}
       <div aria-live="polite">
         {acao === 'conexao' && (
           <p className="text-sm text-tinta-suave">Conectando ao servidor (até 10 segundos)…</p>
@@ -1027,6 +1193,7 @@ function FormIaCreditos({ atual }: { atual: IaCreditosNaTela }) {
   const [chave, setChave] = useState('');
   const [acao, setAcao] = useState<'testar' | 'salvar' | 'tirar' | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [trocando, setTrocando] = useState(false);
   const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin', 'ia'] });
   const doTeste = (r: ResultadoTesteIa): Resultado => ({
     ok: r.ok,
@@ -1058,6 +1225,7 @@ function FormIaCreditos({ atual }: { atual: IaCreditosNaTela }) {
   const salvar = async (): Promise<Resultado> => {
     await adminApi('configuracoes/ia', { metodo: 'PUT', corpo: { chave: chave.trim() } });
     setChave('');
+    setTrocando(false);
     await atualizar();
     const r = await adminApi<ResultadoTesteIa>('configuracoes/ia/teste', { corpo: {} });
     const t = doTeste(r);
@@ -1069,10 +1237,7 @@ function FormIaCreditos({ atual }: { atual: IaCreditosNaTela }) {
     return { ok: true, texto: 'Chave tirada daqui.' };
   };
   return (
-    <section
-      aria-labelledby="titulo-ia-creditos"
-      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4 lg:col-span-2"
-    >
+    <section aria-labelledby="titulo-ia-creditos" className={cartao}>
       <h2 id="titulo-ia-creditos" className="text-lg font-semibold">
         IA do bot (créditos)
       </h2>
@@ -1080,35 +1245,23 @@ function FormIaCreditos({ atual }: { atual: IaCreditosNaTela }) {
         {ORIGEM_IA[atual.origem](atual.final)} A chave fica cifrada e não aparece de novo. Crie a
         chave em console.anthropic.com (API Keys).
       </p>
-      <Campo
-        id="ia-chave"
-        rotulo="Chave da API da Anthropic"
-        type="password"
-        autoComplete="off"
-        placeholder="sk-ant-..."
-        dica="Em branco, o teste usa a chave que está valendo."
-        value={chave}
-        onChange={(e) => setChave(e.target.value)}
-      />
       <div className="flex flex-wrap gap-3">
         <Botao
-          carregando={acao === 'salvar'}
-          disabled={!!acao || !chave.trim()}
-          onClick={() => executar('salvar', salvar)}
-        >
-          Salvar e testar
-        </Botao>
-        <Botao
           variante="secundario"
-          carregando={acao === 'testar'}
-          disabled={!!acao || (!chave.trim() && atual.origem === 'nenhuma')}
+          carregando={acao === 'testar' && !trocando}
+          disabled={!!acao || atual.origem === 'nenhuma'}
           onClick={() => executar('testar', testar)}
         >
-          {chave.trim() ? 'Testar esta chave' : 'Testar a chave atual'}
+          Testar a chave atual
         </Botao>
+        {!trocando && (
+          <Botao variante="secundario" onClick={() => setTrocando(true)}>
+            {atual.origem === 'nenhuma' ? 'Colocar uma chave' : 'Trocar a chave'}
+          </Botao>
+        )}
         {atual.origem === 'administracao' && (
           <Botao
-            variante="secundario"
+            variante="fantasma"
             carregando={acao === 'tirar'}
             disabled={!!acao}
             onClick={() => executar('tirar', tirar)}
@@ -1117,6 +1270,50 @@ function FormIaCreditos({ atual }: { atual: IaCreditosNaTela }) {
           </Botao>
         )}
       </div>
+      {trocando && (
+        <form
+          aria-label="Trocar a chave da IA"
+          className="flex flex-col gap-3 rounded-md border border-borda-forte p-3"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <Campo
+            id="ia-chave"
+            rotulo="Chave da API da Anthropic"
+            type="password"
+            autoComplete="off"
+            placeholder="sk-ant-..."
+            value={chave}
+            onChange={(e) => setChave(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-3">
+            <Botao
+              carregando={acao === 'salvar'}
+              disabled={!!acao || !chave.trim()}
+              onClick={() => executar('salvar', salvar)}
+            >
+              Salvar e testar
+            </Botao>
+            <Botao
+              variante="secundario"
+              carregando={acao === 'testar'}
+              disabled={!!acao || !chave.trim()}
+              onClick={() => executar('testar', testar)}
+            >
+              Testar esta chave
+            </Botao>
+            <Botao
+              variante="fantasma"
+              disabled={!!acao}
+              onClick={() => {
+                setTrocando(false);
+                setChave('');
+              }}
+            >
+              Cancelar
+            </Botao>
+          </div>
+        </form>
+      )}
       <div aria-live="polite">
         {acao && acao !== 'tirar' && (
           <p className="text-sm text-tinta-suave">Perguntando à IA (até 20 segundos)…</p>
@@ -1176,7 +1373,7 @@ export function ModelosEmailAdmin() {
 }
 
 /** Admin U8: manda o modelo salvo, com dados de exemplo, para quem está na administração. */
-function TesteDoModelo({ chave }: { chave: ChaveModeloEmail }) {
+function TesteDoModelo({ chave, mudou }: { chave: ChaveModeloEmail; mudou: boolean }) {
   const [r, setR] = useState<ResultadoTesteSmtp | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -1203,10 +1400,13 @@ function TesteDoModelo({ chave }: { chave: ChaveModeloEmail }) {
           }
         }}
       >
-        Mandar teste para mim
+        {mudou ? 'Mandar teste da versão salva' : 'Mandar teste para mim'}
       </Botao>
-      <p className="text-xs text-tinta-suave">
-        Vai o que está salvo (com dados de exemplo), para o seu e-mail. Salve antes, se mudou algo.
+      {/* Reteste de 07/12/2026: a prévia mostra a edição, e o teste manda a versão salva. */}
+      <p className={`text-sm ${mudou ? 'text-aviso-texto' : 'text-tinta-suave'}`}>
+        {mudou
+          ? 'Você tem mudanças não salvas: o teste manda a versão salva, não a que está na prévia. Salve antes para testar a nova.'
+          : 'Vai a versão salva (igual à prévia), com dados de exemplo, para o seu e-mail.'}
       </p>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {r && <Aviso tom={r.ok ? 'sucesso' : 'erro'}>{r.mensagem}</Aviso>}
@@ -1221,11 +1421,29 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
   const [corpo, setCorpo] = useState(base.corpo);
   const [botao, setBotao] = useState(base.botao ?? '');
   const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin', 'modelos-email'] });
-  const previa = emailDoModelo(
-    m.chave,
-    { assunto, corpo, botao: m.padrao.botao === null ? null : botao || m.padrao.botao },
-    EXEMPLO_VARIAVEIS,
-  );
+  const texto = { assunto, corpo, botao: m.padrao.botao === null ? null : botao || m.padrao.botao };
+  const mudou =
+    assunto !== base.assunto || corpo !== base.corpo || (botao || null) !== (base.botao || null);
+  // Reteste de 07/12/2026: variável desconhecida sumia da prévia e o Salvar ficava ativo.
+  const desconhecidas = variaveisDesconhecidas(m.chave, texto);
+  const erros = errosPorCampo(modeloPersonalizadoSchema(m.chave), texto);
+  const corpoRef = useRef<HTMLTextAreaElement>(null);
+  const inserir = (v: string) => {
+    const el = corpoRef.current;
+    const marca = `{{${v}}}`;
+    const ini = el?.selectionStart ?? corpo.length;
+    const fim = el?.selectionEnd ?? corpo.length;
+    setCorpo(corpo.slice(0, ini) + marca + corpo.slice(fim));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(ini + marca.length, ini + marca.length);
+    });
+  };
+  // Na prévia, a variável desconhecida aparece como está, em vez de sumir.
+  const previa = emailDoModelo(m.chave, texto, {
+    ...Object.fromEntries(desconhecidas.map((v) => [v, `{{${v}}}`])),
+    ...EXEMPLO_VARIAVEIS,
+  });
   // O mesmo HTML que chega na caixa de entrada.
   const html = montarEmail(
     'exemplo@pentefino.dev',
@@ -1238,18 +1456,30 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="flex flex-col gap-3">
         <p className="text-sm text-tinta-suave">{m.quando}</p>
-        <p className="text-sm">
-          Variáveis:{' '}
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>Inserir no texto:</span>
           {m.variaveis.map((v) => (
-            <code key={v} className="mr-2 rounded-sm bg-superficie-2 px-1.5 py-0.5 font-denso">
+            <button
+              key={v}
+              type="button"
+              onClick={() => inserir(v)}
+              className="min-h-9 rounded-sm bg-superficie-2 px-2 font-denso hover:bg-superficie-3 focus-visible:outline-2 focus-visible:outline-foco"
+            >
               {`{{${v}}}`}
-            </code>
+            </button>
           ))}
-        </p>
+        </div>
+        {desconhecidas.length > 0 && (
+          <Aviso tom="erro">
+            Este e-mail não preenche {desconhecidas.map((v) => `{{${v}}}`).join(', ')}. Troque por
+            uma das variáveis acima ou apague.
+          </Aviso>
+        )}
         <Campo
           id="modelo-assunto"
           rotulo="Assunto"
           value={assunto}
+          erro={erros.assunto}
           onChange={(e) => setAssunto(e.target.value)}
         />
         <CampoTexto
@@ -1257,7 +1487,9 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
           rotulo="Texto"
           dica='Uma linha em branco separa os parágrafos; linhas que começam com "- " viram lista.'
           rows={12}
+          ref={corpoRef}
           value={corpo}
+          erro={erros.corpo}
           onChange={(e) => setCorpo(e.target.value)}
         />
         {m.padrao.botao !== null && (
@@ -1271,6 +1503,7 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
         <div className="flex flex-wrap gap-3">
           <Salvar
             rotulo="Salvar modelo"
+            bloqueado={erros.corpo ?? erros.assunto ?? erros.botao ?? null}
             enviar={async () => {
               await adminApi(`configuracoes/modelos-email/${m.chave}`, {
                 metodo: 'PUT',
@@ -1286,6 +1519,7 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
           {m.personalizado && (
             <Salvar
               rotulo="Voltar ao padrão"
+              variante="secundario"
               enviar={async () => {
                 await adminApi(`configuracoes/modelos-email/${m.chave}`, { metodo: 'DELETE' });
                 await atualizar();
@@ -1293,11 +1527,11 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
             />
           )}
         </div>
-        <TesteDoModelo chave={m.chave} />
+        <TesteDoModelo chave={m.chave} mudou={mudou} />
       </div>
       <figure aria-label="Pré-visualização" className="flex flex-col gap-2">
         <figcaption className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-          Pré-visualização (com dados de exemplo) · Assunto: {previa.assunto}
+          Pré-visualização da edição atual (com dados de exemplo). Assunto: {previa.assunto}
         </figcaption>
         <iframe
           title="Pré-visualização do e-mail"
@@ -1312,7 +1546,6 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
 
 const reais = (centavos: number) => (centavos / 100).toFixed(2).replace('.', ',');
 
-/** Planos e preços: tabelas com vigência; quem já assinou segue na tabela que contratou. */
 /** Admin U8: as últimas mudanças (da auditoria), com o link para ver todas lá. */
 function HistoricoDaConfiguracao({
   acao,
@@ -1353,21 +1586,36 @@ function HistoricoDaConfiguracao({
   );
 }
 
+/** Linha de preço "R$ 79,90 · anual 66,90". */
+const precoTexto = (p: { mensal: number; anualPorMes: number }) =>
+  `R$ ${reais(p.mensal)} · anual ${reais(p.anualPorMes)}`;
+
+/** Planos e preços: as tabelas (a em vigor primeiro) e a nova tabela sob demanda. */
 export function PrecosAdmin({ onIrPara }: { onIrPara: (aba: string) => void }) {
   const cliente = useQueryClient();
   const { consulta, vigente } = useTabelasAdmin();
+  const [nova, setNova] = useState(false);
   const atualizar = async () => {
     await cliente.invalidateQueries({ queryKey: ['admin', 'precos'] });
     await cliente.invalidateQueries({ queryKey: ['admin', 'auditoria'] });
   };
+  const linhas = (t: TabelaPrecosPlanos) => [
+    ...PLANOS.map((p) => ({ rotulo: NOME_PLANO[p], valor: precoTexto(t.planos[p]) })),
+    { rotulo: 'Unidade extra', valor: precoTexto(t.unidadeExtra) },
+    { rotulo: 'Automações', valor: precoTexto(t.automacoes) },
+  ];
   return (
-    <section
-      aria-labelledby="titulo-precos"
-      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-    >
-      <h2 id="titulo-precos" className="text-lg font-semibold">
-        Planos e preços
-      </h2>
+    <section aria-labelledby="titulo-precos" className={cartao}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 id="titulo-precos" className="text-lg font-semibold">
+          Planos e preços
+        </h2>
+        {!nova && (
+          <Botao variante="secundario" onClick={() => setNova(true)}>
+            Nova tabela
+          </Botao>
+        )}
+      </div>
       <p className="text-sm text-tinta-suave">
         Uma tabela nova vale a partir da data escolhida para quem assina ou troca de plano. Quem já
         assinou continua pagando a tabela que contratou.
@@ -1377,72 +1625,96 @@ export function PrecosAdmin({ onIrPara }: { onIrPara: (aba: string) => void }) {
         {() => {
           const { tabelas, hoje } = consulta.data!;
           const atual = vigente()!;
+          // A em vigor primeiro, depois as futuras e as antigas.
+          const ordem = [...tabelas].sort((x, y) =>
+            x.desde === atual.desde
+              ? -1
+              : y.desde === atual.desde
+                ? 1
+                : y.desde.localeCompare(x.desde),
+          );
+          const selo = (t: TabelaPrecosPlanos) =>
+            t.desde === atual.desde ? (
+              <Ficha tom="acao">Em vigor</Ficha>
+            ) : t.desde > hoje ? (
+              <Ficha tom="aviso">Futura</Ficha>
+            ) : null;
+          const desistir = (t: TabelaPrecosPlanos) =>
+            t.desde > hoje && (
+              <Botao
+                variante="fantasma"
+                onClick={async () => {
+                  await adminApi(`configuracoes/precos/${t.desde}`, { metodo: 'DELETE' });
+                  await atualizar();
+                }}
+              >
+                Desistir
+              </Botao>
+            );
           return (
             <>
-              <Tabela rotulo="Tabelas de preço">
-                <thead>
-                  <tr className="border-b border-borda">
-                    {[
-                      'Vale desde',
-                      ...PLANOS.map((p) => NOME_PLANO[p]),
-                      'Unidade extra',
-                      'Automações',
-                      '',
-                    ].map((c) => (
-                      <th key={c} scope="col" className={th}>
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {tabelas.map((t) => (
-                    <tr key={t.desde} className="border-b border-borda">
-                      <th scope="row" className={`${td} font-semibold tabular-nums`}>
-                        {formatarData(`${t.desde}T12:00:00Z`)}
-                        {t.desde === atual.desde && (
-                          <span className="ml-2">
-                            <Ficha tom="acao">Em vigor</Ficha>
-                          </span>
-                        )}
-                        {t.desde > hoje && (
-                          <span className="ml-2">
-                            <Ficha tom="aviso">Futura</Ficha>
-                          </span>
-                        )}
-                      </th>
-                      {PLANOS.map((p) => (
-                        <td key={p} className={`${td} tabular-nums`}>
-                          R$ {reais(t.planos[p].mensal)} · anual {reais(t.planos[p].anualPorMes)}
-                        </td>
+              {nova && (
+                <NovaTabela
+                  base={atual}
+                  hoje={hoje}
+                  onFechar={() => setNova(false)}
+                  onSalvo={async () => {
+                    await atualizar();
+                    setNova(false);
+                  }}
+                />
+              )}
+              {/* Celular: um cartão por tabela, sem rolagem lateral. */}
+              <ul aria-label="Tabelas de preço" className="flex flex-col gap-3 md:hidden">
+                {ordem.map((t) => (
+                  <li
+                    key={t.desde}
+                    className="flex flex-col gap-2 rounded-md border border-borda p-3"
+                  >
+                    <p className="flex flex-wrap items-center gap-2 font-semibold tabular-nums">
+                      Vale desde {formatarData(`${t.desde}T12:00:00Z`)} {selo(t)}
+                    </p>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                      {linhas(t).map((l) => (
+                        <Fragment key={l.rotulo}>
+                          <dt className="text-tinta-suave">{l.rotulo}</dt>
+                          <dd className="tabular-nums">{l.valor}</dd>
+                        </Fragment>
                       ))}
-                      <td className={`${td} tabular-nums`}>
-                        R$ {reais(t.unidadeExtra.mensal)} · anual{' '}
-                        {reais(t.unidadeExtra.anualPorMes)}
-                      </td>
-                      <td className={`${td} tabular-nums`}>
-                        R$ {reais(t.automacoes.mensal)} · anual {reais(t.automacoes.anualPorMes)}
-                      </td>
-                      <td className={td}>
-                        {t.desde > hoje && (
-                          <Botao
-                            variante="fantasma"
-                            onClick={async () => {
-                              await adminApi(`configuracoes/precos/${t.desde}`, {
-                                metodo: 'DELETE',
-                              });
-                              await atualizar();
-                            }}
-                          >
-                            Desistir
-                          </Botao>
-                        )}
-                      </td>
+                    </dl>
+                    {desistir(t)}
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block">
+                <Tabela rotulo="Tabelas de preço">
+                  <thead>
+                    <tr className="border-b border-borda">
+                      {['Vale desde', ...linhas(atual).map((l) => l.rotulo), ''].map((c) => (
+                        <th key={c} scope="col" className={th}>
+                          {c}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </Tabela>
-              <NovaTabela base={atual} hoje={hoje} onSalvo={atualizar} />
+                  </thead>
+                  <tbody>
+                    {ordem.map((t) => (
+                      <tr key={t.desde} className="border-b border-borda">
+                        <th scope="row" className={`${td} font-semibold tabular-nums`}>
+                          {formatarData(`${t.desde}T12:00:00Z`)}
+                          <span className="ml-2">{selo(t)}</span>
+                        </th>
+                        {linhas(t).map((l) => (
+                          <td key={l.rotulo} className={`${td} tabular-nums`}>
+                            {l.valor}
+                          </td>
+                        ))}
+                        <td className={td}>{desistir(t)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Tabela>
+              </div>
             </>
           );
         }}
@@ -1451,29 +1723,77 @@ export function PrecosAdmin({ onIrPara }: { onIrPara: (aba: string) => void }) {
   );
 }
 
+const CAMPOS_PRECO = [
+  ...PLANOS.map((p) => ({ chave: p, caminho: `planos.${p}`, rotulo: NOME_PLANO[p] })),
+  { chave: 'extra', caminho: 'unidadeExtra', rotulo: 'Unidade extra' },
+  { chave: 'automacoes', caminho: 'automacoes', rotulo: 'Automações' },
+] as const;
+
+/**
+ * Nova tabela de preços: valor em reais validado no campo (reteste de 07/12/2026: "abc" deixava
+ * salvar) e confirmação com o valor atual, o novo, a vigência e quem é afetado.
+ */
 function NovaTabela({
   base,
   hoje,
+  onFechar,
   onSalvo,
 }: {
   base: TabelaPrecosPlanos;
   hoje: string;
+  onFechar: () => void;
   onSalvo: () => Promise<void>;
 }) {
+  const precoDe = (chave: string) =>
+    chave === 'extra'
+      ? base.unidadeExtra
+      : chave === 'automacoes'
+        ? base.automacoes
+        : base.planos[chave as (typeof PLANOS)[number]];
   const [desde, setDesde] = useState(hoje);
   const [valores, setValores] = useState(() => {
     const v: Record<string, string> = {};
-    for (const p of PLANOS) {
-      v[`${p}.mensal`] = reais(base.planos[p].mensal);
-      v[`${p}.anualPorMes`] = reais(base.planos[p].anualPorMes);
+    for (const c of CAMPOS_PRECO) {
+      v[`${c.chave}.mensal`] = reais(precoDe(c.chave).mensal);
+      v[`${c.chave}.anualPorMes`] = reais(precoDe(c.chave).anualPorMes);
     }
-    v['extra.mensal'] = reais(base.unidadeExtra.mensal);
-    v['extra.anualPorMes'] = reais(base.unidadeExtra.anualPorMes);
-    v['automacoes.mensal'] = reais(base.automacoes.mensal);
-    v['automacoes.anualPorMes'] = reais(base.automacoes.anualPorMes);
     return v;
   });
-  const ler = (k: string) => lerMoeda(valores[k] ?? '') ?? 0;
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
+
+  const lidos = Object.fromEntries(
+    Object.entries(valores).map(([k, v]) => [k, lerMoeda(v)]),
+  ) as Record<string, number | null>;
+  const plano = (chave: string) => ({
+    mensal: lidos[`${chave}.mensal`] ?? 0,
+    anualPorMes: lidos[`${chave}.anualPorMes`] ?? 0,
+  });
+  const corpo = {
+    desde,
+    planos: Object.fromEntries(PLANOS.map((p) => [p, plano(p)])),
+    unidadeExtra: plano('extra'),
+    automacoes: plano('automacoes'),
+  };
+  const doEsquema = errosPorCampo(tabelaPrecosPlanosSchema, corpo);
+  const erros: Record<string, string> = {};
+  if (desde < hoje) erros.desde = 'Escolha hoje ou uma data futura.';
+  else if (doEsquema.desde) erros.desde = doEsquema.desde;
+  for (const c of CAMPOS_PRECO)
+    for (const tipo of ['mensal', 'anualPorMes'] as const) {
+      const k = `${c.chave}.${tipo}`;
+      const e =
+        lidos[k] === null ? 'Digite em reais, ex.: 79,90.' : doEsquema[`${c.caminho}.${tipo}`];
+      if (e) erros[k] = e;
+    }
+  const primeiro = Object.values(erros)[0] ?? null;
+  const mudancas = CAMPOS_PRECO.filter((c) => {
+    const a = precoDe(c.chave);
+    const n = plano(c.chave);
+    return a.mensal !== n.mensal || a.anualPorMes !== n.anualPorMes;
+  });
+
   const campo = (k: string, rotulo: string) => (
     <Campo
       key={k}
@@ -1481,16 +1801,33 @@ function NovaTabela({
       rotulo={rotulo}
       inputMode="decimal"
       value={valores[k] ?? ''}
+      erro={erros[k]}
       onChange={(e) => setValores((v) => ({ ...v, [k]: e.target.value }))}
     />
   );
+
+  async function salvar() {
+    setEnviando(true);
+    setErroEnvio(null);
+    try {
+      await adminApi('configuracoes/precos', { metodo: 'PUT', corpo });
+      setConfirmando(false);
+      await onSalvo();
+    } catch (e) {
+      setErroEnvio(mensagemDe(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   return (
     <form
       aria-label="Nova tabela de preços"
-      className="flex flex-col gap-3 border-t border-borda pt-3"
+      className="flex flex-col gap-3 rounded-md border border-borda-forte p-3"
       onSubmit={(e) => e.preventDefault()}
     >
       <h3 className="font-semibold">Nova tabela</h3>
+      <p className="text-sm text-tinta-suave">Valores em reais. Começa com a tabela em vigor.</p>
       <div className="w-48">
         <Campo
           id="preco-desde"
@@ -1498,192 +1835,288 @@ function NovaTabela({
           type="date"
           min={hoje}
           value={desde}
+          erro={erros.desde}
           onChange={(e) => setDesde(e.target.value)}
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
-        {PLANOS.flatMap((p) => [
-          campo(`${p}.mensal`, `${NOME_PLANO[p]} mensal (R$)`),
-          campo(`${p}.anualPorMes`, `${NOME_PLANO[p]} anual, por mês (R$)`),
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {CAMPOS_PRECO.flatMap((c) => [
+          campo(`${c.chave}.mensal`, `${c.rotulo} mensal (R$)`),
+          campo(`${c.chave}.anualPorMes`, `${c.rotulo} anual, por mês (R$)`),
         ])}
-        {campo('extra.mensal', 'Unidade extra mensal (R$)')}
-        {campo('extra.anualPorMes', 'Unidade extra anual, por mês (R$)')}
-        {campo('automacoes.mensal', 'Automações mensal (R$)')}
-        {campo('automacoes.anualPorMes', 'Automações anual, por mês (R$)')}
       </div>
-      <Salvar
-        rotulo="Salvar tabela"
-        enviar={async () => {
-          const plano = (p: string) => ({
-            mensal: ler(`${p}.mensal`),
-            anualPorMes: ler(`${p}.anualPorMes`),
-          });
-          await adminApi('configuracoes/precos', {
-            metodo: 'PUT',
-            corpo: {
-              desde,
-              planos: Object.fromEntries(PLANOS.map((p) => [p, plano(p)])),
-              unidadeExtra: plano('extra'),
-              automacoes: plano('automacoes'),
-            },
-          });
-          await onSalvo();
-        }}
+      <div className="flex flex-wrap items-center gap-3">
+        <Botao disabled={!!primeiro || mudancas.length === 0} onClick={() => setConfirmando(true)}>
+          Revisar e salvar
+        </Botao>
+        <Botao variante="fantasma" onClick={onFechar}>
+          Cancelar
+        </Botao>
+      </div>
+      {(primeiro || mudancas.length === 0) && (
+        <p className="text-sm text-tinta-suave" role="status">
+          Para salvar: {primeiro ?? 'mude pelo menos um preço.'}
+        </p>
+      )}
+      <ModalConfirmacao
+        aberto={confirmando}
+        titulo="Salvar a nova tabela?"
+        textoConfirmar="Salvar tabela"
+        carregando={enviando}
+        onCancelar={() => setConfirmando(false)}
+        onConfirmar={() => void salvar()}
+        descricao={
+          <span className="flex flex-col gap-2">
+            <span>
+              Vale a partir de <strong>{formatarData(`${desde}T12:00:00Z`)}</strong> para quem
+              assinar ou trocar de plano. Quem já assinou continua com a tabela que contratou.
+            </span>
+            <span className="flex flex-col gap-1">
+              {mudancas.map((c) => (
+                <span key={c.chave} className="tabular-nums">
+                  <strong>{c.rotulo}:</strong> {precoTexto(precoDe(c.chave))} →{' '}
+                  {precoTexto(plano(c.chave))}
+                </span>
+              ))}
+            </span>
+            {erroEnvio && <span className="text-perigo-texto">{erroEnvio}</span>}
+          </span>
+        }
       />
     </form>
   );
 }
 
-/** Cupons de desconto: código, desconto, prazo e vagas; o desconto vale enquanto a assinatura existir. */
+/** Cupons: os que existem primeiro; criar e editar abrem sob demanda, validados no campo. */
 export function CuponsAdmin({ onIrPara }: { onIrPara: (aba: string) => void }) {
   const cliente = useQueryClient();
   const q = useQuery({
     queryKey: ['admin', 'cupons'],
     queryFn: () => adminApi<CupomNaTela[]>('configuracoes/cupons'),
   });
-  const [codigo, setCodigo] = useState('');
-  const [descricao, setDescricao] = useState('');
-  const [desconto, setDesconto] = useState('30');
-  const [validoAte, setValidoAte] = useState('');
-  const [vagas, setVagas] = useState('');
+  // null = fechado; 'novo' = criar; código = editar aquele.
+  const [editando, setEditando] = useState<string | null>(null);
   const atualizar = async () => {
     await cliente.invalidateQueries({ queryKey: ['admin', 'cupons'] });
     await cliente.invalidateQueries({ queryKey: ['admin', 'auditoria'] });
   };
   const salvar = (c: Partial<CupomNaTela> & { codigo: string }) =>
     adminApi('configuracoes/cupons', { metodo: 'PUT', corpo: c }).then(atualizar);
+  const usados = (c: CupomNaTela) => (
+    <>
+      {c.usados}
+      {c.vagas !== null ? ` de ${c.vagas}` : ''}
+      {/* Admin F9: alerta de vagas (o mesmo limite do alerta da equipe, 80%). */}
+      {c.vagas !== null && c.usados >= c.vagas ? (
+        <span className="ml-2">
+          <Ficha tom="perigo">Esgotou</Ficha>
+        </span>
+      ) : c.vagas !== null && c.usados >= Math.ceil(c.vagas * 0.8) ? (
+        <span className="ml-2">
+          <Ficha tom="aviso">Perto de esgotar</Ficha>
+        </span>
+      ) : null}
+    </>
+  );
+  const acoes = (c: CupomNaTela) => (
+    <span className="flex flex-wrap gap-1">
+      <Botao variante="fantasma" onClick={() => setEditando(c.codigo)}>
+        Editar
+      </Botao>
+      <Botao variante="fantasma" onClick={() => salvar({ ...c, ativo: !c.ativo })}>
+        {c.ativo ? 'Desativar' : 'Ativar'}
+      </Botao>
+    </span>
+  );
+  const prazo = (c: CupomNaTela) =>
+    c.validoAte ? formatarData(`${c.validoAte}T12:00:00Z`) : 'Sem prazo';
+  const situacao = (c: CupomNaTela) => (
+    <Ficha tom={c.ativo ? 'acao' : 'neutro'}>{c.ativo ? 'Ativo' : 'Desativado'}</Ficha>
+  );
+  const emEdicao = q.data?.find((c) => c.codigo === editando) ?? null;
   return (
-    <section
-      aria-labelledby="titulo-cupons"
-      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
-    >
-      <h2 id="titulo-cupons" className="text-lg font-semibold">
-        Cupons
-      </h2>
+    <section aria-labelledby="titulo-cupons" className={cartao}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 id="titulo-cupons" className="text-lg font-semibold">
+          Cupons
+        </h2>
+        {editando === null && (
+          <Botao variante="secundario" onClick={() => setEditando('novo')}>
+            Novo cupom
+          </Botao>
+        )}
+      </div>
       <p className="text-sm text-tinta-suave">
         Valem no cadastro pelo site (campo ou link com <code>?cupom=</code>) e na venda presencial.
         Desativar não tira o desconto de quem já usa.
       </p>
       <HistoricoDaConfiguracao acao="configurar_cupons" onIrPara={onIrPara} />
+      {editando !== null && (
+        <FormCupom
+          key={editando}
+          atual={emEdicao}
+          codigosExistentes={(q.data ?? []).map((c) => c.codigo)}
+          onFechar={() => setEditando(null)}
+          onSalvar={async (c) => {
+            await salvar(c);
+            setEditando(null);
+          }}
+        />
+      )}
       <Estado consulta={q}>
         {() =>
           q.data!.length === 0 ? (
             <p className="text-sm text-tinta-suave">Nenhum cupom.</p>
           ) : (
-            <Tabela rotulo="Cupons">
-              <thead>
-                <tr className="border-b border-borda">
-                  {['Código', 'Desconto', 'Usados', 'Vale até', 'Situação', ''].map((c) => (
-                    <th key={c} scope="col" className={th}>
-                      {c}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              <ul aria-label="Cupons" className="flex flex-col gap-3 md:hidden">
                 {q.data!.map((c) => (
-                  <tr key={c.codigo} className="border-b border-borda">
-                    <th scope="row" className={`${td} font-semibold`}>
-                      {c.codigo}
-                      {c.descricao && (
-                        <span className="block text-xs font-normal text-tinta-suave">
-                          {c.descricao}
-                        </span>
-                      )}
-                    </th>
-                    <td className={`${td} tabular-nums`}>{c.descontoBp / 100}%</td>
-                    <td className={`${td} tabular-nums`}>
-                      {c.usados}
-                      {c.vagas !== null ? ` de ${c.vagas}` : ''}
-                      {/* Admin F9: alerta de vagas (o mesmo limite do alerta da equipe, 80%). */}
-                      {c.vagas !== null && c.usados >= c.vagas ? (
-                        <span className="ml-2">
-                          <Ficha tom="perigo">Esgotou</Ficha>
-                        </span>
-                      ) : c.vagas !== null && c.usados >= Math.ceil(c.vagas * 0.8) ? (
-                        <span className="ml-2">
-                          <Ficha tom="aviso">Perto de esgotar</Ficha>
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className={`${td} tabular-nums`}>
-                      {c.validoAte ? formatarData(`${c.validoAte}T12:00:00Z`) : 'Sem prazo'}
-                    </td>
-                    <td className={td}>
-                      <Ficha tom={c.ativo ? 'acao' : 'neutro'}>
-                        {c.ativo ? 'Ativo' : 'Desativado'}
-                      </Ficha>
-                    </td>
-                    <td className={td}>
-                      <Botao variante="fantasma" onClick={() => salvar({ ...c, ativo: !c.ativo })}>
-                        {c.ativo ? 'Desativar' : 'Ativar'}
-                      </Botao>
-                    </td>
-                  </tr>
+                  <li
+                    key={c.codigo}
+                    className="flex flex-col gap-1 rounded-md border border-borda p-3"
+                  >
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      {c.codigo} {situacao(c)}
+                    </p>
+                    {c.descricao && <p className="text-sm text-tinta-suave">{c.descricao}</p>}
+                    <p className="text-sm tabular-nums">
+                      {c.descontoBp / 100}% · usados {usados(c)} · até {prazo(c)}
+                    </p>
+                    {acoes(c)}
+                  </li>
                 ))}
-              </tbody>
-            </Tabela>
+              </ul>
+              <div className="hidden md:block">
+                <Tabela rotulo="Cupons">
+                  <thead>
+                    <tr className="border-b border-borda">
+                      {['Código', 'Desconto', 'Usados', 'Vale até', 'Situação', ''].map((c) => (
+                        <th key={c} scope="col" className={th}>
+                          {c}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {q.data!.map((c) => (
+                      <tr key={c.codigo} className="border-b border-borda">
+                        <th scope="row" className={`${td} font-semibold`}>
+                          {c.codigo}
+                          {c.descricao && (
+                            <span className="block text-xs font-normal text-tinta-suave">
+                              {c.descricao}
+                            </span>
+                          )}
+                        </th>
+                        <td className={`${td} tabular-nums`}>{c.descontoBp / 100}%</td>
+                        <td className={`${td} tabular-nums`}>{usados(c)}</td>
+                        <td className={`${td} tabular-nums`}>{prazo(c)}</td>
+                        <td className={td}>{situacao(c)}</td>
+                        <td className={td}>{acoes(c)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Tabela>
+              </div>
+            </>
           )
         }
       </Estado>
       <ResultadoCupons />
-      <form
-        aria-label="Novo cupom"
-        className="flex flex-col gap-3 border-t border-borda pt-3"
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <h3 className="font-semibold">Novo cupom (ou mudar pelo mesmo código)</h3>
-        <div className="grid gap-3 sm:grid-cols-5">
-          <Campo
-            id="cupom-codigo"
-            rotulo="Código"
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-          />
-          <Campo
-            id="cupom-descricao"
-            rotulo="Descrição"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-          />
-          <Campo
-            id="cupom-desconto"
-            rotulo="Desconto (%)"
-            inputMode="numeric"
-            value={desconto}
-            onChange={(e) => setDesconto(e.target.value.replace(/\D/g, ''))}
-          />
-          <Campo
-            id="cupom-ate"
-            rotulo="Vale até (opcional)"
-            type="date"
-            value={validoAte}
-            onChange={(e) => setValidoAte(e.target.value)}
-          />
-          <Campo
-            id="cupom-vagas"
-            rotulo="Vagas (opcional)"
-            inputMode="numeric"
-            value={vagas}
-            onChange={(e) => setVagas(e.target.value.replace(/\D/g, ''))}
-          />
-        </div>
-        <Salvar
-          rotulo="Salvar cupom"
-          enviar={async () => {
-            await salvar({
-              codigo,
-              descricao,
-              descontoBp: Math.round(Number(desconto || 0) * 100),
-              validoAte: validoAte || null,
-              vagas: vagas ? Number(vagas) : null,
-              ativo: true,
-            });
-            setCodigo('');
-          }}
-        />
-      </form>
     </section>
+  );
+}
+
+/** Criar (código livre) ou editar (código fixo) um cupom, com erro em cada campo. */
+function FormCupom({
+  atual,
+  codigosExistentes,
+  onFechar,
+  onSalvar,
+}: {
+  atual: CupomNaTela | null;
+  codigosExistentes: readonly string[];
+  onFechar: () => void;
+  onSalvar: (c: Partial<CupomNaTela> & { codigo: string }) => Promise<void>;
+}) {
+  const [codigo, setCodigo] = useState(atual?.codigo ?? '');
+  const [descricao, setDescricao] = useState(atual?.descricao ?? '');
+  const [desconto, setDesconto] = useState(atual ? String(atual.descontoBp / 100) : '30');
+  const [validoAte, setValidoAte] = useState(atual?.validoAte ?? '');
+  const [vagas, setVagas] = useState(atual?.vagas ? String(atual.vagas) : '');
+  const corpo = {
+    codigo,
+    descricao,
+    descontoBp: Math.round(Number(desconto.replace(',', '.') || 0) * 100),
+    validoAte: validoAte || null,
+    vagas: vagas ? Number(vagas) : null,
+    ativo: atual?.ativo ?? true,
+  };
+  const erros = errosPorCampo(cupomSchema, corpo);
+  // Criar com um código que já existe mudaria o outro cupom: pede para editar aquele.
+  if (!atual && codigosExistentes.includes(codigo.trim().toUpperCase()))
+    erros.codigo = 'Já existe um cupom com este código. Use "Editar" na lista.';
+  const primeiro = Object.values(erros)[0] ?? null;
+  return (
+    <form
+      aria-label={atual ? `Editar cupom ${atual.codigo}` : 'Novo cupom'}
+      className="flex flex-col gap-3 rounded-md border border-borda-forte p-3"
+      onSubmit={(e) => e.preventDefault()}
+    >
+      <h3 className="font-semibold">{atual ? `Editar ${atual.codigo}` : 'Novo cupom'}</h3>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Campo
+          id="cupom-codigo"
+          rotulo="Código"
+          value={codigo}
+          readOnly={!!atual}
+          erro={codigo ? erros.codigo : undefined}
+          onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+        />
+        <Campo
+          id="cupom-descricao"
+          rotulo="Descrição"
+          value={descricao}
+          erro={erros.descricao}
+          onChange={(e) => setDescricao(e.target.value)}
+        />
+        <Campo
+          id="cupom-desconto"
+          rotulo="Desconto (%)"
+          inputMode="numeric"
+          dica="De 1 a 100."
+          value={desconto}
+          erro={erros.descontoBp}
+          onChange={(e) => setDesconto(e.target.value.replace(/[^\d,]/g, ''))}
+        />
+        <Campo
+          id="cupom-ate"
+          rotulo="Vale até (opcional)"
+          type="date"
+          value={validoAte}
+          erro={erros.validoAte}
+          onChange={(e) => setValidoAte(e.target.value)}
+        />
+        <Campo
+          id="cupom-vagas"
+          rotulo="Vagas (opcional)"
+          inputMode="numeric"
+          value={vagas}
+          erro={erros.vagas}
+          onChange={(e) => setVagas(e.target.value.replace(/\D/g, ''))}
+        />
+      </div>
+      <div className="flex flex-wrap items-start gap-3">
+        <Salvar
+          rotulo={atual ? 'Salvar mudanças' : 'Criar cupom'}
+          bloqueado={primeiro}
+          enviar={() => onSalvar(corpo)}
+        />
+        <Botao variante="fantasma" onClick={onFechar}>
+          Cancelar
+        </Botao>
+      </div>
+    </form>
   );
 }
 

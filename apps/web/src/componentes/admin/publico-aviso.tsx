@@ -29,6 +29,20 @@ function alternar<T>(lista: readonly T[] | undefined, item: T): T[] {
   return l.includes(item) ? l.filter((x) => x !== item) : [...l, item];
 }
 
+/** Para quem vai e quantas contas veem hoje (para a confirmação antes de publicar). */
+export function useAlcanceDoAviso(publico: PublicoAviso) {
+  const contas = useQuery({
+    queryKey: ['admin', 'contas'],
+    queryFn: () => adminApi<ContaNaPlataforma[]>('contas'),
+  });
+  const limpo = publicoLimpo(publico);
+  const lista = (contas.data ?? []).filter((c) => !c.interna && c.status !== 'cancelada');
+  return {
+    descricao: descreverPublico(limpo),
+    veem: contas.data ? lista.filter((c) => contaNoPublico(limpo, c)).length : null,
+  };
+}
+
 export function PublicoDoAviso({
   publico,
   onMudar,

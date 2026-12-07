@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-396 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+397 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -61,6 +61,7 @@
 | PUT | `/admin/configuracoes/nota-fiscal` | plataforma: admin,financeiro | Nota fiscal das mensalidades: serviço, ISS e quando emitir |
 | GET | `/admin/configuracoes/nota-fiscal/asaas` | plataforma: admin,financeiro | Dados fiscais da conta do Pente Fino no Asaas e o que falta para ligar a emissão |
 | GET | `/admin/configuracoes/nota-fiscal/servicos` | plataforma: admin,financeiro | Serviços da prefeitura cadastrados no Asaas (busca por nome ou código) |
+| GET | `/admin/configuracoes/nota-fiscal/aplicar` | plataforma: admin,financeiro | Quantas assinaturas recebem a configuração ao aplicar (para a confirmação) |
 | POST | `/admin/configuracoes/nota-fiscal/aplicar` | plataforma: admin,financeiro | Aplicar a configuração salva a todas as assinaturas do sistema que já existem |
 
 `apps/api/src/admin/admin.controller.ts`

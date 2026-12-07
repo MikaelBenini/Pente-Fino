@@ -7,6 +7,19 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (link de agendamento, 07/12/2026)
+
+- **Horário tomado por outra pessoa:** quando o horário escolhido é ocupado antes de enviar, o link tira a escolha, atualiza a lista sem esse horário e mostra, junto dos horários, o aviso para escolher outro. Antes, "Agendar 14h" continuava ativo depois da recusa.
+
+### Melhorado (Configurações do admin, 07/12/2026)
+
+- **Cinco áreas no lugar de uma página só:** Comercial (preços, cupons, teste grátis), Comunicação (aviso geral, modelos de e-mail, WhatsApp comercial), Financeiro e fiscal (nota fiscal, taxa do clube), Atendimento (respostas prontas) e Integrações (SMTP, IA). Cada área mostra primeiro o que está em vigor; "Nova tabela", "Novo cupom", "Editar SMTP" e "Trocar a chave" abrem sob demanda. No celular, preços e cupons viram cartões, sem rolagem lateral.
+- **Aviso geral:** data e hora inteiras, fim antes do início (ou já passado) mostra o erro e desliga "Publicar aviso"; antes de publicar, a confirmação mostra o texto, o período e quantas contas veem.
+- **Preço, cupom e taxa validados no campo:** valor em reais ("abc" não passa), anual por mês não passa do mensal, cupom de 1 a 100%, taxa de 0 a 20%. O botão diz o que falta corrigir. A nova tabela mostra o valor atual e o novo, a vigência e quem é afetado antes de salvar. Cupom tem "Criar" e "Editar" separados.
+- **Busca do serviço da prefeitura:** por código ("1.05"), o código exato e os subitens vêm primeiro, separados das descrições que só citam o número; o serviço escolhido aparece com código, descrição e o ISS que vai para o Asaas. "Aplicar às assinaturas atuais" diz quantas serão afetadas e pede confirmação.
+- **Modelos de e-mail:** variável que o e-mail não preenche aparece na prévia e trava o salvar; as válidas entram no texto com um clique; o teste avisa quando vai a versão salva e não a da prévia.
+- **Respostas prontas:** lista com busca e uma resposta aberta por vez.
+
 ### Corrigido (reteste após o deploy, 07/12/2026)
 
 - **"Mais ações" da agenda no celular:** escolher uma ação recolhe o menu antes de abrir a janela; tocar fora ou apertar Esc também recolhe. Ao fechar a janela, o foco volta ao "Mais ações", e "Próximo" e "Novo agendamento" ficam livres. Antes, depois da Lista de espera o menu ficava aberto por cima da agenda, e tocar em "Próximo" abria "Bloquear horário".

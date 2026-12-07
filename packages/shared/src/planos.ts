@@ -207,10 +207,16 @@ export const TABELA_PADRAO: TabelaPrecosPlanos = {
   automacoes: { ...PRECO_AUTOMACOES },
 };
 
-const precoPlanoSchema = z.object({
-  mensal: z.number().int().min(100, { error: 'Preço inválido.' }),
-  anualPorMes: z.number().int().min(100, { error: 'Preço inválido.' }),
-});
+const precoPlanoSchema = z
+  .object({
+    mensal: z.number().int().min(100, { error: 'O preço mínimo é R$ 1,00.' }),
+    anualPorMes: z.number().int().min(100, { error: 'O preço mínimo é R$ 1,00.' }),
+  })
+  // O anual é por mês e nunca sai mais caro que o mensal (reteste do admin de 07/12/2026).
+  .refine((p) => p.anualPorMes <= p.mensal, {
+    error: 'O anual por mês não pode passar do mensal.',
+    path: ['anualPorMes'],
+  });
 export const tabelaPrecosPlanosSchema = z.object({
   desde: z.iso.date({ error: 'Data inválida.' }),
   planos: z.object({
@@ -582,11 +588,20 @@ export const cupomSchema = z.object({
     ),
   descricao: z.string().trim().max(120).default(''),
   /** Desconto em pontos-base (3000 = 30%), enquanto a assinatura existir. */
-  descontoBp: z.number().int().min(1, { error: 'Informe o desconto.' }).max(10000),
+  descontoBp: z
+    .number()
+    .int()
+    .min(1, { error: 'Informe o desconto.' })
+    .max(10000, { error: 'O desconto vai até 100%.' }),
   /** Último dia em que o cupom aceita cadastro (null = sem prazo). */
   validoAte: z.iso.date().nullable().default(null),
   /** Quantas contas podem usar (null = sem limite). */
-  vagas: z.number().int().min(1).nullable().default(null),
+  vagas: z
+    .number()
+    .int()
+    .min(1, { error: 'Pelo menos 1 vaga, ou deixe vazio.' })
+    .nullable()
+    .default(null),
   ativo: z.boolean().default(true),
 });
 export type Cupom = z.infer<typeof cupomSchema>;

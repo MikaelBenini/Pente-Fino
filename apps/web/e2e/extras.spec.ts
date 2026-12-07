@@ -276,3 +276,55 @@ test('página da unidade em /b/<slug>: 301 do endereço antigo, prévia e Google
     await dono.close();
   }
 });
+
+test('horário tomado em outra aba: a lista atualiza e pede outro horário', async ({ browser }) => {
+  // Reteste de 07/12/2026: depois da recusa, "Agendar 14h" continuava ativo com o horário ocupado.
+  const abrir = async (nome: string, tel: string) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/agendar?u=demo-centro');
+    await page.getByLabel(/^Corte · 30 min$/).check();
+    await page
+      .getByRole('group')
+      .filter({ has: page.getByRole('button', { name: 'Sem preferência' }) })
+      .getByRole('button')
+      .nth(1)
+      .click();
+    await page
+      .getByRole('button', { name: /^(domingo|segunda|terça|quarta|quinta|sexta|sábado), \d+ de / })
+      .nth(diasAteProximoUtil() + 1)
+      .click();
+    await page.getByLabel('Nome').fill(nome);
+    await page.getByLabel('WhatsApp').fill(tel);
+    return { ctx, page };
+  };
+  const a = await abrir(`Aba A ${sufixo}`, `(11) 9${String(Date.now()).slice(-8)}`);
+  const b = await abrir(`Aba B ${sufixo}`, `(11) 9${String(Date.now() + 7).slice(-8)}`);
+  const primeiro = (p: Page) =>
+    p
+      .getByRole('group', { name: /Horários livres/ })
+      .getByRole('button')
+      .first();
+  const hora = (await primeiro(a.page).textContent())!.trim();
+  await primeiro(a.page).click();
+  await primeiro(b.page).click();
+  await a.page.getByRole('button', { name: `Agendar ${hora}` }).click();
+  await expect(a.page.getByRole('heading', { name: 'Horário marcado' })).toBeVisible();
+
+  await b.page.getByRole('button', { name: `Agendar ${hora}` }).click();
+  await expect(b.page.getByText(/escolha outro horário/)).toBeVisible();
+  await expect(b.page.getByRole('button', { name: `Agendar ${hora}` })).toHaveCount(0);
+  await expect(
+    b.page
+      .getByRole('group', { name: /Horários livres/ })
+      .getByRole('button', { name: hora, exact: true }),
+  ).toHaveCount(0);
+  await b.ctx.close();
+
+  // Limpa: cancela a reserva da aba A.
+  await a.page.getByRole('link', { name: 'Ver, remarcar ou cancelar' }).click();
+  await a.page.getByRole('button', { name: 'Cancelar horário' }).click();
+  await a.page.getByRole('button', { name: 'Sim, cancelar' }).click();
+  await expect(a.page.getByRole('heading', { name: 'Horário cancelado' })).toBeVisible();
+  await a.ctx.close();
+});

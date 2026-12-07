@@ -238,59 +238,32 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   ]);
   expect(csv.suggestedFilename()).toMatch(/^auditoria-pente-fino-\d{4}-\d{2}-\d{2}\.csv$/);
 
-  // Configurações: aviso geral (vale 15 min) aparece para a barbearia; saúde do sistema.
+  // Configurações (reteste de 07/12/2026): cinco áreas; formulários abrem sob demanda.
   await menuAdmin(page, 'Configurações').click();
-  // Respostas prontas do chat: editáveis, começando pelas de fábrica.
-  await expect(
-    page.getByRole('region', { name: 'Respostas prontas do chat' }).getByLabel('Título').first(),
-  ).toHaveValue('Preço dos planos');
-  const avisoGeral = page.getByRole('region', { name: 'Aviso geral' });
-  const local = (ms: number) => new Date(ms - 3 * 3_600_000).toISOString().slice(0, 16);
-  await avisoGeral.getByLabel('Texto').fill(`Novidade do teste ${sufixoVenda}`);
-  // Admin U8: prévia como a barbearia vê.
-  await expect(avisoGeral.getByRole('figure', { name: 'Prévia do aviso' })).toContainText(
-    `Novidade do teste ${sufixoVenda}`,
-  );
-  // Admin F8: escolher o público mostra para quem vai; sem marcar nada, vai para todas.
-  const quemVe = avisoGeral.getByRole('group', { name: 'Quem vê' });
-  await quemVe.getByRole('checkbox', { name: 'Premium', exact: true }).check();
-  await expect(quemVe.getByText(/plano Premium/)).toBeVisible();
-  await quemVe.getByRole('checkbox', { name: 'Premium', exact: true }).uncheck();
-  await expect(quemVe.getByText(/^Todas as barbearias/)).toBeVisible();
-  await avisoGeral.getByLabel('De').fill(local(Date.now() - 60_000));
-  await avisoGeral.getByLabel('Até').fill(local(Date.now() + 15 * 60_000));
-  await avisoGeral.getByRole('button', { name: 'Publicar aviso' }).click();
-  await expect(avisoGeral.getByRole('status')).toHaveText('Salvo.');
-  const outroNavegador = await browser.newContext();
-  const barbearia = await outroNavegador.newPage();
-  await barbearia.goto('/entrar');
-  await barbearia.getByLabel('E-mail').fill('gestor@demo.pentefino.dev');
-  await barbearia.getByLabel('Senha').fill('pentefino123');
-  await barbearia.getByRole('button', { name: 'Entrar' }).click();
-  await expect(barbearia.getByText(`Novidade do teste ${sufixoVenda}`)).toBeVisible();
-  await outroNavegador.close();
-  await avisoGeral.getByRole('button', { name: 'Tirar o aviso' }).click();
-  await expect(avisoGeral.getByRole('button', { name: 'Tirar o aviso' })).toHaveCount(0);
-  const smtp = page.getByRole('region', { name: 'E-mail (SMTP)' });
-  await expect(smtp).toContainText('SMTP do .env');
-  await smtp.getByRole('button', { name: 'Mandar e-mail de teste' }).click();
-  await expect(smtp.getByText(/O servidor aceitou o e-mail/)).toBeVisible({ timeout: 15_000 });
-  await expect(smtp.getByText(/Resposta do servidor: 250/)).toBeVisible();
-  // Testar conexão usa o que está nos campos, antes de salvar.
-  await smtp.getByLabel('Servidor', { exact: true }).fill('127.0.0.1');
-  await smtp.getByLabel('Porta', { exact: true }).fill('1');
-  await smtp.getByRole('button', { name: 'Testar conexão' }).click();
-  await expect(smtp.getByRole('alert')).toContainText('porta 1', { timeout: 15_000 });
+  const area = (nome: string) => page.getByRole('tab', { name: nome, exact: true }).click();
+
+  // Comercial: preços em vigor primeiro; nova tabela valida o valor em reais.
   const precos = page.getByRole('region', { name: 'Planos e preços' });
   await expect(precos.getByRole('table', { name: 'Tabelas de preço' })).toContainText('Em vigor');
-  await expect(precos.getByRole('form', { name: 'Nova tabela de preços' })).toBeVisible();
-  // Cupom: cria, vê o desconto no cadastro do site e desativa.
+  await expect(precos.getByRole('form', { name: 'Nova tabela de preços' })).toHaveCount(0);
+  await precos.getByRole('button', { name: 'Nova tabela' }).click();
+  const novaTabela = precos.getByRole('form', { name: 'Nova tabela de preços' });
+  await novaTabela.getByLabel('Pro mensal (R$)').fill('abc');
+  await expect(novaTabela.getByText('Digite em reais, ex.: 79,90.').first()).toBeVisible();
+  await expect(novaTabela.getByRole('button', { name: 'Revisar e salvar' })).toBeDisabled();
+  await novaTabela.getByRole('button', { name: 'Cancelar' }).click();
+
+  // Cupom: 101% não salva; cria, vê o desconto no cadastro do site e desativa.
   const cupons = page.getByRole('region', { name: 'Cupons' });
   const codigoCupom = `PW${sufixoVenda.toUpperCase()}`.slice(0, 20);
+  await cupons.getByRole('button', { name: 'Novo cupom' }).click();
   const novoCupom = cupons.getByRole('form', { name: 'Novo cupom' });
   await novoCupom.getByLabel('Código').fill(codigoCupom);
+  await novoCupom.getByLabel('Desconto (%)').fill('101');
+  await expect(novoCupom.getByText('O desconto vai até 100%.').first()).toBeVisible();
+  await expect(novoCupom.getByRole('button', { name: 'Criar cupom' })).toBeDisabled();
   await novoCupom.getByLabel('Desconto (%)').fill('25');
-  await novoCupom.getByRole('button', { name: 'Salvar cupom' }).click();
+  await novoCupom.getByRole('button', { name: 'Criar cupom' }).click();
   await expect(cupons.getByRole('table', { name: 'Cupons', exact: true })).toContainText(
     codigoCupom,
   );
@@ -310,19 +283,94 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
       .getByRole('table', { name: 'Cupons', exact: true })
       .getByRole('row', { name: new RegExp(codigoCupom) }),
   ).toContainText('Desativado');
-  // Nota fiscal (admin R2): o Asaas de teste tem os dados fiscais completos.
-  const nota = page.getByRole('region', { name: 'Nota fiscal das mensalidades' });
-  await expect(nota.getByText('Tudo conferido: a emissão pode ser ligada.')).toBeVisible();
-  await expect(nota.getByRole('button', { name: 'Conferir de novo no Asaas' })).toBeVisible();
+
+  // Comunicação: aviso geral (vale 15 min) com período validado e confirmação com o alcance.
+  await area('Comunicação');
+  const avisoGeral = page.getByRole('region', { name: 'Aviso geral' });
+  const local = (ms: number) => new Date(ms - 3 * 3_600_000).toISOString().slice(0, 16);
+  await avisoGeral.getByLabel('Texto').fill(`Novidade do teste ${sufixoVenda}`);
+  // Admin U8: prévia como a barbearia vê.
+  await expect(avisoGeral.getByRole('figure', { name: 'Prévia do aviso' })).toContainText(
+    `Novidade do teste ${sufixoVenda}`,
+  );
+  // Admin F8: escolher o público mostra para quem vai; sem marcar nada, vai para todas.
+  const quemVe = avisoGeral.getByRole('group', { name: 'Quem vê' });
+  await quemVe.getByRole('checkbox', { name: 'Premium', exact: true }).check();
+  await expect(quemVe.getByText(/plano Premium/)).toBeVisible();
+  await quemVe.getByRole('checkbox', { name: 'Premium', exact: true }).uncheck();
+  await expect(quemVe.getByText(/^Todas as barbearias/)).toBeVisible();
+  // Fim antes do início: erro no campo e "Publicar aviso" desligado.
+  await avisoGeral.getByLabel('De').fill(local(Date.now() + 60 * 60_000));
+  await avisoGeral.getByLabel('Até').fill(local(Date.now() + 30 * 60_000));
+  await expect(avisoGeral.getByText('O fim vem depois do início.').first()).toBeVisible();
+  await expect(avisoGeral.getByRole('button', { name: 'Publicar aviso' })).toBeDisabled();
+  await avisoGeral.getByLabel('De').fill(local(Date.now() - 60_000));
+  await avisoGeral.getByLabel('Até').fill(local(Date.now() + 15 * 60_000));
+  await avisoGeral.getByRole('button', { name: 'Publicar aviso' }).click();
+  const confirmar = page.getByRole('dialog', { name: 'Publicar o aviso?' });
+  await expect(confirmar).toContainText(/contas? veem? hoje|conta vê hoje/);
+  await confirmar.getByRole('button', { name: 'Publicar aviso' }).click();
+  await expect(avisoGeral.getByText('Aviso publicado.')).toBeVisible();
+  const outroNavegador = await browser.newContext();
+  const barbearia = await outroNavegador.newPage();
+  await barbearia.goto('/entrar');
+  await barbearia.getByLabel('E-mail').fill('gestor@demo.pentefino.dev');
+  await barbearia.getByLabel('Senha').fill('pentefino123');
+  await barbearia.getByRole('button', { name: 'Entrar' }).click();
+  await expect(barbearia.getByText(`Novidade do teste ${sufixoVenda}`)).toBeVisible();
+  await outroNavegador.close();
+  await avisoGeral.getByRole('button', { name: 'Tirar o aviso' }).click();
+  await expect(avisoGeral.getByRole('button', { name: 'Tirar o aviso' })).toHaveCount(0);
+
+  // Modelos de e-mail: variável desconhecida aparece e trava o salvar; o teste diz a versão.
   const modelos = page.getByRole('region', { name: 'Modelos de e-mail' });
   await modelos.getByLabel('E-mail', { exact: true }).selectOption('pagamento_recebido');
+  await modelos.getByLabel('Assunto').fill('Pagamento da {{variavel_invalida}}');
+  await expect(modelos.getByText(/não preenche \{\{variavel_invalida\}\}/)).toBeVisible();
+  await expect(modelos.getByRole('button', { name: 'Salvar modelo' })).toBeDisabled();
   await modelos.getByLabel('Assunto').fill('Pagamento da {{conta}} recebido');
   await expect(modelos.getByRole('figure', { name: 'Pré-visualização' })).toContainText(
     'Pagamento da Barbearia do Carlos recebido',
   );
-  // Admin U8: o modelo sai para quem está logado; histórico de preços leva à auditoria filtrada.
-  await modelos.getByRole('button', { name: 'Mandar teste para mim' }).click();
+  // Admin U8: o modelo sai para quem está logado (a versão salva, e a tela diz isso).
+  await modelos.getByRole('button', { name: 'Mandar teste da versão salva' }).click();
   await expect(modelos.getByText(/O servidor aceitou o e-mail/)).toBeVisible({ timeout: 15_000 });
+
+  // Financeiro e fiscal: nota fiscal (admin R2), o Asaas de teste tem os dados completos.
+  await area('Financeiro e fiscal');
+  const nota = page.getByRole('region', { name: 'Nota fiscal das mensalidades' });
+  await expect(nota.getByText('Tudo conferido: a emissão pode ser ligada.')).toBeVisible();
+  await expect(nota.getByRole('button', { name: 'Conferir de novo no Asaas' })).toBeVisible();
+  const taxa = page.getByRole('region', { name: 'Clube online: taxa da plataforma' });
+  await taxa.getByLabel('Taxa (%)').fill('21');
+  await expect(taxa.getByText('A taxa vai até 20%.').first()).toBeVisible();
+  await expect(taxa.getByRole('button', { name: 'Salvar taxa do clube' })).toBeDisabled();
+
+  // Atendimento: respostas prontas numa lista; uma aberta por vez.
+  await area('Atendimento');
+  const respostas = page.getByRole('region', { name: 'Respostas prontas do chat' });
+  await expect(respostas.getByRole('list', { name: 'Respostas prontas' })).toContainText(
+    'Preço dos planos',
+  );
+  await respostas.getByRole('button', { name: 'Editar Preço dos planos' }).click();
+  await expect(respostas.getByLabel('Título')).toHaveValue('Preço dos planos');
+
+  // Integrações: estado e teste à mão; editar abre o formulário.
+  await area('Integrações');
+  const smtp = page.getByRole('region', { name: 'E-mail (SMTP)' });
+  await expect(smtp).toContainText('SMTP do .env');
+  await smtp.getByRole('button', { name: 'Mandar e-mail de teste' }).click();
+  await expect(smtp.getByText(/O servidor aceitou o e-mail/)).toBeVisible({ timeout: 15_000 });
+  await expect(smtp.getByText(/Resposta do servidor: 250/)).toBeVisible();
+  // Testar conexão usa o que está nos campos, antes de salvar.
+  await smtp.getByRole('button', { name: 'Configurar SMTP aqui' }).click();
+  await smtp.getByLabel('Servidor', { exact: true }).fill('127.0.0.1');
+  await smtp.getByLabel('Porta', { exact: true }).fill('1');
+  await smtp.getByRole('button', { name: 'Testar conexão' }).click();
+  await expect(smtp.getByRole('alert')).toContainText('porta 1', { timeout: 15_000 });
+
+  // Histórico de preços leva à auditoria filtrada.
+  await area('Comercial');
   await precos.getByRole('button', { name: 'Ver o histórico na auditoria' }).click();
   await expect(page).toHaveURL(/#auditoria\?acao=configurar_precos$/);
   await expect(page.getByRole('combobox', { name: 'Ação', exact: true })).toHaveValue(
