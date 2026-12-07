@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-397 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+400 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -156,6 +156,7 @@
 | DELETE | `/bot/anuncio` | dono | A unidade volta a usar as mensagens de anúncio da barbearia |
 | PUT | `/bot/anuncio` | dono | Gravar o fluxo de quem vem de anúncio: frases, mensagens em sequência e a final |
 | PUT | `/bot/pesquisa` | dono | Ligar ou desligar a pesquisa de 1 a 5 depois do atendimento |
+| PUT | `/bot/fotos` | dono | Ligar ou desligar a foto do item quando o cliente pede |
 | PUT | `/bot/mensagens` | dono | Mensagens prontas (boas-vindas, fora do horário, não entendi…) |
 | PUT | `/bot/horario/:unidadeId` | GESTAO | Horário do bot na unidade (null = segue o expediente da equipe) |
 | GET | `/bot/automacoes` | GESTAO | Automações (retorno e aniversário) e os números de cada uma no período |
@@ -667,6 +668,8 @@
 | PUT | `/servicos/preco-livre` | dono | Liberar (ou não) o barbeiro para digitar o preço livre |
 | POST | `/servicos` | dono | Novo serviço |
 | PATCH | `/servicos/:id` | dono | Alterar serviço (não muda comandas já lançadas) |
+| POST | `/servicos/:id/foto` | dono | Foto do item (o bot manda quando o cliente pede); refeita sem os dados da câmera |
+| DELETE | `/servicos/:id/foto` | dono | Tirar a foto do item |
 | GET | `/precos` | TODOS | Tabela de preços vigente numa data (padrão: hoje) e mudanças programadas |
 | GET | `/servicos/:id/precos` | TODOS | Histórico de preços do serviço por unidade |
 | POST | `/precos` | dono | Novos preços a partir de uma data (hoje ou depois). O passado não muda. |

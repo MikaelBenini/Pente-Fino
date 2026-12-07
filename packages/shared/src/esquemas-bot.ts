@@ -320,6 +320,8 @@ export interface EstadoBot {
   podeEditar: boolean;
   /** Pesquisa de 1 a 5 depois do atendimento ligada para a conta. */
   pesquisaAtiva: boolean;
+  /** O bot manda a foto do item quando o cliente pede (ligado por padrão). */
+  fotosAtivas: boolean;
   /**
    * O que está sendo editado (decisão do dono em 16/11/2026): o padrão da barbearia
    * (unidadeId nulo) ou uma unidade, que usa o padrão até personalizar.

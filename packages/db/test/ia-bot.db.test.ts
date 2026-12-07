@@ -327,6 +327,56 @@ describe('IA do bot no banco', () => {
     await expect(teste[0]!.executar({} as never)).rejects.toThrow('não executa');
   });
 
+  it('foto_do_item: só item da unidade com foto, uma por resposta; desligado, recusa', async () => {
+    const t = '5511955550009';
+    await fala(t, 'oi');
+    const fotoId = randomUUID();
+    await naMinhaConta((tx) => tx.servico.update({ where: { id: corte }, data: { fotoId } }));
+    try {
+      const c = await contextoDaIa(prisma, {
+        contaId: conta,
+        unidadeId,
+        telefone: t,
+        agora,
+        appUrl: 'http://app.teste',
+        chavePlataforma,
+      });
+      if ('indisponivel' in c) throw new Error(c.indisponivel);
+      const efeitos: EfeitoDaIa[] = [];
+      const f = Object.fromEntries(
+        ferramentasDaIa(prisma, c, efeitos).map((x) => [
+          x.nome,
+          x.executar as (e: unknown) => Promise<never>,
+        ]),
+      );
+      const lista = (await f.servicos!({})) as { id: string; temFoto: boolean }[];
+      expect(lista.find((s) => s.id === corte)?.temFoto).toBe(true);
+      await f.foto_do_item!({ servico_id: corte });
+      expect(efeitos.map((e) => e.foto)).toEqual([
+        { fotoId, legenda: expect.stringContaining('Corte') },
+      ]);
+      // Uma por resposta.
+      expect(await f.foto_do_item!({ servico_id: corte })).toMatchObject({ ok: false });
+      expect(efeitos.filter((e) => e.foto)).toHaveLength(1);
+
+      await naMinhaConta((tx) =>
+        tx.conta.update({ where: { id: conta }, data: { botFotos: false } }),
+      );
+      const f2 = Object.fromEntries(
+        ferramentasDaIa(prisma, c, []).map((x) => [
+          x.nome,
+          x.executar as (e: unknown) => Promise<never>,
+        ]),
+      );
+      expect(await f2.foto_do_item!({ servico_id: corte })).toMatchObject({ ok: false });
+    } finally {
+      await naMinhaConta(async (tx) => {
+        await tx.conta.update({ where: { id: conta }, data: { botFotos: true } });
+        await tx.servico.update({ where: { id: corte }, data: { fotoId: null } });
+      });
+    }
+  });
+
   it('ficha do negócio no prompt; sem a Agenda, só preços e chamar a equipe', async () => {
     await ligarIa({
       modo: 'chave_propria',
@@ -359,6 +409,7 @@ describe('IA do bot no banco', () => {
       expect(c.temAgenda).toBe(false);
       expect(ferramentasDaIa(prisma, c, []).map((f) => f.nome)).toEqual([
         'servicos',
+        'foto_do_item',
         'chamar_equipe',
       ]);
     } finally {

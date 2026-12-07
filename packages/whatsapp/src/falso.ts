@@ -9,6 +9,8 @@ const QR_FALSO =
 
 export interface EnvioFalso {
   digitandoMs?: number;
+  /** Foto: o tamanho do JPEG enviado (o conteúdo não importa nos testes). */
+  imagemBytes?: number;
   instancia: string;
   telefone: string;
   texto: string;
@@ -47,6 +49,23 @@ export class ProvedorFalso implements ProvedorWhatsApp {
     opcoes?: { digitandoMs?: number },
   ) {
     this.enviados.push({ instancia, telefone, texto, digitandoMs: opcoes?.digitandoMs });
+    return { idExterno: `falso-${++this.contador}` };
+  }
+
+  async enviarImagem(
+    instancia: string,
+    telefone: string,
+    jpegBase64: string,
+    legenda: string,
+    opcoes?: { digitandoMs?: number },
+  ) {
+    this.enviados.push({
+      instancia,
+      telefone,
+      texto: legenda,
+      imagemBytes: Buffer.from(jpegBase64, 'base64').length,
+      digitandoMs: opcoes?.digitandoMs,
+    });
     return { idExterno: `falso-${++this.contador}` };
   }
 

@@ -4,6 +4,7 @@ import {
   lerDia,
   lerHora,
   lerPedidoNatural,
+  pedidoDeFoto,
   perguntaDePreco,
   proximaAbertura,
   servicosCitados,
@@ -112,5 +113,19 @@ describe('pedido em uma frase (lista do dono em 16/11/2026)', () => {
     // Terça 20h: a próxima é segunda.
     expect(proximaAbertura(turnos, new Date('2026-11-17T23:00:00Z'))).toBe('segunda às 9h');
     expect(proximaAbertura([], new Date())).toBeNull();
+  });
+});
+
+describe('pedido de foto (07/12/2026)', () => {
+  it('reconhece quem pede para ver o item', () => {
+    const foto = (t: string) => pedidoDeFoto(normalizar(t));
+    expect(foto('tem foto do corte?')).toBe(true);
+    expect(foto('me mostra a progressiva')).toBe(true);
+    expect(foto('Como é a luzes?')).toBe(true);
+    expect(foto('quero marcar um corte amanhã')).toBe(false);
+  });
+
+  it('pedido de foto não vira pedido de horário', () => {
+    expect(lerPedidoNatural('manda foto do corte amanhã', SERVICOS, HOJE, 600)).toBeNull();
   });
 });

@@ -172,4 +172,28 @@ export class ProvedorEvolution implements ProvedorWhatsApp {
     );
     return { idExterno: r.key?.id ?? null };
   }
+
+  async enviarImagem(
+    instancia: string,
+    telefone: string,
+    jpegBase64: string,
+    legenda: string,
+    opcoes?: { digitandoMs?: number },
+  ) {
+    // JPEG (não WebP): o WhatsApp mostra WebP como figurinha.
+    const r = await this.api<{ key?: { id?: string } }>(
+      'POST',
+      `/message/sendMedia/${encodeURIComponent(instancia)}`,
+      {
+        number: telefone,
+        mediatype: 'image',
+        mimetype: 'image/jpeg',
+        fileName: 'foto.jpg',
+        caption: legenda,
+        media: jpegBase64,
+        ...(opcoes?.digitandoMs ? { delay: Math.round(opcoes.digitandoMs) } : {}),
+      },
+    );
+    return { idExterno: r.key?.id ?? null };
+  }
 }

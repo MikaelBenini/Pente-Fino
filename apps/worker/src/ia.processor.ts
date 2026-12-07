@@ -64,7 +64,11 @@ export function processadorDaIa(dep: DependenciasDaIa) {
       // A chave da administração vale na hora (sem reiniciar o worker); sem ela, a do ambiente.
       chaveCreditos: await chaveIaCreditos(dep.prisma, dep.chavePlataforma, dep.chaveCreditos),
     });
-    const enviar = async (textos: string[], paraEquipe: boolean) => {
+    const enviar = async (
+      textos: string[],
+      paraEquipe: boolean,
+      fotos: { fotoId: string; legenda: string }[] = [],
+    ) => {
       const g = await gravarRespostaDaIa(dep.prisma, {
         contaId: t.contaId,
         unidadeId: t.unidadeId,
@@ -72,6 +76,7 @@ export function processadorDaIa(dep: DependenciasDaIa) {
         mensagemId: t.mensagemId,
         textos,
         paraEquipe,
+        fotos,
         agora,
       });
       if (!g) return false;
@@ -150,7 +155,9 @@ export function processadorDaIa(dep: DependenciasDaIa) {
       // O resumo do horário marcado ou remarcado, como o bot manda (com o link ou MEUS HORÁRIOS).
       ...efeitos.flatMap((e) => (e.confirmacao ? [e.confirmacao] : [])),
     ];
-    const saiu = await enviar(textos, r.paraEquipe);
+    // A foto do item que o cliente pediu para ver vai depois do texto (07/12/2026).
+    const fotos = efeitos.flatMap((e) => (e.foto ? [e.foto] : [])).slice(0, 1);
+    const saiu = await enviar(textos, r.paraEquipe, fotos);
 
     // Marcou, remarcou ou cancelou pela IA: lembretes, aviso à equipe e a lista de espera.
     for (const e of efeitos) {

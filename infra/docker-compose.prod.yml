@@ -174,7 +174,12 @@ services:
     depends_on:
       migracoes: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
-    environment: *ambiente-app
+    environment:
+      <<: *ambiente-app
+      # Foto do item no bot: o worker só lê o <id>-wa.jpg que a API gravou no mesmo volume.
+      FOTOS_DIR: /dados/fotos
+    volumes:
+      - fotos_site:/dados/fotos:ro
     # V3: o worker grava o arquivo a cada 30 s; sem gravar há 2 min, travou (o vigia reinicia).
     healthcheck:
       test:

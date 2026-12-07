@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import {
   Inject,
   Injectable,
@@ -114,7 +116,13 @@ export async function agendarRespostas(
 export function processadorDeSaida(
   prisma: PrismaClient,
   provedor: ProvedorWhatsApp,
-  deps: { relogio?: RelogioDeEnvio; agora?: () => number; aleatorio?: () => number } = {},
+  deps: {
+    relogio?: RelogioDeEnvio;
+    agora?: () => number;
+    aleatorio?: () => number;
+    /** Lê o JPEG da foto do item (FOTOS_DIR/<id>-wa.jpg); null = arquivo não existe. */
+    lerFoto?: (fotoId: string) => Promise<Buffer | null>;
+  } = {},
 ) {
   return async (job: Job<TrabalhoWhatsappSaida>, token?: string): Promise<'enviada' | 'pulada'> => {
     const { contaId, mensagemId } = job.data;
@@ -149,9 +157,20 @@ export function processadorDeSaida(
       }
     }
     try {
-      const r = await provedor.enviarTexto(preparo.instancia, preparo.telefone, preparo.texto, {
-        digitandoMs: preparo.digitandoMs,
-      });
+      // Foto do item: sai como imagem com a legenda; sem o arquivo, a legenda sai como texto
+      // (o cliente nunca fica sem resposta).
+      const jpeg = preparo.fotoId ? await deps.lerFoto?.(preparo.fotoId) : null;
+      const r = jpeg
+        ? await provedor.enviarImagem(
+            preparo.instancia,
+            preparo.telefone,
+            jpeg.toString('base64'),
+            preparo.texto,
+            { digitandoMs: preparo.digitandoMs },
+          )
+        : await provedor.enviarTexto(preparo.instancia, preparo.telefone, preparo.texto, {
+            digitandoMs: preparo.digitandoMs,
+          });
       await registrarEnvio(prisma, contaId, mensagemId, {
         ok: true,
         idExterno: r.idExterno,
@@ -168,6 +187,16 @@ export function processadorDeSaida(
       throw e;
     }
   };
+}
+
+/** O JPEG da foto do item (gravado pela API ao lado do WebP). Id fora do formato: nada. */
+export async function lerFotoDoItem(pasta: string, fotoId: string): Promise<Buffer | null> {
+  if (!/^[0-9a-f-]{36}$/.test(fotoId)) return null;
+  try {
+    return await readFile(join(resolve(pasta), `${fotoId}-wa.jpg`));
+  } catch {
+    return null;
+  }
 }
 
 export function criarProvedor(c: ConfiguracaoWorker): ProvedorWhatsApp {
@@ -692,7 +721,10 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
 
     this.saida = new Worker<TrabalhoWhatsappSaida>(
       FILA_WHATSAPP_SAIDA,
-      processadorDeSaida(this.banco.prisma, provedor, { relogio }),
+      processadorDeSaida(this.banco.prisma, provedor, {
+        relogio,
+        lerFoto: (id) => lerFotoDoItem(this.config.FOTOS_DIR, id),
+      }),
       { connection, concurrency: 3 },
     );
     this.saida.on('failed', (job, erro) =>

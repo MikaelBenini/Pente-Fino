@@ -163,9 +163,12 @@ export class BotService {
             : null,
         temAnterior: anterior > 0,
         mensagens: await mensagensDoBot(tx, unidadeId),
-        pesquisaAtiva:
-          (await tx.conta.findFirst({ select: { pesquisaPosAtendimento: true } }))
-            ?.pesquisaPosAtendimento ?? false,
+        ...(await tx.conta
+          .findFirst({ select: { pesquisaPosAtendimento: true, botFotos: true } })
+          .then((c) => ({
+            pesquisaAtiva: c?.pesquisaPosAtendimento ?? false,
+            fotosAtivas: c?.botFotos ?? true,
+          }))),
         unidades: situacoes.map(({ u, s, protecao }) => ({
           id: u.id,
           nome: u.nome,
@@ -399,6 +402,23 @@ export class BotService {
         acao: ativa ? 'ligar_pesquisa' : 'desligar_pesquisa',
         antes: { pesquisaPosAtendimento: conta.pesquisaPosAtendimento },
         depois: { pesquisaPosAtendimento: ativa },
+      });
+      return { ativa };
+    });
+  }
+
+  /** Liga ou desliga a foto do item quando o cliente pede (só o dono). */
+  async salvarFotos(ativa: boolean): Promise<{ ativa: boolean }> {
+    this.exigirDono();
+    return this.banco.daConta(async (tx) => {
+      const conta = await tx.conta.findFirstOrThrow({ select: { id: true, botFotos: true } });
+      await tx.conta.update({ where: { id: conta.id }, data: { botFotos: ativa } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: conta.id,
+        acao: ativa ? 'ligar_fotos_bot' : 'desligar_fotos_bot',
+        antes: { botFotos: conta.botFotos },
+        depois: { botFotos: ativa },
       });
       return { ativa };
     });

@@ -28,6 +28,14 @@ export interface ProvedorWhatsApp {
     /** "Digitando..." por este tempo antes de enviar (proteção do número). */
     opcoes?: { digitandoMs?: number },
   ): Promise<{ idExterno: string | null }>;
+  /** Foto (JPEG em base64) com a legenda: a foto do item que o cliente perguntou (07/12/2026). */
+  enviarImagem(
+    instancia: string,
+    telefone: string,
+    jpegBase64: string,
+    legenda: string,
+    opcoes?: { digitandoMs?: number },
+  ): Promise<{ idExterno: string | null }>;
 }
 
 /** Provedor fora do ar ou recusou o pedido. A mensagem é para o log, não para o cliente. */
