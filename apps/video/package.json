@@ -9,12 +9,12 @@
   },
   "private": true,
   "dependencies": {
-    "@remotion/cli": "4.0.547",
+    "@remotion/cli": "4.0.548",
     "@remotion/google-fonts": "^4.0.543",
     "@remotion/transitions": "^4.0.543",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.547"
+    "remotion": "4.0.548"
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.548",
