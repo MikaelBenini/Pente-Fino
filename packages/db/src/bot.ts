@@ -541,7 +541,9 @@ export async function responderComAgenda(
   // ─── IA (Fase 4, ADR 0020) ───────────────────────────────────────────────
   // Conversando com o assistente: tudo vai para a IA, menos MENU (volta ao menu) e ATENDENTE.
   if (base?.comIa && !base.comAtendente && !base.pesquisa && !venceu(base, d.dados.agora)) {
-    if (d.ia && !['menu', 'inicio', '0', 'atendente', 'sair'].includes(texto))
+    // Foto, figurinha ou áudio sem texto não vão para a IA (07/12/2026: ela respondia de novo
+    // à pergunta anterior ou o pedido saía vazio); o motor decide como sempre.
+    if (d.ia && texto && !['menu', 'inicio', '0', 'atendente', 'sair'].includes(texto))
       return {
         respostas: [],
         sessao: { ...base, ultimaEm: agoraIso, erros: 0 },
@@ -635,6 +637,7 @@ export async function responderComAgenda(
   // ATENDENTE, SAIR, RECEBER e o passo a passo em andamento continuam com o bot.
   if (
     d.ia?.sempre &&
+    texto &&
     !base?.comAtendente &&
     !base?.pesquisa &&
     !agenda &&
@@ -1316,6 +1319,17 @@ export async function prepararEnvio(
     let proativa = false;
     if (m.autorId === null) {
       const telefones = variantesTelefone(m.telefone);
+      const ultimaEntrada = await tx.mensagem.findFirst({
+        where: { unidadeId: m.unidadeId, telefone: { in: telefones }, direcao: 'entrada' },
+        orderBy: { criadoEm: 'desc' },
+        select: { criadoEm: true },
+      });
+      // Repetida = o mesmo texto já saiu depois da última mensagem do cliente (envio em dobro,
+      // laço). Se o cliente escreveu de novo, a resposta igual sai: pedir o menu ou os preços
+      // duas vezes é normal (07/12/2026: o aviso da IA repetido era descartado e o cliente
+      // ficava sem resposta).
+      const janela = agora.getTime() - JANELA_REPETIDA_MIN * 60_000;
+      const desde = Math.max(janela, ultimaEntrada?.criadoEm.getTime() ?? 0);
       const repetida = await tx.mensagem.findFirst({
         where: {
           unidadeId: m.unidadeId,
@@ -1323,7 +1337,7 @@ export async function prepararEnvio(
           direcao: 'saida',
           status: 'enviada',
           texto: m.texto,
-          enviadaEm: { gte: new Date(agora.getTime() - JANELA_REPETIDA_MIN * 60_000) },
+          enviadaEm: { gte: new Date(desde) },
         },
         select: { id: true },
       });
@@ -1331,11 +1345,6 @@ export async function prepararEnvio(
         return descartar(
           `O mesmo texto já foi para este número há menos de ${JANELA_REPETIDA_MIN} minutos.`,
         );
-      const ultimaEntrada = await tx.mensagem.findFirst({
-        where: { unidadeId: m.unidadeId, telefone: { in: telefones }, direcao: 'entrada' },
-        orderBy: { criadoEm: 'desc' },
-        select: { criadoEm: true },
-      });
       proativa = ehProativa(ultimaEntrada?.criadoEm.getTime() ?? null, agora.getTime());
     }
     if (proativa) {

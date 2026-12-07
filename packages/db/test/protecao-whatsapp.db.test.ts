@@ -108,6 +108,28 @@ describe('proteção dos números de WhatsApp', () => {
     expect((await situacao(repetida.id)).erro).toContain('menos de 10 minutos');
   });
 
+  it('o cliente escreveu de novo: a mesma resposta sai (pediu o menu duas vezes)', async () => {
+    const u = await novaUnidade();
+    await entrada(u, '5511970000013', 'menu', antes(6));
+    await naMinha((tx) =>
+      tx.mensagem.create({
+        data: {
+          unidadeId: u,
+          telefone: '5511970000013',
+          direcao: 'saida',
+          texto: 'Como posso ajudar?',
+          status: 'enviada',
+          enviadaEm: antes(5),
+        },
+      }),
+    );
+    await entrada(u, '5511970000013', 'menu', antes(1));
+    const deNovo = await automatica(u, '5511970000013', 'Como posso ajudar?');
+    expect(await prepararEnvio(prisma, conta, deNovo.id, agora)).toMatchObject({
+      tipo: 'enviar',
+    });
+  });
+
   it('número pausado segura a proativa até o fim da pausa; a resposta sai', async () => {
     const u = await novaUnidade();
     const ate = new Date(agora.getTime() + 2 * 3_600_000);

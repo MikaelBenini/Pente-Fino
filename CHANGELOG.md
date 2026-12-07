@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (revisão de defeitos do bot, 07/12/2026)
+
+- **Resposta igual barrada:** se o cliente pedia o menu, os preços ou o mesmo item duas vezes em 10 minutos, a segunda resposta era descartada pela proteção do número e ele ficava sem nada. Agora só cai como repetida o texto que já saiu depois da última mensagem do cliente (envio em dobro); quem escreve de novo sempre recebe resposta.
+- **Foto, figurinha ou áudio na conversa com a IA** (modos "conversando" e "sempre") não vão mais para a IA, que respondia de novo à pergunta anterior.
+
 ### Corrigido (assistente com IA no WhatsApp, 07/12/2026)
 
 - **A IA parava de responder quando a conversa começava sem texto** (clique num anúncio, foto ou figurinha): a mensagem vazia ia para a IA e o provedor recusava a conversa inteira por 24 h. Mensagens sem texto agora ficam fora do histórico.

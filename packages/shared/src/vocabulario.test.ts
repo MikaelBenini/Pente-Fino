@@ -120,8 +120,9 @@ describe('exemplos dos formulários por segmento', () => {
 });
 
 describe('exemplos de pacote por segmento (reteste de 06/12/2026)', () => {
-  it('só a estética fala em drenagem; unhas sugere manutenções', async () => {
-    const { exemplosDoSegmento, SEGMENTOS } = await import('./index.js');
+  // Import estático (07/12/2026): o import('./index.js') carregava o pacote inteiro e estourava
+  // os 5 s com a máquina ocupada, falhando às vezes no `pnpm test`.
+  it('só a estética fala em drenagem; unhas sugere manutenções', () => {
     for (const s of SEGMENTOS) {
       const e = exemplosDoSegmento(s);
       expect(e.nomePacote.length).toBeGreaterThan(0);

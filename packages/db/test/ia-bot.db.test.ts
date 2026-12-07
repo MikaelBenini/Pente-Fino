@@ -141,6 +141,8 @@ describe('IA do bot no banco', () => {
     await fala(t, 'oi');
     expect((await fala(t, 'assistente')).r.paraIa).toBeDefined();
     expect((await fala(t, 'quero cortar o cabelo semana que vem')).r.paraIa).toBeDefined();
+    // Foto ou figurinha (sem texto) no meio da conversa com a IA não vai para ela (07/12/2026).
+    expect((await fala(t, '')).r.paraIa).toBeUndefined();
     const menu = await fala(t, 'menu');
     expect(menu.r.paraIa).toBeUndefined();
     expect(menu.texto).toContain('Como posso ajudar?');
