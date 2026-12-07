@@ -139,3 +139,24 @@ describe('situação da nota pelo webhook', () => {
     expect(aceitaStatusNota('cancelada', 'emitida')).toBe(false);
   });
 });
+
+describe('busca do serviço da prefeitura por código (07/12/2026)', () => {
+  const s = (id: string, descricao: string) => ({ id, descricao, iss: null });
+  const lista = [
+    s('a', '07.05 - Reparação de geologia e previdência citando 1.05'),
+    s('b', '01.05 - Licenciamento ou cessão de direito de uso de programas de computação'),
+    s('c', '01.05.01 - Subitem de programas'),
+    s('d', '11.05 - Rastreamento'),
+  ];
+  it('código exato primeiro, depois os subitens; o resto separado', async () => {
+    const { separarServicosMunicipais } = await import('./nota-fiscal.js');
+    const r = separarServicosMunicipais(lista, '1.05');
+    expect(r.doCodigo.map((x) => x.id)).toEqual(['b', 'c']);
+    expect(r.outros.map((x) => x.id)).toEqual(['a', 'd']);
+    expect(separarServicosMunicipais(lista, '01,05').doCodigo[0]!.id).toBe('b');
+  });
+  it('busca por nome não separa', async () => {
+    const { separarServicosMunicipais } = await import('./nota-fiscal.js');
+    expect(separarServicosMunicipais(lista, 'programa')).toEqual({ doCodigo: [], outros: lista });
+  });
+});

@@ -39,7 +39,7 @@ import {
   SearchX,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { Aviso } from '../aviso';
 import { IconeMarca } from '../marca';
@@ -345,6 +345,8 @@ function Formulario({
   const [telefone, setTelefone] = useState('');
   const [lembretes, setLembretes] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const quando = useRef<HTMLFieldSetElement>(null);
+  const [horarioTomado, setHorarioTomado] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [feito, setFeito] = useState<AgendamentoPublicoCriado | null>(null);
   const dias = useMemo(() => proximosDias(14), []);
@@ -562,6 +564,15 @@ function Formulario({
                   }),
                 );
               } catch (er) {
+                // Reteste de 07/12/2026: outra pessoa pegou o horário e o "Agendar 14h" continuava
+                // ativo. Tira a escolha, atualiza a lista (sem o horário ocupado) e leva até ela.
+                if (er instanceof ErroApi && er.status === 409) {
+                  setHorario(null);
+                  setHorarioTomado(`${er.message} A lista foi atualizada: escolha outro horário.`);
+                  await livres.refetch();
+                  quando.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  return;
+                }
                 setErro(
                   er instanceof ErroApi
                     ? (er.campos[0]?.mensagem ?? er.message)
@@ -641,8 +652,13 @@ function Formulario({
               </div>
             </fieldset>
 
-            <fieldset className="min-w-0">
+            <fieldset ref={quando} className="min-w-0 scroll-mt-24">
               <legend className="mb-2 text-lg font-semibold">3. Quando?</legend>
+              {horarioTomado && (
+                <div className="mb-3">
+                  <Aviso tom="aviso">{horarioTomado}</Aviso>
+                </div>
+              )}
               <div className="flex flex-col gap-3">
                 <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                   {dias.map((d) => {
@@ -710,7 +726,10 @@ function Formulario({
                           chip(horario?.inicio === inicio),
                           'min-w-18 font-denso text-lg tabular-nums',
                         )}
-                        onClick={() => setHorario({ inicio, profissionalId })}
+                        onClick={() => {
+                          setHorario({ inicio, profissionalId });
+                          setHorarioTomado(null);
+                        }}
                       >
                         {formatarHora(inicio)}
                       </button>

@@ -12,8 +12,9 @@ import {
   type ProntidaoNotaFiscal,
   type ResultadoAplicarNota,
   type ServicoMunicipal,
+  separarServicosMunicipais,
 } from '@pente-fino/shared';
-import { Botao, Campo, CampoTexto, Selecao } from '@pente-fino/ui';
+import { Botao, Campo, CampoTexto, ModalConfirmacao, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErroApi } from '@/lib/api';
@@ -119,6 +120,9 @@ export function NotaFiscalAdmin({ atual }: { atual: ConfigNotaFiscal }) {
   const [observacoes, setObservacoes] = useState(atual.observacoes);
   const [busca, setBusca] = useState('');
   const [servicos, setServicos] = useState<ServicoMunicipal[] | null>(null);
+  const [buscado, setBuscado] = useState('');
+  // O serviço escolhido, com código e descrição, para conferir antes de salvar.
+  const [escolhido, setEscolhido] = useState<ServicoMunicipal | null>(null);
   const [acao, setAcao] = useState<'buscar' | 'salvar' | 'aplicar' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendentes, setPendentes] = useState<string[]>([]);
@@ -150,11 +154,13 @@ export function NotaFiscalAdmin({ atual }: { atual: ConfigNotaFiscal }) {
         `${BASE}/servicos?busca=${encodeURIComponent(busca.trim())}`,
       );
       setServicos(r);
+      setBuscado(busca.trim());
       return r.length ? null : 'Nenhum serviço encontrado. Use o código do serviço abaixo.';
     });
 
   const escolher = (s: ServicoMunicipal) => {
     setServicoId(s.id);
+    setEscolhido(s);
     const [cod, ...resto] = s.descricao.split(' - ');
     if (cod) setCodigo(cod.trim());
     if (resto.length && !nome.trim()) setNome(resto.join(' - '));
@@ -189,8 +195,17 @@ export function NotaFiscalAdmin({ atual }: { atual: ConfigNotaFiscal }) {
         : 'Salvo. A nota está desligada para as assinaturas novas.';
     });
 
+  // Reteste do admin de 07/12/2026: antes de aplicar às assinaturas atuais, diz quantas e confirma.
+  const [confirmarAplicar, setConfirmarAplicar] = useState<number | null>(null);
+  const pedirAplicar = () =>
+    executar('aplicar', async () => {
+      const r = await adminApi<{ assinaturas: number }>(`${BASE}/aplicar`);
+      setConfirmarAplicar(r.assinaturas);
+      return null;
+    });
   const aplicar = () =>
     executar('aplicar', async () => {
+      setConfirmarAplicar(null);
       const r = await adminApi<ResultadoAplicarNota>(`${BASE}/aplicar`, { metodo: 'POST' });
       setAplicado(r);
       return `Aplicado em ${r.aplicadas} assinatura(s).`;
@@ -233,28 +248,30 @@ export function NotaFiscalAdmin({ atual }: { atual: ConfigNotaFiscal }) {
         </Botao>
       </div>
       {servicos && servicos.length > 0 && (
-        <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto rounded-md border border-borda p-1">
-          {servicos.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => escolher(s)}
-                className="min-h-11 w-full rounded px-2 text-left text-sm hover:bg-fundo"
-              >
-                {s.descricao}
-                {!!s.iss && <span className="text-tinta-suave"> · ISS {texto(s.iss)}%</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ResultadoServicos lista={servicos} busca={buscado} onEscolher={escolher} />
       )}
       {servicoId && (
-        <p className="text-sm">
-          Serviço da prefeitura escolhido.{' '}
-          <button type="button" className="underline" onClick={() => setServicoId(null)}>
+        <div className="flex flex-col gap-1 rounded-md border border-borda-forte p-3 text-sm">
+          <p className="font-semibold">Serviço da prefeitura escolhido</p>
+          <p>
+            {escolhido
+              ? escolhido.descricao
+              : `Código ${codigo || 'sem código'}${nome ? ` · ${nome}` : ''}`}
+          </p>
+          <p className="text-tinta-suave">
+            Vai para o Asaas ao salvar: código {codigo || 'em branco'}, ISS {iss || '0'}%.
+          </p>
+          <button
+            type="button"
+            className="self-start underline"
+            onClick={() => {
+              setServicoId(null);
+              setEscolhido(null);
+            }}
+          >
             Usar só o código
           </button>
-        </p>
+        </div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
@@ -337,11 +354,27 @@ export function NotaFiscalAdmin({ atual }: { atual: ConfigNotaFiscal }) {
           variante="secundario"
           carregando={acao === 'aplicar'}
           disabled={!atual.ativa}
-          onClick={aplicar}
+          onClick={pedirAplicar}
         >
           Aplicar às assinaturas atuais
         </Botao>
       </div>
+      <ModalConfirmacao
+        aberto={confirmarAplicar !== null}
+        titulo="Aplicar às assinaturas atuais?"
+        textoConfirmar={
+          confirmarAplicar === 1
+            ? 'Aplicar a 1 assinatura'
+            : `Aplicar a ${confirmarAplicar ?? 0} assinaturas`
+        }
+        onCancelar={() => setConfirmarAplicar(null)}
+        onConfirmar={() => void aplicar()}
+        descricao={
+          confirmarAplicar === 0
+            ? 'Nenhuma assinatura ativa no Asaas agora: nada muda.'
+            : `${confirmarAplicar} ${confirmarAplicar === 1 ? 'assinatura passa' : 'assinaturas passam'} a emitir nota com a configuração salva (código ${atual.codigoServico || 'sem código'}, ISS ${texto(atual.iss)}%), a partir da próxima cobrança.`
+        }
+      />
       {erro && (
         <Aviso tom="erro">
           {erro}
@@ -397,5 +430,60 @@ export function NotasNaSaude({ n }: { n: NotasFiscaisNaSaude }) {
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * Lista da busca: por código, o código exato e os subitens vêm primeiro, separados das descrições
+ * que só citam o número (reteste do admin de 07/12/2026).
+ */
+function ResultadoServicos({
+  lista,
+  busca,
+  onEscolher,
+}: {
+  lista: ServicoMunicipal[];
+  busca: string;
+  onEscolher: (s: ServicoMunicipal) => void;
+}) {
+  const { doCodigo, outros } = separarServicosMunicipais(lista, busca);
+  const item = (s: ServicoMunicipal) => (
+    <li key={s.id}>
+      <button
+        type="button"
+        onClick={() => onEscolher(s)}
+        className="min-h-11 w-full rounded px-2 text-left text-sm hover:bg-fundo"
+      >
+        {s.descricao}
+        {!!s.iss && <span className="text-tinta-suave"> · ISS {texto(s.iss)}%</span>}
+      </button>
+    </li>
+  );
+  return (
+    <div className="flex max-h-72 flex-col gap-2 overflow-y-auto rounded-md border border-borda p-2">
+      {doCodigo.length > 0 && (
+        <>
+          <p className="px-2 text-sm font-semibold">Código {busca}</p>
+          <ul aria-label={`Código ${busca}`} className="flex flex-col gap-1">
+            {doCodigo.map(item)}
+          </ul>
+        </>
+      )}
+      {outros.length > 0 && (
+        <>
+          {doCodigo.length > 0 && (
+            <p className="px-2 pt-1 text-sm font-semibold text-tinta-suave">
+              Outros que citam “{busca}”
+            </p>
+          )}
+          <ul
+            aria-label={doCodigo.length ? `Outros que citam ${busca}` : 'Serviços encontrados'}
+            className="flex flex-col gap-1"
+          >
+            {outros.map(item)}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

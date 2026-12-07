@@ -131,6 +131,14 @@ export class AdminNotaFiscalController {
     return this.noAsaas(() => this.provedor.servicosMunicipais((busca ?? '').trim().slice(0, 60)));
   }
 
+  @Get('aplicar')
+  @ApiOperation({
+    summary: 'Quantas assinaturas recebem a configuração ao aplicar (para a confirmação)',
+  })
+  async quantasAplicar(): Promise<{ assinaturas: number }> {
+    return { assinaturas: (await assinaturasAsaasPlataforma(this.banco.prisma)).length };
+  }
+
   @Post('aplicar')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

@@ -133,6 +133,43 @@ export interface ServicoMunicipal {
   iss: number | null;
 }
 
+/** "01.05" e "1.05" são o mesmo código: tira os zeros à esquerda de cada parte. */
+export const normalizarCodigoServico = (codigo: string) =>
+  codigo
+    .trim()
+    .replace(/,/g, '.')
+    .split('.')
+    .map((p) => p.replace(/^0+(?=\d)/, ''))
+    .join('.');
+
+/** Código do item da lista (o que vem antes de " - " na descrição do Asaas). */
+export const codigoDoServicoMunicipal = (s: ServicoMunicipal) =>
+  normalizarCodigoServico(s.descricao.split(' - ')[0] ?? '');
+
+/**
+ * Resultado da busca por serviço da prefeitura (reteste do admin de 07/12/2026: buscar "1.05"
+ * trazia geologia e previdência misturados com o de software). Busca que é um código separa o
+ * código exato e os subitens dele das descrições que só citam o número.
+ */
+export function separarServicosMunicipais(
+  lista: readonly ServicoMunicipal[],
+  busca: string,
+): { doCodigo: ServicoMunicipal[]; outros: ServicoMunicipal[] } {
+  const termo = busca.trim();
+  if (!/^\d+([.,]\d+)*$/.test(termo)) return { doCodigo: [], outros: [...lista] };
+  const alvo = normalizarCodigoServico(termo);
+  const doCodigo: ServicoMunicipal[] = [];
+  const outros: ServicoMunicipal[] = [];
+  for (const s of lista) {
+    const c = codigoDoServicoMunicipal(s);
+    (c === alvo || c.startsWith(`${alvo}.`) ? doCodigo : outros).push(s);
+  }
+  doCodigo.sort((a, b) =>
+    codigoDoServicoMunicipal(a) === alvo ? -1 : codigoDoServicoMunicipal(b) === alvo ? 1 : 0,
+  );
+  return { doCodigo, outros };
+}
+
 export interface ResultadoAplicarNota {
   aplicadas: number;
   falhas: { conta: string; motivo: string }[];
