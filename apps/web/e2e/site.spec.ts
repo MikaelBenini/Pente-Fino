@@ -19,7 +19,10 @@ test('página inicial: os produtos, as telas em slides e o teste do bot', async 
   await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeEnabled();
   await page.getByRole('link', { name: 'Testar o bot grátis' }).click();
   await expect(page).toHaveURL(/licenca=atendimento/);
-  await expect(page.getByText(/Agenda, mais R\$ 10,00/)).toBeVisible();
+  // 07/12/2026: o plano do bot não leva o nome nem os limites do plano Agenda.
+  await expect(page.getByText('1 número de WhatsApp', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('até 2 profissionais')).toHaveCount(0);
+  await expect(page.getByText(/Agenda \(adicional\), mais R\$ 10,00/)).toBeVisible();
 });
 
 test('página da barbearia apresenta a proposta e leva ao teste grátis', async ({ page }) => {
@@ -140,7 +143,10 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
 }) => {
   await page.goto('/planos');
   await expect(page.getByText(/bot está em construção/)).toHaveCount(0);
-  await expect(page.getByText(/Está incluso no Pro e no Premium, sem custo extra/)).toBeAttached();
+  await expect(page.getByText(/Está incluso no Pro e no Premium; no Básico/)).toBeAttached();
+  // O bot sozinho é o Bot de WhatsApp (não "Licença Atendimento"), e marcar exige a Agenda.
+  await expect(page.getByText(/Bot de WhatsApp, R\$ 49,90 por mês por número/)).toBeAttached();
+  await expect(page.getByText(/Licença Atendimento/)).toHaveCount(0);
   await expect(page.getByText('economize até R$ 504/ano').first()).toBeVisible();
   const ld = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').first().textContent())!,

@@ -18,7 +18,7 @@ export function rotulosDasContas(contas: readonly ContaNaPlataforma[]): Map<stri
     contas.map((c) => [
       c.id,
       (vezes.get(c.nome.trim().toLowerCase()) ?? 0) > 1
-        ? `${c.nome} · ${NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]} · ${NOME_PLANO[c.plano]} · desde ${formatarData(c.criadaEm)}`
+        ? `${c.nome} · ${NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]}${c.licenca === 'atendimento' ? '' : ` · ${NOME_PLANO[c.plano]}`} · desde ${formatarData(c.criadaEm)}`
         : c.nome,
     ]),
   );

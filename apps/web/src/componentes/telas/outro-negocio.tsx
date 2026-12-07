@@ -10,6 +10,7 @@ import {
   licencaDoProduto,
   NOME_PRODUTO,
   NOME_PLANO,
+  nomeDoPlano,
   PRODUTOS,
   PLANOS_DA_LICENCA,
   precoPorMes,
@@ -101,7 +102,7 @@ export function TelaOutroNegocio() {
             rotulo="Plano"
             value={plano}
             onChange={(e) => setPlano(e.target.value as PlanoConta)}
-            opcoes={planos.map((p) => ({ valor: p, rotulo: NOME_PLANO[p] }))}
+            opcoes={planos.map((p) => ({ valor: p, rotulo: nomeDoPlano(p, licenca) }))}
           />
         )}
         <p className="text-sm">

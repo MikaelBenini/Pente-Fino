@@ -10,6 +10,7 @@ import {
   dataLocal,
   gerarSlug,
   NOME_PLANO,
+  nomeDoPlano,
   type VendaCriada,
   type VendasDoVendedor,
   type VenderContaEntrada,
@@ -141,7 +142,7 @@ export class AdminVendasService {
       expiraEm,
     });
     const mensagem =
-      `Olá, ${d.dono.nome}! Sua conta da ${d.barbearia} no Pente Fino (${NOME_PLANO[d.plano]}) está pronta. ` +
+      `Olá, ${d.dono.nome}! Sua conta da ${d.barbearia} no Pente Fino (${'erro' in licencaNova ? NOME_PLANO[d.plano] : nomeDoPlano(d.plano, licencaNova.licenca)}) está pronta. ` +
       `Crie sua senha por este link: ${linkConvite}`;
     return {
       contaId,

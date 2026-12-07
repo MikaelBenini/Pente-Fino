@@ -13,6 +13,7 @@ import {
   PLANOS_DA_LICENCA,
   type Licenca,
   NOME_PLANO,
+  nomeDoPlano,
   valorDaCobranca,
   podeContratarAutomacoes,
   type AssinarEntrada,
@@ -124,13 +125,13 @@ export class CobrancaService {
     if (!PLANOS_DA_LICENCA[conta.licenca].includes(d.plano))
       throw Erros.requisicaoInvalida(
         'limite_plano',
-        `A Licença ${NOME_LICENCA[conta.licenca]} não tem o plano ${NOME_PLANO[d.plano]}.`,
+        `O produto ${NOME_LICENCA[conta.licenca]} não tem o plano ${NOME_PLANO[d.plano]}.`,
       );
     const limite = limitesDaConta(d.plano, conta.licenca, unidades);
     if (unidades > limite.unidades || profissionais > limite.profissionais)
       throw Erros.requisicaoInvalida(
         'limite_plano',
-        `O plano ${NOME_PLANO[d.plano]} vai até ${limite.unidades} unidade(s) e ${limite.profissionais} profissionais; hoje a conta tem ${unidades} e ${profissionais}. Escolha um plano maior.`,
+        `O plano ${nomeDoPlano(d.plano, conta.licenca)} vai até ${limite.unidades} unidade(s) e ${limite.profissionais} profissionais; hoje a conta tem ${unidades} e ${profissionais}. Escolha um plano maior.`,
       );
 
     const clienteId =

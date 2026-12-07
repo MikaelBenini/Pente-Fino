@@ -23,6 +23,7 @@ import {
   NOME_LICENCA,
   produtoDaConta,
   NOME_PLANO,
+  nomeDoPlano,
   PLANOS_DA_LICENCA,
   origemCadastroSchema,
   etapaAtualDoFunil,
@@ -45,6 +46,7 @@ import {
   type SessaoSuporteAberta,
   temAgenda,
   type Licenca,
+  type PlanoConta,
 } from '@pente-fino/shared';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
@@ -74,6 +76,12 @@ function traduzir(e: unknown): never {
  * Ações da administração numa conta: cada uma passa por uma função do banco, fica na auditoria
  * da plataforma com o motivo e vale na hora para a barbearia (as travas esquecem o que guardaram).
  */
+/** Nome na cobrança: o Bot de WhatsApp não leva o nome do plano interno ("Agenda"). */
+const nomeNaCobranca = (plano: PlanoConta, licenca: Licenca) =>
+  licenca === 'atendimento'
+    ? nomeDoPlano(plano, licenca)
+    : `${NOME_LICENCA[licenca]} ${NOME_PLANO[plano]}`;
+
 @Injectable()
 export class AdminContasService {
   private readonly logger = new Logger('Administração');
@@ -275,7 +283,7 @@ export class AdminContasService {
             automacoes,
             licenca,
           ),
-          descricao: `Pente Fino ${NOME_LICENCA[licenca]} ${NOME_PLANO[d.plano]} (${d.ciclo})`,
+          descricao: `Pente Fino ${nomeNaCobranca(d.plano, licenca)} (${d.ciclo})`,
         });
         asaas = 'atualizado';
       } catch (e) {
@@ -332,7 +340,7 @@ export class AdminContasService {
             antes.automacoes === true,
             licenca,
           ),
-          descricao: `Pente Fino ${NOME_LICENCA[licenca]} ${NOME_PLANO[d.plano]}${antes.automacoes === true ? ' + Automações' : ''} (${d.ciclo})`,
+          descricao: `Pente Fino ${nomeNaCobranca(d.plano, licenca)}${antes.automacoes === true ? ' + Automações' : ''} (${d.ciclo})`,
         });
         asaas = 'atualizado';
       } catch (e) {
@@ -391,7 +399,7 @@ export class AdminContasService {
             antes.automacoes === true,
             d.licenca,
           ),
-          descricao: `Pente Fino ${NOME_LICENCA[d.licenca]} ${NOME_PLANO[ficha.plano]} (${ficha.ciclo})`,
+          descricao: `Pente Fino ${nomeNaCobranca(ficha.plano, d.licenca)} (${ficha.ciclo})`,
         });
         asaas = 'atualizado';
       } catch (e) {

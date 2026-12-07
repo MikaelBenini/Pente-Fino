@@ -7,8 +7,9 @@ import {
   type Ciclo,
   DIAS_TESTE,
   formatarMoeda,
-  LIMITES_PLANO,
   NOME_PLANO,
+  nomeDoPlano,
+  textoLimitesDoPlano,
   LICENCAS_A_VENDA,
   NOME_PRODUTO,
   produtoDaConta,
@@ -47,12 +48,6 @@ import { vocabularioDaTela } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { CampoSenha } from '../campo-senha';
 import { eventoGoogle } from '../site/tag-google';
-
-function limitePlano(p: PlanoConta) {
-  if (p === 'premium') return 'Várias unidades · profissionais ilimitados';
-  const l = LIMITES_PLANO[p];
-  return `${l.unidades} unidade, até ${l.profissionais} profissionais`;
-}
 
 /** "(11) 98888-7777" enquanto digita; aceita colar com +55. */
 function mascaraWhatsapp(v: string): string {
@@ -327,7 +322,9 @@ export function FormularioCadastro() {
             </label>
           ))}
         </div>
-        <p className="mt-1.5 text-sm text-acao-texto">No anual, {textoEconomiaAnual(tabela)}.</p>
+        <p className="mt-1.5 text-sm text-acao-texto">
+          No anual, {textoEconomiaAnual(tabela, licenca)}.
+        </p>
       </fieldset>
       <fieldset className="min-w-0">
         <legend className="mb-1.5 text-sm font-medium">
@@ -354,7 +351,7 @@ export function FormularioCadastro() {
               />
               <span className="flex flex-1 flex-col">
                 <span className="font-semibold">
-                  {NOME_PLANO[p]} ·{' '}
+                  {nomeDoPlano(p, licenca)} ·{' '}
                   {descontoDe(p) > 0 && (
                     <s className="font-denso font-normal text-tinta-suave tabular-nums">
                       <span className="sr-only">de </span>
@@ -372,7 +369,7 @@ export function FormularioCadastro() {
                     {formatarMoeda(porMesDe(p) * 12)} por ano, numa cobrança só
                   </span>
                 )}
-                <span className="text-sm text-tinta-suave">{limitePlano(p)}</span>
+                <span className="text-sm text-tinta-suave">{textoLimitesDoPlano(p, licenca)}</span>
               </span>
             </label>
           ))}
@@ -406,15 +403,16 @@ export function FormularioCadastro() {
             />
             <span className="flex flex-col">
               <span className="font-semibold">
-                Agenda, mais{' '}
+                Agenda (adicional), mais{' '}
                 {formatarMoeda(
                   PRECO_AGENDA_ATENDIMENTO[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'],
                 )}
                 /mês
               </span>
               <span className="text-sm text-tinta-suave">
-                Para quem atende com horário marcado: o cliente marca pelo link e pela conversa,
-                recebe lembrete e remarca sozinho. Dá para ligar depois, na Assinatura.
+                Para quem atende com horário marcado: o cliente marca pelo link e pela conversa com
+                o bot, recebe lembrete e remarca sozinho. Sem ela, o bot responde, mostra produtos e
+                preços e passa para a equipe. Dá para ligar depois, na Assinatura.
               </span>
             </span>
           </label>
@@ -446,7 +444,8 @@ export function FormularioCadastro() {
           {cupomAtivo && descontoDe(plano) > 0
             ? `. Cupom ${cupomAtivo.codigo} aplicado: ${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto.`
             : cupomAtivo
-              ? `. No ${NOME_PLANO.agenda}, o cupom ${cupomAtivo.codigo} vale com as Automações.`
+              ? // As Automações deixaram de ser vendidas no Agenda (27/11/2026): o cupom não entra.
+                `. O cupom ${cupomAtivo.codigo} não vale no plano ${NOME_PLANO.agenda}; vale do Básico para cima.`
               : '.'}
         </p>
       )}

@@ -2,6 +2,7 @@
 
 import {
   NOME_PLANO,
+  nomeDoPlano,
   licencaDoProduto,
   NOME_PRODUTO,
   PLANOS_DA_LICENCA,
@@ -225,7 +226,7 @@ export function NovaVenda({
               onChange={(e) => setPlano(e.target.value as typeof plano)}
               opcoes={PLANOS_DA_LICENCA[licenca].map((p) => ({
                 valor: p,
-                rotulo: `${NOME_PLANO[p]} · ${formatarMoeda(precoPorMes(p, ciclo, 1, tabelaHoje, false, licenca))}/mês`,
+                rotulo: `${nomeDoPlano(p, licenca)} · ${formatarMoeda(precoPorMes(p, ciclo, 1, tabelaHoje, false, licenca))}/mês`,
               }))}
             />
             <Selecao
@@ -280,7 +281,7 @@ export function NovaVenda({
               Resumo
             </h3>
             <p>
-              {barbearia.trim() || 'Barbearia sem nome'} · {NOME_PLANO[plano]} {ciclo} ·{' '}
+              {barbearia.trim() || 'Barbearia sem nome'} · {nomeDoPlano(plano, licenca)} {ciclo} ·{' '}
               {formatarMoeda(precoMes)}/mês
               {ciclo === 'anual' ? ` (${formatarMoeda(precoMes * 12)} por ano)` : ''}
               {cupom.trim() ? `, antes do cupom ${cupom.trim()}` : ''}.

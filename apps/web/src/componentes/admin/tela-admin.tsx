@@ -9,6 +9,7 @@ import {
   NOME_PRODUTO,
   produtoDaConta,
   NOME_PLANO,
+  nomeDoPlano,
   PLANOS,
   TOTAL_PASSOS_ATIVACAO,
   SEM_ORIGEM,
@@ -458,7 +459,7 @@ function baixarCsv(contas: ContaNaPlataforma[]) {
     ...contas.map((c) => [
       c.nome,
       NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)],
-      NOME_PLANO[c.plano],
+      nomeDoPlano(c.plano, c.licenca),
       c.ciclo,
       NOME_STATUS[c.status],
       formatarData(c.criadaEm),
@@ -738,7 +739,7 @@ function ContasAdmin({
                         </span>
                       </th>
                       <td className={td}>
-                        {NOME_PLANO[c.plano]} · {c.ciclo}
+                        {nomeDoPlano(c.plano, c.licenca)} · {c.ciclo}
                         {c.licenca !== 'barbearia' && (
                           <span className="block text-xs text-tinta-suave">
                             {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]}

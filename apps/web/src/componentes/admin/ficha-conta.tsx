@@ -10,6 +10,7 @@ import {
   lerMoeda,
   NOME_FORMA_MANUAL,
   NOME_PLANO,
+  nomeDoPlano,
   licencaDoProduto,
   NOME_PRODUTO,
   PLANOS_DA_LICENCA,
@@ -279,7 +280,8 @@ export function FichaConta({
                         {c.nome}
                         <span className="font-normal text-tinta-suave">
                           {NOME_PRODUTO[produtoDaConta(c.licenca, c.segmento)]} ·{' '}
-                          {NOME_PLANO[c.plano]} · {NOME_STATUS[c.status]}
+                          {c.licenca === 'atendimento' ? '' : `${NOME_PLANO[c.plano]} · `}
+                          {NOME_STATUS[c.status]}
                         </span>
                       </button>
                     </li>
@@ -480,7 +482,8 @@ function Conteudo({
         <div>
           <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">Plano</dt>
           <dd className="font-semibold">
-            {NOME_PRODUTO[produtoAtual]} · {NOME_PLANO[f.plano]} · {f.ciclo} ·{' '}
+            {NOME_PRODUTO[produtoAtual]}
+            {f.licenca === 'atendimento' ? '' : ` · ${NOME_PLANO[f.plano]}`} · {f.ciclo} ·{' '}
             {f.cobrancaAutomatica ? 'cobrança automática' : 'cobrança manual'}
           </dd>
         </div>
@@ -652,7 +655,7 @@ function Conteudo({
         {admin && (
           <Acao
             titulo="Produto e plano"
-            agora={`${NOME_PRODUTO[produtoAtual]} · ${NOME_PLANO[f.plano]} · ${f.ciclo}`}
+            agora={`${NOME_PRODUTO[produtoAtual]}${f.licenca === 'atendimento' ? '' : ` · ${NOME_PLANO[f.plano]}`} · ${f.ciclo}`}
             textoBotao="Salvar produto e plano"
             podeEnviar={
               motivoOk(motivoPlano) &&
@@ -686,7 +689,10 @@ function Conteudo({
                 rotulo="Plano"
                 value={plano}
                 onChange={(e) => setPlano(e.target.value as typeof plano)}
-                opcoes={planosDoProduto.map((p) => ({ valor: p, rotulo: NOME_PLANO[p] }))}
+                opcoes={planosDoProduto.map((p) => ({
+                  valor: p,
+                  rotulo: nomeDoPlano(p, licencaDoProduto(produto, f.segmento).licenca),
+                }))}
               />
               <Selecao
                 id="conta-ciclo"

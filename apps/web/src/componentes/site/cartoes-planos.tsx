@@ -4,7 +4,9 @@ import {
   type Ciclo,
   DIAS_TESTE,
   formatarMoeda,
-  LIMITES_PLANO,
+  PRECO_AGENDA_ATENDIMENTO,
+  PRECOS_LICENCA,
+  textoLimitesDoPlano,
   NOME_PLANO,
   PLANOS,
   type PlanoConta,
@@ -38,7 +40,7 @@ const DESTAQUES: Record<PlanoConta, readonly string[]> = {
     'Agenda online e link de agendamento',
     'Site do negócio',
     'Avisos no WhatsApp do negócio',
-    'Só o bot? Licença Atendimento, R$ 49,90 por mês',
+    `Só o bot? Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês`,
   ],
   basico: [
     'Agenda online, comanda e caixa',
@@ -67,11 +69,7 @@ const COR: Record<PlanoConta, string> = {
   premium: 'bg-plano-premium',
 };
 
-function limiteTexto(p: PlanoConta) {
-  const l = LIMITES_PLANO[p];
-  if (p === 'premium') return 'Unidades e profissionais ilimitados';
-  return `${l.unidades} unidade, até ${l.profissionais} profissionais`;
-}
+const limiteTexto = (p: PlanoConta) => textoLimitesDoPlano(p);
 
 /** Os três planos completos nos cartões; o Agenda fica na faixa logo abaixo. */
 const NOS_CARTOES = PLANOS.filter((p) => p !== 'agenda');
@@ -107,7 +105,7 @@ function FaixaAgenda({
           Plano {NOME_PLANO.agenda}: {limiteTexto('agenda')}.{' '}
           {DESTAQUES.agenda.slice(0, 3).join(', ')}.
           {!compacto &&
-            ' Quer o bot que responde e marca pela conversa, sem comanda nem caixa? A Licença Atendimento traz tudo isso por R$ 49,90 por mês.'}
+            ` Quer só o bot que responde no WhatsApp, sem comanda nem caixa? O Bot de WhatsApp sai por ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês; para ele marcar horário pela conversa, some a Agenda (mais ${formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)}).`}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
@@ -349,17 +347,17 @@ function AvisosEAutomacoes({ preco }: { preco: number }) {
       titulo: 'Avisos no WhatsApp',
       quem: 'Todos os planos',
       texto:
-        'Confirmação do agendamento e lembrete antes do horário, pelo número da barbearia. O cliente confirma pelo próprio lembrete.',
+        'Confirmação do agendamento e lembrete antes do horário, pelo número do negócio. O cliente confirma pelo próprio lembrete.',
     },
     {
       titulo: 'Bot que marca pela conversa',
-      quem: 'Pro e Premium; no Básico, com as Automações; ou só ele, na Licença Atendimento',
+      quem: 'Pro e Premium; no Básico, com as Automações; ou o Bot de WhatsApp com a Agenda',
       texto:
         'O cliente escreve e o bot responde pelo menu que você monta: vê preços e horários e marca o horário sozinho. Assistente com IA opcional.',
     },
     {
       titulo: 'Automações',
-      quem: `Adicional de ${formatarMoeda(preco)} por mês no Básico; já vêm no Pro, no Premium e na Licença Atendimento`,
+      quem: `Adicional de ${formatarMoeda(preco)} por mês no Básico; já vêm no Pro, no Premium e no Bot de WhatsApp`,
       texto:
         'Liberam o bot, a lista de espera, a pesquisa depois do atendimento, o retorno de quem sumiu, o aniversário e o aviso do clube.',
     },
