@@ -702,7 +702,7 @@ function OutrosNegocios({ aoTrocar }: { aoTrocar?: () => void }) {
             {o.segmento && (
               <span className="max-w-full truncate text-xs font-normal text-tinta-suave">
                 {NOME_PRODUTO[produtoDaConta(o.licenca, o.segmento)]}
-                {o.plano ? ` · ${NOME_PLANO[o.plano]}` : ''}
+                {o.plano && o.licenca !== 'atendimento' ? ` · ${NOME_PLANO[o.plano]}` : ''}
               </span>
             )}
           </span>

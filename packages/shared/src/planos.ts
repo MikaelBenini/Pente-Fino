@@ -45,6 +45,19 @@ export function nomeDoPlano(plano: PlanoConta, licenca: Licenca): string {
 }
 
 /**
+ * O que o plano comporta, numa linha, pela licença (pedido do dono em 07/12/2026: o cadastro do
+ * Bot de WhatsApp mostrava "Agenda · 1 unidade, até 2 profissionais", os limites do plano Agenda
+ * das outras licenças).
+ */
+export function textoLimitesDoPlano(plano: PlanoConta, licenca: Licenca = 'barbearia'): string {
+  if (licenca === 'atendimento')
+    return `1 número de WhatsApp (outro número por mais R$ ${(PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal / 100).toFixed(2).replace('.', ',')}/mês)`;
+  if (plano === 'premium') return 'Várias unidades · profissionais ilimitados';
+  const l = LIMITES_PLANO[plano];
+  return `${l.unidades} unidade, até ${l.profissionais} profissionais`;
+}
+
+/**
  * Limites da conta pela licença e pelo plano. Na Licença Atendimento cada número de WhatsApp
  * (unidade) é pago à parte e traz até 3 profissionais na agenda.
  */
@@ -75,7 +88,7 @@ export function verificarLimite(
     return `A Licença ${NOME_LICENCA.atendimento} traz ${PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais por número de WhatsApp. Para mais, fale com o suporte para adicionar um número ou passar para a licença completa do seu negócio.`;
   const nome =
     recurso === 'unidades' ? (limite === 1 ? 'unidade' : 'unidades') : 'profissionais ativos';
-  return `O plano ${NOME_PLANO[plano]} permite ${limite} ${nome}. ${conviteDoLimite(plano, recurso)}`;
+  return `O plano ${nomeDoPlano(plano, licenca)} permite ${limite} ${nome}. ${conviteDoLimite(plano, recurso)}`;
 }
 
 /**
@@ -292,22 +305,36 @@ export function resumoAnual(
   plano: PlanoConta,
   unidades = 1,
   tabela: TabelaPrecosPlanos = TABELA_PADRAO,
+  licenca: Licenca = 'barbearia',
 ): { total: number; economia: number } {
-  const total = precoPorMes(plano, 'anual', unidades, tabela) * 12;
-  return { total, economia: precoPorMes(plano, 'mensal', unidades, tabela) * 12 - total };
+  const total = precoPorMes(plano, 'anual', unidades, tabela, false, licenca) * 12;
+  return {
+    total,
+    economia: precoPorMes(plano, 'mensal', unidades, tabela, false, licenca) * 12 - total,
+  };
 }
 
 /**
  * Selo do anual, calculado (nunca digitado): "economize até R$ 504/ano" com o maior desconto
  * entre os planos. "2 meses grátis" não batia com a conta (R$ 156 contra R$ 159,80 no Básico).
  */
-export function textoEconomiaAnual(tabela: TabelaPrecosPlanos = TABELA_PADRAO): string {
-  const maior = Math.max(...PLANOS.map((p) => resumoAnual(p, 1, tabela).economia));
-  const reais = maior / 100;
-  const valor = Number.isInteger(reais)
+export function textoEconomiaAnual(
+  tabela: TabelaPrecosPlanos = TABELA_PADRAO,
+  /** Só os planos da licença (07/12/2026: o Bot de WhatsApp dizia "até R$ 504", o do Premium). */
+  licenca: Licenca = 'barbearia',
+): string {
+  const planos = PLANOS_DA_LICENCA[licenca];
+  const maior = Math.max(...planos.map((p) => resumoAnual(p, 1, tabela, licenca).economia));
+  if (planos.length === 1) return `economize ${reaisCurtos(maior)}/ano`;
+  return `economize até ${reaisCurtos(maior)}/ano`;
+}
+
+/** "R$ 504" ou "R$ 95,60": sem centavos quando é inteiro. */
+function reaisCurtos(centavos: number): string {
+  const reais = centavos / 100;
+  return Number.isInteger(reais)
     ? `R$ ${reais.toLocaleString('pt-BR')}`
     : `R$ ${reais.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  return `economize até ${valor}/ano`;
 }
 
 // ─── Recursos por plano (aplicados na API e na tela) ──────────────────────
@@ -526,15 +553,15 @@ export function conferirTrocaDePlano(d: {
   const bloqueios: string[] = [];
   if (!PLANOS_DA_LICENCA[licenca].includes(para))
     bloqueios.push(
-      `A Licença ${NOME_LICENCA[licenca]} não tem o plano ${NOME_PLANO[para]}. Para mudar de licença, fale com o suporte.`,
+      `A Licença ${NOME_LICENCA[licenca]} não tem o plano ${nomeDoPlano(para, licenca)}. Para mudar de licença, fale com o suporte.`,
     );
   if (uso.unidades > limite.unidades)
     bloqueios.push(
-      `O plano ${NOME_PLANO[para]} vai até ${plural(limite.unidades, 'unidade', 'unidades')}; a conta tem ${uso.unidades} ativas. Desative as que sobram em Configurações → Unidades.`,
+      `O plano ${nomeDoPlano(para, licenca)} vai até ${plural(limite.unidades, 'unidade', 'unidades')}; a conta tem ${uso.unidades} ativas. Desative as que sobram em Configurações → Unidades.`,
     );
   if (uso.profissionais > limite.profissionais)
     bloqueios.push(
-      `O plano ${NOME_PLANO[para]} vai até ${limite.profissionais} profissionais ativos; a conta tem ${uso.profissionais}. Registre a saída de quem não atende mais em Equipe.`,
+      `O plano ${nomeDoPlano(para, licenca)} vai até ${limite.profissionais} profissionais ativos; a conta tem ${uso.profissionais}. Registre a saída de quem não atende mais em Equipe.`,
     );
   // O WhatsApp conectado continua em todo plano (avisos do agendamento); sem o bot, ele só
   // deixa de responder sozinho.

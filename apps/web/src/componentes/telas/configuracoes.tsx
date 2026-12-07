@@ -14,6 +14,7 @@ import {
   NOME_PRODUTO,
   produtoDaConta,
   NOME_PLANO,
+  nomeDoPlano,
   NOMES_DIAS,
   NOMES_DIAS_CURTOS,
   podeNaUnidade,
@@ -177,7 +178,7 @@ function Barbearia() {
                   Plano
                 </dt>
                 <dd className="text-xl font-semibold">
-                  {NOME_PLANO[c.plano]}{' '}
+                  {nomeDoPlano(c.plano, c.licenca)}{' '}
                   <span className="text-base font-normal text-tinta-suave">
                     · {c.ciclo === 'anual' ? 'anual' : 'mensal'}
                   </span>

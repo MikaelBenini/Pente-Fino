@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (planos por produto, 07/12/2026)
+
+- **Cadastro do Bot de WhatsApp:** o plano aparece como "Bot de WhatsApp · R$ 49,90/mês · 1 número de WhatsApp", não mais como "Agenda, 1 unidade, até 2 profissionais". A economia no anual conta só o Bot de WhatsApp. A Agenda aparece como adicional, com o que o bot faz sem ela.
+- **Cupom no plano Agenda:** o cadastro avisa que o cupom não vale no Agenda. Antes dizia que valia com as Automações, que deixaram de ser vendidas nesse plano.
+- **Site (Planos e perguntas):** "Licença Atendimento" virou Bot de WhatsApp, com o preço tirado da tabela. O site dizia que o bot marcava horário sem a Agenda; agora diz que, para marcar, é preciso somar a Agenda. Também troca "barbeiro" por "profissional" e "WhatsApp da barbearia" por "do negócio" nos textos gerais.
+- **Nome do plano em toda parte:** Configurações, Assinatura, troca de negócio, admin (lista, ficha, nova venda, exportação), mensagens da API e descrição da cobrança mostram "Bot de WhatsApp" nas contas desse produto, não "Agenda".
+
 ### Corrigido (link de agendamento, 07/12/2026)
 
 - **Horário tomado por outra pessoa:** quando o horário escolhido é ocupado antes de enviar, o link tira a escolha, atualiza a lista sem esse horário e mostra, junto dos horários, o aviso para escolher outro. Antes, "Agendar 14h" continuava ativo depois da recusa.

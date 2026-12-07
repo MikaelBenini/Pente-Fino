@@ -2,6 +2,7 @@ import {
   DIAS_TESTE,
   formatarMoeda,
   PRECO_AGENDA_ATENDIMENTO,
+  PRECOS_LICENCA,
   precoPorMes,
   textoEconomiaAnual,
 } from '@pente-fino/shared';
@@ -39,12 +40,11 @@ const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'O que conta como profissional?',
     resposta:
-      'Cada barbeiro ativo que atende na agenda. Dono, gestor e recepção não contam no limite.',
+      'Cada profissional ativo que atende na agenda. Dono, gestor e recepção não contam no limite.',
   },
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
-    resposta:
-      'Não. Ele usa o WhatsApp da própria barbearia, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium, sem custo extra; no Agenda e no Básico, com as Automações (mais R$ 10 por mês).',
+    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, com as Automações (mais R$ 10 por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês por número.`,
   },
   {
     pergunta: 'E os meus dados se eu sair?',

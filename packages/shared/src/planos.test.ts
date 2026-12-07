@@ -18,6 +18,9 @@ import {
   textoRecursoBloqueado,
   resumoAnual,
   verificarLimite,
+  nomeDoPlano,
+  textoLimitesDoPlano,
+  textoEconomiaAnual,
 } from './planos.js';
 import { valorDaCobranca } from './assinatura.js';
 
@@ -354,5 +357,21 @@ describe('oQueOPlanoJaTem (oferta de outro plano)', () => {
     expect(r.at(-1)).toBe('Até 2 tatuadores');
     expect(r.join(' ')).not.toMatch(/[Cc]omanda/);
     expect(oQueOPlanoJaTem('premium').at(-1)).toBe('Profissionais e unidades sem limite');
+  });
+});
+
+describe('textos do plano pela licença (07/12/2026)', () => {
+  it('o Bot de WhatsApp não herda o nome nem os limites do plano Agenda', () => {
+    expect(nomeDoPlano('agenda', 'atendimento')).toBe('Bot de WhatsApp');
+    expect(textoLimitesDoPlano('agenda', 'atendimento')).toBe(
+      '1 número de WhatsApp (outro número por mais R$ 29,90/mês)',
+    );
+    expect(textoLimitesDoPlano('agenda')).toBe('1 unidade, até 2 profissionais');
+    expect(textoLimitesDoPlano('premium')).toBe('Várias unidades · profissionais ilimitados');
+  });
+
+  it('a economia no anual conta só os planos da licença', () => {
+    expect(textoEconomiaAnual(undefined, 'atendimento')).toBe('economize R$ 96/ano');
+    expect(textoEconomiaAnual()).toMatch(/^economize até R\$ /);
   });
 });

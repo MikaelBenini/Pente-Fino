@@ -761,7 +761,7 @@ function MudarPlano({
     [chaveAssinatura],
   );
   const p = previa.data;
-  const nomeNovo = `${NOME_PLANO[para]}${automacoes ? ' com as Automações' : ''}`;
+  const nomeNovo = `${nomeDoPlano(para, licenca)}${automacoes ? ' com as Automações' : ''}`;
 
   async function aplicar() {
     setConfirmar(false);
@@ -809,7 +809,7 @@ function MudarPlano({
                 : 'border-borda hover:border-borda-forte',
             )}
           >
-            {o === atual ? `${NOME_PLANO[o]} (atual)` : NOME_PLANO[o]}
+            {o === atual ? `${nomeDoPlano(o, licenca)} (atual)` : nomeDoPlano(o, licenca)}
           </button>
         ))}
       </div>
@@ -827,12 +827,13 @@ function MudarPlano({
           diz que está calculando ou por que não deu. */}
       {!igual && previa.isPending && (
         <p role="status" className="text-sm text-tinta-suave">
-          Calculando o preço do {NOME_PLANO[para]}…
+          Calculando o preço do {nomeDoPlano(para, licenca)}…
         </p>
       )}
       {!igual && previa.isError && (
         <Aviso tom="erro">
-          Não foi possível calcular o preço do {NOME_PLANO[para]}: {mensagemDe(previa.error)}{' '}
+          Não foi possível calcular o preço do {nomeDoPlano(para, licenca)}:{' '}
+          {mensagemDe(previa.error)}{' '}
           <button
             type="button"
             onClick={() => void previa.refetch()}

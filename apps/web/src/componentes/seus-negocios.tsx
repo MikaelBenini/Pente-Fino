@@ -39,7 +39,11 @@ export function SeusNegocios() {
             <p className="flex items-baseline justify-between gap-2">
               <span className="truncate font-semibold">{n.nome}</span>
               <span className="shrink-0 text-xs text-tinta-suave">
-                {n.atual ? 'Você está aqui' : `Licença ${NOME_LICENCA[n.licenca]}`}
+                {n.atual
+                  ? 'Você está aqui'
+                  : n.licenca === 'atendimento'
+                    ? 'Bot de WhatsApp'
+                    : NOME_LICENCA[n.licenca]}
               </span>
             </p>
             <dl className="grid grid-cols-2 gap-2 text-sm">
