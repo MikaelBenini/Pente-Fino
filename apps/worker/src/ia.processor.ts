@@ -19,6 +19,7 @@ import { ErroProvedorIa, responderComIa, type FerramentaIa } from '@pente-fino/i
 import {
   ESPERA_ATENDENTE_MAX_MIN,
   TEXTO_AVISO_IA,
+  TEXTO_IA_FALHOU,
   TEXTO_IA_INDISPONIVEL,
   TENTATIVAS_REPETIVEIS,
   type TrabalhoIa,
@@ -110,7 +111,8 @@ export function processadorDaIa(dep: DependenciasDaIa) {
       });
     } catch (e) {
       if (!(e instanceof ErroProvedorIa)) throw e;
-      await enviar([TEXTO_IA_INDISPONIVEL], false);
+      // Nunca deixa o cliente sem resposta: chama a equipe (o aviso repetido era barrado).
+      await enviar([TEXTO_IA_FALHOU], true);
       // Só o dono resolve: avisa na central (uma vez por dia e motivo).
       if (
         e.motivo === 'chave_invalida' ||

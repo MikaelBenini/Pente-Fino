@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (assistente com IA no WhatsApp, 07/12/2026)
+
+- **A IA parava de responder quando a conversa começava sem texto** (clique num anúncio, foto ou figurinha): a mensagem vazia ia para a IA e o provedor recusava a conversa inteira por 24 h. Mensagens sem texto agora ficam fora do histórico.
+- **O cliente ficava sem resposta quando a IA falhava:** o mesmo aviso "não está disponível" repetido era barrado pela proteção do número. Agora o bot avisa que chamou a equipe e a conversa passa para o atendimento.
+- **Sem precisar digitar ASSISTENTE:** o menu diz "escreva sua dúvida do seu jeito, que o nosso assistente automático responde". O que o menu não entende já ia para a IA; só o texto do convite confundia.
+
 ### Melhorado (conversão do site, 07/12/2026)
 
 - **Primeira tela no celular:** título direto ("Seu WhatsApp responde sozinho"), "Testar o bot grátis" como ação principal (antes, "Ver os produtos" só descia a página) e a conversa de exemplo logo abaixo. Os botões de teste já levam o cupom da oferta.

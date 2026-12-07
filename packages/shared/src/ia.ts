@@ -302,17 +302,27 @@ export const PALAVRAS_ASSISTENTE_IA = [
   'ia',
 ] as const;
 
-/** Linha que o menu ganha quando o cliente pode pedir a IA. */
+/**
+ * Linha que o menu ganha quando a IA responde ao que o menu não entende. Pedido do dono em
+ * 07/12/2026: o cliente não precisa digitar ASSISTENTE; basta escrever (a palavra continua valendo).
+ */
 export const TEXTO_OFERTA_ASSISTENTE =
-  'Prefere escrever do seu jeito? Responda ASSISTENTE para conversar com o nosso assistente automático.';
+  'Se preferir, escreva sua dúvida do seu jeito, que o nosso assistente automático responde.';
 
 /** Aviso na primeira resposta da IA (LGPD: o cliente sabe que é uma IA). */
 export const TEXTO_AVISO_IA =
   '🤖 Aqui é o assistente automático (IA). Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.';
 
-/** A IA não pôde responder (limite, chave inválida, provedor fora): o menu de sempre. */
+/** A IA não pôde responder (limite do mês, sem saldo, chave apagada): o menu de sempre. */
 export const TEXTO_IA_INDISPONIVEL =
   'O assistente não está disponível agora. Mande MENU para ver as opções ou ATENDENTE para falar com a equipe.';
+
+/**
+ * O provedor falhou no meio da conversa (07/12/2026): o aviso de indisponível, repetido, era
+ * barrado pela proteção do número e o cliente ficava sem resposta. Agora a equipe é chamada.
+ */
+export const TEXTO_IA_FALHOU =
+  'Não consegui responder agora. Já chamei a equipe, que responde por aqui.';
 
 /** Quantas idas e voltas de ferramenta uma resposta pode ter (ver horários, marcar...). */
 export const PASSOS_MAXIMOS_IA = 6;

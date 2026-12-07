@@ -124,12 +124,17 @@ export async function testarChaveIa(
   }
 }
 
-/** O histórico no formato da API: começa no cliente; mensagens seguidas do mesmo lado se juntam. */
+/**
+ * O histórico no formato da API: começa no cliente; mensagens seguidas do mesmo lado se juntam.
+ * Mensagem sem texto (foto, figurinha, clique num anúncio) fica de fora: a API recusa conteúdo
+ * vazio, e uma só derrubava a IA da conversa por 24 h (07/12/2026).
+ */
 export function mensagensDoHistorico(
   historico: readonly MensagemDoHistorico[],
 ): Anthropic.MessageParam[] {
   const r: Anthropic.MessageParam[] = [];
   for (const m of historico) {
+    if (!m.texto.trim()) continue;
     const role = m.de === 'cliente' ? 'user' : 'assistant';
     if (r.length === 0 && role === 'assistant') continue;
     const ultima = r.at(-1);
