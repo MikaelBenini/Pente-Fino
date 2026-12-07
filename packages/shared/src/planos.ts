@@ -51,7 +51,7 @@ export function nomeDoPlano(plano: PlanoConta, licenca: Licenca): string {
  */
 export function textoLimitesDoPlano(plano: PlanoConta, licenca: Licenca = 'barbearia'): string {
   if (licenca === 'atendimento')
-    return `1 número de WhatsApp (outro número por mais R$ ${(PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal / 100).toFixed(2).replace('.', ',')}/mês)`;
+    return `1 número de WhatsApp, até ${PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais (outro número por mais R$ ${(PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal / 100).toFixed(2).replace('.', ',')}/mês)`;
   if (plano === 'premium') return 'Várias unidades · profissionais ilimitados';
   const l = LIMITES_PLANO[plano];
   return `${l.unidades} unidade, até ${l.profissionais} profissionais`;
@@ -85,7 +85,7 @@ export function verificarLimite(
   const limite = limitesDaConta(plano, licenca, unidades)[recurso];
   if (emUso < limite) return null;
   if (licenca === 'atendimento')
-    return `A Licença ${NOME_LICENCA.atendimento} traz ${PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais por número de WhatsApp. Para mais, fale com o suporte para adicionar um número ou passar para a licença completa do seu negócio.`;
+    return `O Bot de WhatsApp traz ${PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais por número de WhatsApp. Para mais, fale com o suporte para adicionar um número ou passar para o sistema completo do seu negócio.`;
   const nome =
     recurso === 'unidades' ? (limite === 1 ? 'unidade' : 'unidades') : 'profissionais ativos';
   return `O plano ${nomeDoPlano(plano, licenca)} permite ${limite} ${nome}. ${conviteDoLimite(plano, recurso)}`;
@@ -553,7 +553,7 @@ export function conferirTrocaDePlano(d: {
   const bloqueios: string[] = [];
   if (!PLANOS_DA_LICENCA[licenca].includes(para))
     bloqueios.push(
-      `A Licença ${NOME_LICENCA[licenca]} não tem o plano ${nomeDoPlano(para, licenca)}. Para mudar de licença, fale com o suporte.`,
+      `${licenca === 'atendimento' ? 'O Bot de WhatsApp' : `A Licença ${NOME_LICENCA[licenca]}`} não tem o plano ${NOME_PLANO[para]}. Para mudar de produto, fale com o suporte.`,
     );
   if (uso.unidades > limite.unidades)
     bloqueios.push(

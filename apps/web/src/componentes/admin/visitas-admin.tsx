@@ -5,6 +5,7 @@
 import {
   ALVOS_CLIQUE,
   MARCAS_ROLAGEM,
+  MARCAS_TEMPO,
   ROTULO_ALVO,
   type PainelVisitas,
   type ResumoVisitas,
@@ -66,6 +67,17 @@ function Resumo({ r }: { r: ResumoVisitas }) {
             <Barra key={m} rotulo={`${m}% da página`} n={r.rolagem[m]} total={r.visitas} />
           ))}
         </ul>
+      </Bloco>
+      <Bloco titulo="Quanto tempo ficaram">
+        <ul className="flex flex-col gap-2">
+          {MARCAS_TEMPO.map((m) => (
+            <Barra key={m} rotulo={`${m} s ou mais`} n={r.tempo[m]} total={r.visitas} />
+          ))}
+        </ul>
+        <p className="text-sm text-tinta-suave">
+          Conta só o tempo com a página à vista. Quem sai antes de 10 s não chegou a ler a primeira
+          tela.
+        </p>
       </Bloco>
       <Bloco titulo="Em que clicaram">
         <ul className="flex flex-col gap-2">

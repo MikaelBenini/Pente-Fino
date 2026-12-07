@@ -6,7 +6,9 @@ import { CONCORRENTES } from '../src/conteudo/comparativos';
 // Vitrine (pedido do dono em 30/11/2026): a página inicial vende os produtos, não só a barbearia.
 test('página inicial: os produtos, as telas em slides e o teste do bot', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: /Atenda no WhatsApp/ })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Seu WhatsApp responde sozinho/ }),
+  ).toBeVisible();
   for (const nome of ['Bot de WhatsApp', 'Sistema para barbearia', 'Beleza, estética e tatuagem'])
     await expect(page.getByRole('heading', { level: 3, name: nome })).toBeVisible();
   const slides = page.getByRole('region', { name: 'Telas do sistema' });
@@ -17,7 +19,8 @@ test('página inicial: os produtos, as telas em slides e o teste do bot', async 
     'true',
   );
   await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeEnabled();
-  await page.getByRole('link', { name: 'Testar o bot grátis' }).click();
+  // A ação principal da primeira tela leva direto ao teste do bot (com o cupom enquanto vale).
+  await page.getByRole('link', { name: 'Testar o bot grátis' }).first().click();
   await expect(page).toHaveURL(/licenca=atendimento/);
   // 07/12/2026: o plano do bot não leva o nome nem os limites do plano Agenda.
   await expect(page.getByText('1 número de WhatsApp', { exact: false }).first()).toBeVisible();

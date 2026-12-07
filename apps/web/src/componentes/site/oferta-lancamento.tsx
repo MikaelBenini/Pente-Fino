@@ -109,12 +109,18 @@ export function FaixaOferta() {
     >
       <div className="mx-auto flex max-w-6xl items-center justify-center gap-x-3 gap-y-1 px-12 py-2 text-center sm:px-6">
         <p>
-          <strong>Oferta de lançamento:</strong> 30% off para sempre em qualquer plano. Até {DATA}.{' '}
+          {/* No celular, uma linha só: a faixa tomava três e empurrava a primeira tela. */}
+          <strong>
+            <span className="hidden sm:inline">Oferta de lançamento: </span>30% off para sempre
+          </strong>
+          <span className="hidden sm:inline"> em qualquer plano</span>. Até {DATA}.{' '}
           <Link
             href={LINK_OFERTA}
+            aria-label="Ativar desconto"
             className="font-semibold whitespace-nowrap text-modulo-texto underline underline-offset-4"
           >
-            Ativar desconto
+            <span className="sm:hidden">Ativar</span>
+            <span className="hidden sm:inline">Ativar desconto</span>
           </Link>
         </p>
       </div>

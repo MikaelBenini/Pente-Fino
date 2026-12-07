@@ -33,3 +33,19 @@ Fonte: `packages/shared/src/menu.ts` (`ITENS_MENU`, `menuPara`). A tela só apar
 | Configurações | `/configuracoes` | Configurações | sim | sim |  |  |  |
 | Perfil | `/perfil` | Conta |  |  |  | sim |  |
 | Ajuda | `/ajuda` | Conta | sim | sim | sim | sim |  |
+
+## Menu do Bot de WhatsApp (Licença Atendimento)
+
+Fonte: `menuDaLicenca` (`packages/shared/src/licencas.ts`), visto pelo dono numa conta nova (segmento `outro`). Sem a Agenda adicional, Serviços e Equipe só aparecem com as funções `catalogo` e `equipe` (Configurações → Funções).
+
+| Tela | Rota | Sem a Agenda | Sem a Agenda, com Serviços e Equipe ligados | Com a Agenda |
+| --- | --- | --- | --- | --- |
+| Início | `/inicio` | sim | sim | sim |
+| Agenda | `/agenda` |  |  | sim |
+| Clientes | `/clientes` | sim | sim | sim |
+| Equipe | `/equipe` |  | sim | sim |
+| Serviços | `/servicos` |  | sim | sim |
+| Bot | `/bot` | sim | sim | sim |
+| Conversas do bot | `/conversas` | sim | sim | sim |
+| Configurações | `/configuracoes` | sim | sim | sim |
+| Ajuda | `/ajuda` | sim | sim | sim |
