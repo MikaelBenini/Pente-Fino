@@ -33,6 +33,11 @@ const esquema = z.object({
   WHATSAPP_PROVEDOR: z.enum(['evolution', 'falso']).default('evolution'),
   EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
   EVOLUTION_API_KEY: z.string().default(''),
+  /**
+   * Pasta das fotos (a mesma da API): a foto do item sai daqui no WhatsApp. Em produção, o volume
+   * das fotos montado só para leitura; em desenvolvimento, a pasta padrão da API.
+   */
+  FOTOS_DIR: z.string().min(1).default('../api/.dados/fotos'),
   /** Push do PWA; sem as chaves, as notificações no celular ficam desligadas. */
   VAPID_CHAVE_PUBLICA: z.string().default(''),
   VAPID_CHAVE_PRIVADA: z.string().default(''),

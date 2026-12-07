@@ -56,7 +56,28 @@ export async function gravarFoto(pasta: string, id: string, foto: FotoProcessada
 }
 
 export async function apagarFoto(pasta: string, id: string): Promise<void> {
-  await Promise.all(TAMANHOS_FOTO.map((t) => rm(join(pasta, `${id}-${t}.webp`), { force: true })));
+  await Promise.all([
+    ...TAMANHOS_FOTO.map((t) => rm(join(pasta, `${id}-${t}.webp`), { force: true })),
+    rm(join(pasta, `${id}-wa.jpg`), { force: true }),
+  ]);
+}
+
+/**
+ * Cópia em JPEG da foto do item para o WhatsApp (WebP chega lá como figurinha). Fica em
+ * <id>-wa.jpg, fora da rota pública (o nome não casa com NOME_ARQUIVO_FOTO); o worker lê do disco.
+ */
+export async function gravarFotoWhatsapp(
+  pasta: string,
+  id: string,
+  foto: FotoProcessada,
+): Promise<void> {
+  const maior = foto.arquivos[foto.arquivos.length - 1]!.dados;
+  const jpeg = await sharp(maior)
+    .resize({ width: 1280, withoutEnlargement: true })
+    .jpeg({ quality: 82 })
+    .toBuffer();
+  await mkdir(pasta, { recursive: true });
+  await writeFile(join(pasta, `${id}-wa.jpg`), jpeg);
 }
 
 /** Arquivo pedido em /publico/fotos/:arquivo; null quando o nome não vale ou não existe. */

@@ -269,12 +269,19 @@ export async function contextoDaConversa(
     where: { ativo: true, unidadeIds: { has: u.id } },
     orderBy: [{ ehExtra: 'asc' }, { nome: 'asc' }],
   });
-  const conta = await tx.conta.findFirst({ select: { nome: true } });
+  const conta = await tx.conta.findFirst({ select: { nome: true, botFotos: true } });
   const hoje = dataLocal(agora);
-  const precos: { nome: string; valor: number; duracaoMin: number }[] = [];
+  const precos: { nome: string; valor: number; duracaoMin: number; fotoId: string | null }[] = [];
   for (const sv of servicos) {
     const valor = await precoServicoVigente(tx, sv.id, u.id, hoje);
-    if (valor !== undefined) precos.push({ nome: sv.nome, valor, duracaoMin: sv.duracaoMin });
+    // Foto do item só com o envio de fotos ligado na tela do Bot (07/12/2026).
+    if (valor !== undefined)
+      precos.push({
+        nome: sv.nome,
+        valor,
+        duracaoMin: sv.duracaoMin,
+        fotoId: conta?.botFotos ? sv.fotoId : null,
+      });
   }
   return {
     agora,
@@ -1183,6 +1190,22 @@ export async function atenderMensagem(
           });
           saidas.push(m.id);
         }
+        // Foto do item que o cliente perguntou: sai depois do texto, com a legenda.
+        for (const f of r.fotos ?? []) {
+          const m = await tx.mensagem.create({
+            data: {
+              unidadeId,
+              clienteId: cliente.id,
+              telefone: evento.telefone,
+              direcao: 'saida',
+              texto: f.legenda,
+              fotoId: f.fotoId,
+              status: 'pendente',
+            },
+            select: { id: true },
+          });
+          saidas.push(m.id);
+        }
         // Lista de espera: "já foi preenchido" para os outros (cada mensagem tem o seu número).
         saidas.push(...(r.outrasSaidas ?? []));
         // Mudou a agenda pela conversa: avisa o profissional (se ele ligou o assistente).
@@ -1242,6 +1265,8 @@ export type PreparoEnvio =
       instancia: string;
       telefone: string;
       texto: string;
+      /** Foto do item: sai como imagem, com o texto na legenda. */
+      fotoId: string | null;
       /** Automática para quem não escreveu em 24 h: sai no ritmo das proativas. */
       proativa: boolean;
       /** "Digitando..." antes de enviar (protecao-whatsapp.ts). */
@@ -1424,6 +1449,7 @@ export async function prepararEnvio(
       instancia: conexao.instancia,
       telefone: m.telefone,
       texto,
+      fotoId: m.fotoId ?? null,
       proativa,
       digitandoMs: tempoDigitandoMs(texto),
     } as const;

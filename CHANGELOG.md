@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (bot do WhatsApp, 07/12/2026)
+
+- **Foto do item no WhatsApp:** em Serviços, cada item pode ter uma foto. Quando o cliente pergunta do item ("tem foto da progressiva?", "quanto custa o corte?"), o bot manda o preço e a foto, com a legenda "Nome: preço". O assistente com IA também pode mandar a foto. Vem ligado e o dono desliga em Bot → Mensagens ("Mandar a foto do item quando o cliente pedir").
+- **Sem a Agenda, o preço não oferece marcar:** a resposta do preço de um item não fala mais em MARCAR nem na duração quando o negócio não marca horário pelo WhatsApp.
+
 ### Corrigido (revisão de defeitos do bot, 07/12/2026)
 
 - **Resposta igual barrada:** se o cliente pedia o menu, os preços ou o mesmo item duas vezes em 10 minutos, a segunda resposta era descartada pela proteção do número e ele ficava sem nada. Agora só cai como repetida o texto que já saiu depois da última mensagem do cliente (envio em dobro); quem escreve de novo sempre recebe resposta.

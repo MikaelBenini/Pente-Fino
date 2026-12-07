@@ -151,6 +151,14 @@ export class BotController {
     return this.servico.salvarPesquisa(d.ativa);
   }
 
+  @Put('fotos')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({ summary: 'Ligar ou desligar a foto do item quando o cliente pede' })
+  fotos(@Corpo(pesquisaBotSchema) d: PesquisaBotEntrada) {
+    return this.servico.salvarFotos(d.ativa);
+  }
+
   @Put('mensagens')
   @Papeis('dono')
   @ApiOperation({ summary: 'Mensagens prontas (boas-vindas, fora do horário, não entendi…)' })

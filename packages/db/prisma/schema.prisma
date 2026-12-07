@@ -310,6 +310,8 @@ model Conta {
   /// Licença Atendimento (ADR 0021): a Agenda é adicional do bot. Cortesia = quem já tinha antes de 30/11/2026 (não paga).
   agendaContratada        Boolean       @default(false) @map("agenda_contratada")
   agendaCortesia          Boolean       @default(false) @map("agenda_cortesia")
+  /// O bot manda a foto do item quando o cliente pergunta dele (tela do Bot; ligado por padrão).
+  botFotos                Boolean       @default(true) @map("bot_fotos")
   /// "Experimentar 7 dias" no Agenda: os recursos do Básico até esta data (uma vez por conta).
   experimentaBasicoAte    DateTime?     @map("experimenta_basico_ate") @db.Timestamptz(3)
   /// Indique e ganhe: o código de quem indicou (link /cadastro?indicacao=).
@@ -800,6 +802,9 @@ model Servico {
   /// Depois de quantos dias convidar o cliente a voltar quando ele fez este serviço (7 a 365; nulo =
   /// intervalo habitual do cliente).
   retornoDias     Int?     @map("retorno_dias")
+  /// Foto do item (07/12/2026): o bot manda quando o cliente pergunta dele. Arquivos em
+  /// FOTOS_DIR: <id>-640.webp (tela) e <id>-wa.jpg (WhatsApp). Nulo = sem foto.
+  fotoId          String?  @map("foto_id") @db.Uuid
   duracaoMin      Int      @map("duracao_min")
   /// Custo de produto gasto no serviço, em centavos.
   custoProduto    Int      @default(0) @map("custo_produto")
@@ -1376,6 +1381,8 @@ model Mensagem {
   peloCelular Boolean         @default(false) @map("pelo_celular")
   /// Automática para quem não escreveu nas últimas 24 h: conta no limite diário do número.
   proativa    Boolean         @default(false)
+  /// Foto do item do catálogo (sai como imagem, com o texto na legenda). Nulo = só texto.
+  fotoId      String?         @map("foto_id") @db.Uuid
   criadoEm    DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
 
   conta   Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)

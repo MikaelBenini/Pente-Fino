@@ -8,7 +8,7 @@
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 42 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 43 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 29 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -19,7 +19,7 @@
 | [HorarioProfissional](#horarioprofissional) | `horario_profissional` | 8 | sim | Expediente semanal. Minutos desde a meia-noite, no fuso da unidade. |
 | [BloqueioAgenda](#bloqueioagenda) | `bloqueio_agenda` | 8 | sim | Almoço, folga, compromisso: tira o horário da agenda. |
 | [RegraComissao](#regracomissao) | `regra_comissao` | 9 | sim | Percentual (pontos-base) ou valor fixo, nunca os dois. Vale a partir de vigencia_inicio. |
-| [Servico](#servico) | `servico` | 17 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
+| [Servico](#servico) | `servico` | 18 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
 | [PrecoProfissional](#precoprofissional) | `preco_profissional` | 8 | sim | Uma linha por mudança de preço. O preço vigente é a maior vigência até a data. Preço próprio do barbeiro para um serviço (o barbeiro muda no perfil dele). Vale quando marcam com ele e na comanda dele; valor nulo a partir de uma data = volta para o preço da unidade. |
 | [PrecoServico](#precoservico) | `preco_servico` | 8 | sim |  |
 | [Produto](#produto) | `produto` | 11 | sim |  |
@@ -38,7 +38,7 @@
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
 | [BotSessao](#botsessao) | `bot_sessao` | 10 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
-| [Mensagem](#mensagem) | `mensagem` | 16 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
+| [Mensagem](#mensagem) | `mensagem` | 17 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
 | [BotMenu](#botmenu) | `bot_menu` | 9 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
@@ -297,6 +297,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | automacoesContratadas | Boolean | sim | Automações contratadas à parte (Agenda e Básico): bot, lista de espera, pesquisa, retorno e aniversário. Do Pro em diante já vêm no plano.; padrão false; coluna `automacoes_contratadas` |
 | agendaContratada | Boolean | sim | Licença Atendimento (ADR 0021): a Agenda é adicional do bot. Cortesia = quem já tinha antes de 30/11/2026 (não paga).; padrão false; coluna `agenda_contratada` |
 | agendaCortesia | Boolean | sim | padrão false; coluna `agenda_cortesia` |
+| botFotos | Boolean | sim | O bot manda a foto do item quando o cliente pergunta dele (tela do Bot; ligado por padrão).; padrão true; coluna `bot_fotos` |
 | experimentaBasicoAte | DateTime | não | "Experimentar 7 dias" no Agenda: os recursos do Básico até esta data (uma vez por conta).; coluna `experimenta_basico_ate` |
 | indicadoPor | String | não | Indique e ganhe: o código de quem indicou (link /cadastro?indicacao=).; coluna `indicado_por` |
 | status | StatusConta | sim | enum StatusConta; padrão teste |
@@ -702,6 +703,7 @@ Tabela `servico`. Peso: principal 1, extra 0, combo = soma dos inclusos. Define 
 | categoria | String | não |  |
 | descricao | String | não | O que inclui, preparo, o que levar (o assistente com IA usa para responder). |
 | retornoDias | Int | não | Depois de quantos dias convidar o cliente a voltar quando ele fez este serviço (7 a 365; nulo = intervalo habitual do cliente).; coluna `retorno_dias` |
+| fotoId | String | não | Foto do item (07/12/2026): o bot manda quando o cliente pergunta dele. Arquivos em FOTOS_DIR: <id>-640.webp (tela) e <id>-wa.jpg (WhatsApp). Nulo = sem foto.; coluna `foto_id` |
 | duracaoMin | Int | sim | coluna `duracao_min` |
 | custoProduto | Int | sim | Custo de produto gasto no serviço, em centavos.; padrão 0; coluna `custo_produto` |
 | ehExtra | Boolean | sim | padrão false; coluna `eh_extra` |
@@ -1219,6 +1221,7 @@ Tabela `mensagem`. Mensagens do WhatsApp, recebidas e enviadas. Histórico no pe
 | autorId | String | não | Quem da equipe respondeu pelo painel (sugestão aprovada em 16/11/2026).; coluna `autor_id` |
 | peloCelular | Boolean | sim | A equipe respondeu pelo WhatsApp do celular, fora do sistema.; padrão false; coluna `pelo_celular` |
 | proativa | Boolean | sim | Automática para quem não escreveu nas últimas 24 h: conta no limite diário do número.; padrão false |
+| fotoId | String | não | Foto do item do catálogo (sai como imagem, com o texto na legenda). Nulo = só texto.; coluna `foto_id` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |

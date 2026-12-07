@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -14,7 +15,9 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@pente-fino/db';
 import {
   dataLocal,
+  envioFotoSchema,
   erroNaFaixaPrecoLivre,
+  type EnvioFoto,
   novosPrecosSchema,
   type ConfigPrecoLivre,
   servicoSchema,
@@ -24,7 +27,9 @@ import {
   type ServicoDetalhe,
   type ServicoEntrada,
   type TabelaPrecos,
+  urlDaFoto,
 } from '@pente-fino/shared';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
 import { Papeis } from '../auth/decoradores.js';
@@ -35,6 +40,8 @@ import { data, dataTexto, filtroUnidade, TODOS } from '../comum/escopo.js';
 import { Consulta, Corpo } from '../comum/validacao.js';
 import { emSequencia } from '../comum/sequencia.js';
 import { unidadesDoCatalogo } from '../comum/catalogo.js';
+import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
+import { apagarFoto, gravarFoto, gravarFotoWhatsapp, processarFoto } from '../site/fotos.js';
 
 const servicoParcialSchema = servicoSchema.partial();
 const consultaPrecosSchema = z.object({
@@ -68,6 +75,7 @@ function paraDetalhe(
     precoMinimo: number | null;
     precoMaximo: number | null;
     unidadeIds: string[];
+    fotoId?: string | null;
   },
   custo = true,
 ): ServicoDetalhe {
@@ -86,6 +94,7 @@ function paraDetalhe(
     precoMinimo: s.precoMinimo,
     precoMaximo: s.precoMaximo,
     unidadeIds: s.unidadeIds,
+    fotoUrl: s.fotoId ? urlDaFoto(s.fotoId, 640) : null,
   };
 }
 
@@ -110,7 +119,10 @@ function nomeRepetido(e: unknown): never {
 @ApiBearerAuth()
 @Controller()
 export class ServicosController {
-  constructor(@Inject(BancoService) private readonly banco: BancoService) {}
+  constructor(
+    @Inject(BancoService) private readonly banco: BancoService,
+    @Inject(CONFIGURACAO) private readonly config: Configuracao,
+  ) {}
 
   @Get('servicos')
   @Papeis(...TODOS)
@@ -206,6 +218,63 @@ export class ServicosController {
         return paraDetalhe(s);
       })
       .catch(nomeRepetido);
+  }
+
+  @Post('servicos/:id/foto')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Foto do item (o bot manda quando o cliente pede); refeita sem os dados da câmera',
+  })
+  async enviarFoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Corpo(envioFotoSchema) envio: EnvioFoto,
+  ): Promise<ServicoDetalhe> {
+    const existe = await this.banco.daConta((tx) =>
+      tx.servico.findUnique({ where: { id }, select: { id: true } }),
+    );
+    if (!existe) throw Erros.naoEncontrado('Serviço não encontrado.');
+    const foto = await processarFoto(envio.dados);
+    const fotoId = randomUUID();
+    await gravarFoto(this.config.fotosDir, fotoId, foto);
+    await gravarFotoWhatsapp(this.config.fotosDir, fotoId, foto);
+    const { antiga, s } = await this.banco.daConta(async (tx) => {
+      const antes = await tx.servico.findUniqueOrThrow({ where: { id }, select: { fotoId: true } });
+      const s = await tx.servico.update({ where: { id }, data: { fotoId } });
+      await auditar(tx, {
+        entidade: 'servico',
+        entidadeId: id,
+        acao: 'foto',
+        antes: { fotoId: antes.fotoId },
+        depois: { fotoId },
+      });
+      return { antiga: antes.fotoId, s };
+    });
+    if (antiga) await apagarFoto(this.config.fotosDir, antiga);
+    return paraDetalhe(s);
+  }
+
+  @Delete('servicos/:id/foto')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Tirar a foto do item' })
+  async tirarFoto(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    const antiga = await this.banco.daConta(async (tx) => {
+      const antes = await tx.servico.findUnique({ where: { id }, select: { fotoId: true } });
+      if (!antes) throw Erros.naoEncontrado('Serviço não encontrado.');
+      if (!antes.fotoId) return null;
+      await tx.servico.update({ where: { id }, data: { fotoId: null } });
+      await auditar(tx, {
+        entidade: 'servico',
+        entidadeId: id,
+        acao: 'tirar_foto',
+        antes: { fotoId: antes.fotoId },
+      });
+      return antes.fotoId;
+    });
+    if (antiga) await apagarFoto(this.config.fotosDir, antiga);
   }
 
   @Get('precos')

@@ -5,7 +5,7 @@ import type { AgendaNaConversa } from './agendar-bot.js';
 import { lerNota } from './avaliacao.js';
 import { textoClubeNoBot, type ClubeNoBot } from './clube.js';
 import { formatarMoeda } from './formatacao.js';
-import { perguntaDePreco, servicosCitados } from './pedido-bot.js';
+import { pedidoDeFoto, perguntaDePreco, servicosCitados } from './pedido-bot.js';
 import { comVocabularioEmTudo, vocabulario, type Vocabulario } from './vocabulario.js';
 
 // ─── Menu ─────────────────────────────────────────────────────────────────
@@ -763,7 +763,8 @@ export interface ContextoConversa {
   horario: string;
   dentroDoHorario: boolean;
   link: string | null;
-  precos: readonly { nome: string; valor: number; duracaoMin?: number }[];
+  /** fotoId: a foto do item, só quando o dono deixou o bot mandar fotos (`conta.bot_fotos`). */
+  precos: readonly { nome: string; valor: number; duracaoMin?: number; fotoId?: string | null }[];
   /** Fora do horário: quando a recepção volta ("amanhã às 9h"), para o pedido de atendente. */
   proximaAbertura?: string | null;
   /** Número que ainda não escolheu se recebe avisos: a primeira conversa termina com o convite. */
@@ -801,8 +802,16 @@ export function ehConfirmacaoSolta(texto: string): boolean {
   );
 }
 
+/** A foto de um item do catálogo, mandada depois do texto (com o nome e o preço na legenda). */
+export interface FotoDoItem {
+  fotoId: string;
+  legenda: string;
+}
+
 export interface ResultadoConversa {
   respostas: string[];
+  /** Foto do item que o cliente perguntou (uma só, depois das respostas). */
+  fotos?: FotoDoItem[];
   sessao: SessaoBot;
   /** O que aconteceu, para quem chamou registrar (transferência, consentimento). */
   acao: AcaoBot | null;
@@ -969,14 +978,35 @@ export function ehSaudacao(texto: string): boolean {
  * "Barba custa R$ 35,00 e leva 30 min. Quer marcar?" quando o texto cita um serviço só; a tabela
  * inteira fica para quem pedir (lista do dono em 16/11/2026). Sem serviço citado, null.
  */
-export function respostaDePreco(texto: string, precos: ContextoConversa['precos']): string | null {
+export function respostaDePreco(
+  texto: string,
+  precos: ContextoConversa['precos'],
+  podeMarcar = true,
+): string | null {
+  return respostaDoItem(texto, precos, podeMarcar)?.texto ?? null;
+}
+
+/**
+ * O item citado: o preço e, se o dono deixou e o item tem foto, a foto (pedido do dono em
+ * 07/12/2026). Sem marcar horário (Bot de WhatsApp sem a Agenda), nem duração nem "Quer marcar?".
+ */
+export function respostaDoItem(
+  texto: string,
+  precos: ContextoConversa['precos'],
+  podeMarcar: boolean,
+): { texto: string; foto: FotoDoItem | null } | null {
   const citado = servicosCitados(
     texto,
     precos.map((p, i) => ({ ...p, id: String(i) })),
   )[0];
   if (!citado) return null;
-  const leva = citado.duracaoMin ? ` e leva ${citado.duracaoMin} min` : '';
-  return `${citado.nome} custa ${formatarMoeda(citado.valor)}${leva}. Quer marcar? Responda MARCAR.\nPara ver a tabela inteira, responda PREÇOS.`;
+  const preco = formatarMoeda(citado.valor);
+  const leva = podeMarcar && citado.duracaoMin ? ` e leva ${citado.duracaoMin} min` : '';
+  const marcar = podeMarcar ? ' Quer marcar? Responda MARCAR.' : '';
+  return {
+    texto: `${citado.nome} custa ${preco}${leva}.${marcar}\nPara ver a tabela inteira, responda PREÇOS.`,
+    foto: citado.fotoId ? { fotoId: citado.fotoId, legenda: `${citado.nome}: ${preco}` } : null,
+  };
 }
 
 /** Uma mensagem do cliente → o que o bot responde e como a conversa fica. */
@@ -1015,6 +1045,8 @@ export function responder(
   sessao.erros = 0;
   // O menu principal como o cliente vê: marca na sessão quando foi a última coisa enviada.
   const menuPrincipal = textoDoMenu(m.menu, valores, false);
+  // Marca horário (link ou pela conversa)? Sem isso, o preço do item não oferece MARCAR.
+  const podeMarcar = !!(ctx.link || ctx.agendarPelaConversa);
   const resultado = (
     respostas: string[],
     extra: Partial<Omit<ResultadoConversa, 'respostas'>> = {},
@@ -1130,8 +1162,12 @@ export function responder(
         );
       case 'ver_precos': {
         // Lista do dono (16/11): perguntou de um serviço só, responde só ele e oferece marcar.
-        const direto = respostaDePreco(texto, ctx.precos);
-        if (direto) return resultado([...abertura, direto], { acao });
+        const direto = respostaDoItem(texto, ctx.precos, podeMarcar);
+        if (direto)
+          return resultado([...abertura, direto.texto], {
+            acao,
+            ...(direto.foto ? { fotos: [direto.foto] } : {}),
+          });
         const tabela = ctx.precos.length
           ? ctx.precos.map((p) => `• ${p.nome}: ${formatarMoeda(p.valor)}`).join('\n')
           : 'A tabela de preços ainda não foi cadastrada.';
@@ -1190,9 +1226,16 @@ export function responder(
   if (grupo) return comConvite(executar(grupo.resposta, grupo.acao));
 
   // "Quanto é a barba?" sem palavra-chave de preço: responde o serviço citado.
-  if (perguntaDePreco(texto)) {
-    const direto = respostaDePreco(texto, ctx.precos);
-    if (direto) return comConvite(resultado([...abertura, direto], { acao: 'ver_precos' }));
+  // "Tem foto do bolo?" também: o item citado, com a foto se tiver (07/12/2026).
+  if (perguntaDePreco(texto) || pedidoDeFoto(texto)) {
+    const direto = respostaDoItem(texto, ctx.precos, podeMarcar);
+    if (direto)
+      return comConvite(
+        resultado([...abertura, direto.texto], {
+          acao: 'ver_precos',
+          ...(direto.foto ? { fotos: [direto.foto] } : {}),
+        }),
+      );
   }
 
   // Conversa nova sem palavra-chave: abertura, menu e (se for o caso) o convite.

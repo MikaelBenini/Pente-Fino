@@ -34,7 +34,8 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { api } from '@/lib/api';
+import { api, ErroApi } from '@/lib/api';
+import { reduzirFoto } from '../site-barbearia/campo-foto';
 import {
   chaves,
   useAcao,
@@ -587,6 +588,7 @@ function FormularioServico({
             </p>
           </div>
         )}
+        {atual && <FotoDoItem servico={atual} />}
         {!novo && (
           <Marcador
             id="servico-ativo"
@@ -604,6 +606,82 @@ function FormularioServico({
         </div>
       </form>
     </Dialogo>
+  );
+}
+
+/** Foto do item: o bot manda quando o cliente pede (Bot → Mensagens liga e desliga). */
+function FotoDoItem({ servico }: { servico: ServicoDetalhe }) {
+  const [fotoUrl, setFotoUrl] = useState(servico.fotoUrl ?? null);
+  const [erro, setErro] = useState<string | null>(null);
+  const enviar = useAcao(
+    (d: { tipo: string; dados: string }) =>
+      api<ServicoDetalhe>(`servicos/${servico.id}/foto`, { corpo: d }),
+    [chaves.servicos],
+  );
+  const tirar = useAcao(
+    () => api(`servicos/${servico.id}/foto`, { metodo: 'DELETE' }),
+    [chaves.servicos],
+  );
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium">Foto (opcional)</legend>
+      {fotoUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={fotoUrl}
+          alt={`Foto de ${servico.nome}`}
+          className="h-32 w-32 rounded-md border border-borda object-cover"
+        />
+      )}
+      <p className="text-sm text-tinta-suave">
+        Quando o cliente pergunta deste item no WhatsApp, o bot manda a foto junto com o preço.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borda-forte bg-superficie px-4 font-semibold focus-within:outline-2 focus-within:outline-foco">
+          {enviar.isPending ? 'Enviando…' : fotoUrl ? 'Trocar a foto' : 'Enviar foto'}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={enviar.isPending}
+            onChange={async (e) => {
+              const arquivo = e.target.files?.[0];
+              e.target.value = '';
+              if (!arquivo) return;
+              setErro(null);
+              try {
+                const s = await enviar.mutateAsync(await reduzirFoto(arquivo));
+                setFotoUrl(s.fotoUrl ?? null);
+              } catch (er) {
+                setErro(
+                  er instanceof ErroApi
+                    ? er.message
+                    : 'Não deu para abrir essa imagem. Use uma foto JPG, PNG ou WebP.',
+                );
+              }
+            }}
+          />
+        </label>
+        {fotoUrl && (
+          <Botao
+            variante="fantasma"
+            carregando={tirar.isPending}
+            onClick={async () => {
+              setErro(null);
+              try {
+                await tirar.mutateAsync(undefined);
+                setFotoUrl(null);
+              } catch (er) {
+                setErro(er instanceof ErroApi ? er.message : 'Não foi possível tirar a foto.');
+              }
+            }}
+          >
+            Tirar a foto
+          </Botao>
+        )}
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </fieldset>
   );
 }
 

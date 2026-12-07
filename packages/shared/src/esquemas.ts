@@ -221,6 +221,8 @@ export type ServicoEntrada = z.infer<typeof servicoSchema>;
 export interface ServicoDetalhe extends Omit<ServicoEntrada, 'unidadeIds'> {
   id: string;
   unidadeIds: string[];
+  /** Foto do item (o bot manda quando o cliente pede); null sem foto. */
+  fotoUrl?: string | null;
 }
 
 /** O item está disponível na unidade? ("todas" ou nenhuma unidade escolhida = sim.) */

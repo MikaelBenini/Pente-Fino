@@ -322,3 +322,47 @@ describe('falha de envio por conexão', () => {
     );
   });
 });
+
+describe('foto do item (07/12/2026)', () => {
+  it('pergunta do item manda a foto depois do preço; desligado, só o texto', async () => {
+    const fotoId = randomUUID();
+    await naMinhaConta(async (tx) => {
+      // O teste anterior derruba a conexão; com ela caída, o bot não responde.
+      await registrarEstadoConexao(tx, unidadeId, { status: 'conectado', numero: null });
+      const s = await tx.servico.create({
+        data: { nome: 'Progressiva', duracaoMin: 90, unidadeIds: [unidadeId], fotoId },
+      });
+      await tx.precoServico.create({
+        data: { servicoId: s.id, unidadeId, valor: 15000, vigenciaInicio: new Date('2026-01-01') },
+      });
+    });
+    const fotosDe = async (ids: string[]) =>
+      naMinhaConta((tx) =>
+        tx.mensagem.findMany({ where: { id: { in: ids } }, orderBy: { criadoEm: 'asc' } }),
+      );
+
+    const r = await atenderMensagem(prisma, evento('tem foto da progressiva?', '5511988880091'), {
+      appUrl: APP,
+      agora,
+    });
+    if (r.tipo !== 'respondida') throw new Error(r.tipo);
+    const ms = await fotosDe(r.saidas);
+    const comFoto = ms.filter((m) => m.fotoId);
+    expect(comFoto).toHaveLength(1);
+    expect(ms.some((m) => m.texto.includes('Progressiva custa R$ 150,00'))).toBe(true);
+
+    await naMinhaConta((tx) =>
+      tx.conta.update({ where: { id: conta }, data: { botFotos: false } }),
+    );
+    const r2 = await atenderMensagem(
+      prisma,
+      evento('quanto custa a progressiva?', '5511988880092'),
+      { appUrl: APP, agora },
+    );
+    if (r2.tipo !== 'respondida') throw new Error(r2.tipo);
+    const ms2 = await fotosDe(r2.saidas);
+    expect(ms2.some((m) => m.fotoId)).toBe(false);
+    expect(ms2.some((m) => m.texto.includes('Progressiva custa'))).toBe(true);
+    await naMinhaConta((tx) => tx.conta.update({ where: { id: conta }, data: { botFotos: true } }));
+  });
+});

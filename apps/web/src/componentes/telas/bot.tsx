@@ -920,6 +920,7 @@ function Mensagens({ e }: { e: EstadoBot }) {
   };
   return (
     <form onSubmit={enviar} className="flex max-w-3xl flex-col gap-5">
+      <FotosLigadas e={e} />
       <PesquisaLigada e={e} />
       <p className="text-tinta-suave">
         {e.escopo.unidadeId
@@ -972,6 +973,38 @@ function Mensagens({ e }: { e: EstadoBot }) {
         </Botao>
       )}
     </form>
+  );
+}
+
+/** Foto do item: o bot manda quando o cliente pede (a foto vem do cadastro do item). */
+function FotosLigadas({ e }: { e: EstadoBot }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const salvar = useAcao(
+    (ativa: boolean) => api('bot/fotos', { metodo: 'PUT', corpo: { ativa } }),
+    [chaveBot],
+  );
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
+      <Marcador
+        id="fotos-ativas"
+        rotulo="Mandar a foto do item quando o cliente pedir"
+        checked={e.fotosAtivas}
+        disabled={!e.podeEditar || salvar.isPending}
+        onChange={async (ev) => {
+          setErro(null);
+          try {
+            await salvar.mutateAsync(ev.target.checked);
+          } catch (err) {
+            setErro(mensagemDe(err));
+          }
+        }}
+      />
+      <p className="text-sm text-tinta-suave">
+        Só quando o cliente pergunta do item (&quot;tem foto do corte?&quot;, &quot;quanto custa a
+        progressiva?&quot;) e o item tem foto. A foto se põe em Serviços, no cadastro do item.
+      </p>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </div>
   );
 }
 

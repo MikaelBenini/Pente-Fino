@@ -46,6 +46,16 @@ export function servicosCitados<T extends ServicoCitavel>(
 }
 
 /** "quanto é", "preço", "valor", "custa", "cobra": o cliente perguntou o preço. */
+/**
+ * Pediu para ver o item ("tem foto do bolo?", "me mostra a camiseta"): com um item citado, o bot
+ * manda a foto dele, se tiver (pedido do dono em 07/12/2026). Texto já normalizado.
+ */
+export function pedidoDeFoto(texto: string): boolean {
+  return /\b(foto|fotos|imagem|imagens|mostra|mostrar|mostre|ver como e|como e|como sao)\b/.test(
+    texto,
+  );
+}
+
 export function perguntaDePreco(texto: string): boolean {
   return /\b(quanto|quantos|preco|precos|valor|valores|custa|custam|cobra|cobram|tabela)\b/.test(
     texto,
@@ -161,7 +171,7 @@ export function lerPedidoNatural(
   minutoAgora: number,
 ): PedidoNatural | null {
   const texto = normalizar(original);
-  if (perguntaDePreco(texto)) return null;
+  if (perguntaDePreco(texto) || pedidoDeFoto(texto)) return null;
   const citados = servicosCitados(texto, servicos);
   if (citados.length === 0) return null;
   const minuto = lerHora(texto, original);

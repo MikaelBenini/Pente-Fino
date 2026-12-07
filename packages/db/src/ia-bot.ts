@@ -65,6 +65,8 @@ export interface EfeitoDaIa {
    * resposta da IA (auditoria de 06/12/2026: a IA resumia e o link sumia).
    */
   confirmacao?: string;
+  /** Foto do item que o cliente pediu para ver (ferramenta foto_do_item), depois da resposta. */
+  foto?: { fotoId: string; legenda: string };
 }
 
 export interface ContextoDaIa {
@@ -276,15 +278,47 @@ export function ferramentasDaIa(
         'Serviços da unidade com preço, duração e o que incluem (use os ids nas outras ferramentas).',
       entrada: z.object({}),
       executar: async () =>
-        naMinhaConta(async (tx) =>
-          (await servicosParaAgendar(tx, c.unidadeId, hoje)).map((s) => ({
+        naMinhaConta(async (tx) => {
+          const lista = await servicosParaAgendar(tx, c.unidadeId, hoje);
+          const comFoto = await idsComFoto(
+            tx,
+            lista.map((s) => s.id),
+          );
+          return lista.map((s) => ({
             id: s.id,
             nome: s.nome,
             preco: `R$ ${(s.preco / 100).toFixed(2).replace('.', ',')}`,
             duracaoMin: s.duracaoMin,
             ...(s.descricao ? { descricao: s.descricao } : {}),
-          })),
-        ),
+            ...(comFoto.has(s.id) ? { temFoto: true } : {}),
+          }));
+        }),
+    },
+    {
+      nome: 'foto_do_item',
+      descricao:
+        'Manda a foto de um item que tem temFoto, quando o cliente pedir para ver como é. Uma foto por resposta; nunca mande sem o cliente pedir.',
+      entrada: z.object({ servico_id: z.uuid() }),
+      executar: async (e: { servico_id: string }) =>
+        naMinhaConta(async (tx) => {
+          if (efeitos.some((x) => x.foto))
+            return { ok: false, aviso: 'Já vai uma foto nesta resposta.' };
+          const item = (await servicosParaAgendar(tx, c.unidadeId, hoje)).find(
+            (s) => s.id === e.servico_id,
+          );
+          const foto = item ? (await fotosDosItens(tx, [item.id])).get(item.id) : undefined;
+          if (!item || !foto) return { ok: false, aviso: 'Esse item não tem foto.' };
+          efeitos.push({
+            foto: {
+              fotoId: foto,
+              legenda: `${item.nome}: R$ ${(item.preco / 100).toFixed(2).replace('.', ',')}`,
+            },
+          });
+          return {
+            ok: true,
+            aviso: 'A foto vai sozinha logo depois da sua resposta. Não descreva a foto.',
+          };
+        }),
     },
     {
       nome: 'profissionais',
@@ -425,9 +459,22 @@ export function ferramentasDaIa(
   ];
   // Sem a Agenda (licença Bot de WhatsApp): só preços e chamar a equipe; horário não se marca aqui.
   return c.temAgenda === false
-    ? todas.filter((f) => f.nome === 'servicos' || f.nome === 'chamar_equipe')
+    ? todas.filter((f) => ['servicos', 'foto_do_item', 'chamar_equipe'].includes(f.nome))
     : todas;
 }
+
+/** Foto de cada item, só com o envio de fotos ligado na tela do Bot (`conta.bot_fotos`). */
+async function fotosDosItens(tx: Tx, ids: string[]): Promise<Map<string, string>> {
+  const conta = await tx.conta.findFirst({ select: { botFotos: true } });
+  if (!conta?.botFotos || ids.length === 0) return new Map();
+  const itens = await tx.servico.findMany({
+    where: { id: { in: ids }, fotoId: { not: null } },
+    select: { id: true, fotoId: true },
+  });
+  return new Map(itens.map((i) => [i.id, i.fotoId!]));
+}
+
+const idsComFoto = async (tx: Tx, ids: string[]) => new Set((await fotosDosItens(tx, ids)).keys());
 
 /**
  * Grava o uso de uma resposta (e o consumo dos créditos) e avisa dono e gestor quando o gasto do
@@ -510,6 +557,8 @@ export async function gravarRespostaDaIa(
     mensagemId: string;
     textos: string[];
     paraEquipe: boolean;
+    /** Foto do item que a IA mandou mostrar (ferramenta foto_do_item), depois dos textos. */
+    fotos?: { fotoId: string; legenda: string }[];
     agora?: Date;
   },
 ): Promise<{ saidas: string[]; esperaAtendente?: string } | null> {
@@ -560,6 +609,21 @@ export async function gravarRespostaDaIa(
           telefone: d.telefone,
           direcao: 'saida',
           texto,
+          status: 'pendente',
+        },
+        select: { id: true },
+      });
+      saidas.push(m.id);
+    }
+    for (const f of d.fotos ?? []) {
+      const m = await tx.mensagem.create({
+        data: {
+          unidadeId: d.unidadeId,
+          clienteId: respondida.clienteId,
+          telefone: d.telefone,
+          direcao: 'saida',
+          texto: f.legenda,
+          fotoId: f.fotoId,
           status: 'pendente',
         },
         select: { id: true },

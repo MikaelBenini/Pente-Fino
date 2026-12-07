@@ -645,3 +645,39 @@ describe('fora do horário (relatório de produção, 30/11/2026)', () => {
     expect(r).not.toContain('a qualquer hora');
   });
 });
+
+describe('foto do item (07/12/2026)', () => {
+  const comFoto = (p: Partial<ContextoConversa> = {}) =>
+    ctx({
+      precos: [
+        { nome: 'Corte', valor: 4500, duracaoMin: 30, fotoId: 'f-corte' },
+        { nome: 'Barba', valor: 3500 },
+      ],
+      ...p,
+    });
+
+  it('manda a foto quando o cliente pede a foto do item', () => {
+    const r = fala(null, 'tem foto do corte?', comFoto());
+    expect(r.fotos).toEqual([{ fotoId: 'f-corte', legenda: expect.stringContaining('Corte') }]);
+    expect(r.respostas.join('\n')).toContain('Corte custa');
+  });
+
+  it('manda a foto junto com o preço do item', () => {
+    const r = fala(null, 'quanto custa o corte?', comFoto());
+    expect(r.fotos?.[0]?.fotoId).toBe('f-corte');
+  });
+
+  it('item sem foto (ou fotos desligadas, fotoId nulo): só o texto', () => {
+    const r = fala(null, 'tem foto da barba?', comFoto());
+    expect(r.fotos ?? []).toEqual([]);
+    expect(r.respostas.join('\n')).toContain('Barba custa');
+  });
+
+  it('sem agenda, o preço não oferece MARCAR nem a duração', () => {
+    const r = fala(null, 'quanto custa o corte?', comFoto({ link: null }));
+    const texto = r.respostas.join('\n');
+    expect(texto).toContain('Corte custa');
+    expect(texto).not.toContain('MARCAR');
+    expect(texto).not.toContain('min');
+  });
+});

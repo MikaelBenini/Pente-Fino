@@ -144,6 +144,24 @@ describe('ProvedorEvolution', () => {
     });
   });
 
+  it('envia a foto como imagem JPEG com a legenda (não como figurinha)', async () => {
+    const { provedor, chamadas } = evolution({
+      'POST /message/sendMedia/pf-1': [201, { key: { id: 'IMG1' } }],
+    });
+    expect(
+      await provedor.enviarImagem('pf-1', '5511988887777', 'AAAA', 'Bolo 1 kg: R$ 85,00'),
+    ).toEqual({ idExterno: 'IMG1' });
+    expect(chamadas[0]).toMatchObject({
+      corpo: {
+        number: '5511988887777',
+        mediatype: 'image',
+        mimetype: 'image/jpeg',
+        caption: 'Bolo 1 kg: R$ 85,00',
+        media: 'AAAA',
+      },
+    });
+  });
+
   it('erro da Evolution vira ErroProvedorWhatsApp com o status', async () => {
     const { provedor } = evolution({
       'POST /message/sendText/pf-1': [500, { response: { message: 'Connection Closed' } }],
