@@ -1,4 +1,9 @@
-import { TEXTO_AVISO_IA, TEXTO_IA_INDISPONIVEL, type TrabalhoIa } from '@pente-fino/shared';
+import {
+  TEXTO_AVISO_IA,
+  TEXTO_IA_FALHOU,
+  TEXTO_IA_INDISPONIVEL,
+  type TrabalhoIa,
+} from '@pente-fino/shared';
 import type { Job } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -147,7 +152,7 @@ describe('processador da IA', () => {
     );
   });
 
-  it('conta da Anthropic sem crédito: menu de volta e aviso ao dono', async () => {
+  it('conta da Anthropic sem crédito: a equipe é chamada e o dono é avisado', async () => {
     db.contextoDaIa.mockResolvedValue(contexto);
     const { d } = deps(
       vi.fn(async () => {
@@ -157,7 +162,8 @@ describe('processador da IA', () => {
     expect(await processadorDaIa(d)(job)).toContain('sem_credito');
     expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
       d.prisma,
-      expect.objectContaining({ textos: [TEXTO_IA_INDISPONIVEL] }),
+      // 07/12/2026: o aviso repetido era barrado e o cliente ficava sem resposta.
+      expect.objectContaining({ textos: [TEXTO_IA_FALHOU], paraEquipe: true }),
     );
     expect(db.avisarProblemaDaIa).toHaveBeenCalledWith(
       d.prisma,

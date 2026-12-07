@@ -54,6 +54,18 @@ describe('responderComIa', () => {
     ]);
   });
 
+  it('histórico: mensagem sem texto (foto, figurinha, anúncio) fica de fora', () => {
+    // 07/12/2026: a primeira mensagem vazia (clique no anúncio) derrubava a IA com erro 400.
+    expect(
+      mensagensDoHistorico([
+        { de: 'cliente', texto: '' },
+        { de: 'bot', texto: 'Olá! Como posso ajudar?' },
+        { de: 'cliente', texto: '   ' },
+        { de: 'cliente', texto: 'quero ver os preços' },
+      ]),
+    ).toEqual([{ role: 'user', content: 'quero ver os preços' }]);
+  });
+
   it('chama a ferramenta, devolve o resultado e soma o uso das duas chamadas', async () => {
     const { cliente, create } = falso([
       msg(
