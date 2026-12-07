@@ -198,6 +198,15 @@ export class ComandasService {
   ) {}
 
   /** Carrega e confere o acesso. Sem acesso, responde "não encontrada" (não revela que existe). */
+  /**
+   * Trava a comanda até o fim da transação (auditoria de 06/12/2026: fechar duas vezes ou repetir
+   * depois de uma falha de rede não pode gravar o pagamento em dobro). A segunda chamada espera a
+   * primeira e então lê a comanda já fechada, e a transição é recusada.
+   */
+  private async travar(tx: Transacao, id: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM comanda WHERE id = ${id}::uuid FOR UPDATE`;
+  }
+
   async carregar(
     tx: Transacao,
     id: string,
@@ -870,6 +879,7 @@ export class ComandasService {
   async fechar(id: string, d: FecharComandaEntrada): Promise<ComandaDetalhe> {
     const quem = Contexto.usuario();
     const pesquisa = await this.banco.daConta(async (tx) => {
+      await this.travar(tx, id);
       const { comanda, propria, papeis } = await this.carregar(tx, id);
       const antes = this.exigir('fechar', comanda, papeis, propria);
       if (comanda.itens.length === 0)
@@ -1056,6 +1066,7 @@ export class ComandasService {
     let liberado: { unidadeId: string; profissionalId: string; inicio: Date; fim: Date } | null =
       null;
     const agendamentoId = await this.banco.daConta(async (tx) => {
+      await this.travar(tx, id);
       const { comanda, propria, papeis } = await this.carregar(tx, id);
       const antes = this.exigir('cancelar', comanda, papeis, propria);
       const ag = comanda.agendamentoId
@@ -1229,6 +1240,7 @@ export class ComandasService {
   async reabrir(id: string, motivo: string): Promise<ComandaDetalhe> {
     const contaId = Contexto.usuario().contaId;
     await this.banco.daConta(async (tx) => {
+      await this.travar(tx, id);
       const { comanda, propria, papeis } = await this.carregar(tx, id);
       this.exigir('reabrir', comanda, papeis, propria);
       // O dinheiro saiu do caixa do dia em que foi recebido: é esse caixa que não pode estar fechado.

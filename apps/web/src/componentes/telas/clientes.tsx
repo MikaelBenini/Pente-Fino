@@ -24,11 +24,11 @@ import {
   type ClienteResumo,
 } from '@pente-fino/shared';
 import { Abas, Botao, Campo, Dialogo, EstadoVazio, Selecao } from '@pente-fino/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Contact, Crown, HeartHandshake, MessageCircle, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import {
   chavesOperacao,
@@ -289,6 +289,35 @@ function ParaRecuperar({ onAbrir }: { onAbrir: (id: string) => void }) {
   );
 }
 
+/**
+ * O cadastro da lista não abriu (auditoria de 06/12/2026: "Cliente não encontrado" ao voltar para
+ * Clientes, e abriu depois de recarregar). Se a sessão já é de outro negócio, recarrega no negócio
+ * certo; se não, a lista estava velha: atualiza e diz o que fazer, sem sugerir que o cadastro sumiu.
+ */
+function CadastroNaoEncontrado({ onFechar }: { onFechar: () => void }) {
+  const { usuario } = useApp();
+  const consultas = useQueryClient();
+  useEffect(() => {
+    void consultas.invalidateQueries({ queryKey: chavesOperacao.clientes });
+    api<{ contaId: string }>('auth/eu')
+      .then((eu) => {
+        if (eu.contaId !== usuario.contaId) window.location.reload();
+      })
+      .catch(() => undefined);
+  }, [consultas, usuario.contaId]);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p>
+        Este cadastro não abriu agora. A lista foi atualizada: procure o cliente de novo pelo nome
+        ou telefone antes de cadastrar outro.
+      </p>
+      <Botao variante="secundario" onClick={onFechar}>
+        Voltar para a lista
+      </Botao>
+    </div>
+  );
+}
+
 function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => void }) {
   const cliente = useCliente(id);
   const { papeis } = useApp();
@@ -301,6 +330,7 @@ function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => voi
     [chavesOperacao.clientes],
   );
   const c = cliente.data;
+  const sumiu = cliente.error instanceof ErroApi && cliente.error.status === 404;
   return (
     <Dialogo
       aberto={id !== null}
@@ -314,152 +344,164 @@ function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => voi
       onFechar={onFechar}
       largura="larga"
     >
-      <Estado consulta={cliente}>
-        {() => (
-          <div className="flex flex-col gap-6">
-            {veConversa && (
-              <Botao variante="secundario" className="self-start" onClick={() => setEditando(true)}>
-                Editar dados
-              </Botao>
-            )}
-            {editando && <EditarCliente cliente={c!} onFechar={() => setEditando(false)} />}
-            <ClubeDoCliente clienteId={c!.id} />
-            <FrequenciaDoCliente clienteId={c!.id} />
-            <PacotesDoCliente clienteId={c!.id} />
-            <FichasDoCliente cliente={c!} />
-            <FotosDoCliente clienteId={c!.id} />
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                  Telefone
-                </dt>
-                <dd className="font-denso text-lg tabular-nums">
-                  {c!.telefoneOculto ? 'Oculto' : c!.telefone ? formatarTelefone(c!.telefone) : '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                  Aniversário
-                </dt>
-                <dd>
-                  {c!.aniversario ? formatarData(`${c!.aniversario}T12:00:00Z`).slice(0, 5) : '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                  Origem
-                </dt>
-                <dd>
-                  {c!.origemLead === 'bot'
-                    ? 'WhatsApp (bot)'
-                    : c!.origemLead === 'anuncio'
-                      ? 'Anúncio (WhatsApp)'
-                      : (c!.origemLead ?? '—')}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                  Avisos pelo WhatsApp
-                </dt>
-                <dd>
-                  {c!.consentimentoMsg
-                    ? 'Recebe'
-                    : c!.consentimentoEm
-                      ? 'Não recebe'
-                      : 'Ainda não escolheu'}
-                  {c!.consentimentoEm && (
-                    <span className="block text-sm text-tinta-suave">
-                      desde {formatarData(c!.consentimentoEm)}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <section className="flex flex-col gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                Anotações
-              </h3>
-              <form
-                method="post"
-                noValidate
-                className="flex flex-col gap-2 sm:flex-row sm:items-end"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setErro(null);
-                  if (nota.trim().length < 2) return;
-                  try {
-                    await anotar.mutateAsync(nota.trim());
-                    setNota('');
-                  } catch (er) {
-                    setErro(mensagemDe(er));
-                  }
-                }}
-              >
-                <div className="flex-1">
-                  <Campo
-                    id="cliente-nota"
-                    rotulo="Nova anotação"
-                    placeholder="Prefere degradê baixo, pele sensível…"
-                    value={nota}
-                    onChange={(e) => setNota(e.target.value)}
-                  />
-                </div>
-                <Botao type="submit" variante="secundario" carregando={anotar.isPending}>
-                  Anotar
+      {sumiu ? (
+        <CadastroNaoEncontrado onFechar={onFechar} />
+      ) : (
+        <Estado consulta={cliente}>
+          {() => (
+            <div className="flex flex-col gap-6">
+              {veConversa && (
+                <Botao
+                  variante="secundario"
+                  className="self-start"
+                  onClick={() => setEditando(true)}
+                >
+                  Editar dados
                 </Botao>
-              </form>
-              {erro && <Aviso tom="erro">{erro}</Aviso>}
-              <ul className="flex flex-col gap-2">
-                {c!.notas.map((n) => (
-                  <li key={n.id} className="rounded-md border border-borda px-3 py-2">
-                    <p>{n.texto}</p>
-                    <p className="text-sm text-tinta-suave">
-                      {n.autor ?? 'Equipe'} · {formatarDataHora(n.criadoEm)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            {veConversa && (
-              <ConversaWhatsapp clienteId={id!} nome={c!.nome} telefone={c!.telefone ?? null} />
-            )}
-            <section className="flex flex-col gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                Histórico
-              </h3>
-              {c!.historico.length === 0 ? (
-                <p className="text-tinta-suave">Nenhum atendimento fechado ainda.</p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
-                  {c!.historico.map((h) => (
-                    <li key={h.comandaId}>
-                      <Link
-                        href={`/comandas?id=${h.comandaId}`}
-                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-superficie-2"
-                      >
-                        <span>
-                          <span className="block font-semibold">
-                            {h.servicos.join(' + ') || 'Atendimento'}
-                          </span>
-                          <span className="block text-sm text-tinta-suave">
-                            {formatarData(h.fechadaEm)} · {h.profissional} · {h.unidade}
-                          </span>
-                        </span>
-                        <span className="font-denso text-lg tabular-nums">
-                          {formatarMoeda(h.total)}
-                        </span>
-                      </Link>
+              )}
+              {editando && <EditarCliente cliente={c!} onFechar={() => setEditando(false)} />}
+              <ClubeDoCliente clienteId={c!.id} />
+              <FrequenciaDoCliente clienteId={c!.id} />
+              <PacotesDoCliente clienteId={c!.id} />
+              <FichasDoCliente cliente={c!} />
+              <FotosDoCliente clienteId={c!.id} />
+              <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                    Telefone
+                  </dt>
+                  <dd className="font-denso text-lg tabular-nums">
+                    {c!.telefoneOculto
+                      ? 'Oculto'
+                      : c!.telefone
+                        ? formatarTelefone(c!.telefone)
+                        : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                    Aniversário
+                  </dt>
+                  <dd>
+                    {c!.aniversario ? formatarData(`${c!.aniversario}T12:00:00Z`).slice(0, 5) : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                    Origem
+                  </dt>
+                  <dd>
+                    {c!.origemLead === 'bot'
+                      ? 'WhatsApp (bot)'
+                      : c!.origemLead === 'anuncio'
+                        ? 'Anúncio (WhatsApp)'
+                        : (c!.origemLead ?? '—')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                    Avisos pelo WhatsApp
+                  </dt>
+                  <dd>
+                    {c!.consentimentoMsg
+                      ? 'Recebe'
+                      : c!.consentimentoEm
+                        ? 'Não recebe'
+                        : 'Ainda não escolheu'}
+                    {c!.consentimentoEm && (
+                      <span className="block text-sm text-tinta-suave">
+                        desde {formatarData(c!.consentimentoEm)}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <section className="flex flex-col gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                  Anotações
+                </h3>
+                <form
+                  method="post"
+                  noValidate
+                  className="flex flex-col gap-2 sm:flex-row sm:items-end"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setErro(null);
+                    if (nota.trim().length < 2) return;
+                    try {
+                      await anotar.mutateAsync(nota.trim());
+                      setNota('');
+                    } catch (er) {
+                      setErro(mensagemDe(er));
+                    }
+                  }}
+                >
+                  <div className="flex-1">
+                    <Campo
+                      id="cliente-nota"
+                      rotulo="Nova anotação"
+                      placeholder="Prefere degradê baixo, pele sensível…"
+                      value={nota}
+                      onChange={(e) => setNota(e.target.value)}
+                    />
+                  </div>
+                  <Botao type="submit" variante="secundario" carregando={anotar.isPending}>
+                    Anotar
+                  </Botao>
+                </form>
+                {erro && <Aviso tom="erro">{erro}</Aviso>}
+                <ul className="flex flex-col gap-2">
+                  {c!.notas.map((n) => (
+                    <li key={n.id} className="rounded-md border border-borda px-3 py-2">
+                      <p>{n.texto}</p>
+                      <p className="text-sm text-tinta-suave">
+                        {n.autor ?? 'Equipe'} · {formatarDataHora(n.criadoEm)}
+                      </p>
                     </li>
                   ))}
                 </ul>
+              </section>
+              {veConversa && (
+                <ConversaWhatsapp clienteId={id!} nome={c!.nome} telefone={c!.telefone ?? null} />
               )}
-            </section>
-            {papeis.includes('dono') && c!.nome !== NOME_CLIENTE_REMOVIDO && (
-              <DadosClienteLgpd clienteId={c!.id} nome={c!.nome} onApagado={onFechar} />
-            )}
-          </div>
-        )}
-      </Estado>
+              <section className="flex flex-col gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                  Histórico
+                </h3>
+                {c!.historico.length === 0 ? (
+                  <p className="text-tinta-suave">Nenhum atendimento fechado ainda.</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
+                    {c!.historico.map((h) => (
+                      <li key={h.comandaId}>
+                        <Link
+                          href={`/comandas?id=${h.comandaId}`}
+                          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-superficie-2"
+                        >
+                          <span>
+                            <span className="block font-semibold">
+                              {h.servicos.join(' + ') || 'Atendimento'}
+                            </span>
+                            <span className="block text-sm text-tinta-suave">
+                              {formatarData(h.fechadaEm)} · {h.profissional} · {h.unidade}
+                            </span>
+                          </span>
+                          <span className="font-denso text-lg tabular-nums">
+                            {formatarMoeda(h.total)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              {papeis.includes('dono') && c!.nome !== NOME_CLIENTE_REMOVIDO && (
+                <DadosClienteLgpd clienteId={c!.id} nome={c!.nome} onApagado={onFechar} />
+              )}
+            </div>
+          )}
+        </Estado>
+      )}
     </Dialogo>
   );
 }

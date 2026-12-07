@@ -563,7 +563,7 @@ function ContasAdmin({
         <div className="w-full max-w-xs">
           <Campo
             id="busca-conta"
-            rotulo="Buscar barbearia"
+            rotulo="Buscar negócio pelo nome"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
@@ -651,6 +651,10 @@ function ContasAdmin({
             // Auditoria de 04/12/2026: busca sem resultado diz o que fazer.
             <div className="flex flex-col items-start gap-3 rounded-lg border border-borda bg-superficie p-5">
               <p className="font-semibold">Nenhuma conta corresponde à busca e aos filtros.</p>
+              <p className="text-sm text-tinta-suave">
+                A busca olha só o nome do negócio (parte dele já basta). Confira a grafia, tire um
+                filtro ou limpe tudo para ver as contas de novo.
+              </p>
               <Botao
                 variante="secundario"
                 onClick={() => {

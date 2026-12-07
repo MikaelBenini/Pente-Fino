@@ -254,6 +254,19 @@ describe('clube na comanda', () => {
       .adesao as AdesaoDetalhe;
     expect(aposReabrir.usosNoCiclo).toBe(depois.usosNoCiclo);
     expect(aposReabrir.restantes.find((r) => r.servicoId === corte)?.restam).toBe(1);
+
+    // Dois "Fechar" ao mesmo tempo (clique duplo ou repetição após falha): um fecha, o outro é
+    // recusado, e o uso continua contando uma vez (auditoria de 06/12/2026).
+    await dono.post(`/comandas/${c1.id}/reabrir`, { motivo: 'Teste de clique duplo' }).expect(200);
+    const [r1, r2] = await Promise.all([
+      dono.post(`/comandas/${c1.id}/fechar`, { pagamentos: [] }),
+      dono.post(`/comandas/${c1.id}/fechar`, { pagamentos: [] }),
+    ]);
+    expect([r1.status, r2.status].filter((x) => x === 200)).toHaveLength(1);
+    expect([r1.status, r2.status].some((x) => x >= 400 && x < 500)).toBe(true);
+    const final = (await recepcao.get(`/clube/cliente/${assinante}`).expect(200)).body
+      .adesao as AdesaoDetalhe;
+    expect(final.usosNoCiclo).toBe(depois.usosNoCiclo);
   });
 
   it('fora da unidade do plano, o plano não cobre', async () => {

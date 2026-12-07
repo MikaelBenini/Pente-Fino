@@ -51,11 +51,13 @@ describe('horariosNaFaixaIa', () => {
     });
   });
 
-  it('faixa só com "de" ou só com "ate" (limites inclusivos)', () => {
+  it('"de" inclui o horário; "ate" é o fim do período (16h não entra em "das 14h às 16h")', () => {
     expect(horariosNaFaixaIa(dia, { de: '15:45', ate: null }).horarios).toEqual([
       { hora: '15:45' },
     ]);
-    expect(horariosNaFaixaIa(dia, { de: null, ate: '09:15' }).horarios).toHaveLength(2);
+    expect(horariosNaFaixaIa(dia, { de: null, ate: '09:15' }).horarios).toHaveLength(1);
+    const comDezesseis = [...grade('14:00', '16:00')];
+    expect(horariosNaFaixaIa(comDezesseis, { de: '14:00', ate: '16:00' }).total).toBe(8);
   });
 
   it('HORA_IA aceita HH:MM e recusa o resto', () => {
