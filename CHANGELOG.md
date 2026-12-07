@@ -7,6 +7,19 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (reteste após o deploy, 07/12/2026)
+
+- **"Mais ações" da agenda no celular:** escolher uma ação recolhe o menu antes de abrir a janela; tocar fora ou apertar Esc também recolhe. Ao fechar a janela, o foco volta ao "Mais ações", e "Próximo" e "Novo agendamento" ficam livres. Antes, depois da Lista de espera o menu ficava aberto por cima da agenda, e tocar em "Próximo" abria "Bloquear horário".
+- **Primeiro teste de notificação:** o Perfil confirma no servidor a inscrição deste aparelho antes de liberar o teste e mostra separado a permissão do navegador e a inscrição. O teste vai só para este aparelho; se o servidor não o tiver, a inscrição é refeita e o teste é repetido sozinho. Novo botão "Refazer a inscrição". A inscrição passou a usar o app já instalado no aparelho.
+- **Planos para outros negócios:** "Site do negócio" e "Avisos no WhatsApp do negócio" no plano Agenda.
+
+### Melhorado (Ajuda, 07/12/2026)
+
+- **Assistente com IA:** artigo novo e resposta frequente corrigida. O bot responde pelo menu, e o assistente é opcional: quando entra e onde ver se está ligado.
+- **Artigos novos:** pacote de sessões (venda, uso e devolução), ficha por link, turmas, check-in, conversa passada para uma pessoa, e atraso, cancelamento e exportação dos dados (o que bloqueia, o que apaga e quando).
+- **Artigos revistos:** comanda de R$ 0,00 coberta pelo clube ou pacote, caixa aberto e comissão sobre a tabela; "Mover horário" e o aviso que depende do WhatsApp conectado; "Sem preferência" no link; teste de notificação e permissão bloqueada.
+- **Ajuda do seu negócio:** só aparecem os artigos das telas que a conta tem (sem Comandas na Licença Atendimento, sem Pacotes sem a função), também na busca rápida. Comissões e Ficha do profissional ganharam "Ir para a tela" de cada papel, e os exemplos deixaram de falar em pomada e sobrancelha.
+
 ### Corrigido (auditoria consolidada, 06/12/2026)
 
 - **Fechar duas vezes conta uma vez só:** dois cliques em "Fechar" (ou repetir depois de uma falha de rede) deixam uma comanda fechada e um uso do clube ou do pacote; o segundo pedido é recusado sem mexer em nada. Vale também para cancelar e reabrir.

@@ -136,7 +136,12 @@ function CaixaDeBusca({ onFechar }: { onFechar: () => void }) {
     const t = normalizar(termo);
     const ajuda =
       t.length >= 3 && menu.some((i) => i.id === 'ajuda')
-        ? buscarAjuda(termo, papeis, v)
+        ? buscarAjuda(
+            termo,
+            papeis,
+            v,
+            menu.map((i) => i.rota),
+          )
             .slice(0, 3)
             .map<Resultado>((a) => ({
               id: `ajuda-${a.id}`,

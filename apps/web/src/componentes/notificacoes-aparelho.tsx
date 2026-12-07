@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
-import { useAcao } from '@/lib/consultas';
 import { inscreverAparelho, motivoDoErroPush, pushSuportado } from '@/lib/push';
 import { Aviso } from './aviso';
 
@@ -45,16 +44,30 @@ export function usePushAparelho() {
     suportado() ? Notification.permission : null,
   );
 
+  const chavePublica = estado.data?.chavePublica ?? null;
+  const [endpoint, setEndpoint] = useState<string | null>(null);
+
+  // "Inscrito" só depois de o servidor confirmar este aparelho (reteste de 07/12/2026: ligou em
+  // Avisos, o Perfil dizia ligado e o primeiro teste não chegava). A inscrição que o navegador já
+  // tem é registrada de novo (a API atualiza a mesma, sem duplicar).
   useEffect(() => {
-    if (!suportado()) return;
+    if (!suportado() || !chavePublica) return;
+    let vivo = true;
     void navigator.serviceWorker
       .getRegistration('/')
       .then((r) => r?.pushManager.getSubscription())
-      .then((s) => setInscrito(!!s))
-      .catch(() => setInscrito(false));
-  }, []);
-
-  const chavePublica = estado.data?.chavePublica ?? null;
+      .then(async (s) => {
+        if (!s) return false;
+        await api('me/push', { corpo: s.toJSON() });
+        if (vivo) setEndpoint(s.endpoint);
+        return true;
+      })
+      .then((ok) => vivo && setInscrito(ok))
+      .catch(() => vivo && setInscrito(false));
+    return () => {
+      vivo = false;
+    };
+  }, [chavePublica]);
 
   async function ligar(): Promise<boolean> {
     if (!chavePublica || !suportado()) return false;
@@ -64,6 +77,7 @@ export function usePushAparelho() {
     try {
       const s = await inscreverAparelho(chavePublica);
       await api('me/push', { corpo: s.toJSON() });
+      setEndpoint(s.endpoint);
       setInscrito(true);
       void estado.refetch();
       return true;
@@ -89,6 +103,7 @@ export function usePushAparelho() {
         await s.unsubscribe();
       }
       setInscrito(false);
+      setEndpoint(null);
       void estado.refetch();
     } catch (e) {
       setErro(e instanceof ErroApi ? e.message : 'Não foi possível desligar.');
@@ -103,6 +118,8 @@ export function usePushAparelho() {
     suportado: suportado(),
     chavePublica,
     inscrito,
+    /** Endereço deste aparelho no serviço de notificações (para o teste ir só para ele). */
+    endpoint,
     permissao,
     erro,
     ocupado,
@@ -156,13 +173,57 @@ export function ConviteNotificacoes() {
  */
 export function NotificacoesAparelho() {
   const push = usePushAparelho();
-  const { inscrito, erro, ocupado, ligar, desligar } = push;
-  const [testou, setTestou] = useState<string | null>(null);
-  const teste = useAcao(
-    () => api<{ ok: true; aparelhos: number }>('me/push/teste', { corpo: {} }),
-    [],
-  );
+  const { inscrito, erro, ocupado, ligar, desligar, permissao } = push;
+  const [testou, setTestou] = useState<{ texto: string; falhou: boolean } | null>(null);
+  const [testando, setTestando] = useState(false);
   if (!push.chavePublica) return null;
+
+  const mandar = (endpoint: string | null) =>
+    api<{ ok: true; aparelhos: number }>('me/push/teste', {
+      corpo: endpoint ? { endpoint } : {},
+    });
+
+  async function testar() {
+    setTestando(true);
+    setTestou(null);
+    try {
+      try {
+        await mandar(push.endpoint);
+      } catch (e) {
+        // O servidor não tinha este aparelho: inscreve de novo e tenta uma vez mais.
+        if (!(e instanceof ErroApi && e.status === 409) || !(await ligar())) throw e;
+        await mandar(null);
+      }
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      setTestou({
+        texto: `Teste enviado às ${hora}. Deve aparecer em até 1 minuto. Se não aparecer, toque em "Refazer a inscrição".`,
+        falhou: false,
+      });
+    } catch (e) {
+      setTestou({
+        texto: e instanceof ErroApi ? e.message : 'Não deu para mandar o teste. Tente de novo.',
+        falhou: true,
+      });
+    } finally {
+      setTestando(false);
+    }
+  }
+
+  async function refazer() {
+    setTestou(null);
+    await desligar();
+    if (await ligar()) await testar();
+  }
+
+  const linha = (ok: boolean | null, texto: string) => (
+    <li className="flex items-center gap-2">
+      <span
+        aria-hidden
+        className={`size-2.5 shrink-0 rounded-full ${ok ? 'bg-acao' : ok === false ? 'bg-perigo' : 'bg-borda-forte'}`}
+      />
+      {texto}
+    </li>
+  );
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-notificacoes">
@@ -183,53 +244,67 @@ export function NotificacoesAparelho() {
             Este navegador não recebe notificações. No iPhone, adicione o app à tela de início e
             abra por lá.
           </Aviso>
-        ) : inscrito ? (
+        ) : (
           <>
-            <p className="flex items-center gap-2 font-medium">
-              <Bell aria-hidden className="size-5 text-acao-texto" /> Ligadas neste aparelho
-            </p>
+            {/* Reteste de 07/12/2026: permissão, inscrição e envio aparecem separados. */}
+            <ul className="flex flex-col gap-1 text-sm" aria-label="Situação das notificações">
+              {linha(
+                permissao === 'granted' ? true : permissao === 'denied' ? false : null,
+                permissao === 'granted'
+                  ? 'Permissão do navegador: concedida'
+                  : permissao === 'denied'
+                    ? 'Permissão do navegador: bloqueada (toque no cadeado ao lado do endereço e libere "Notificações")'
+                    : 'Permissão do navegador: ainda não pedida',
+              )}
+              {linha(
+                inscrito,
+                inscrito === null
+                  ? 'Este aparelho: conferindo a inscrição…'
+                  : inscrito
+                    ? 'Este aparelho: inscrito e confirmado no servidor'
+                    : 'Este aparelho: não inscrito',
+              )}
+            </ul>
             {testou && (
-              <p className="text-sm text-tinta-suave" role="status">
-                {testou}
+              <p
+                className={`text-sm ${testou.falhou ? 'text-perigo-texto' : 'text-tinta-suave'}`}
+                role="status"
+              >
+                {testou.texto}
               </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Botao
-                variante="secundario"
-                carregando={teste.isPending}
-                onClick={async () => {
-                  try {
-                    const r = await teste.mutateAsync(undefined);
-                    setTestou(
-                      `Teste enviado para ${r.aparelhos} ${r.aparelhos === 1 ? 'aparelho' : 'aparelhos'}. Deve chegar em instantes; se não chegar, desligue e ligue de novo neste aparelho.`,
-                    );
-                  } catch (e) {
-                    setTestou(
-                      e instanceof ErroApi
-                        ? e.message
-                        : 'Não deu para mandar o teste. Tente de novo.',
-                    );
-                  }
-                }}
-              >
-                Mandar um teste
-              </Botao>
-              <Botao
-                variante="fantasma"
-                carregando={ocupado}
-                onClick={() => {
-                  setTestou(null);
-                  void desligar();
-                }}
-              >
-                Desligar neste aparelho
-              </Botao>
-            </div>
+            {inscrito ? (
+              <div className="flex flex-wrap gap-2">
+                <Botao variante="secundario" carregando={testando} onClick={() => void testar()}>
+                  Mandar um teste
+                </Botao>
+                <Botao
+                  variante="fantasma"
+                  carregando={ocupado && !testando}
+                  onClick={() => void refazer()}
+                >
+                  Refazer a inscrição
+                </Botao>
+                <Botao
+                  variante="fantasma"
+                  carregando={ocupado}
+                  onClick={() => {
+                    setTestou(null);
+                    void desligar();
+                  }}
+                >
+                  Desligar neste aparelho
+                </Botao>
+              </div>
+            ) : (
+              inscrito === false &&
+              permissao !== 'denied' && (
+                <Botao className="self-start" carregando={ocupado} onClick={() => void ligar()}>
+                  <Bell aria-hidden className="size-5" /> Ligar notificações
+                </Botao>
+              )
+            )}
           </>
-        ) : (
-          <Botao className="self-start" carregando={ocupado} onClick={() => void ligar()}>
-            <Bell aria-hidden className="size-5" /> Ligar notificações
-          </Botao>
         )}
       </div>
     </section>

@@ -7,6 +7,7 @@ import {
   buscarAjuda,
   CATEGORIAS_AJUDA,
   perguntasAjuda,
+  rotaDoArtigo,
   type ArtigoAjuda,
 } from '@pente-fino/shared';
 import { Campo } from '@pente-fino/ui';
@@ -24,19 +25,24 @@ const classeLink =
   'font-semibold text-tinta underline underline-offset-4 hover:decoration-modulo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco';
 
 export function TelaAjuda() {
-  const { papeis } = useApp();
+  const { papeis, menu } = useApp();
   const params = useSearchParams();
+  // Só os artigos das telas que a conta tem (reteste de 07/12/2026: Comandas na Licença Atendimento).
+  const rotas = menu.map((i) => i.rota);
   const router = useRouter();
   const [busca, setBusca] = useState('');
   const v = useVocabulario();
-  const artigos = artigosPara(papeis, v);
+  const artigos = artigosPara(papeis, v, rotas);
   const aberto = artigos.find((a) => a.id === params.get('artigo'));
   const abrir = (id: string | null) =>
     router.push(id ? `/ajuda?artigo=${id}` : '/ajuda', { scroll: true });
 
-  if (aberto) return <Artigo artigo={aberto} onVoltar={() => abrir(null)} />;
+  if (aberto)
+    return (
+      <Artigo artigo={aberto} rota={rotaDoArtigo(aberto, papeis)} onVoltar={() => abrir(null)} />
+    );
 
-  const achados = busca.trim() ? buscarAjuda(busca, papeis, v) : null;
+  const achados = busca.trim() ? buscarAjuda(busca, papeis, v, rotas) : null;
   const perguntas = perguntasAjuda(v).filter(
     (p) => !p.artigo || artigos.some((a) => a.id === p.artigo),
   );
@@ -140,7 +146,15 @@ function ListaArtigos({ artigos }: { artigos: readonly ArtigoAjuda[] }) {
   );
 }
 
-function Artigo({ artigo, onVoltar }: { artigo: ArtigoAjuda; onVoltar: () => void }) {
+function Artigo({
+  artigo,
+  rota,
+  onVoltar,
+}: {
+  artigo: ArtigoAjuda;
+  rota: `/${string}` | null;
+  onVoltar: () => void;
+}) {
   return (
     <article className="flex max-w-3xl flex-col gap-6">
       <button
@@ -176,9 +190,9 @@ function Artigo({ artigo, onVoltar }: { artigo: ArtigoAjuda; onVoltar: () => voi
           {artigo.dica}
         </p>
       )}
-      {artigo.rota && (
+      {rota && (
         <Link
-          href={artigo.rota}
+          href={rota}
           className="flex min-h-11 items-center gap-2 self-start rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
         >
           Ir para a tela <ArrowRight aria-hidden className="size-4" />

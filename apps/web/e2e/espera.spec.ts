@@ -56,3 +56,33 @@ test('a recepção bloqueia o almoço de toda semana e remove', async ({ page },
   await item.getByRole('button', { name: 'Remover' }).click();
   await expect(item).toHaveCount(0);
 });
+
+test('no celular, "Mais ações" recolhe ao escolher, ao fechar a janela e com Esc', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'celular', 'menu só no celular');
+  await entrar(page, 'recepcao.centro@demo.pentefino.dev');
+  await page.goto('/agenda');
+  const mais = page.locator('summary', { hasText: 'Mais ações' });
+  const menu = page.locator('details:has(summary:text-is("Mais ações"))');
+  await mais.click();
+  await page.getByRole('button', { name: 'Lista de espera' }).filter({ visible: true }).click();
+  // Reteste de 07/12/2026: o menu ficava aberto por cima da agenda depois da janela.
+  await expect(menu).not.toHaveAttribute('open', '');
+  const lista = page.getByRole('dialog', { name: 'Lista de espera' });
+  await expect(lista).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lista).toBeHidden();
+  await expect(mais).toBeFocused();
+  await expect(menu).not.toHaveAttribute('open', '');
+  // Esc recolhe o menu aberto e devolve o foco ao botão.
+  await mais.click();
+  await expect(menu).toHaveAttribute('open', '');
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toHaveAttribute('open', '');
+  await expect(mais).toBeFocused();
+  // Tocar fora também recolhe.
+  await mais.click();
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(menu).not.toHaveAttribute('open', '');
+});

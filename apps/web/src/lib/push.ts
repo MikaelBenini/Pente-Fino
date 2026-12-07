@@ -63,7 +63,9 @@ export async function inscreverAparelho(chavePublica: string): Promise<PushSubsc
     (await navigator.serviceWorker.getRegistration('/')) ??
     (await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }));
   // O service worker precisa estar ativo; se não ficar em 15 s, avisa em vez de girar para sempre.
-  await Promise.race([
+  // Inscreve pelo registro já ativo (reteste de 07/12/2026: o primeiro teste não chegava quando o
+  // registro devolvido ainda estava instalando).
+  const ativo = await Promise.race([
     navigator.serviceWorker.ready,
     new Promise((_, recusar) =>
       setTimeout(
@@ -77,20 +79,21 @@ export async function inscreverAparelho(chavePublica: string): Promise<PushSubsc
       ),
     ),
   ]);
+  const pronto = (ativo as ServiceWorkerRegistration | undefined) ?? registro;
   const chave = chaveDoServidor(chavePublica);
-  const atual = await registro.pushManager.getSubscription();
+  const atual = await pronto.pushManager.getSubscription();
   if (atual && mesmaChave(atual.options.applicationServerKey, chave)) return atual;
   if (atual) await atual.unsubscribe();
   try {
-    return await registro.pushManager.subscribe({
+    return await pronto.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: chave,
     });
   } catch (e) {
     // Sobrou uma inscrição com outra chave: tira e tenta uma vez mais.
     if (e instanceof DOMException && e.name === 'InvalidStateError') {
-      await (await registro.pushManager.getSubscription())?.unsubscribe();
-      return registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+      await (await pronto.pushManager.getSubscription())?.unsubscribe();
+      return pronto.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
     }
     throw e;
   }

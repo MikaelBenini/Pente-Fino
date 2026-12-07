@@ -12,6 +12,12 @@ export type InscricaoPushEntrada = z.infer<typeof inscricaoPushSchema>;
 
 export const removerPushSchema = z.object({ endpoint: z.url().max(1000) });
 
+/**
+ * Teste de notificação (reteste de 07/12/2026: o primeiro teste não chegava). Com `endpoint`, vai
+ * só para este aparelho, e a API confere antes se ele está inscrito no servidor.
+ */
+export const testePushSchema = z.object({ endpoint: z.url().max(1000).optional() });
+
 export interface EstadoPush {
   /** Chave pública VAPID; null quando o servidor está sem push configurado. */
   chavePublica: string | null;

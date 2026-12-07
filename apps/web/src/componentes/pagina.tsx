@@ -3,7 +3,7 @@
 import { Botao, Carregando, cn, EstadoVazio } from '@pente-fino/ui';
 import { CloudOff } from 'lucide-react';
 import Link from 'next/link';
-import type { ComponentType, ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { ErroApi } from '@/lib/api';
 import { nomeDaUnidade, useApp } from './contexto-app';
 
@@ -194,17 +194,63 @@ export function AcoesDaTela({
         {secundarias.map((a) => item(a))}
       </div>
       {secundarias.length > 0 && (
-        <details className="relative sm:hidden">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-borda px-3 font-semibold focus-visible:outline-2 focus-visible:outline-foco">
-            Mais ações
-          </summary>
-          <div className="absolute right-0 z-20 mt-1 flex min-w-56 flex-col rounded-md border border-borda bg-superficie p-1 shadow-lg">
-            {secundarias.map((a) => item(a, 'justify-start'))}
-          </div>
-        </details>
+        <MaisAcoes>{secundarias.map((a) => item(a, 'justify-start'))}</MaisAcoes>
       )}
       {principal}
     </div>
+  );
+}
+
+/**
+ * "Mais ações" no celular (reteste de 07/12/2026: depois da Lista de espera o menu ficava aberto
+ * por cima da agenda, e tocar em "Próximo" abria "Bloquear horário"). Escolher uma ação, tocar
+ * fora ou apertar Esc recolhe o menu; o Esc devolve o foco ao botão.
+ */
+function MaisAcoes({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) ref.current.open = false;
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !ref.current) return;
+      ref.current.open = false;
+      ref.current.querySelector('summary')?.focus();
+    };
+    // Escolher uma ação recolhe o menu antes de abrir a janela dela.
+    const escolheu = (e: MouseEvent) => {
+      const alvo = e.target as HTMLElement;
+      if (!ref.current?.contains(alvo) || alvo.closest('summary') || !alvo.closest('a,button'))
+        return;
+      ref.current.open = false;
+      // O item some com o menu; o foco fica no botão, e a janela aberta o devolve para ele.
+      ref.current.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', tecla);
+    // Na captura: antes do clique chegar ao React, que abre a janela e guarda quem tem o foco.
+    document.addEventListener('click', escolheu, true);
+    return () => {
+      document.removeEventListener('click', escolheu, true);
+      document.removeEventListener('pointerdown', fora);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [aberto]);
+  return (
+    <details
+      ref={ref}
+      className="relative sm:hidden"
+      onToggle={(e) => setAberto(e.currentTarget.open)}
+    >
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-borda px-3 font-semibold focus-visible:outline-2 focus-visible:outline-foco">
+        Mais ações
+      </summary>
+      <div className="absolute right-0 z-20 mt-1 flex min-w-56 flex-col rounded-md border border-borda bg-superficie p-1 shadow-lg">
+        {children}
+      </div>
+    </details>
   );
 }
 
