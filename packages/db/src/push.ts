@@ -86,7 +86,9 @@ export async function enviarNotificacao(
   enviar: EnviarPush,
 ): Promise<{ entregues: number; aparelhos: number; removidos: number }> {
   const aparelhos = await naConta(prisma, n.contaId, (tx) =>
-    tx.inscricaoPush.findMany({ where: { usuarioId: n.usuarioId } }),
+    tx.inscricaoPush.findMany({
+      where: { usuarioId: n.usuarioId, ...(n.endpoint ? { endpoint: n.endpoint } : {}) },
+    }),
   );
   const carga = JSON.stringify({
     titulo: n.titulo,

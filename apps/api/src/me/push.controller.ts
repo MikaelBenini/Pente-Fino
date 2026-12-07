@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   inscricaoPushSchema,
   removerPushSchema,
+  testePushSchema,
   type EstadoPush,
   type InscricaoPushEntrada,
 } from '@pente-fino/shared';
@@ -83,14 +84,21 @@ export class PushController {
   @LivreSemAssinatura()
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({ summary: 'Mandar uma notificação de teste para os aparelhos ligados' })
-  async teste(): Promise<{ ok: true; aparelhos: number }> {
+  async teste(
+    @Corpo(testePushSchema) d: z.infer<typeof testePushSchema>,
+  ): Promise<{ ok: true; aparelhos: number }> {
     const u = Contexto.usuario();
     // Antes respondia "enviado" mesmo sem nada para entregar (pedido do dono em 20/11/2026).
     if (!this.config.vapidChavePublica)
       throw Erros.conflito('As notificações no celular ainda não estão ligadas no servidor.');
     const aparelhos = await this.banco.daConta((tx) =>
-      tx.inscricaoPush.count({ where: { usuarioId: u.id } }),
+      tx.inscricaoPush.count({
+        where: { usuarioId: u.id, ...(d.endpoint ? { endpoint: d.endpoint } : {}) },
+      }),
     );
+    // Reteste de 07/12/2026: o navegador dizia "inscrito", mas o servidor não tinha este aparelho.
+    if (!aparelhos && d.endpoint)
+      throw Erros.conflito('Este aparelho não está inscrito no servidor. Ligue de novo.');
     if (!aparelhos)
       throw Erros.conflito(
         'Nenhum aparelho ligado para você. Toque em "Ligar notificações" neste aparelho primeiro.',
@@ -102,6 +110,7 @@ export class PushController {
       corpo: 'É assim que os avisos da sua agenda vão chegar.',
       url: '/perfil',
       etiqueta: 'teste',
+      ...(d.endpoint ? { endpoint: d.endpoint } : {}),
     });
     return { ok: true, aparelhos };
   }

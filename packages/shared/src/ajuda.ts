@@ -2,7 +2,12 @@
 // para a tela de ajuda, o cartão de primeiros passos do Início e os testes usarem a mesma fonte.
 // Cada artigo diz em que tela fazer, passo a passo, com os nomes que aparecem no sistema.
 import type { Papel } from './papeis.js';
-import { comVocabularioEmTudo, vocabulario, type Vocabulario } from './vocabulario.js';
+import {
+  comVocabularioEmTudo,
+  exemplosDoSegmento,
+  vocabulario,
+  type Vocabulario,
+} from './vocabulario.js';
 
 const BARBEARIA = vocabulario('barbearia');
 
@@ -13,6 +18,7 @@ export const CATEGORIAS_AJUDA = [
   'WhatsApp',
   'Equipe',
   'Clube',
+  'Pacotes, fichas e turmas',
   'Conta e dados',
 ] as const;
 export type CategoriaAjuda = (typeof CATEGORIAS_AJUDA)[number];
@@ -26,6 +32,14 @@ export interface ArtigoAjuda {
   papeis: readonly Papel[];
   /** Tela onde se faz, para o botão "Ir para a tela". */
   rota: `/${string}` | null;
+  /** Tela por papel, quando cada um faz num lugar (comissões: Financeiro ou Comissões). */
+  rotaPorPapel?: Partial<Record<Papel, `/${string}`>>;
+  /**
+   * Tela que precisa estar no menu da conta para o artigo aparecer (reteste de 07/12/2026: o
+   * artigo de Comandas aparecia na Licença Atendimento). Sem o campo, vale a tela de `rota`; nulo,
+   * aparece sempre.
+   */
+  precisa?: `/${string}` | null;
   passos: readonly string[];
   dica?: string;
 }
@@ -62,8 +76,8 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     rota: '/servicos',
     passos: [
       'Abra Serviços e toque em adicionar.',
-      'Informe nome, duração e o custo de produto (pomada, lâmina, toalha): é ele que separa faturamento de lucro.',
-      'Marque se é extra (sobrancelha, hidratação) ou principal. O peso em atendimentos diz quanto o serviço conta nos indicadores.',
+      'Informe nome, duração e o custo de produto (o material gasto em cada atendimento): é ele que separa faturamento de lucro.',
+      'Marque se é extra (um adicional feito junto com o serviço principal) ou principal. O peso em atendimentos diz quanto o serviço conta nos indicadores.',
       'Defina o preço em cada unidade e a data a partir de quando vale. Mudar o preço depois nunca altera atendimentos antigos.',
     ],
     dica: 'Só aparecem no link de agendamento os serviços com preço na unidade.',
@@ -100,7 +114,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
   {
     id: 'menu-do-bot',
     titulo: 'Montar o menu do bot, testar e publicar',
-    resumo: 'O bot não usa inteligência artificial: responde exatamente o que você escrever.',
+    resumo: 'O bot responde pelo menu que você escreve; o assistente com IA é opcional.',
     categoria: 'WhatsApp',
     papeis: GESTAO,
     rota: '/bot',
@@ -113,6 +127,36 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     dica: 'O cliente escolhe se quer receber lembretes (RECEBER) e pode parar a qualquer momento (SAIR). O sistema respeita.',
   },
   {
+    id: 'assistente-ia',
+    titulo: 'Assistente com IA do bot (opcional)',
+    resumo: 'Desligado por padrão. Quando ligado, entende o que o cliente escreve fora do menu.',
+    categoria: 'WhatsApp',
+    papeis: GESTAO,
+    rota: '/bot',
+    passos: [
+      'O bot sempre funciona pelo menu, com regras: número, palavra-chave e as respostas que você escreveu. Sem o assistente, nada é inventado.',
+      'Para ligar: Bot → 2. Respostas → Assistente com IA. Em "Usar o assistente com IA?", escolha "Sim, usar o assistente" e preencha a ficha do negócio (o que faz, jeito de falar, perguntas frequentes).',
+      'Em "Quando ele responde?", escolha: só quando o bot não entender (no lugar do "não entendi"), quando não entender ou o cliente responder ASSISTENTE, ou sempre, no lugar do menu.',
+      'O assistente só mostra horários livres, marca, remarca e cancela pelo telefone de quem escreveu; quando não sabe, chama a equipe em Conversas do bot.',
+      'Para saber se está ligado, abra a mesma tela: a opção marcada em "Usar o assistente com IA?" é a que vale. No 4. Testar, converse fora do menu para ver como ele responde.',
+    ],
+    dica: 'O uso tem custo (créditos ou a sua chave) e um limite por mês, com aviso em 50%, 80% e 100%. Disponível onde o plano traz as Automações.',
+  },
+  {
+    id: 'transferir-atendente',
+    titulo: 'Passar a conversa do bot para uma pessoa',
+    resumo: 'Quando o cliente pede atendente, o bot para e a equipe responde pelo painel.',
+    categoria: 'WhatsApp',
+    papeis: BALCAO,
+    rota: '/conversas',
+    passos: [
+      'O cliente escreve ATENDENTE (ou escolhe "Falar com atendente" no menu): o bot avisa que alguém vai responder e para de responder sozinho.',
+      'A conversa aparece em Conversas do bot como aguardando. Abra e responda pelo painel; sai pelo WhatsApp [[da estabelecimento]].',
+      'Ao terminar, devolva a conversa ao bot: ele volta a responder pelo menu.',
+      'Fora do horário do bot (Bot → 2. Respostas → Horário do bot), o cliente recebe a mensagem de fora do horário.',
+    ],
+  },
+  {
     id: 'link-de-agendamento',
     titulo: 'Link de agendamento para o cliente marcar sozinho',
     resumo: 'Divulgue no Instagram, no WhatsApp e no Google.',
@@ -123,6 +167,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Em Configurações → Link de agendamento, ligue o link da unidade e copie.',
       'Cole na bio do Instagram, no status do WhatsApp e no perfil do Google.',
       'O cliente escolhe serviço, [[profissional]] e horário. O horário entra na agenda com a comanda pronta.',
+      'Se não fizer questão de alguém, o cliente escolhe "Sem preferência": vê os horários de todos que fazem o serviço naquela unidade e fica com quem estiver livre, de preferência quem tem menos horários no dia.',
       'Em Configurações → Link e agendamento, ajuste antecedência mínima, até quantos dias à frente e os intervalos.',
     ],
   },
@@ -135,9 +180,10 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     rota: '/agenda',
     passos: [
       'Toque num horário livre para um novo agendamento: cliente, serviços (pode escolher mais de um) e [[profissional]].',
-      'Arraste ou edite para mover. Marque "Avisar o cliente" e ele recebe o novo horário pelo WhatsApp.',
-      'Para encaixe, informe o horário do encaixe mesmo com a agenda cheia.',
-      'Cliente não veio? Marque "O cliente não veio": conta como falta no histórico dele.',
+      'Para remarcar, abra o horário e toque em "Mover horário": escolha [[o profissional]], o dia e um dos horários livres. Também dá para arrastar na agenda do computador.',
+      'Na confirmação aparece a caixa "Avisar o cliente pelo WhatsApp do novo horário". O aviso só sai com o WhatsApp da unidade conectado em Bot → 1. Conexão; sem ele, avise por conta própria.',
+      'Para encaixe, marque "Encaixe: digitar o horário, mesmo fora da grade" no novo agendamento.',
+      'Cliente não veio? Na comanda, toque em "Não veio" ou cancele marcando "O cliente não veio (conta como falta)": fica no histórico dele.',
       'Bloqueie folgas e pausas [[do profissional]] para ninguém marcar nesse horário.',
     ],
   },
@@ -151,7 +197,9 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     passos: [
       'O agendamento já cria a comanda prevista com serviço e preço.',
       'No atendimento, [[o profissional]] inicia, lança os extras e produtos vendidos e confirma pelo celular.',
-      'A recepção toca em "Receber e fechar", escolhe a forma de pagamento (pode dividir) e dá desconto se precisar.',
+      'A recepção toca em "Receber e fechar", escolhe a forma de pagamento (pode dividir) e dá desconto se precisar. O caixa do dia precisa estar aberto (o sistema oferece abrir na hora).',
+      'Coberta pelo clube ou por um pacote, a comanda fica em R$ 0,00: a tela mostra "Nada a receber" e fecha sem forma de pagamento. Conta um uso do plano ou uma sessão do pacote, uma vez só.',
+      'A comissão sai sozinha: no serviço pago, sobre o valor cobrado; no clube e no pacote, sobre o preço de tabela da unidade (ou o valor fixo que o dono escolheu).',
       'Só comanda fechada entra no faturamento, nas comissões e nos indicadores.',
       'Errou? Dono ou gestor reabre a comanda com o motivo (fica na auditoria).',
     ],
@@ -191,11 +239,13 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     resumo: 'Atendimentos, extras, nota dos clientes e comissão de cada [[profissional]].',
     categoria: 'Equipe',
     papeis: ['dono', 'gestor', 'profissional'],
-    rota: null,
+    rota: '/resultados',
+    rotaPorPapel: { profissional: '/desempenho' },
+    precisa: null,
     passos: [
       'Dono e gestor: em Resultados do mês → [[Profissionais]] (ou em Equipe), toque no nome do profissional; [[o profissional]] vê a própria ficha em Desempenho.',
       'Atendimentos e faturamento do período, com a comparação com o período anterior.',
-      '% de extras: quanto dos atendimentos teve sobrancelha, hidratação ou produto.',
+      '% de extras: quanto dos atendimentos teve um serviço extra ou produto vendido.',
       'Nota média dos clientes na pesquisa pós-atendimento e os comentários.',
       'A comissão do período, item por item, em Comissões.',
     ],
@@ -205,12 +255,14 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     titulo: 'Comissões: conferir e pagar',
     resumo: 'Calculadas sozinhas a cada comanda fechada.',
     categoria: 'Dinheiro',
-    papeis: TODOS,
-    rota: null,
+    papeis: ['dono', 'gestor', 'profissional'],
+    rota: '/financeiro',
+    rotaPorPapel: { profissional: '/comissoes' },
+    precisa: null,
     passos: [
       'Cada item fechado grava a comissão da regra que valia no dia.',
       '[[O profissional]] vê o extrato em Comissões, item por item.',
-      'Dono e gestor registram o pagamento no Financeiro: o sistema mostra quanto falta pagar no período.',
+      'Dono e gestor registram o pagamento em Financeiro → Comissões: o sistema mostra quanto falta pagar no período.',
     ],
   },
   {
@@ -229,18 +281,80 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     dica: 'A comissão do serviço do clube é calculada sobre o preço de tabela da unidade (dá para trocar por valor fixo).',
   },
   {
+    id: 'pacotes',
+    titulo: 'Pacote de sessões: vender, usar e devolver',
+    resumo: '[[O cliente]] paga antes e usa as sessões com saldo. Ex.: {nomePacote}.',
+    categoria: 'Pacotes, fichas e turmas',
+    papeis: BALCAO,
+    rota: '/pacotes',
+    passos: [
+      'Em Pacotes, toque em "Novo pacote": nome, serviço das sessões, quantas sessões, vale por quantos dias, valor e unidade.',
+      'Para vender, abra o cliente em Clientes e toque em "Vender pacote" (ou "Vender" no pacote). O valor entra no faturamento no dia da venda, na linha "Pacotes".',
+      'Na comanda do serviço, a sessão sai com valor zero e o saldo baixa uma sessão. Com valor total zero, "Receber e fechar" mostra "Nada a receber" e fecha.',
+      'Comanda cancelada devolve a sessão ao saldo. Reabrir e fechar de novo não desconta outra vez.',
+      'Para encerrar o pacote, use "Cancelar" na ficha do cliente. O que foi pago continua no mês da venda; se devolver dinheiro, lance como despesa.',
+    ],
+    dica: 'A sessão paga comissão sobre o preço de tabela do serviço e fica fora do ticket médio. Aparece com a função Pacotes ligada.',
+  },
+  {
+    id: 'fichas-por-link',
+    titulo: 'Ficha [[do cliente]] por link, antes do atendimento',
+    resumo: 'Perguntas de saúde ou preferências, respondidas no celular [[do cliente]].',
+    categoria: 'Pacotes, fichas e turmas',
+    papeis: BALCAO,
+    rota: '/fichas',
+    passos: [
+      'Em Fichas, monte as perguntas ou toque em "Usar ficha pronta". Em "Serviços que pedem esta ficha", marque quando ela vale.',
+      'Na ficha [[do cliente]], em Clientes, preencha com ele no balcão ou toque em "Mandar link": o link vale uma vez, por 7 dias.',
+      'As respostas ficam protegidas: só abre quem tem a permissão de ver a ficha clínica (o dono sempre), e cada leitura fica registrada.',
+    ],
+    dica: 'Aparece com a função Fichas ligada. Apagar os dados [[do cliente]] (LGPD) apaga também as fichas e as fotos.',
+  },
+  {
+    id: 'turmas',
+    titulo: 'Turmas: reservar, desistir e lotação',
+    resumo: 'Aulas com vagas, reservadas pelo balcão ou pelo link do aluno.',
+    categoria: 'Pacotes, fichas e turmas',
+    papeis: BALCAO,
+    rota: '/turmas',
+    passos: [
+      'Em Turmas, toque em "Nova turma": nome, dias com aula, horário, duração e vagas.',
+      'O balcão reserva para qualquer aluno em "Reservar vaga" e tira com "Tirar". A vaga é o total menos as reservas não canceladas do dia.',
+      'Use "Copiar link para os alunos": pelo link, o aluno reserva com o telefone, se o plano estiver em dia, e desiste em "Cancelar". Turma cheia aparece como "Lotada".',
+    ],
+    dica: 'Aparece com a função Turmas ligada.',
+  },
+  {
+    id: 'checkin',
+    titulo: 'Check-in na entrada',
+    resumo: 'Um check-in por aluno, unidade e dia, conferido pelo plano.',
+    categoria: 'Pacotes, fichas e turmas',
+    papeis: BALCAO,
+    rota: '/checkin',
+    passos: [
+      'O aluno lê o "QR do balcão" com o celular e faz o check-in sozinho, se o plano permitir.',
+      'No Check-in, o balcão também registra quem está entrando. O sistema confere o plano de acesso, as entradas do ciclo e a mensalidade em dia.',
+      'Fora da regra (plano vencido, limite do ciclo), só o balcão libera, em "Liberar mesmo assim? Conte o motivo". Fica na auditoria.',
+    ],
+    dica: 'A tolerância para mensalidade atrasada é do dono, em Configurações. Aparece com a função Check-in ligada.',
+  },
+  {
     id: 'notificacoes',
     titulo: 'Instalar no celular e ligar as notificações',
     resumo: 'Avisos na tela do celular, como um aplicativo.',
     categoria: 'Começar',
     papeis: TODOS,
-    rota: '/avisos',
+    rota: '/perfil',
+    precisa: null,
     passos: [
       'No celular, abra o Pente Fino no navegador.',
       'Android (Chrome): menu ⋮ → Instalar aplicativo. iPhone (Safari): Compartilhar → Adicionar à Tela de Início.',
-      'Abra pelo ícone novo e toque no sino: permita as notificações.',
-      'No Perfil, escolha quais avisos chegam no celular.',
+      'Abra pelo ícone novo e, em Avisos (o sino), toque em "Ativar notificações" e permita.',
+      'No Perfil → Notificações neste aparelho, confira as duas linhas: "Permissão do navegador: concedida" e "Este aparelho: inscrito e confirmado no servidor".',
+      'Toque em "Mandar um teste": a notificação deve aparecer em até 1 minuto. Se não aparecer, toque em "Refazer a inscrição" (desliga, liga e testa de novo).',
+      'Ainda no Perfil, escolha quais avisos chegam no celular.',
     ],
+    dica: 'Permissão bloqueada? Toque no cadeado ao lado do endereço, libere "Notificações" e recarregue. No iPhone, só funciona pelo app instalado na tela de início. Cada aparelho liga o seu.',
   },
   {
     id: 'assinatura-e-fundador',
@@ -253,8 +367,24 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Em Configurações → Assinatura, escolha o plano e o ciclo (anual sai mais barato).',
       'Tem cupom? Digite e toque em Aplicar. Na oferta de lançamento, o cupom LANCAMENTO dá 30% em toda mensalidade enquanto a assinatura estiver ativa.',
       'Informe o CPF ou CNPJ e pague na página que abre. Depois toque em "Já paguei, conferir".',
-      'Atrasou? O sistema fica só para consulta até o pagamento; nada é apagado.',
+      'Atrasou mais de 15 dias? A conta fica só para consulta até o pagamento: dá para ver e exportar, não para lançar. Nada é apagado por atraso.',
     ],
+  },
+  {
+    id: 'cancelar-e-exportar',
+    titulo: 'Atraso, cancelamento e exportação dos dados',
+    resumo: 'O que fica bloqueado, o que é apagado e quando, e como levar os seus dados.',
+    categoria: 'Conta e dados',
+    papeis: ['dono'],
+    rota: '/configuracoes?aba=assinatura',
+    passos: [
+      'Pagamento atrasado (mais de 15 dias): a conta fica só para consulta até pagar. Nada é apagado por atraso.',
+      'Assinatura cancelada: os dados ficam 90 dias para exportação e depois são apagados. Antes, chega e-mail 15 e 3 dias antes.',
+      'Teste grátis vencido sem nenhum pagamento: também é apagado 90 dias depois do fim do teste, com os mesmos avisos.',
+      'Conta criada pelo site sem confirmar o e-mail: apagada em 7 dias, com aviso 2 dias antes.',
+      'Para levar os dados: em Financeiro, "Para o contador" baixa a planilha de cada mês; em Resultados do mês, o relatório em PDF; os dados de cada cliente saem pela ficha dele, em "Dados do cliente (LGPD)". Para uma cópia completa da conta, peça pelo chat da Ajuda antes do prazo.',
+    ],
+    dica: 'Registros de cobrança e de acesso ficam pelo prazo que a lei pede, mesmo depois de apagar a conta. Detalhes na política de privacidade.',
   },
   {
     id: 'dados-do-cliente',
@@ -283,8 +413,8 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
   {
     pergunta: 'O bot do WhatsApp usa inteligência artificial?',
     resposta:
-      'Não. Ele responde exatamente o que você configurou no menu, por número ou palavra-chave. Nada é inventado para o seu cliente.',
-    artigo: 'menu-do-bot',
+      'Só se você ligar. Por padrão, ele responde pelo menu que você configurou, por número ou palavra-chave. O assistente com IA é opcional: entra quando o bot não entende (ou quando o cliente pede, conforme você escolher), e a tela Bot → 2. Respostas → Assistente com IA mostra se está ligado.',
+    artigo: 'assistente-ia',
   },
   {
     pergunta: 'Preciso de um número de WhatsApp novo?',
@@ -318,8 +448,8 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
   {
     pergunta: 'O que acontece se eu não pagar a mensalidade?',
     resposta:
-      'Depois de alguns dias de atraso o sistema fica só para consulta até o pagamento. Nenhum dado é apagado por atraso.',
-    artigo: 'assinatura-e-fundador',
+      'Com mais de 15 dias de atraso, a conta fica só para consulta (ver e exportar) até o pagamento. Nenhum dado é apagado por atraso: apagar só acontece 90 dias depois do cancelamento, com aviso por e-mail.',
+    artigo: 'cancelar-e-exportar',
   },
   {
     pergunta: 'Como o cliente assina o clube?',
@@ -335,7 +465,8 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
   {
     pergunta: 'Posso levar meus dados se cancelar?',
     resposta:
-      'Sim. Os dados ficam disponíveis para exportação por 90 dias depois do cancelamento; depois disso são apagados, como diz a política de privacidade.',
+      'Sim. Os dados ficam disponíveis para exportação por 90 dias depois do cancelamento, com aviso por e-mail 15 e 3 dias antes de apagar. Atraso não apaga nada: só bloqueia os lançamentos.',
+    artigo: 'cancelar-e-exportar',
   },
   {
     pergunta: 'O WhatsApp desconectou. E agora?',
@@ -346,8 +477,14 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
 ];
 
 /** Artigos no vocabulário do segmento (barbeiro, esteticista...). */
-export const artigosAjuda = (v: Vocabulario = BARBEARIA): ArtigoAjuda[] =>
-  comVocabularioEmTudo(MODELO_ARTIGOS as ArtigoAjuda[], v);
+export const artigosAjuda = (v: Vocabulario = BARBEARIA): ArtigoAjuda[] => {
+  // Exemplo do segmento (reteste de 07/12/2026: a Ajuda de Unhas falava em pomada e sobrancelha).
+  const { nomePacote } = exemplosDoSegmento(v.segmento);
+  return comVocabularioEmTudo(MODELO_ARTIGOS as ArtigoAjuda[], v).map((a) => ({
+    ...a,
+    resumo: a.resumo.replace('{nomePacote}', nomePacote),
+  }));
+};
 export const ARTIGOS_AJUDA: readonly ArtigoAjuda[] = artigosAjuda();
 
 /** Perguntas frequentes no vocabulário do segmento. */
@@ -355,9 +492,35 @@ export const perguntasAjuda = (v: Vocabulario = BARBEARIA): PerguntaAjuda[] =>
   comVocabularioEmTudo(MODELO_PERGUNTAS as PerguntaAjuda[], v);
 export const PERGUNTAS_AJUDA: readonly PerguntaAjuda[] = perguntasAjuda();
 
-/** Artigos que o papel enxerga, na ordem da lista. */
-export const artigosPara = (papeis: readonly Papel[], v?: Vocabulario) =>
-  (v ? artigosAjuda(v) : ARTIGOS_AJUDA).filter((a) => a.papeis.some((p) => papeis.includes(p)));
+const caminho = (rota: string) => rota.split('?')[0]!;
+
+/** Tela que precisa estar no menu para o artigo aparecer (nulo: aparece sempre). */
+export const telaDoArtigo = (a: ArtigoAjuda): string | null =>
+  a.precisa === undefined ? (a.rota ? caminho(a.rota) : null) : a.precisa;
+
+/** "Ir para a tela" de quem lê: a tela do papel, quando cada um faz num lugar. */
+export function rotaDoArtigo(a: ArtigoAjuda, papeis: readonly Papel[]): `/${string}` | null {
+  for (const p of papeis) {
+    const r = a.rotaPorPapel?.[p];
+    if (r) return r;
+  }
+  return a.rota;
+}
+
+/**
+ * Artigos que o papel enxerga, na ordem da lista. Com `rotasDoMenu`, só os da tela que a conta
+ * tem (plano, licença e funções: sem Comandas no menu, sem o artigo de comanda).
+ */
+export const artigosPara = (
+  papeis: readonly Papel[],
+  v?: Vocabulario,
+  rotasDoMenu?: readonly string[],
+) =>
+  (v ? artigosAjuda(v) : ARTIGOS_AJUDA).filter((a) => {
+    if (!a.papeis.some((p) => papeis.includes(p))) return false;
+    const tela = telaDoArtigo(a);
+    return !rotasDoMenu || !tela || rotasDoMenu.includes(tela);
+  });
 
 const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -369,11 +532,12 @@ export function buscarAjuda(
   texto: string,
   papeis: readonly Papel[],
   v?: Vocabulario,
+  rotasDoMenu?: readonly string[],
 ): ArtigoAjuda[] {
   const palavras = normalizar(texto)
     .split(/\s+/)
     .filter((p) => p.length >= 2);
-  const lista = artigosPara(papeis, v);
+  const lista = artigosPara(papeis, v, rotasDoMenu);
   if (palavras.length === 0) return lista;
   return lista
     .map((a) => {
@@ -491,7 +655,7 @@ const MODELO_PASSOS: Readonly<Record<PassoInicial, DefinicaoPasso>> = {
     titulo: 'Montar a ficha [[do cliente]]',
     porque: 'As perguntas de sempre, respondidas antes do atendimento.',
     rota: '/fichas',
-    artigo: 'servicos-e-precos',
+    artigo: 'fichas-por-link',
     faca: 'Escolha uma ficha pronta ou monte as perguntas que [[o cliente]] responde antes do atendimento.',
     pronto: 'Pronto quando houver uma ficha ativa.',
   },
@@ -499,7 +663,7 @@ const MODELO_PASSOS: Readonly<Record<PassoInicial, DefinicaoPasso>> = {
     titulo: 'Cadastrar o primeiro pacote',
     porque: '[[O cliente]] paga antes e usa as sessões com saldo.',
     rota: '/pacotes',
-    artigo: 'servicos-e-precos',
+    artigo: 'pacotes',
     faca: 'Toque em “Novo pacote”, escolha o serviço, as sessões, a validade e o preço.',
     pronto: 'Pronto quando houver um pacote à venda.',
   },

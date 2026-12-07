@@ -3,6 +3,7 @@ import {
   ARTIGOS_AJUDA,
   artigosPara,
   buscarAjuda,
+  artigosAjuda,
   DEFINICAO_PASSOS,
   definicaoPassos,
   implantacaoDaConta,
@@ -10,6 +11,7 @@ import {
   PASSOS_INICIAIS,
   PERGUNTAS_AJUDA,
   progressoPrimeirosPassos,
+  rotaDoArtigo,
 } from './ajuda.js';
 import { ITENS_MENU } from './menu.js';
 import { vocabulario } from './vocabulario.js';
@@ -44,6 +46,37 @@ describe('central de ajuda', () => {
     expect(buscarAjuda('caixa gaveta', ['dono']).map((a) => a.id)).toEqual(['caixa-do-dia']);
     expect(buscarAjuda('xyzinexistente', ['dono'])).toEqual([]);
     expect(buscarAjuda('', ['profissional'])).toEqual(artigosPara(['profissional']));
+  });
+
+  it('só os artigos das telas que a conta tem no menu (reteste de 07/12/2026)', () => {
+    const atendimento = ['/inicio', '/agenda', '/bot', '/conversas', '/clientes', '/configuracoes'];
+    const ids = artigosPara(['dono'], undefined, atendimento).map((a) => a.id);
+    expect(ids).not.toContain('comanda');
+    expect(ids).not.toContain('caixa-do-dia');
+    expect(ids).not.toContain('pacotes');
+    expect(ids).toContain('assistente-ia');
+    expect(ids).toContain('notificacoes');
+    expect(buscarAjuda('comanda', ['dono'], undefined, atendimento).map((a) => a.id)).not.toContain(
+      'comanda',
+    );
+    // Com a função ligada, a busca por pacote acha o artigo.
+    expect(buscarAjuda('pacote', ['dono'], undefined, ['/pacotes'])[0]!.id).toBe('pacotes');
+  });
+
+  it('"Ir para a tela" de cada papel e exemplo do segmento', () => {
+    const comissoes = ARTIGOS_AJUDA.find((a) => a.id === 'comissoes')!;
+    expect(rotaDoArtigo(comissoes, ['profissional'])).toBe('/comissoes');
+    expect(rotaDoArtigo(comissoes, ['dono'])).toBe('/financeiro');
+    const unhas = artigosAjuda(vocabulario('unhas'));
+    const texto = JSON.stringify(unhas);
+    expect(texto).not.toMatch(/pomada|sobrancelha|navalha|barba|\bcortes?\b/i);
+    expect(unhas.find((a) => a.id === 'pacotes')!.resumo).not.toContain('{');
+  });
+
+  it('a Ajuda não diz que o bot nunca usa IA (ADR 0020)', () => {
+    const p = PERGUNTAS_AJUDA.find((x) => /inteligência artificial/.test(x.pergunta))!;
+    expect(p.resposta).toMatch(/^Só se você ligar/);
+    expect(JSON.stringify(ARTIGOS_AJUDA)).not.toMatch(/não usa inteligência artificial/);
   });
 
   it('progresso dos primeiros passos', () => {

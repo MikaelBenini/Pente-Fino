@@ -89,6 +89,8 @@ export interface TrabalhoNotificacao {
   url: string;
   /** Mesma etiqueta substitui a notificação anterior no aparelho. */
   etiqueta?: string;
+  /** Só este aparelho (o teste do Perfil); sem ele, todos os aparelhos da pessoa. */
+  endpoint?: string;
 }
 
 export type StatusConexaoWhatsapp = 'desconectado' | 'aguardando_qr' | 'conectado';

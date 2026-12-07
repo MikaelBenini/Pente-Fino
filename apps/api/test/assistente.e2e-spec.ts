@@ -133,6 +133,15 @@ describe('notificações no celular (push)', () => {
       ok: true,
       aparelhos: 1,
     });
+    // Só este aparelho (07/12/2026): com o endereço dele, vai só para ele; desconhecido, 409.
+    expect(
+      (await barbeiro.post('/me/push/teste', { endpoint: inscricao.endpoint }).expect(202)).body
+        .aparelhos,
+    ).toBe(1);
+    const outro = await barbeiro
+      .post('/me/push/teste', { endpoint: 'https://push.exemplo.dev/outro' })
+      .expect(409);
+    expect(outro.body.erro.mensagem).toMatch(/não está inscrito/);
     // Sem aparelho ligado, o teste diz o motivo em vez de "enviado" (20/11/2026).
     const semAparelho = await dono.post('/me/push/teste', {}).expect(409);
     expect(semAparelho.body.erro.mensagem).toMatch(/Nenhum aparelho ligado/);

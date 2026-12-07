@@ -36,8 +36,8 @@ const CHAMADA: Record<PlanoConta, string> = {
 const DESTAQUES: Record<PlanoConta, readonly string[]> = {
   agenda: [
     'Agenda online e link de agendamento',
-    'Site da barbearia',
-    'Avisos no WhatsApp da barbearia',
+    'Site do negócio',
+    'Avisos no WhatsApp do negócio',
     'Só o bot? Licença Atendimento, R$ 49,90 por mês',
   ],
   basico: [
