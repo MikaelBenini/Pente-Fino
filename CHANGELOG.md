@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (revisão de 08/12/2026)
 
+- Mensagem que chega ilegível no WhatsApp ("Aguardando esta mensagem") não fica mais sem resposta: o bot pede para o cliente mandar de novo, uma vez, sem perder o passo da conversa.
 - PDF de até 4 MB no menu do bot: o painel recusava qualquer arquivo acima de cerca de 750 KB.
 - Nome de PDF comprido não impede mais salvar o menu (fica em até 80 letras).
 - O eco do PDF que o bot manda não é mais confundido com uma resposta da equipe pelo celular (o bot parava de responder o cliente).

@@ -164,6 +164,20 @@ describe('lerWebhookEvolution', () => {
       texto: 'meu cabelo',
       conteudo: 'texto',
     });
+    // "Aguardando esta mensagem" (08/12/2026): chegou, mas sem dar para ler.
+    expect(com({ messageContextInfo: {}, placeholderMessage: { type: 0 } })).toMatchObject({
+      tipo: 'mensagem',
+      texto: '',
+      conteudo: 'ilegivel',
+    });
+    expect(
+      lerWebhookEvolution(
+        mensagem({
+          key: { remoteJid: '5511988887777@s.whatsapp.net', fromMe: true, id: 'P' },
+          message: { placeholderMessage: { type: 0 } },
+        }),
+      ),
+    ).toBeNull();
     // Mensagem temporária: o texto está dentro dela.
     expect(com({ ephemeralMessage: { message: { conversation: 'oi temporário' } } })).toMatchObject(
       {

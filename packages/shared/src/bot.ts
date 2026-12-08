@@ -769,6 +769,8 @@ export interface SessaoBot {
   menuNaTela?: boolean;
   /** Já avisou que não ouve áudio nesta conversa (cenários de 19/11/2026). */
   avisouAudio?: boolean;
+  /** Pediu para mandar de novo a mensagem que chegou ilegível; zera na próxima que dá para ler. */
+  avisouIlegivel?: boolean;
   /** Já respondeu "por nada" nesta conversa. */
   agradeceu?: boolean;
   /**
@@ -851,7 +853,7 @@ export interface ContextoConversa {
   /** Planos da unidade e o plano de quem conversa (opção "Clube"). */
   clube?: ClubeNoBot;
   /** Texto, áudio ou outra mídia sem texto (figurinha, foto) (cenários de 19/11/2026). */
-  conteudo?: 'texto' | 'audio' | 'midia';
+  conteudo?: 'texto' | 'audio' | 'midia' | 'ilegivel';
   /** Fase 4: linha do menu principal que oferece o assistente (IA), quando o dono liberou. */
   ofertaAssistente?: string;
   /** Tempo da conta para a conversa com a equipe voltar ao bot (padrão: 2 horas). */
@@ -864,6 +866,12 @@ export const TEXTO_DIGITE_0 = 'Digite 0 para ver o menu.';
 /** Áudio no meio da conversa: avisa uma vez que o bot só lê texto. */
 export const TEXTO_AUDIO =
   'Recebi seu áudio, mas por aqui eu só consigo ler mensagens escritas. 🙂 Escreva o que precisa, ou responda ATENDENTE para falar com a nossa equipe.';
+/**
+ * Mensagem que chegou sem dar para ler ("Aguardando esta mensagem" no WhatsApp): pede para mandar
+ * de novo, uma vez até chegar uma que dê para ler (08/12/2026).
+ */
+export const TEXTO_ILEGIVEL =
+  'Não consegui ler sua última mensagem. 😕 Pode mandar de novo, por favor?';
 /** Agradecimento: responde uma vez por conversa. */
 export const TEXTO_POR_NADA = 'Por nada! Qualquer coisa, é só chamar. 😉';
 
@@ -1169,6 +1177,15 @@ export function responder(
 
   // A pesquisa sobrevive à expiração da sessão (a resposta pode vir horas depois).
   if (sessaoAnterior?.pesquisa) sessao.pesquisa = sessaoAnterior.pesquisa;
+
+  // Chegou ilegível ("Aguardando esta mensagem"): pede de novo, uma vez, sem mexer no passo em
+  // que a conversa está (pesquisa, pergunta, agenda). Com a equipe, o bot fica calado.
+  if (ctx.conteudo === 'ilegivel') {
+    if (sessao.avisouIlegivel || sessao.comAtendente) return resultado([]);
+    sessao.avisouIlegivel = true;
+    return resultado([TEXTO_ILEGIVEL]);
+  }
+  delete sessao.avisouIlegivel;
 
   // Avisos: valem sempre, até com atendente. SAIR também encerra a pesquisa.
   if (texto === 'sair') {

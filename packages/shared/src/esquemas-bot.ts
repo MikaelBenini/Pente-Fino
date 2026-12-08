@@ -175,6 +175,7 @@ const sessaoSchema: z.ZodType<SessaoBot> = z.object({
   respostasAnuncio: z.array(z.string().max(300)).max(10).optional(),
   menuNaTela: z.boolean().optional(),
   avisouAudio: z.boolean().optional(),
+  avisouIlegivel: z.boolean().optional(),
   agradeceu: z.boolean().optional(),
   // "Perguntar e guardar" em andamento (etapa 3 do fluxo): o Testar segue a pergunta.
   pergunta: z

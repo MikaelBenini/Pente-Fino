@@ -118,9 +118,10 @@ export function anuncioDaMensagem(
 /**
  * O que a mensagem é (cenários de 19/11/2026): texto, áudio, outra mídia (foto, figurinha,
  * documento, contato, localização) ou nada que o cliente tenha escrito (reação, mensagem apagada
- * ou editada, voto em enquete, aviso de chave), que o bot ignora.
+ * ou editada, voto em enquete, aviso de chave), que o bot ignora. "ilegivel" é o "Aguardando esta
+ * mensagem" do WhatsApp (placeholderMessage): chegou, mas a criptografia falhou e o texto não veio.
  */
-export type ConteudoMensagem = 'texto' | 'audio' | 'midia' | 'ignorar';
+export type ConteudoMensagem = 'texto' | 'audio' | 'midia' | 'ilegivel' | 'ignorar';
 
 const CHAVES_DE_MIDIA = [
   'imageMessage',
@@ -155,6 +156,8 @@ export function conteudoDa(message: unknown, texto: string): ConteudoMensagem {
   const m = desembrulhar(objeto(message));
   if (!m) return 'ignorar';
   if (m.audioMessage) return 'audio';
+  // Chegou sem dar para ler (08/12/2026: o cliente ficava sem resposta); o bot pede de novo.
+  if (m.placeholderMessage) return 'ilegivel';
   if (CHAVES_DE_MIDIA.some((k) => m[k])) return 'midia';
   // Reação, apagada/editada (protocolMessage, editedMessage), enquete, fixar, chave: não é
   // mensagem do cliente; responder "não entendi" a um 👍 é constrangedor.
@@ -198,7 +201,9 @@ export function lerWebhookEvolution(corpo: unknown, agora = new Date()): EventoW
     if (conteudo === 'ignorar') return null;
     // Saiu do próprio número: pode ser o bot (o eco) ou a equipe pelo celular; quem decide é o
     // banco, que sabe o que o bot mandou.
-    if (key.fromMe)
+    if (key.fromMe) {
+      // Do próprio número e sem conteúdo: não há o que mostrar na conversa.
+      if (conteudo === 'ilegivel') return null;
       return {
         tipo: 'propria',
         instancia: msg.data.instance,
@@ -210,6 +215,7 @@ export function lerWebhookEvolution(corpo: unknown, agora = new Date()): EventoW
           : agora
         ).toISOString(),
       };
+    }
     return {
       tipo: 'mensagem',
       instancia: msg.data.instance,

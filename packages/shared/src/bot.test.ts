@@ -17,6 +17,7 @@ import {
   type MenuBot,
   type SessaoBot,
   TEXTO_AUDIO,
+  TEXTO_ILEGIVEL,
   TEXTO_POR_NADA,
   TEXTO_AGENDA_INDISPONIVEL,
   menuBotPadrao,
@@ -631,6 +632,22 @@ describe('cenários do dia a dia (sem resposta constrangedora)', () => {
     const r1 = fala(conversa(), '', { ...depois(3), conteudo: 'audio' });
     expect(r1.respostas).toEqual([TEXTO_AUDIO]);
     expect(fala(r1.sessao, '', { ...depois(4), conteudo: 'audio' }).respostas).toEqual([]);
+  });
+
+  it('mensagem ilegível: pede de novo uma vez, sem perder o passo; volta a pedir depois de uma legível', () => {
+    const noMenu = fala(conversa(), '1', depois(2)).sessao;
+    const r1 = fala(noMenu, '', { ...depois(3), conteudo: 'ilegivel' });
+    expect(r1.respostas).toEqual([TEXTO_ILEGIVEL]);
+    expect(r1.sessao.caminho).toEqual(noMenu.caminho);
+    expect(fala(r1.sessao, '', { ...depois(4), conteudo: 'ilegivel' }).respostas).toEqual([]);
+    const legivel = fala(r1.sessao, '0', depois(5)).sessao;
+    expect(fala(legivel, '', { ...depois(6), conteudo: 'ilegivel' }).respostas).toEqual([
+      TEXTO_ILEGIVEL,
+    ]);
+    // Primeira mensagem da conversa também ganha o pedido; com a equipe, silêncio.
+    expect(fala(null, '', ctx({ conteudo: 'ilegivel' })).respostas).toEqual([TEXTO_ILEGIVEL]);
+    const comEquipe = { ...conversa(), comAtendente: true };
+    expect(fala(comEquipe, '', { ...depois(3), conteudo: 'ilegivel' }).respostas).toEqual([]);
   });
 
   it('a primeira mensagem sem texto (figurinha) ainda abre a conversa com o menu', () => {
