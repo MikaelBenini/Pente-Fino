@@ -37,6 +37,7 @@ import {
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { ListaMensagens } from '../lista-mensagens';
+import { FichaCliente } from './clientes';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 
 const mensagemDe = (e: unknown) =>
@@ -410,6 +411,8 @@ function Conversa({
     [chaveConversas],
   );
 
+  const [fichaAberta, setFichaAberta] = useState(false);
+
   async function enviar() {
     if (!texto.trim()) return;
     setErro(null);
@@ -440,9 +443,9 @@ function Conversa({
               {c.clienteId && (
                 <>
                   {' · '}
-                  <Link href={`/clientes?id=${c.clienteId}`} className="underline">
+                  <button type="button" className="underline" onClick={() => setFichaAberta(true)}>
                     Ver cliente
-                  </Link>
+                  </button>
                   {' · '}
                   <Link href={linkAgendar(c)} className="underline">
                     {c.pedidoDados ? 'Agendar o que pediu' : 'Agendar'}
@@ -453,6 +456,13 @@ function Conversa({
           </div>
         </div>
         <QuemEoCliente c={c} />
+        {c.clienteId && (
+          <FichaCliente
+            id={fichaAberta ? c.clienteId : null}
+            onFechar={() => setFichaAberta(false)}
+            semConversa
+          />
+        )}
         {c.pedido && (
           <p className="w-full text-sm">
             <span className="font-semibold">O que o cliente já pediu:</span> {c.pedido}

@@ -10,6 +10,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Melhorado (conversas, 08/12/2026)
 
 - **Quem é o cliente, no topo da conversa:** quem atende vê na hora se é "Cliente novo" (ou "Cliente novo, veio do anúncio"), quantos atendimentos a pessoa já teve, o último (data e serviços) e o próximo horário marcado. Quem não tem atendimento mas já conversou antes aparece como "Já conversou antes", com a data da primeira conversa. Na lista, as conversas de cliente novo têm a marca "Novo".
+- **Ficha do cliente sem sair da conversa:** "Ver cliente" abre a ficha (histórico, anotações, clube, pacotes) por cima da conversa; ao fechar, a conversa continua ali.
 
 ### Novo (bot do WhatsApp, 08/12/2026)
 
