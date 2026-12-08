@@ -396,13 +396,31 @@ describe('validarMenu', () => {
     });
     expect(r).toEqual(
       expect.arrayContaining([
-        { onde: 'Menu principal', mensagem: 'A variável {apelido} não existe.' },
-        { onde: 'Opção 1 do menu principal', mensagem: 'Dê um nome para a opção.' },
+        {
+          onde: 'Menu principal',
+          mensagem: 'A variável {apelido} não existe.',
+          caminho: [],
+          alvo: 'menu',
+        },
+        {
+          onde: 'Opção 1 do menu principal',
+          mensagem: 'Dê um nome para a opção.',
+          caminho: [0],
+          alvo: 'opcao',
+        },
         {
           onde: 'Opção 1 do menu principal',
           mensagem: 'Escreva a resposta ou escolha o que a opção faz.',
+          caminho: [0],
+          alvo: 'opcao',
         },
-        { onde: '"Sub"', mensagem: 'O menu precisa de pelo menos uma opção.' },
+        // O submenu da opção 2 tem o caminho dela (ADR 0025: o problema aparece no bloco).
+        {
+          onde: '"Sub"',
+          mensagem: 'O menu precisa de pelo menos uma opção.',
+          caminho: [1],
+          alvo: 'menu',
+        },
         { onde: 'Palavras-chave, grupo 2', mensagem: '"preco" já está no grupo 1.' },
         {
           onde: 'Palavras-chave, grupo 2',
@@ -446,7 +464,12 @@ describe('validarMenu', () => {
       submenu: null,
     }));
     expect(validarMenu({ menu: { texto: 'x', opcoes }, palavrasChave: [] })).toEqual([
-      { onde: 'Menu principal', mensagem: 'No máximo 9 opções por menu.' },
+      {
+        onde: 'Menu principal',
+        mensagem: 'No máximo 9 opções por menu.',
+        caminho: [],
+        alvo: 'menu',
+      },
     ]);
   });
 });

@@ -42,6 +42,8 @@ test('dono edita, testa o rascunho, publica e volta à versão anterior', async 
   test.skip(info.project.name === 'celular', 'edição feita no computador');
   await entrar(page, 'dono@demo.pentefino.dev');
   await page.goto('/bot');
+  // O menu abre no fluxo (ADR 0025); este teste usa a lista.
+  await visivel(page.getByRole('radio', { name: 'Lista' })).click();
   await visivel(page.getByRole('button', { name: 'Adicionar opção' }))
     .first()
     .click();
@@ -79,12 +81,57 @@ test('dono edita, testa o rascunho, publica e volta à versão anterior', async 
   await expect(visivel(page.getByLabel('Nome na lista'))).toHaveCount(5);
 });
 
+// ADR 0025: o menu como fluxo. Tocar edita; o desenho acompanha; "Testar daqui" vai até a opção.
+test('dono edita pelo fluxo e testa a partir da opção', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'edição feita no computador');
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/bot');
+  await visivel(page.getByRole('button', { name: 'Adicionar opção no menu principal' })).click();
+  const painel = page.getByRole('complementary', { name: 'Editar o bloco escolhido' });
+  await expect(painel.getByLabel('Nome na lista')).toBeFocused();
+  await painel.getByLabel('Nome na lista').fill('Tabela completa');
+  // Sem resposta nem ação, o bloco avisa e não publica.
+  await expect(painel.getByText('Escreva a resposta ou escolha o que a opção faz.')).toBeVisible();
+  await painel.getByText('Mostrar os preços', { exact: true }).click();
+  await expect(visivel(page.getByRole('button', { name: /^6\. Tabela completa/ }))).toContainText(
+    'manda a tabela de preços',
+  );
+  await painel.getByRole('button', { name: 'Testar daqui' }).click();
+  const conversa = visivel(page.getByRole('log', { name: 'Conversa de teste' }));
+  await expect(conversa).toContainText('6. Tabela completa');
+  await expect(conversa).toContainText('R$');
+
+  // Volta ao menu publicado: descarta o rascunho que o "Testar daqui" salvou.
+  await page.getByRole('tab', { name: '2. Respostas' }).click();
+  await page.getByRole('tab', { name: 'Menu e palavras-chave' }).click();
+  await visivel(page.getByRole('button', { name: 'Descartar alterações' })).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Descartar' }).click();
+  await expect(visivel(page.getByText('Este é o menu que o bot usa.'))).toBeVisible();
+});
+
+test('no celular, tocar numa opção do fluxo abre a edição numa janela', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular', 'janela é do celular');
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/bot');
+  await visivel(page.getByRole('button', { name: /^2\. Ver preços/ })).click();
+  const janela = page.getByRole('dialog', { name: 'Opção' });
+  await expect(janela.getByLabel('Nome na lista')).toHaveValue('Ver preços');
+  await janela.getByRole('button', { name: 'Pronto' }).click();
+  await expect(janela).toBeHidden();
+});
+
 test('gestor vê e testa, mas não edita o menu', async ({ page }) => {
   await entrar(page, 'gestor@demo.pentefino.dev');
   await page.goto('/bot');
   await expect(
     visivel(page.getByText('Só o dono edita o menu. Você pode ver e testar como o bot responde.')),
   ).toBeVisible();
+  // No fluxo, os balões ficam só para ver.
+  await expect(
+    visivel(page.getByRole('button', { name: /^Menu principal, depois das boas-vindas/ })),
+  ).toBeDisabled();
+  // O menu abre no fluxo (ADR 0025); este teste usa a lista.
+  await visivel(page.getByRole('radio', { name: 'Lista' })).click();
   await expect(visivel(page.getByLabel('Nome na lista')).first()).toBeDisabled();
   await expect(visivel(page.getByRole('button', { name: 'Publicar' }))).toHaveCount(0);
 });
@@ -92,7 +139,8 @@ test('gestor vê e testa, mas não edita o menu', async ({ page }) => {
 test('tela do bot não rola para o lado', async ({ page }) => {
   await entrar(page, 'gestor@demo.pentefino.dev');
   await page.goto('/bot');
-  await expect(visivel(page.getByLabel('Nome na lista')).first()).toBeVisible();
+  // O fluxo (a visão que abre) também cabe na tela do celular.
+  await expect(visivel(page.getByText('Menu principal, depois das boas-vindas'))).toBeVisible();
   const sobra = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
