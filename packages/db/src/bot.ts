@@ -54,6 +54,8 @@ import {
   linkMapaDaUnidade,
   numeroWhatsappDaUnidade,
   voltaAoBotPeloCliente,
+  conversaParada,
+  DEVOLVER_AO_BOT_PADRAO_MIN,
   proximoHorarioDeEnvio,
   RESPOSTA_ATE_MIN,
   VALIDADE_SEGURADA_H,
@@ -270,7 +272,9 @@ export async function contextoDaConversa(
     where: { ativo: true, unidadeIds: { has: u.id } },
     orderBy: [{ ehExtra: 'asc' }, { nome: 'asc' }],
   });
-  const conta = await tx.conta.findFirst({ select: { nome: true, botFotos: true } });
+  const conta = await tx.conta.findFirst({
+    select: { nome: true, botFotos: true, botDevolverMin: true },
+  });
   const hoje = dataLocal(agora);
   const precos: { nome: string; valor: number; duracaoMin: number; fotoId: string | null }[] = [];
   for (const sv of servicos) {
@@ -298,6 +302,7 @@ export async function contextoDaConversa(
     // Quando a recepção volta, para o "falar com atendente" fora do horário.
     proximaAbertura: s.aberto ? null : proximaAbertura(s.vale, agora),
     clube: await clubeNoBot(tx, u, clienteId, hoje as DataISO, appUrl),
+    devolverMin: conta?.botDevolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
     ...resto,
   };
 }
@@ -838,6 +843,8 @@ export type ResultadoAtendimento =
       notaBaixa?: { avaliacaoId: string; concluida: boolean };
       /** Começou a esperar atendente (ISO): o worker agenda o fim da espera. */
       esperaAtendente?: string;
+      /** Minutos da conta para conferir a espera (o worker agenda o fim da espera). */
+      devolverMin?: number;
       /** Push do PWA para o profissional cuja agenda mudou pela conversa. */
       notificacao?: TrabalhoNotificacao;
       /** Horário que vagou (cancelou ou antecipou pela conversa): o worker oferece para a lista. */
@@ -1291,9 +1298,12 @@ export async function atenderMensagem(
           ...(notaBaixa
             ? { notaBaixa: { avaliacaoId: notaBaixa.id, concluida: r.avaliacao!.concluida } }
             : {}),
-          // Passou a esperar atendente agora: o worker confere em 2 h se alguém respondeu.
+          // Passou a esperar atendente agora: o worker confere no tempo da conta se alguém respondeu.
           ...(atendenteDesde && !salva?.atendenteDesde
-            ? { esperaAtendente: atendenteDesde.toISOString() }
+            ? {
+                esperaAtendente: atendenteDesde.toISOString(),
+                devolverMin: ctx.devolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
+              }
             : {}),
         } as const;
       },
@@ -1537,7 +1547,47 @@ export async function registrarEnvio(
 }
 
 /**
- * 2 horas depois do pedido de atendente: se ninguém da equipe assumiu nem respondeu (a espera
+ * Conversas assumidas pela equipe e paradas no tempo da conta voltam ao bot, sem mensagem
+ * (pedido do dono em 08/12/2026): na tela saem de "Em atendimento" e, se o cliente escrever, o
+ * bot responde. Roda com a rotina dos avisos (a cada 15 minutos). Devolve quantas voltaram.
+ */
+export async function devolverConversasParadas(
+  prisma: PrismaClient,
+  contaId: string,
+  agora: Date = new Date(),
+): Promise<number> {
+  return naConta(prisma, contaId, async (tx) => {
+    const conta = await tx.conta.findFirst({ select: { botDevolverMin: true } });
+    const limiteMin = conta?.botDevolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN;
+    const assumidas = await tx.botSessao.findMany({
+      where: { atendenteDesde: null, sessao: { path: ['comAtendente'], equals: true } },
+      select: { id: true, sessao: true },
+    });
+    let total = 0;
+    for (const s of assumidas) {
+      const sessao = s.sessao as unknown as SessaoBot;
+      if (!conversaParada(sessao, false, agora, limiteMin)) continue;
+      await origemDaConversa(tx, 'atendimento_parado');
+      await tx.botSessao.update({
+        where: { id: s.id },
+        data: {
+          sessao: json({
+            ...sessao,
+            comAtendente: false,
+            caminho: [],
+            erros: 0,
+            botDesde: agora.toISOString(),
+          }),
+        },
+      });
+      total++;
+    }
+    return total;
+  });
+}
+
+/**
+ * No tempo da conta depois do pedido de atendente (padrão: 2 horas): se ninguém da equipe assumiu nem respondeu (a espera
  * é a mesma), o bot volta a atender e avisa o cliente. Devolve o que pôr na fila de saída.
  */
 export async function encerrarEsperaDoAtendente(

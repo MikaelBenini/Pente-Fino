@@ -12,6 +12,7 @@ import {
   prepararEnvio,
   registrarEnvio,
   registrarEstadoConexao,
+  devolverConversasParadas,
   type PrismaClient,
 } from '../src/index.js';
 
@@ -428,6 +429,54 @@ describe('blocos do fluxo (ADR 0025, etapa 3)', () => {
       ]);
     } finally {
       await naMinhaConta((tx) => tx.botMenu.delete({ where: { id: menuId } }));
+    }
+  });
+});
+
+describe('conversa parada volta ao bot (08/12/2026)', () => {
+  it('assumida e parada no tempo da conta volta sem mensagem; esperando e recente ficam', async () => {
+    const h = (min: number) => new Date(agora.getTime() - min * 60_000);
+    const sessao = (min: number) => ({
+      caminho: [],
+      comAtendente: true,
+      erros: 0,
+      ultimaEm: h(min).toISOString(),
+    });
+    const ids = await naMinhaConta(async (tx) => {
+      await tx.conta.update({ where: { id: conta }, data: { botDevolverMin: 60 } });
+      const criar = (telefone: string, min: number, atendenteDesde: Date | null) =>
+        tx.botSessao.create({
+          data: { unidadeId, telefone, sessao: sessao(min), atendenteDesde },
+          select: { id: true },
+        });
+      return {
+        parada: (await criar('5511988880094', 90, null)).id,
+        recente: (await criar('5511988880095', 30, null)).id,
+        esperando: (await criar('5511988880096', 90, h(90))).id,
+      };
+    });
+    try {
+      expect(await devolverConversasParadas(prisma, conta, agora)).toBe(1);
+      await naMinhaConta(async (tx) => {
+        const ler = async (id: string) =>
+          (await tx.botSessao.findUniqueOrThrow({ where: { id } })).sessao as {
+            comAtendente: boolean;
+          };
+        expect((await ler(ids.parada)).comAtendente).toBe(false);
+        expect((await ler(ids.recente)).comAtendente).toBe(true);
+        expect((await ler(ids.esperando)).comAtendente).toBe(true);
+        const ev = await tx.botSessaoEvento.findFirst({
+          where: { sessaoId: ids.parada },
+          orderBy: { criadoEm: 'desc' },
+        });
+        expect(ev).toMatchObject({ para: 'bot', origem: 'atendimento_parado' });
+        expect(await tx.mensagem.count({ where: { telefone: '5511988880094' } })).toBe(0);
+      });
+    } finally {
+      await naMinhaConta(async (tx) => {
+        await tx.botSessao.deleteMany({ where: { id: { in: Object.values(ids) } } });
+        await tx.conta.update({ where: { id: conta }, data: { botDevolverMin: 120 } });
+      });
     }
   });
 });

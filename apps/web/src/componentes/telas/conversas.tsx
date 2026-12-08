@@ -533,7 +533,7 @@ function Conversa({
           disabled={!conectado}
           dica={
             conectado
-              ? 'Ao responder, o bot para de falar com este cliente até você devolver. Ctrl + Enter envia.'
+              ? 'Ao responder, o bot para de falar com este cliente até você devolver (ou a conversa ficar parada no tempo escolhido em Bot). Ctrl + Enter envia.'
               : 'O WhatsApp está desconectado: a resposta não sairia.'
           }
           value={texto}

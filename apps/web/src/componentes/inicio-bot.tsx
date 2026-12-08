@@ -33,7 +33,8 @@ const TAREFAS: { href: string; titulo: string; texto: string }[] = [
   {
     href: '/conversas',
     titulo: 'Responder quem pediu atendente',
-    texto: 'A conversa fica com a equipe até você devolver ao bot.',
+    texto:
+      'A conversa fica com a equipe até você devolver ao bot ou ela ficar parada (padrão: 2 horas, você escolhe em Mensagens).',
   },
   {
     href: '/bot?aba=respostas',

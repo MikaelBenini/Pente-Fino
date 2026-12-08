@@ -7,6 +7,11 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Melhorado (conversas, 08/12/2026)
+
+- **Conversa parada volta ao bot sozinha:** a conversa que a equipe assumiu e ficou sem mensagem dos dois lados volta ao bot no tempo escolhido, sem mandar nada ao cliente. Ela sai de "Em atendimento" e, se o cliente escrever, o bot responde.
+- **O dono escolhe o tempo:** em Bot → Respostas → Mensagens prontas, "Devolver a conversa parada ao bot depois de" 30 minutos, 1, 2 ou 4 horas (padrão: 2 horas, como antes). O mesmo tempo vale para quem pediu atendente e ninguém respondeu: o bot volta e avisa.
+
 ### Novo (bot do WhatsApp, 08/12/2026)
 
 - **Foto ou PDF junto da resposta:** cada opção do menu pode mandar um arquivo depois do texto, como um cardápio ou uma tabela em PDF (até 4 MB). O PDF chega como documento, com o nome do arquivo.

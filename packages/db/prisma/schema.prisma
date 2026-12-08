@@ -312,6 +312,8 @@ model Conta {
   agendaCortesia          Boolean       @default(false) @map("agenda_cortesia")
   /// O bot manda a foto do item quando o cliente pergunta dele (tela do Bot; ligado por padrão).
   botFotos                Boolean       @default(true) @map("bot_fotos")
+  /// Minutos para a conversa parada com a equipe voltar ao bot (30, 60, 120 ou 240; pedido de 08/12/2026).
+  botDevolverMin          Int           @default(120) @map("bot_devolver_min")
   /// "Experimentar 7 dias" no Agenda: os recursos do Básico até esta data (uma vez por conta).
   experimentaBasicoAte    DateTime?     @map("experimenta_basico_ate") @db.Timestamptz(3)
   /// Indique e ganhe: o código de quem indicou (link /cadastro?indicacao=).

@@ -92,7 +92,7 @@ export function processadorDaIa(dep: DependenciasDaIa) {
             desde: g.esperaAtendente,
           },
           {
-            delay: ESPERA_ATENDENTE_MAX_MIN * 60_000,
+            delay: (g.devolverMin ?? ESPERA_ATENDENTE_MAX_MIN) * 60_000,
             jobId: `atendente_${t.unidadeId}_${t.telefone}_${Date.parse(g.esperaAtendente)}`,
           },
         );

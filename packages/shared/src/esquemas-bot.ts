@@ -5,6 +5,7 @@ import { PASSOS_AGENDA } from './agendar-bot.js';
 import {
   ACOES_BOT,
   CAMPOS_GUARDADOS,
+  TEMPOS_DEVOLVER_AO_BOT_MIN,
   MAXIMO_OPCOES,
   MAXIMO_PALAVRAS_GRUPO,
   TIPOS_MENSAGEM_BOT,
@@ -80,6 +81,17 @@ export const envioAnexoMenuSchema = z.object({
     }),
 });
 export type EnvioAnexoMenu = z.infer<typeof envioAnexoMenuSchema>;
+
+/** Em quanto tempo a conversa parada volta ao bot (Bot → Mensagens). */
+export const devolverAoBotSchema = z.object({
+  minutos: z.union(
+    TEMPOS_DEVOLVER_AO_BOT_MIN.map((m) => z.literal(m)),
+    {
+      error: 'Escolha 30 minutos, 1, 2 ou 4 horas.',
+    },
+  ),
+});
+export type DevolverAoBotEntrada = z.infer<typeof devolverAoBotSchema>;
 
 export const menuBotSchema: z.ZodType<MenuBot> = z.object({
   menu: menuNoSchema,
@@ -364,6 +376,8 @@ export interface EstadoBot {
   pesquisaAtiva: boolean;
   /** O bot manda a foto do item quando o cliente pede (ligado por padrão). */
   fotosAtivas: boolean;
+  /** Minutos para a conversa parada com a equipe voltar ao bot (TEMPOS_DEVOLVER_AO_BOT_MIN). */
+  devolverMin: number;
   /**
    * O que está sendo editado (decisão do dono em 16/11/2026): o padrão da barbearia
    * (unidadeId nulo) ou uma unidade, que usa o padrão até personalizar.

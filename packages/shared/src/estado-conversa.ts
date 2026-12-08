@@ -30,8 +30,9 @@ export const ORIGENS_CONVERSA = {
   cliente_voltou: 'O cliente respondeu MENU e voltou ao bot antes de ser atendido',
   celular_respondeu: 'A equipe respondeu pelo WhatsApp do celular',
   trava_loop: 'Trava contra loop: mensagens demais em pouco tempo',
-  espera_venceu: 'Ninguém respondeu em 2 horas: o bot voltou',
-  atendimento_venceu: 'O cliente escreveu depois de 2 horas: o bot voltou',
+  espera_venceu: 'Ninguém respondeu no tempo escolhido: o bot voltou',
+  atendimento_venceu: 'O cliente escreveu depois do tempo escolhido: o bot voltou',
+  atendimento_parado: 'A conversa ficou parada no tempo escolhido: voltou ao bot',
   ia_chamou_equipe: 'O assistente (IA) passou a conversa para a equipe',
   bot: 'Conversa com o bot',
   sistema: 'Sistema',
@@ -63,6 +64,22 @@ export function voltaAoBotPeloCliente(
     sessao?.comAtendente === true &&
     (PALAVRAS_VOLTAR_AO_BOT as readonly string[]).includes(textoNormalizado)
   );
+}
+
+/**
+ * Conversa assumida pela equipe e parada (pedido do dono em 08/12/2026): sem mensagem do cliente
+ * nem da equipe no tempo da conta, volta ao bot sem avisar ninguém, para não ficar "em
+ * atendimento" para sempre. `ultimaEm` é a última mensagem dos dois lados. Esperando atendente
+ * (ninguém assumiu) tem a regra própria, que avisa o cliente.
+ */
+export function conversaParada(
+  sessao: { comAtendente?: boolean; ultimaEm?: string } | null | undefined,
+  aguardando: boolean,
+  agora: Date,
+  limiteMin: number,
+): boolean {
+  if (!sessao?.comAtendente || aguardando || !sessao.ultimaEm) return false;
+  return agora.getTime() - Date.parse(sessao.ultimaEm) >= limiteMin * 60_000;
 }
 
 // ─── Trava contra loop ─────────────────────────────────────────────────────

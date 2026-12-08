@@ -20,6 +20,7 @@ import {
   type Transacao,
 } from '@pente-fino/db';
 import {
+  DEVOLVER_AO_BOT_PADRAO_MIN,
   dataLocal,
   lerAutomacoes,
   lerFluxoAnuncio,
@@ -164,10 +165,13 @@ export class BotService {
         temAnterior: anterior > 0,
         mensagens: await mensagensDoBot(tx, unidadeId),
         ...(await tx.conta
-          .findFirst({ select: { pesquisaPosAtendimento: true, botFotos: true } })
+          .findFirst({
+            select: { pesquisaPosAtendimento: true, botFotos: true, botDevolverMin: true },
+          })
           .then((c) => ({
             pesquisaAtiva: c?.pesquisaPosAtendimento ?? false,
             fotosAtivas: c?.botFotos ?? true,
+            devolverMin: c?.botDevolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
           }))),
         unidades: situacoes.map(({ u, s, protecao }) => ({
           id: u.id,
@@ -421,6 +425,23 @@ export class BotService {
         depois: { botFotos: ativa },
       });
       return { ativa };
+    });
+  }
+
+  /** Em quanto tempo a conversa parada com a equipe volta ao bot (só o dono; 08/12/2026). */
+  async salvarDevolver(minutos: number): Promise<{ minutos: number }> {
+    this.exigirDono();
+    return this.banco.daConta(async (tx) => {
+      const conta = await tx.conta.findFirstOrThrow({ select: { id: true, botDevolverMin: true } });
+      await tx.conta.update({ where: { id: conta.id }, data: { botDevolverMin: minutos } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: conta.id,
+        acao: 'tempo_devolver_ao_bot',
+        antes: { botDevolverMin: conta.botDevolverMin },
+        depois: { botDevolverMin: minutos },
+      });
+      return { minutos };
     });
   }
 

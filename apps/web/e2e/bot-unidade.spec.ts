@@ -42,6 +42,28 @@ test('mensagens prontas: o convite para receber lembretes liga e desliga', async
   await expect(chave).toBeChecked();
 });
 
+test('o dono escolhe em quanto tempo a conversa parada volta ao bot', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'ajuste da conta: um projeto basta');
+  await entrar(page);
+  await page.goto('/bot');
+  await page.getByRole('tab', { name: '2. Respostas' }).click();
+  await page.getByRole('tab', { name: 'Mensagens prontas' }).click();
+  const tempo = visivel(page.getByLabel('Devolver a conversa parada ao bot depois de'));
+  await expect(tempo).toHaveValue('120');
+  await tempo.selectOption('60');
+  await expect(tempo).toHaveValue('60');
+  await page.reload();
+  await page.getByRole('tab', { name: '2. Respostas' }).click();
+  await page.getByRole('tab', { name: 'Mensagens prontas' }).click();
+  await expect(visivel(page.getByLabel('Devolver a conversa parada ao bot depois de'))).toHaveValue(
+    '60',
+  );
+  await visivel(page.getByLabel('Devolver a conversa parada ao bot depois de')).selectOption('120');
+  await expect(visivel(page.getByLabel('Devolver a conversa parada ao bot depois de'))).toHaveValue(
+    '120',
+  );
+});
+
 test('mensagens automáticas de anúncio: ligar, testar no simulador e desligar', async ({
   page,
 }) => {
