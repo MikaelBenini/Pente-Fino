@@ -227,7 +227,7 @@ const MODELO_SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = {
   atendente_sem_resposta: {
     nome: 'Equipe não respondeu',
     quando:
-      'Quando o cliente pediu atendente e ninguém da equipe respondeu em 2 horas: o bot volta a atender e avisa.',
+      'Quando o cliente pediu atendente e ninguém da equipe respondeu no tempo escolhido logo abaixo (padrão: 2 horas): o bot volta a atender e avisa.',
   },
 };
 
@@ -723,6 +723,21 @@ export function dentroDoHorario(turnos: readonly TurnoBot[], agora: Date): boole
 export const EXPIRACAO_SESSAO_MIN = 30;
 /** Com atendente, o bot espera mais antes de voltar sozinho: a recepção pode demorar. */
 export const EXPIRACAO_ATENDENTE_MIN = 120;
+/**
+ * Em quanto tempo a conversa parada volta ao bot (pedido do dono em 08/12/2026): esperando
+ * atendente sem resposta, assumida e parada, ou o cliente que escreve de novo depois. O dono
+ * escolhe em Bot → Mensagens; o padrão segue as 2 horas de antes.
+ */
+export const TEMPOS_DEVOLVER_AO_BOT_MIN = [30, 60, 120, 240] as const;
+export type TempoDevolverAoBot = (typeof TEMPOS_DEVOLVER_AO_BOT_MIN)[number];
+export const DEVOLVER_AO_BOT_PADRAO_MIN: TempoDevolverAoBot = 120;
+
+/** "30 minutos", "1 hora", "2 horas". */
+export function textoDoTempo(min: number): string {
+  if (min < 60) return `${min} minutos`;
+  const h = min / 60;
+  return h === 1 ? '1 hora' : `${h} horas`;
+}
 /** Sem ninguém da equipe responder em tanto tempo, o bot volta e avisa o cliente. */
 export const ESPERA_ATENDENTE_MAX_MIN = 120;
 
@@ -839,6 +854,8 @@ export interface ContextoConversa {
   conteudo?: 'texto' | 'audio' | 'midia';
   /** Fase 4: linha do menu principal que oferece o assistente (IA), quando o dono liberou. */
   ofertaAssistente?: string;
+  /** Tempo da conta para a conversa com a equipe voltar ao bot (padrão: 2 horas). */
+  devolverMin?: number;
 }
 
 /** Fecha as respostas que não são menu: o cliente sabe como voltar. */
@@ -1115,7 +1132,9 @@ export function responder(
   const msg = (t: TipoMensagemBot) => preencher(mensagens[t], valores);
   const texto = normalizar(entrada);
   const agoraIso = ctx.agora.toISOString();
-  const limiteMin = sessaoAnterior?.comAtendente ? EXPIRACAO_ATENDENTE_MIN : EXPIRACAO_SESSAO_MIN;
+  const limiteMin = sessaoAnterior?.comAtendente
+    ? (ctx.devolverMin ?? EXPIRACAO_ATENDENTE_MIN)
+    : EXPIRACAO_SESSAO_MIN;
   const expirou =
     !sessaoAnterior ||
     ctx.agora.getTime() - Date.parse(sessaoAnterior.ultimaEm) > limiteMin * 60_000;
@@ -1304,10 +1323,14 @@ export function responder(
   const pergunta = expirou ? undefined : sessao.pergunta;
   delete sessao.pergunta;
   if (pergunta) {
+    // Na resposta livre, só a palavra-chave sozinha ("atendente", "menu") sai: "quero saber o
+    // preço do bolo" é a resposta (revisão de 08/12/2026).
     const sai =
       texto === '0' ||
       ehSaudacao(texto) ||
-      (pergunta.campo !== 'texto' && !!grupoMaisEspecifico(m, texto));
+      (pergunta.campo === 'texto'
+        ? m.palavrasChave.some((g) => g.palavras.some((p) => normalizar(p) === texto))
+        : !!grupoMaisEspecifico(m, texto));
     if (!sai) {
       const lido = lerRespostaGuardada(pergunta.campo, entrada);
       if (lido.ok)

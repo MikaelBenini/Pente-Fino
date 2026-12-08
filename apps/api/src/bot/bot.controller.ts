@@ -15,6 +15,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   automacoesSchema,
   envioAnexoMenuSchema,
+  devolverAoBotSchema,
+  type DevolverAoBotEntrada,
   MAXIMO_BYTES_PDF_MENU,
   type AnexoOpcao,
   type EnvioAnexoMenu,
@@ -101,7 +103,13 @@ export class BotController {
     if (e.tipo === 'application/pdf') {
       await gravarPdfDoMenu(this.config.fotosDir, id, e.dados, MAXIMO_BYTES_PDF_MENU);
       const base = e.nome.replace(/^.*[\\/]/, '').trim() || 'Arquivo';
-      return { id, tipo: 'pdf', nome: /\.pdf$/i.test(base) ? base : `${base}.pdf` };
+      // Até 80 letras com o ".pdf" (o menu não salva nome maior).
+      const sem =
+        base
+          .replace(/\.pdf$/i, '')
+          .slice(0, 76)
+          .trim() || 'Arquivo';
+      return { id, tipo: 'pdf', nome: `${sem}.pdf` };
     }
     // A foto é refeita como as do site (sem os dados da câmera) e ganha o JPEG do WhatsApp.
     const foto = await processarFoto(e.dados);
@@ -188,6 +196,16 @@ export class BotController {
   @ApiOperation({ summary: 'Ligar ou desligar a foto do item quando o cliente pede' })
   fotos(@Corpo(pesquisaBotSchema) d: PesquisaBotEntrada) {
     return this.servico.salvarFotos(d.ativa);
+  }
+
+  @Put('devolver')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({
+    summary: 'Em quanto tempo a conversa parada com a equipe volta ao bot (30, 60, 120 ou 240 min)',
+  })
+  devolver(@Corpo(devolverAoBotSchema) d: DevolverAoBotEntrada) {
+    return this.servico.salvarDevolver(d.minutos);
   }
 
   @Put('mensagens')

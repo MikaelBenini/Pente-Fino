@@ -20,6 +20,8 @@ import {
   vocabulario,
   VARIAVEIS_BOT,
   menusParaIr,
+  TEMPOS_DEVOLVER_AO_BOT_MIN,
+  textoDoTempo,
   oQueFazDaOpcao,
   trocarOQueFaz,
   type OQueFazOpcao,
@@ -1069,6 +1071,7 @@ function Mensagens({ e }: { e: EstadoBot }) {
   return (
     <form onSubmit={enviar} className="flex max-w-3xl flex-col gap-5">
       <FotosLigadas e={e} />
+      <TempoDevolver e={e} />
       <PesquisaLigada e={e} />
       <p className="text-tinta-suave">
         {e.escopo.unidadeId
@@ -1150,6 +1153,46 @@ function FotosLigadas({ e }: { e: EstadoBot }) {
       <p className="text-sm text-tinta-suave">
         Só quando o cliente pergunta do item (&quot;tem foto do corte?&quot;, &quot;quanto custa a
         progressiva?&quot;) e o item tem foto. A foto se põe em Serviços, no cadastro do item.
+      </p>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </div>
+  );
+}
+
+/**
+ * Em quanto tempo a conversa parada volta ao bot (pedido do dono em 08/12/2026): esperando
+ * atendente sem resposta (o bot avisa o cliente) ou assumida e parada (volta sem mensagem).
+ */
+function TempoDevolver({ e }: { e: EstadoBot }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const salvar = useAcao(
+    (minutos: number) => api('bot/devolver', { metodo: 'PUT', corpo: { minutos } }),
+    [chaveBot],
+  );
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
+      <Selecao
+        id="tempo-devolver"
+        rotulo="Devolver a conversa parada ao bot depois de"
+        value={String(e.devolverMin)}
+        disabled={!e.podeEditar || salvar.isPending}
+        onChange={async (ev) => {
+          setErro(null);
+          try {
+            await salvar.mutateAsync(Number(ev.target.value));
+          } catch (err) {
+            setErro(mensagemDe(err));
+          }
+        }}
+        opcoes={TEMPOS_DEVOLVER_AO_BOT_MIN.map((m) => ({
+          valor: String(m),
+          rotulo: textoDoTempo(m),
+        }))}
+      />
+      <p className="text-sm text-tinta-suave">
+        Vale para o cliente que pediu atendente e ninguém respondeu (o bot volta e avisa) e para a
+        conversa que a equipe assumiu e ficou sem mensagem dos dois lados (volta ao bot sem avisar).
+        Se o cliente escrever depois disso, o bot responde.
       </p>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
     </div>

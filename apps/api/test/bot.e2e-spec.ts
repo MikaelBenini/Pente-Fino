@@ -239,3 +239,13 @@ describe('simulador: agendar pela conversa', () => {
     expect(JSON.stringify(agenda)).not.toContain('"origem":"bot"');
   });
 });
+
+describe('tempo para devolver ao bot (08/12/2026)', () => {
+  it('padrão 2 horas; só o dono troca, e só pelos tempos da lista', async () => {
+    expect(((await gestor.get('/bot').expect(200)).body as EstadoBot).devolverMin).toBe(120);
+    await gestor.put('/bot/devolver', { minutos: 60 }).expect(403);
+    await dono.put('/bot/devolver', { minutos: 45 }).expect(400);
+    await dono.put('/bot/devolver', { minutos: 60 }).expect(200);
+    expect(((await gestor.get('/bot').expect(200)).body as EstadoBot).devolverMin).toBe(60);
+  });
+});

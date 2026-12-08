@@ -18,6 +18,7 @@ import {
   oferecerVaga,
   remarcacaoPorAtraso,
   contasParaAvisos,
+  devolverConversasParadas,
   lembretesPerdidos,
   rotinaDosAvisos,
   contasParaAvisosDaAssinatura,
@@ -509,6 +510,12 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
         let total = 0;
         const falhas = new FalhasPorConta();
         for (const contaId of await contasParaAvisos(this.banco.prisma)) {
+          // Conversa assumida e parada no tempo da conta volta ao bot, sem mensagem (08/12/2026).
+          try {
+            await devolverConversasParadas(this.banco.prisma, contaId);
+          } catch (e) {
+            this.logger.error(`Conversas paradas da conta ${contaId}: ${(e as Error).message}`);
+          }
           try {
             const r = await rotinaDosAvisos(
               this.banco.prisma,
@@ -690,7 +697,10 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
             desde,
           },
           {
-            delay: Math.max(0, Date.parse(desde) + ESPERA_ATENDENTE_MAX_MIN * 60_000 - Date.now()),
+            delay: Math.max(
+              0,
+              Date.parse(desde) + (r.devolverMin ?? ESPERA_ATENDENTE_MAX_MIN) * 60_000 - Date.now(),
+            ),
             jobId: `atendente_${r.unidadeId}_${job.data.telefone}_${Date.parse(desde)}`,
           },
         );

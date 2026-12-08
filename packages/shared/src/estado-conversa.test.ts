@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   antecipadoParaForaDoSilencio,
+  conversaParada,
   emHorarioDeSilencio,
   inicioDaJanelaDoLoop,
   pareceLoop,
@@ -8,6 +9,7 @@ import {
   rotuloOrigem,
   situacaoDaConversa,
 } from './estado-conversa.js';
+import { textoDoTempo } from './bot.js';
 
 // Horários em São Paulo (UTC−3).
 const sp = (iso: string) => new Date(`${iso}-03:00`);
@@ -72,5 +74,26 @@ describe('horário de silêncio (madrugada)', () => {
     ).toBeNull();
     const tarde = sp('2026-11-21T15:00:00');
     expect(antecipadoParaForaDoSilencio(tarde, sp('2026-11-19T10:00:00'))).toBe(tarde);
+  });
+});
+
+describe('conversa parada volta ao bot (08/12/2026)', () => {
+  const agora = new Date('2026-12-08T15:00:00Z');
+  const ha = (min: number) => new Date(agora.getTime() - min * 60_000).toISOString();
+  it('assumida e sem mensagem no tempo da conta volta; esperando atendente, não', () => {
+    expect(conversaParada({ comAtendente: true, ultimaEm: ha(61) }, false, agora, 60)).toBe(true);
+    expect(conversaParada({ comAtendente: true, ultimaEm: ha(59) }, false, agora, 60)).toBe(false);
+    expect(conversaParada({ comAtendente: true, ultimaEm: ha(500) }, true, agora, 60)).toBe(false);
+    expect(conversaParada({ comAtendente: false, ultimaEm: ha(500) }, false, agora, 60)).toBe(
+      false,
+    );
+  });
+  it('o tempo aparece por extenso', () => {
+    expect([30, 60, 120, 240].map(textoDoTempo)).toEqual([
+      '30 minutos',
+      '1 hora',
+      '2 horas',
+      '4 horas',
+    ]);
   });
 });

@@ -78,6 +78,27 @@ describe('mensagem que saiu do próprio número', () => {
     expect((s.sessao as unknown as SessaoBot).comAtendente).toBe(false);
   });
 
+  it('o eco do PDF do menu (volta sem texto, antes de gravar o id) é eco (revisão 08/12)', async () => {
+    await naConta(prisma, conta, (tx) =>
+      tx.mensagem.create({
+        data: {
+          unidadeId,
+          telefone,
+          direcao: 'saida',
+          texto: '📄 Cardápio.pdf',
+          fotoId: randomUUID(),
+          arquivoNome: 'Cardápio.pdf',
+          status: 'pendente',
+        },
+      }),
+    );
+    expect(await registrarMensagemPropria(prisma, evento('ID-DO-PDF', ''))).toBe('eco');
+    const s = await naConta(prisma, conta, (tx) =>
+      tx.botSessao.findFirstOrThrow({ where: { unidadeId, telefone } }),
+    );
+    expect((s.sessao as unknown as SessaoBot).comAtendente).toBe(false);
+  });
+
   it('a equipe respondendo pelo celular entra no histórico e tira o bot da conversa', async () => {
     expect(
       await registrarMensagemPropria(

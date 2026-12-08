@@ -704,3 +704,17 @@ describe('foto do item (07/12/2026)', () => {
     expect(texto).not.toContain('min');
   });
 });
+
+describe('tempo da conta para devolver ao bot (08/12/2026)', () => {
+  it('com a equipe, o cliente que escreve depois do tempo escolhido volta ao bot', () => {
+    const s: SessaoBot = {
+      caminho: [],
+      comAtendente: true,
+      ultimaEm: new Date(agora.getTime() - 45 * 60_000).toISOString(),
+    };
+    expect(fala(s, 'oi', ctx({ devolverMin: 30 })).sessao.comAtendente).toBe(false);
+    expect(fala(s, 'oi', ctx({ devolverMin: 60 })).sessao.comAtendente).toBe(true);
+    // Sem o tempo da conta, valem as 2 horas de sempre.
+    expect(fala(s, 'oi').sessao.comAtendente).toBe(true);
+  });
+});

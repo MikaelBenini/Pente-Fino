@@ -239,18 +239,27 @@ export class ServicosController {
     const fotoId = randomUUID();
     await gravarFoto(this.config.fotosDir, fotoId, foto);
     await gravarFotoWhatsapp(this.config.fotosDir, fotoId, foto);
-    const { antiga, s } = await this.banco.daConta(async (tx) => {
-      const antes = await tx.servico.findUniqueOrThrow({ where: { id }, select: { fotoId: true } });
-      const s = await tx.servico.update({ where: { id }, data: { fotoId } });
-      await auditar(tx, {
-        entidade: 'servico',
-        entidadeId: id,
-        acao: 'foto',
-        antes: { fotoId: antes.fotoId },
-        depois: { fotoId },
+    // Se a gravação no banco falhar, os arquivos novos não ficam soltos no disco.
+    const { antiga, s } = await this.banco
+      .daConta(async (tx) => {
+        const antes = await tx.servico.findUniqueOrThrow({
+          where: { id },
+          select: { fotoId: true },
+        });
+        const s = await tx.servico.update({ where: { id }, data: { fotoId } });
+        await auditar(tx, {
+          entidade: 'servico',
+          entidadeId: id,
+          acao: 'foto',
+          antes: { fotoId: antes.fotoId },
+          depois: { fotoId },
+        });
+        return { antiga: antes.fotoId, s };
+      })
+      .catch(async (e: unknown) => {
+        await apagarFoto(this.config.fotosDir, fotoId);
+        throw e;
       });
-      return { antiga: antes.fotoId, s };
-    });
     if (antiga) await apagarFoto(this.config.fotosDir, antiga);
     return paraDetalhe(s);
   }

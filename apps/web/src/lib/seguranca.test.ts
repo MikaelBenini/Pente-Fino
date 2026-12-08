@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { caminhoValido, destinoSeguro, hostsDeDesenvolvimento, origemPermitida } from './seguranca';
+import {
+  caminhoValido,
+  destinoSeguro,
+  hostsDeDesenvolvimento,
+  limiteDoCorpo,
+  origemPermitida,
+} from './seguranca';
 
 describe('destinoSeguro', () => {
   it('aceita rota interna com consulta', () => {
@@ -82,5 +88,12 @@ describe('hostsDeDesenvolvimento (Codespaces)', () => {
         NODE_ENV: 'development',
       }),
     ).toEqual([]);
+  });
+});
+
+describe('limiteDoCorpo (revisão de 08/12/2026)', () => {
+  it('o anexo do menu do bot passa de 1 MB; o resto, não', () => {
+    expect(limiteDoCorpo('bot/anexos')).toBe(6 * 1024 * 1024);
+    expect(limiteDoCorpo('bot/menu')).toBe(1024 * 1024);
   });
 });

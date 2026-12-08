@@ -561,7 +561,7 @@ export async function gravarRespostaDaIa(
     fotos?: { fotoId: string; legenda: string }[];
     agora?: Date;
   },
-): Promise<{ saidas: string[]; esperaAtendente?: string } | null> {
+): Promise<{ saidas: string[]; esperaAtendente?: string; devolverMin?: number } | null> {
   const agora = d.agora ?? new Date();
   return naConta(prisma, d.contaId, async (tx) => {
     const respondida = await tx.mensagem.findUnique({
@@ -630,7 +630,10 @@ export async function gravarRespostaDaIa(
       });
       saidas.push(m.id);
     }
-    return { saidas, ...(esperaAtendente && !salva?.atendenteDesde ? { esperaAtendente } : {}) };
+    if (!esperaAtendente || salva?.atendenteDesde) return { saidas };
+    // O fim da espera segue o tempo da conta (Bot → Mensagens).
+    const conta = await tx.conta.findFirst({ select: { botDevolverMin: true } });
+    return { saidas, esperaAtendente, devolverMin: conta?.botDevolverMin };
   });
 }
 

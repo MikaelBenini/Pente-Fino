@@ -171,11 +171,15 @@ export function lerPedidoNatural(
   minutoAgora: number,
 ): PedidoNatural | null {
   const texto = normalizar(original);
-  if (perguntaDePreco(texto) || pedidoDeFoto(texto)) return null;
+  if (perguntaDePreco(texto)) return null;
   const citados = servicosCitados(texto, servicos);
   if (citados.length === 0) return null;
   const minuto = lerHora(texto, original);
   let dia = lerDia(texto, original, hoje);
+  // "Manda foto do corte amanhã" não é pedido; "me mostra um horário amanhã às 15h" é: só
+  // "foto" e "imagem" barram sempre; "mostra" e "como é" só sem dia e hora (revisão 08/12).
+  if (/\b(foto|fotos|imagem|imagens)\b/.test(texto)) return null;
+  if (pedidoDeFoto(texto) && !dia && minuto === null) return null;
   const aPartirDe = minuto === null ? lerPeriodo(texto) : null;
   if (!dia && minuto === null) {
     // Só o serviço ("corte", "quero fazer a barba"): começa o agendamento com ele anotado. Frase

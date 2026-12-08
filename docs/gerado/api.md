@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-401 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+402 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -158,6 +158,7 @@
 | PUT | `/bot/anuncio` | dono | Gravar o fluxo de quem vem de anúncio: frases, mensagens em sequência e a final |
 | PUT | `/bot/pesquisa` | dono | Ligar ou desligar a pesquisa de 1 a 5 depois do atendimento |
 | PUT | `/bot/fotos` | dono | Ligar ou desligar a foto do item quando o cliente pede |
+| PUT | `/bot/devolver` | dono | Em quanto tempo a conversa parada com a equipe volta ao bot (30, 60, 120 ou 240 min) |
 | PUT | `/bot/mensagens` | dono | Mensagens prontas (boas-vindas, fora do horário, não entendi…) |
 | PUT | `/bot/horario/:unidadeId` | GESTAO | Horário do bot na unidade (null = segue o expediente da equipe) |
 | GET | `/bot/automacoes` | GESTAO | Automações (retorno e aniversário) e os números de cada uma no período |
