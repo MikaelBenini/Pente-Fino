@@ -318,7 +318,19 @@ function CadastroNaoEncontrado({ onFechar }: { onFechar: () => void }) {
   );
 }
 
-function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => void }) {
+/**
+ * Ficha do cliente num diálogo. Em Conversas (08/12/2026) abre por cima da conversa, sem sair dela:
+ * `semConversa` esconde a conversa do WhatsApp, que já está aberta atrás.
+ */
+export function FichaCliente({
+  id,
+  onFechar,
+  semConversa = false,
+}: {
+  id: string | null;
+  onFechar: () => void;
+  semConversa?: boolean;
+}) {
   const cliente = useCliente(id);
   const { papeis } = useApp();
   const veConversa = papeis.some((p) => p === 'dono' || p === 'gestor' || p === 'recepcao');
@@ -461,7 +473,7 @@ function FichaCliente({ id, onFechar }: { id: string | null; onFechar: () => voi
                   ))}
                 </ul>
               </section>
-              {veConversa && (
+              {veConversa && !semConversa && (
                 <ConversaWhatsapp clienteId={id!} nome={c!.nome} telefone={c!.telefone ?? null} />
               )}
               <section className="flex flex-col gap-2">

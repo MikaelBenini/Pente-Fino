@@ -45,10 +45,22 @@ test('recepção vê o aviso, abre a conversa de quem pediu atendente e lê as m
   // No celular a conversa volta aberta; no computador, abre de novo pela lista.
   if (!(await conversa.isVisible())) await esperando.getByRole('button').first().click();
 
-  // "Ver cliente" abre a ficha; "Mandar mensagem" explica por que o bot não envia agora
-  // (WhatsApp desconectado) e oferece o link com o texto pronto.
-  await conversa.getByRole('link', { name: 'Ver cliente' }).click();
-  await expect(page).toHaveURL(/\/clientes\?id=/);
+  // "Ver cliente" abre a ficha por cima da conversa, sem sair dela (08/12/2026), e sem repetir
+  // a conversa do WhatsApp, que já está aberta atrás.
+  const nome = (await conversa.getByRole('heading', { level: 2 }).textContent())!.trim();
+  await conversa.getByRole('button', { name: 'Ver cliente' }).click();
+  const ficha = page.getByRole('dialog', { name: nome });
+  await expect(ficha.getByRole('heading', { name: 'Histórico' })).toBeVisible();
+  await expect(ficha.getByRole('button', { name: 'Mandar mensagem' })).toHaveCount(0);
+  await ficha.getByRole('button', { name: 'Fechar' }).first().click();
+  await expect(page).toHaveURL(/\/conversas$/);
+  await expect(conversa).toBeVisible();
+
+  // Em Clientes, "Mandar mensagem" explica por que o bot não envia agora (WhatsApp
+  // desconectado) e oferece o link com o texto pronto.
+  await page.goto('/clientes');
+  await page.getByLabel('Buscar').fill(nome);
+  await page.getByRole('button', { name: nome }).first().click();
   await page.getByRole('button', { name: 'Mandar mensagem' }).click();
   const janela = page.getByRole('dialog', { name: /^Mensagem para / });
   await expect(janela.getByText(/está desconectado/)).toBeVisible();
