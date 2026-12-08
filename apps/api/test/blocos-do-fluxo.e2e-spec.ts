@@ -40,6 +40,14 @@ describe('anexo da opção do menu', () => {
         .expect(200)
     ).body as AnexoOpcao;
     expect(doc).toMatchObject({ tipo: 'pdf', nome: 'Cardápio.pdf' });
+    // Nome comprido: fica em 80 letras com o ".pdf", e o menu salva (revisão de 08/12/2026).
+    const longo = (
+      await dono
+        .post('/bot/anexos', { tipo: 'application/pdf', nome: 'x'.repeat(80), dados: pdf })
+        .expect(200)
+    ).body as AnexoOpcao;
+    expect(longo.nome).toHaveLength(80);
+    expect(longo.nome.endsWith('.pdf')).toBe(true);
     expect(existsSync(join(pasta, `${doc.id}.pdf`))).toBe(true);
 
     const png = (

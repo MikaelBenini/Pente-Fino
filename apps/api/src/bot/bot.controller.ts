@@ -103,7 +103,13 @@ export class BotController {
     if (e.tipo === 'application/pdf') {
       await gravarPdfDoMenu(this.config.fotosDir, id, e.dados, MAXIMO_BYTES_PDF_MENU);
       const base = e.nome.replace(/^.*[\\/]/, '').trim() || 'Arquivo';
-      return { id, tipo: 'pdf', nome: /\.pdf$/i.test(base) ? base : `${base}.pdf` };
+      // Até 80 letras com o ".pdf" (o menu não salva nome maior).
+      const sem =
+        base
+          .replace(/\.pdf$/i, '')
+          .slice(0, 76)
+          .trim() || 'Arquivo';
+      return { id, tipo: 'pdf', nome: `${sem}.pdf` };
     }
     // A foto é refeita como as do site (sem os dados da câmera) e ganha o JPEG do WhatsApp.
     const foto = await processarFoto(e.dados);

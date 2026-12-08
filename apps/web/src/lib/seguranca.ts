@@ -68,3 +68,9 @@ export function hostsDeDesenvolvimento(
 }
 
 export const LIMITE_CORPO_BYTES = 1024 * 1024;
+/** Foto ou PDF da opção do menu do bot (até 4 MB, que em base64 passa de 5 MB): a API aceita 6 MB. */
+export const LIMITE_CORPO_ANEXO_BYTES = 6 * 1024 * 1024;
+/** O limite do corpo de cada caminho da API. */
+export function limiteDoCorpo(caminho: string): number {
+  return caminho === 'bot/anexos' ? LIMITE_CORPO_ANEXO_BYTES : LIMITE_CORPO_BYTES;
+}

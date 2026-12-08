@@ -128,4 +128,11 @@ describe('pedido de foto (07/12/2026)', () => {
   it('pedido de foto não vira pedido de horário', () => {
     expect(lerPedidoNatural('manda foto do corte amanhã', SERVICOS, HOJE, 600)).toBeNull();
   });
+
+  it('"mostra" com dia ou hora continua sendo pedido de horário (revisão de 08/12/2026)', () => {
+    expect(
+      lerPedidoNatural('me mostra um horário pra corte amanhã às 15h', SERVICOS, HOJE, 600)?.minuto,
+    ).toBe(15 * 60);
+    expect(lerPedidoNatural('me mostra o corte', SERVICOS, HOJE, 600)).toBeNull();
+  });
 });

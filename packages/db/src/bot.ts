@@ -1568,8 +1568,13 @@ export async function devolverConversasParadas(
       const sessao = s.sessao as unknown as SessaoBot;
       if (!conversaParada(sessao, false, agora, limiteMin)) continue;
       await origemDaConversa(tx, 'atendimento_parado');
-      await tx.botSessao.update({
-        where: { id: s.id },
+      // Só se nada mudou desde a leitura (a equipe ou o cliente podem ter escrito agora).
+      const r = await tx.botSessao.updateMany({
+        where: {
+          id: s.id,
+          atendenteDesde: null,
+          sessao: { path: ['ultimaEm'], equals: sessao.ultimaEm },
+        },
         data: {
           sessao: json({
             ...sessao,
@@ -1580,7 +1585,7 @@ export async function devolverConversasParadas(
           }),
         },
       });
-      total++;
+      total += r.count;
     }
     return total;
   });
@@ -1688,12 +1693,13 @@ export async function registrarMensagemPropria(
           { status: 'pendente' },
         ],
       },
-      select: { texto: true },
+      select: { texto: true, fotoId: true },
       orderBy: { criadoEm: 'desc' },
       take: 50,
     });
     const alvo = textoDoEco(evento.texto);
-    if (recentes.some((m) => textoDoEco(m.texto) === alvo)) return 'eco';
+    // Foto ou PDF do bot (revisão de 08/12/2026): o eco do documento volta sem texto.
+    if (recentes.some((m) => textoDoEco(m.texto) === alvo || (!alvo && m.fotoId))) return 'eco';
     const cliente = await tx.cliente.findFirst({
       where: { telefone: { in: variantes } },
       orderBy: { criadoEm: 'asc' },

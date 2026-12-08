@@ -7,6 +7,17 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (revisão de 08/12/2026)
+
+- PDF de até 4 MB no menu do bot: o painel recusava qualquer arquivo acima de cerca de 750 KB.
+- Nome de PDF comprido não impede mais salvar o menu (fica em até 80 letras).
+- O eco do PDF que o bot manda não é mais confundido com uma resposta da equipe pelo celular (o bot parava de responder o cliente).
+- A resposta da equipe pelo painel reinicia o tempo para a conversa voltar ao bot (antes, a conversa podia voltar logo depois de a equipe responder).
+- A conversa parada só volta ao bot se nada mudou no mesmo instante (a equipe ou o cliente escrevendo).
+- "Me mostra um horário para corte amanhã às 15h" volta a marcar; só "foto" ou "imagem" (ou "mostra" sem dia e hora) pedem a foto.
+- Na pergunta de resposta livre, "atendente" ou "menu" sozinhos saem da pergunta em vez de serem guardados.
+- A foto do serviço não fica solta no disco se a gravação falhar; Conversas carrega o último atendimento sem trazer todas as comandas de cada cliente.
+
 ### Melhorado (conversas, 08/12/2026)
 
 - **Conversa parada volta ao bot sozinha:** a conversa que a equipe assumiu e ficou sem mensagem dos dois lados volta ao bot no tempo escolhido, sem mandar nada ao cliente. Ela sai de "Em atendimento" e, se o cliente escrever, o bot responde.

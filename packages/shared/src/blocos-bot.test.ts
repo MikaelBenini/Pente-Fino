@@ -167,6 +167,19 @@ describe('perguntar e guardar', () => {
   });
 });
 
+describe('resposta livre (revisão de 08/12/2026)', () => {
+  it('a palavra-chave sozinha sai da pergunta; dentro da frase, é a resposta', () => {
+    const livre = structuredClone(menu);
+    livre.menu.opcoes[1]!.submenu!.opcoes[0]!.guardar = 'texto';
+    const r = (s: SessaoBot | null, e: string) => responder(livre, MENSAGENS_BOT_PADRAO, s, e, ctx);
+    const s0 = ['oi', '2', '1'].reduce<SessaoBot | null>((s, e) => r(s, e).sessao, null);
+    expect(r(s0, 'preço').dado).toBeUndefined();
+    expect(r(s0, 'quero saber o preço do bolo').dado).toMatchObject({
+      valor: 'quero saber o preço do bolo',
+    });
+  });
+});
+
 describe('ir para outro menu', () => {
   it('abre o submenu que já existe, onde ele estiver', () => {
     expect(caminhoAteMenu(menu.menu, 'bolos')).toEqual(['encomendas', 'bolos']);

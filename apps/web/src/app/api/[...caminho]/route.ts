@@ -17,7 +17,7 @@ import {
 import {
   caminhoValido,
   hostsDeDesenvolvimento,
-  LIMITE_CORPO_BYTES,
+  limiteDoCorpo,
   origemPermitida,
 } from '@/lib/seguranca';
 
@@ -80,7 +80,7 @@ async function encaminhar(
       { status: 403 },
     );
   }
-  if (Number(req.headers.get('content-length') ?? 0) > LIMITE_CORPO_BYTES) {
+  if (Number(req.headers.get('content-length') ?? 0) > limiteDoCorpo(caminho)) {
     return NextResponse.json(
       { erro: { codigo: 'muito_grande', mensagem: 'O envio é grande demais.' } },
       { status: 413 },
@@ -130,7 +130,7 @@ async function encaminhar(
   }
 
   const corpo = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer();
-  if (corpo && corpo.byteLength > LIMITE_CORPO_BYTES) {
+  if (corpo && corpo.byteLength > limiteDoCorpo(caminho)) {
     return NextResponse.json(
       { erro: { codigo: 'muito_grande', mensagem: 'O envio é grande demais.' } },
       { status: 413 },

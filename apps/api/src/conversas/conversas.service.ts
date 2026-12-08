@@ -155,23 +155,15 @@ export class ConversasService {
         status: 'fechada' as const,
         itens: { some: { tipo: 'servico' as const } },
       };
-      const [contagens, ultimosAtend, proximos, primeiras] = await Promise.all([
+      // Quantos atendimentos e a data do último, agrupados no banco (revisão de 08/12/2026: o
+      // distinct do Prisma trazia todas as comandas de cada cliente para a memória).
+      const [contagens, proximos, primeiras] = await Promise.all([
         clienteIds.length
-          ? tx.comanda.groupBy({ by: ['clienteId'], where: atendido, _count: { _all: true } })
-          : [],
-        clienteIds.length
-          ? tx.comanda.findMany({
+          ? tx.comanda.groupBy({
+              by: ['clienteId'],
               where: atendido,
-              orderBy: [{ fechadaEm: 'desc' }, { id: 'desc' }],
-              distinct: ['clienteId'],
-              select: {
-                clienteId: true,
-                fechadaEm: true,
-                itens: {
-                  where: { tipo: 'servico' },
-                  select: { descricao: true, servico: { select: { nome: true } } },
-                },
-              },
+              _count: { _all: true },
+              _max: { fechadaEm: true },
             })
           : [],
         clienteIds.length
@@ -194,8 +186,28 @@ export class ConversasService {
             })
           : [],
       ]);
+      // Só a última comanda de cada cliente, com os serviços.
+      const comUltima = contagens.filter((c) => c.clienteId && c._max.fechadaEm);
+      const ultimosAtend = comUltima.length
+        ? await tx.comanda.findMany({
+            where: {
+              ...atendido,
+              OR: comUltima.map((c) => ({ clienteId: c.clienteId, fechadaEm: c._max.fechadaEm })),
+            },
+            orderBy: [{ fechadaEm: 'desc' }, { id: 'desc' }],
+            select: {
+              clienteId: true,
+              fechadaEm: true,
+              itens: {
+                where: { tipo: 'servico' },
+                select: { descricao: true, servico: { select: { nome: true } } },
+              },
+            },
+          })
+        : [];
       const contagemDe = new Map(contagens.map((c) => [c.clienteId, c._count._all]));
-      const ultimoDe = new Map(ultimosAtend.map((c) => [c.clienteId, c]));
+      const ultimoDe = new Map<string | null, (typeof ultimosAtend)[number]>();
+      for (const c of ultimosAtend) if (!ultimoDe.has(c.clienteId)) ultimoDe.set(c.clienteId, c);
       const proximoDe = new Map(proximos.map((a) => [a.clienteId, a.inicio]));
       const primeiraDe = new Map(
         primeiras.map((m) => [`${m.unidadeId}:${m.telefone}`, m._min.criadoEm]),
@@ -335,7 +347,16 @@ export class ConversasService {
       await origemDaConversa(tx, 'painel_respondeu', Contexto.usuario().id);
       await tx.botSessao.update({
         where: { id },
-        data: { sessao: json({ ...sessao, comAtendente: true, erros: 0 }), atendenteDesde: null },
+        // O tempo para voltar ao bot conta a partir da resposta da equipe (revisão de 08/12/2026).
+        data: {
+          sessao: json({
+            ...sessao,
+            comAtendente: true,
+            erros: 0,
+            ultimaEm: new Date().toISOString(),
+          }),
+          atendenteDesde: null,
+        },
       });
       const m = await this.gravarSaida(tx, s, texto);
       return { contaId: s.contaId, instancia: conexao.instancia, mensagemId: m };

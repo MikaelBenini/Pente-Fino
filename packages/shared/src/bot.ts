@@ -1323,10 +1323,14 @@ export function responder(
   const pergunta = expirou ? undefined : sessao.pergunta;
   delete sessao.pergunta;
   if (pergunta) {
+    // Na resposta livre, só a palavra-chave sozinha ("atendente", "menu") sai: "quero saber o
+    // preço do bolo" é a resposta (revisão de 08/12/2026).
     const sai =
       texto === '0' ||
       ehSaudacao(texto) ||
-      (pergunta.campo !== 'texto' && !!grupoMaisEspecifico(m, texto));
+      (pergunta.campo === 'texto'
+        ? m.palavrasChave.some((g) => g.palavras.some((p) => normalizar(p) === texto))
+        : !!grupoMaisEspecifico(m, texto));
     if (!sai) {
       const lido = lerRespostaGuardada(pergunta.campo, entrada);
       if (lido.ok)

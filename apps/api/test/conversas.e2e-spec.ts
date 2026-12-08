@@ -246,6 +246,12 @@ describe('responder e devolver', () => {
       tx.mensagem.findUnique({ where: { id: r.body.id } }),
     );
     expect(m).toMatchObject({ direcao: 'saida', status: 'pendente', telefone: TELEFONE });
+    // O tempo para a conversa parada voltar ao bot conta da resposta da equipe (revisão 08/12).
+    const sessao = await naConta(prisma, a.contaId, (tx) =>
+      tx.botSessao.findUniqueOrThrow({ where: { id: sessaoId } }),
+    );
+    const ultimaEm = Date.parse((sessao.sessao as { ultimaEm: string }).ultimaEm);
+    expect(Date.now() - ultimaEm).toBeLessThan(60_000);
   });
 
   it('devolver ao bot manda o encerramento e o bot volta a responder', async () => {
