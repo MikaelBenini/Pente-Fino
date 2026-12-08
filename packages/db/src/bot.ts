@@ -2,6 +2,7 @@
 // mensagem recebida e o envio das respostas. Usado pela API (simulador, webhook) e pelo worker.
 import { contaParada, temNaConta } from './assinatura.js';
 import {
+  type CampoGuardado,
   dataLocal,
   PALAVRAS_ASSISTENTE_IA,
   iaNoMomento,
@@ -792,6 +793,22 @@ export async function responderComAgenda(
   };
 }
 
+/**
+ * Resposta de "Perguntar e guardar" (ADR 0025, etapa 3): o nome e o e-mail atualizam a ficha;
+ * toda resposta vira uma anotação ("E-mail: ana@gmail.com"), que a equipe vê na ficha.
+ */
+export async function guardarRespostaNaFicha(
+  tx: Tx,
+  clienteId: string,
+  dado: { campo: CampoGuardado; valor: string; rotulo: string },
+): Promise<void> {
+  if (dado.campo === 'nome' || dado.campo === 'email')
+    await tx.cliente.update({ where: { id: clienteId }, data: { [dado.campo]: dado.valor } });
+  await tx.notaCliente.create({
+    data: { clienteId, texto: `${dado.rotulo}: ${dado.valor} (respondeu no WhatsApp)` },
+  });
+}
+
 // ─── Mensagem recebida ────────────────────────────────────────────────────
 
 export type ResultadoAtendimento =
@@ -1206,6 +1223,39 @@ export async function atenderMensagem(
           });
           saidas.push(m.id);
         }
+        // Foto ou PDF da opção do menu (ADR 0025, etapa 3), depois o "Digite 0".
+        for (const a of r.anexos ?? []) {
+          const m = await tx.mensagem.create({
+            data: {
+              unidadeId,
+              clienteId: cliente.id,
+              telefone: evento.telefone,
+              direcao: 'saida',
+              texto: a.tipo === 'pdf' ? `📄 ${a.nome}` : a.nome,
+              fotoId: a.id,
+              arquivoNome: a.tipo === 'pdf' ? a.nome : null,
+              status: 'pendente',
+            },
+            select: { id: true },
+          });
+          saidas.push(m.id);
+        }
+        for (const texto of r.respostasDepois ?? []) {
+          const m = await tx.mensagem.create({
+            data: {
+              unidadeId,
+              clienteId: cliente.id,
+              telefone: evento.telefone,
+              direcao: 'saida',
+              texto,
+              status: 'pendente',
+            },
+            select: { id: true },
+          });
+          saidas.push(m.id);
+        }
+        // "Perguntar e guardar": nome e e-mail vão para a ficha; tudo fica nas anotações.
+        if (r.dado) await guardarRespostaNaFicha(tx, cliente.id, r.dado);
         // Lista de espera: "já foi preenchido" para os outros (cada mensagem tem o seu número).
         saidas.push(...(r.outrasSaidas ?? []));
         // Mudou a agenda pela conversa: avisa o profissional (se ele ligou o assistente).
@@ -1267,6 +1317,8 @@ export type PreparoEnvio =
       texto: string;
       /** Foto do item: sai como imagem, com o texto na legenda. */
       fotoId: string | null;
+      /** PDF do menu: sai como documento com este nome (o arquivo é FOTOS_DIR/<fotoId>.pdf). */
+      arquivoNome: string | null;
       /** Automática para quem não escreveu em 24 h: sai no ritmo das proativas. */
       proativa: boolean;
       /** "Digitando..." antes de enviar (protecao-whatsapp.ts). */
@@ -1450,6 +1502,7 @@ export async function prepararEnvio(
       telefone: m.telefone,
       texto,
       fotoId: m.fotoId ?? null,
+      arquivoNome: m.arquivoNome ?? null,
       proativa,
       digitandoMs: tempoDigitandoMs(texto),
     } as const;

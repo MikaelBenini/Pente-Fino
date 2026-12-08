@@ -1,6 +1,6 @@
 # 0025 · Respostas do bot vistas como fluxo
 
-- **Status:** Aceita (etapas 1 e 2 feitas em 2026-12-08)
+- **Status:** Aceita (etapas 1, 2 e 3 feitas em 2026-12-08)
 - **Data:** 2026-12-08
 
 ## Contexto
@@ -120,6 +120,29 @@ tela e não se perde num zoom. É uma árvore que desce, como a conversa acontec
    - **Perguntar e guardar** (nome, e-mail, CPF/CNPJ com validação), que vai para a ficha do
      cliente e para a equipe;
    - **Ir para outro menu** (reaproveitar um submenu sem copiar).
+
+### Como ficou a etapa 3 (2026-12-08)
+
+Os três blocos são campos opcionais da opção (`OpcaoMenu`): o menu salvo antes continua valendo,
+sem migração do menu.
+
+- **Foto ou PDF junto** (`anexo`): em qualquer opção (menos "Voltar ao menu"). `POST /bot/anexos`
+  (só o dono) refaz a foto como as do site (WebP e o JPEG `<id>-wa.jpg`) ou grava o PDF em
+  `FOTOS_DIR/<id>.pdf` (até 4 MB, conferido pelo `%PDF-`; a rota aceita até 6 MB de corpo, as
+  outras seguem em 1 MB). O arquivo sai depois do texto e antes do "Digite 0" (`anexos`,
+  `respostasDepois`); na fila de saída, a foto usa o `foto_id` de sempre e o PDF também leva
+  `mensagem.arquivo_nome`, para sair como documento (`enviarDocumento`). Sem o arquivo no disco, o
+  nome sai em texto. Arquivo trocado ou tirado fica no disco (pequeno; limpeza fica para depois).
+- **Perguntar e guardar** (`guardar`: nome, e-mail, CPF ou CNPJ, resposta livre): a resposta da
+  opção é a pergunta. A próxima mensagem é conferida (`lerRespostaGuardada`: tira o dado do meio
+  da frase, CPF e CNPJ pelos dígitos); se não serve, o bot dá a dica uma vez e depois desiste e
+  segue o menu. 0, palavra-chave (menos na resposta livre) ou "oi" saem da pergunta. Guardado:
+  nome e e-mail atualizam a ficha; toda resposta vira anotação ("E-mail: ... (respondeu no
+  WhatsApp)"), que a equipe vê na ficha, e a própria conversa fica em Conversas.
+- **Ir para um menu que já existe** (`irPara`: o id da opção que abre o submenu): o bot vai ao
+  submenu onde ele estiver (`caminhoAteMenu`); o 0 volta ao menu de cima dele. Sem destino, ou
+  com destino apagado, não publica ("Escolha para qual menu a opção leva.").
+- O Testar mostra o arquivo e diz o que seria guardado, sem gravar nada.
 
 ## Fora do escopo
 

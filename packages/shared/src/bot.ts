@@ -6,6 +6,7 @@ import { lerNota } from './avaliacao.js';
 import { textoClubeNoBot, type ClubeNoBot } from './clube.js';
 import { formatarMoeda } from './formatacao.js';
 import { pedidoDeFoto, perguntaDePreco, servicosCitados } from './pedido-bot.js';
+import { lerRespostaGuardada, TEXTO_ANOTADO } from './resposta-guardada.js';
 import { comVocabularioEmTudo, vocabulario, type Vocabulario } from './vocabulario.js';
 
 // ─── Menu ─────────────────────────────────────────────────────────────────
@@ -31,6 +32,25 @@ export const NOME_ACAO_BOT: Readonly<Record<AcaoBot, string>> = {
   ver_clube: 'Clube: os planos, e para o assinante o que resta no mês',
 };
 
+/** Arquivo que sai junto da resposta da opção (ADR 0025, etapa 3): foto (JPEG) ou PDF. */
+export interface AnexoOpcao {
+  /** Nome do arquivo em FOTOS_DIR: `<id>-wa.jpg` (foto) ou `<id>.pdf`. */
+  id: string;
+  tipo: 'imagem' | 'pdf';
+  /** Nome do arquivo como o cliente vê (PDF) ou legenda da foto (pode ficar vazia). */
+  nome: string;
+}
+
+/** O que a opção "Perguntar e guardar" anota (ADR 0025, etapa 3). */
+export const CAMPOS_GUARDADOS = ['nome', 'email', 'documento', 'texto'] as const;
+export type CampoGuardado = (typeof CAMPOS_GUARDADOS)[number];
+export const NOME_CAMPO_GUARDADO: Readonly<Record<CampoGuardado, string>> = {
+  nome: 'Nome',
+  email: 'E-mail',
+  documento: 'CPF ou CNPJ',
+  texto: 'Resposta livre',
+};
+
 export interface OpcaoMenu {
   id: string;
   /** O que aparece na lista numerada ("Agendar horário"). */
@@ -40,6 +60,12 @@ export interface OpcaoMenu {
   acao: AcaoBot | null;
   /** Escolher a opção abre outro menu. */
   submenu: MenuNo | null;
+  /** Foto ou PDF que sai junto da resposta (ex.: cardápio, tabela). */
+  anexo?: AnexoOpcao | null;
+  /** A resposta é uma pergunta: o que o cliente responder é conferido e guardado na ficha. */
+  guardar?: CampoGuardado | null;
+  /** Leva a outro menu que já existe: o id da opção que abre esse submenu. */
+  irPara?: string | null;
 }
 
 export interface MenuNo {
@@ -585,8 +611,11 @@ export function validarMenu(m: MenuBot): ProblemaMenu[] {
       const daOpcao = { caminho: [...caminho, i], alvo: 'opcao' as const };
       const erro = (mensagem: string) => problemas.push({ onde, mensagem, ...daOpcao });
       if (!o.rotulo.trim()) erro('Dê um nome para a opção.');
-      if (!o.resposta.trim() && !o.acao && !o.submenu)
+      if (o.guardar && !o.resposta.trim()) erro('Escreva a pergunta que o bot faz.');
+      else if (!o.resposta.trim() && !o.acao && !o.submenu && !o.irPara && !o.anexo)
         erro('Escreva a resposta ou escolha o que a opção faz.');
+      if (o.irPara !== undefined && o.irPara !== null && !caminhoAteMenu(m.menu, o.irPara))
+        erro('Escolha para qual menu a opção leva.');
       for (const v of [...variaveisDesconhecidas(o.rotulo), ...variaveisDesconhecidas(o.resposta)])
         erro(`A variável {${v}} não existe.`);
       if (o.submenu) {
@@ -710,6 +739,8 @@ export interface SessaoBot {
   pesquisa?: { avaliacaoId: string; passo: PassoPesquisa; erros?: number };
   /** Agendamento pela conversa em andamento (Etapa 11). */
   agenda?: AgendaNaConversa;
+  /** "Perguntar e guardar" em andamento: a próxima resposta vale para esta pergunta. */
+  pergunta?: { opcaoId: string; campo: CampoGuardado; rotulo: string; erros?: number };
   /** Lembrete enviado: a próxima resposta 1/2/3 vale para este horário. */
   lembrete?: { agendamentoId: string; tipo: '24h' | '2h' };
   /** Oferta da lista de espera enviada: a próxima resposta 1/2 vale para ela. */
@@ -810,6 +841,9 @@ export interface ContextoConversa {
   ofertaAssistente?: string;
 }
 
+/** Fecha as respostas que não são menu: o cliente sabe como voltar. */
+export const TEXTO_DIGITE_0 = 'Digite 0 para ver o menu.';
+
 /** Áudio no meio da conversa: avisa uma vez que o bot só lê texto. */
 export const TEXTO_AUDIO =
   'Recebi seu áudio, mas por aqui eu só consigo ler mensagens escritas. 🙂 Escreva o que precisa, ou responda ATENDENTE para falar com a nossa equipe.';
@@ -840,6 +874,12 @@ export interface ResultadoConversa {
   respostas: string[];
   /** Foto do item que o cliente perguntou (uma só, depois das respostas). */
   fotos?: FotoDoItem[];
+  /** Foto ou PDF da opção, depois das respostas. */
+  anexos?: AnexoOpcao[];
+  /** O que sai depois dos anexos ("Digite 0 para ver o menu."). */
+  respostasDepois?: string[];
+  /** Resposta de "Perguntar e guardar" já conferida, para quem chamou gravar na ficha. */
+  dado?: { campo: CampoGuardado; valor: string; rotulo: string };
   sessao: SessaoBot;
   /** O que aconteceu, para quem chamou registrar (transferência, consentimento). */
   acao: AcaoBot | null;
@@ -867,6 +907,20 @@ function menuNoCaminho(
     valido.push(id);
   }
   return { menu: atual, caminho: valido };
+}
+
+/**
+ * Os ids das opções desde o menu principal até a opção `id`, que abre um submenu ("Ir para outro
+ * menu"). null quando a opção não existe ou não abre submenu.
+ */
+export function caminhoAteMenu(menu: MenuNo, id: string): string[] | null {
+  for (const o of menu.opcoes) {
+    if (!o.submenu) continue;
+    if (o.id === id) return [o.id];
+    const resto = caminhoAteMenu(o.submenu, id);
+    if (resto) return [o.id, ...resto];
+  }
+  return null;
 }
 
 function contem(texto: string, palavra: string): boolean {
@@ -1184,7 +1238,7 @@ export function responder(
           [
             ...abertura,
             `${corpo}\n${textoClubeNoBot(ctx.clube ?? { planos: [], assinatura: null }, formatarMoeda)}`.trim(),
-            'Digite 0 para ver o menu.',
+            TEXTO_DIGITE_0,
           ],
           { acao },
         );
@@ -1199,7 +1253,7 @@ export function responder(
         const tabela = ctx.precos.length
           ? ctx.precos.map((p) => `• ${p.nome}: ${formatarMoeda(p.valor)}`).join('\n')
           : 'A tabela de preços ainda não foi cadastrada.';
-        return resultado([...abertura, `${corpo}\n${tabela}`.trim(), 'Digite 0 para ver o menu.'], {
+        return resultado([...abertura, `${corpo}\n${tabela}`.trim(), TEXTO_DIGITE_0], {
           acao,
         });
       }
@@ -1210,12 +1264,8 @@ export function responder(
           return resultado([...abertura, ehTextoPadraoDoAgendar(resposta) ? '' : corpo], { acao });
         // Sem link nem agendamento pela conversa (relatório de produção, 30/11/2026): diz a
         // condição real, sem passar para a equipe como se o cliente tivesse pedido atendente.
-        if (!ctx.link)
-          return resultado([...abertura, TEXTO_AGENDA_INDISPONIVEL, 'Digite 0 para ver o menu.']);
-        return resultado(
-          [...abertura, `${corpo}\n${ctx.link}`.trim(), 'Digite 0 para ver o menu.'],
-          { acao },
-        );
+        if (!ctx.link) return resultado([...abertura, TEXTO_AGENDA_INDISPONIVEL, TEXTO_DIGITE_0]);
+        return resultado([...abertura, `${corpo}\n${ctx.link}`.trim(), TEXTO_DIGITE_0], { acao });
       case 'meus_horarios':
         // Quem chamou mostra os horários (remarcar ou cancelar pela conversa).
         if (ctx.agendarPelaConversa) return resultado([...abertura, corpo], { acao });
@@ -1235,7 +1285,7 @@ export function responder(
         });
       }
       default:
-        return resultado([...abertura, corpo, 'Digite 0 para ver o menu.'], { acao });
+        return resultado([...abertura, corpo, TEXTO_DIGITE_0], { acao });
     }
   };
 
@@ -1247,6 +1297,28 @@ export function responder(
       return resultado([TEXTO_AUDIO]);
     }
     return resultado([]);
+  }
+
+  // "Perguntar e guardar" (ADR 0025, etapa 3): a resposta vai para a ficha. 0, uma palavra-chave
+  // ou um "oi" saem da pergunta; resposta que não serve pede de novo uma vez e depois desiste.
+  const pergunta = expirou ? undefined : sessao.pergunta;
+  delete sessao.pergunta;
+  if (pergunta) {
+    const sai =
+      texto === '0' ||
+      ehSaudacao(texto) ||
+      (pergunta.campo !== 'texto' && !!grupoMaisEspecifico(m, texto));
+    if (!sai) {
+      const lido = lerRespostaGuardada(pergunta.campo, entrada);
+      if (lido.ok)
+        return resultado([TEXTO_ANOTADO, TEXTO_DIGITE_0], {
+          dado: { campo: pergunta.campo, valor: lido.valor, rotulo: pergunta.rotulo },
+        });
+      if (!pergunta.erros) {
+        sessao.pergunta = { ...pergunta, erros: 1 };
+        return resultado([lido.dica]);
+      }
+    }
   }
 
   // Palavra-chave em qualquer ponto da conversa.
@@ -1310,10 +1382,35 @@ export function responder(
       `${msg('nao_entendi')}\n\n${opcoesEmLista(posicao.menu, valores, sessao.caminho.length > 0)}`,
     ]);
   }
+  // Foto ou PDF da opção: sai depois do texto e antes do "Digite 0" (ADR 0025, etapa 3).
+  const comAnexo = (r: ResultadoConversa): ResultadoConversa => {
+    if (!opcao.anexo) return r;
+    const fim = r.respostas.at(-1) === TEXTO_DIGITE_0 ? 1 : 0;
+    return {
+      ...r,
+      respostas: r.respostas.slice(0, r.respostas.length - fim),
+      anexos: [opcao.anexo],
+      respostasDepois: r.respostas.slice(r.respostas.length - fim),
+    };
+  };
+  const intro = opcao.resposta.trim() ? [preencher(opcao.resposta, valores)] : [];
+  // "Ir para outro menu": abre um submenu que já existe, onde ele estiver.
+  const destino = opcao.irPara ? caminhoAteMenu(m.menu, opcao.irPara) : null;
+  if (destino) {
+    sessao.caminho = destino;
+    return comAnexo(resultado([...intro, menuAtual()]));
+  }
   if (opcao.submenu) {
     sessao.caminho = [...sessao.caminho, opcao.id];
-    const intro = opcao.resposta.trim() ? [preencher(opcao.resposta, valores)] : [];
-    return resultado([...intro, menuAtual()]);
+    return comAnexo(resultado([...intro, menuAtual()]));
   }
-  return executar(opcao.resposta, opcao.acao);
+  if (opcao.guardar && intro.length) {
+    sessao.pergunta = {
+      opcaoId: opcao.id,
+      campo: opcao.guardar,
+      rotulo: preencher(opcao.rotulo, valores).trim() || 'Resposta',
+    };
+    return comAnexo(resultado(intro));
+  }
+  return comAnexo(executar(opcao.resposta, opcao.acao));
 }

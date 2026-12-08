@@ -19,6 +19,10 @@ import {
   validarMenu,
   vocabulario,
   VARIAVEIS_BOT,
+  menusParaIr,
+  oQueFazDaOpcao,
+  trocarOQueFaz,
+  type OQueFazOpcao,
   type AcaoBot,
   type ConexaoBot,
   type ProtecaoDoNumero,
@@ -70,7 +74,7 @@ import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 import { useApp } from '../contexto-app';
-import { EditorFluxo } from './fluxo-bot';
+import { EditorFluxo, ExtrasDaOpcao } from './fluxo-bot';
 import { ConviteSeFaltar, SoNoPlano } from '../convite-plano';
 
 /** "palavrasChave.2.palavras" → "Palavras-chave, grupo 3". */
@@ -645,6 +649,7 @@ function EditorDoBot({
             />
           ) : (
             <EditorMenu
+              raiz={menu}
               menu={menu.menu}
               nivel={1}
               prefixo="menu"
@@ -763,11 +768,14 @@ function EditorDoBot({
 }
 
 function EditorMenu({
+  raiz,
   menu,
   nivel,
   prefixo,
   onChange,
 }: {
+  /** O menu inteiro: "Ir para um menu que já existe" escolhe entre todos os submenus. */
+  raiz: MenuBot;
   menu: MenuNo;
   nivel: number;
   prefixo: string;
@@ -792,6 +800,7 @@ function EditorMenu({
         {menu.opcoes.map((o, i) => (
           <li key={o.id}>
             <EditorOpcao
+              raiz={raiz}
               opcao={o}
               numero={i + 1}
               nivel={nivel}
@@ -833,6 +842,7 @@ function EditorMenu({
 }
 
 function EditorOpcao({
+  raiz,
   opcao,
   numero,
   nivel,
@@ -843,6 +853,7 @@ function EditorOpcao({
   onChange,
   onRemover,
 }: {
+  raiz: MenuBot;
   opcao: OpcaoMenu;
   numero: number;
   nivel: number;
@@ -853,19 +864,10 @@ function EditorOpcao({
   onChange: (o: OpcaoMenu) => void;
   onRemover: () => void;
 }) {
-  const oQueFaz: OQueFaz = opcao.submenu ? 'submenu' : (opcao.acao ?? 'texto');
-  const mudarOQueFaz = (v: OQueFaz) =>
-    onChange({
-      ...opcao,
-      acao: v === 'texto' || v === 'submenu' ? null : v,
-      submenu:
-        v === 'submenu'
-          ? (opcao.submenu ?? {
-              texto: 'Escolha uma opção:',
-              opcoes: [{ id: novoId(), rotulo: '', resposta: '', acao: null, submenu: null }],
-            })
-          : null,
-    });
+  // As mesmas regras do fluxo (ADR 0025): trocar o que faz limpa o que não vale mais.
+  const oQueFaz = oQueFazDaOpcao(opcao);
+  const mudarOQueFaz = (v: OQueFazOpcao) => onChange(trocarOQueFaz(opcao, v, novoId));
+  const temDestino = menusParaIr(raiz, opcao.id).length > 0;
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
       <div className="flex items-center justify-between gap-2">
@@ -914,21 +916,40 @@ function EditorOpcao({
           id={`${prefixo}-faz`}
           rotulo="O que faz"
           value={oQueFaz}
-          onChange={(ev) => mudarOQueFaz(ev.target.value as OQueFaz)}
-          opcoes={OPCOES_O_QUE_FAZ(nivel < 3)}
-          dica={oQueFaz !== 'texto' && oQueFaz !== 'submenu' ? DICA_ACAO[oQueFaz] : undefined}
+          onChange={(ev) => mudarOQueFaz(ev.target.value as OQueFazOpcao)}
+          opcoes={[
+            ...OPCOES_O_QUE_FAZ(nivel < 3),
+            { valor: 'perguntar', rotulo: 'Perguntar e guardar na ficha' },
+            ...(temDestino || oQueFaz === 'ir_para'
+              ? [{ valor: 'ir_para', rotulo: 'Ir para um menu que já existe' }]
+              : []),
+          ]}
+          dica={oQueFaz in DICA_ACAO ? DICA_ACAO[oQueFaz as AcaoBot] : undefined}
         />
       </div>
       {oQueFaz !== 'voltar_menu' && (
         <CampoTexto
           id={`${prefixo}-resposta`}
-          rotulo={oQueFaz === 'submenu' ? 'Texto antes do submenu (opcional)' : 'Resposta'}
+          rotulo={
+            oQueFaz === 'submenu'
+              ? 'Texto antes do submenu (opcional)'
+              : oQueFaz === 'perguntar'
+                ? 'Pergunta que o bot faz'
+                : 'Resposta'
+          }
           value={opcao.resposta}
           onChange={(ev) => onChange({ ...opcao, resposta: ev.target.value })}
         />
       )}
+      <ExtrasDaOpcao
+        menu={raiz}
+        opcao={opcao}
+        prefixo={prefixo}
+        onChange={(fn) => onChange(fn(opcao))}
+      />
       {opcao.submenu && (
         <EditorMenu
+          raiz={raiz}
           menu={opcao.submenu}
           nivel={nivel + 1}
           prefixo={prefixo}
@@ -1450,16 +1471,24 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
       });
       setSessao(r.sessao);
       setDiagnostico(r.diagnostico);
-      const respostas: Fala[] = r.respostas.map((t) => ({ de: 'bot', texto: t }));
-      const nota =
-        r.consentimento === false
+      // Foto ou PDF da opção (etapa 3 do fluxo) sai depois do texto, antes do "Digite 0".
+      const respostas: Fala[] = [
+        ...r.respostas,
+        ...(r.anexos ?? []).map((a) =>
+          a.tipo === 'pdf' ? `📄 ${a.nome}` : `📷 Foto${a.nome ? `: ${a.nome}` : ''}`,
+        ),
+        ...(r.respostasDepois ?? []),
+      ].map((t) => ({ de: 'bot', texto: t }));
+      const nota = r.dado
+        ? `No WhatsApp, guardaria na ficha do cliente: ${r.dado.rotulo}: ${r.dado.valor}.`
+        : r.consentimento === false
           ? 'O cliente deixaria de receber lembretes e avisos.'
           : r.consentimento === true
             ? 'O cliente voltaria a receber lembretes e avisos.'
             : r.acao
               ? NOTA_ACAO[r.acao]
               : undefined;
-      if (r.respostas.length === 0)
+      if (respostas.length === 0)
         respostas.push({
           de: 'bot',
           texto: '',

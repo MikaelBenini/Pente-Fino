@@ -109,6 +109,63 @@ test('dono edita pelo fluxo e testa a partir da opção', async ({ page }, info)
   await expect(visivel(page.getByText('Este é o menu que o bot usa.'))).toBeVisible();
 });
 
+test('dono anexa um PDF e cria uma pergunta que guarda na ficha (etapa 3)', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'celular', 'edição feita no computador');
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/bot');
+  const painel = page.getByRole('complementary', { name: 'Editar o bloco escolhido' });
+
+  // Foto ou PDF junto da resposta: o bloco diz que vai com o arquivo.
+  await visivel(page.getByRole('button', { name: 'Adicionar opção no menu principal' })).click();
+  await painel.getByLabel('Nome na lista').fill('Cardápio');
+  await painel.getByLabel('Resposta').fill('Segue o cardápio:');
+  await painel.getByLabel('Anexar foto ou PDF').setInputFiles({
+    name: 'Cardápio de Natal.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%teste\n'),
+  });
+  await expect(painel.getByText('Cardápio de Natal.pdf')).toBeVisible();
+  await expect(visivel(page.getByRole('button', { name: /^6\. Cardápio/ }))).toContainText(
+    'com PDF',
+  );
+
+  // Perguntar e guardar: o bot pergunta, confere e (no WhatsApp) grava na ficha.
+  await visivel(page.getByRole('button', { name: 'Adicionar opção no menu principal' })).click();
+  await painel.getByLabel('Nome na lista').fill('Receber novidades');
+  await painel.getByText('Perguntar e guardar', { exact: true }).click();
+  await painel.getByLabel('O que guardar').selectOption('email');
+  await expect(painel.getByText('Escreva a pergunta que o bot faz.')).toBeVisible();
+  await painel.getByLabel('Pergunta que o bot faz').fill('Qual o seu e-mail?');
+  await expect(visivel(page.getByRole('button', { name: /^7\. Receber novidades/ }))).toContainText(
+    'pergunta e guarda: e-mail',
+  );
+  await painel.getByRole('button', { name: 'Testar daqui' }).click();
+  const conversa = visivel(page.getByRole('log', { name: 'Conversa de teste' }));
+  await expect(conversa).toContainText('Qual o seu e-mail?');
+  await visivel(page.getByLabel('Mensagem do cliente')).fill('ana@gmail');
+  await visivel(page.getByRole('button', { name: 'Enviar' })).click();
+  await expect(conversa).toContainText('parece incompleto');
+  await visivel(page.getByLabel('Mensagem do cliente')).fill('ana@gmail.com');
+  await visivel(page.getByRole('button', { name: 'Enviar' })).click();
+  await expect(conversa).toContainText(
+    'guardaria na ficha do cliente: Receber novidades: ana@gmail.com',
+  );
+  await visivel(page.getByLabel('Mensagem do cliente')).fill('0');
+  await visivel(page.getByRole('button', { name: 'Enviar' })).click();
+  await visivel(page.getByLabel('Mensagem do cliente')).fill('6');
+  await visivel(page.getByRole('button', { name: 'Enviar' })).click();
+  await expect(conversa).toContainText('📄 Cardápio de Natal.pdf');
+
+  // Volta ao menu publicado: descarta o rascunho que o "Testar daqui" salvou.
+  await page.getByRole('tab', { name: '2. Respostas' }).click();
+  await page.getByRole('tab', { name: 'Menu e palavras-chave' }).click();
+  await visivel(page.getByRole('button', { name: 'Descartar alterações' })).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Descartar' }).click();
+  await expect(visivel(page.getByText('Este é o menu que o bot usa.'))).toBeVisible();
+});
+
 test('no celular, tocar numa opção do fluxo abre a edição numa janela', async ({ page }, info) => {
   test.skip(info.project.name !== 'celular', 'janela é do celular');
   await entrar(page, 'dono@demo.pentefino.dev');

@@ -5,6 +5,14 @@
 // logo abaixo da opção que o abre. Ninguém liga setas nem arrasta blocos: tocar edita.
 import {
   ACOES_DA_AGENDA,
+  CAMPOS_GUARDADOS,
+  MAXIMO_BYTES_PDF_MENU,
+  menusParaIr,
+  NOME_CAMPO_GUARDADO,
+  urlDaFoto,
+  type AnexoOpcao,
+  type CampoGuardado,
+  type OpcaoMenu,
   adicionarOpcao,
   alterarMenuNo,
   alterarOpcao,
@@ -27,12 +35,16 @@ import {
   type ProblemaMenu,
   type ValoresBot,
 } from '@pente-fino/shared';
-import { Botao, Campo, CampoTexto, cn, Dialogo } from '@pente-fino/ui';
+import { Botao, Campo, CampoTexto, cn, Dialogo, Selecao } from '@pente-fino/ui';
 import {
   ArrowDown,
   ArrowUp,
   CalendarClock,
   CalendarPlus,
+  CornerDownRight,
+  FileText,
+  NotebookPen,
+  Paperclip,
   Crown,
   Headset,
   ListTree,
@@ -47,11 +59,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { api, ErroApi } from '@/lib/api';
 import { Aviso } from '../aviso';
+import { reduzirFoto } from '../site-barbearia/campo-foto';
 
 const ICONE: Record<OQueFazOpcao, LucideIcon> = {
   texto: MessageSquareText,
   submenu: ListTree,
+  perguntar: NotebookPen,
+  ir_para: CornerDownRight,
   agendar: CalendarPlus,
   meus_horarios: CalendarClock,
   ver_precos: Tag,
@@ -70,6 +86,176 @@ const VARIAVEIS_DO_MENU = [
   'horario',
   'link',
 ] as const;
+
+/** O que o bloco diz embaixo do nome: "leva a Encomendas › Bolos", "guarda o e-mail". */
+export function resumoDaOpcao(menu: MenuBot, o: OpcaoMenu): string {
+  const faz = oQueFazDaOpcao(o);
+  if (faz === 'ir_para') {
+    const destino = menusParaIr(menu).find((d) => d.id === o.irPara);
+    return destino ? `leva a ${destino.nome}` : 'escolha o menu';
+  }
+  if (faz === 'perguntar' && o.guardar)
+    return `pergunta e guarda: ${NOME_CAMPO_GUARDADO[o.guardar].toLowerCase()}`;
+  return ESCOLHAS_DA_OPCAO.find((e) => e.valor === faz)?.resumo ?? '';
+}
+
+/** Lê o arquivo escolhido em base64 (sem o "data:...;base64,"). */
+function emBase64(arquivo: Blob): Promise<string> {
+  return new Promise((ok, falha) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(String(leitor.result).split(',')[1] ?? '');
+    leitor.onerror = () => falha(leitor.error);
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+/**
+ * O que a etapa 3 do fluxo acrescenta à opção (ADR 0025): o que guardar, para qual menu ir e o
+ * arquivo que sai junto. O painel do fluxo e a lista usam o mesmo, para gravar o mesmo menu.
+ */
+export function ExtrasDaOpcao({
+  menu,
+  opcao,
+  prefixo,
+  onChange,
+}: {
+  menu: MenuBot;
+  opcao: OpcaoMenu;
+  prefixo: string;
+  onChange: (fn: (o: OpcaoMenu) => OpcaoMenu) => void;
+}) {
+  const faz = oQueFazDaOpcao(opcao);
+  const destinos = menusParaIr(menu, opcao.id);
+  return (
+    <>
+      {faz === 'perguntar' && (
+        <Selecao
+          id={`${prefixo}-guardar`}
+          rotulo="O que guardar"
+          value={opcao.guardar ?? 'nome'}
+          onChange={(ev) => onChange((x) => ({ ...x, guardar: ev.target.value as CampoGuardado }))}
+          opcoes={CAMPOS_GUARDADOS.map((c) => ({ valor: c, rotulo: NOME_CAMPO_GUARDADO[c] }))}
+          dica="O bot confere a resposta (o CPF e o CNPJ, pelos dígitos) e pede de novo se não servir. Nome e e-mail atualizam a ficha do cliente; toda resposta fica nas anotações."
+        />
+      )}
+      {faz === 'ir_para' && (
+        <Selecao
+          id={`${prefixo}-ir-para`}
+          rotulo="Para qual menu"
+          value={opcao.irPara ?? ''}
+          onChange={(ev) => onChange((x) => ({ ...x, irPara: ev.target.value }))}
+          opcoes={[
+            { valor: '', rotulo: 'Escolha o menu' },
+            ...destinos.map((d) => ({ valor: d.id, rotulo: d.nome })),
+          ]}
+          dica="Reaproveita um submenu que já existe, sem copiar: mudou lá, muda aqui."
+        />
+      )}
+      {faz !== 'voltar_menu' && (
+        <AnexoDaOpcao
+          prefixo={prefixo}
+          anexo={opcao.anexo ?? null}
+          onChange={(anexo) => onChange((x) => ({ ...x, anexo }))}
+        />
+      )}
+    </>
+  );
+}
+
+/** Foto ou PDF que sai junto da resposta (cardápio, tabela). Vai para o rascunho como o resto. */
+function AnexoDaOpcao({
+  prefixo,
+  anexo,
+  onChange,
+}: {
+  prefixo: string;
+  anexo: AnexoOpcao | null;
+  onChange: (a: AnexoOpcao | null) => void;
+}) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium">Foto ou PDF junto (opcional)</legend>
+      {anexo?.tipo === 'imagem' && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={urlDaFoto(anexo.id, 640)}
+          alt="Foto que vai junto da resposta"
+          className="h-28 w-28 rounded-md border border-borda object-cover"
+        />
+      )}
+      {anexo?.tipo === 'pdf' && (
+        <p className="flex items-center gap-2">
+          <FileText aria-hidden className="size-5 text-modulo-texto" />
+          {anexo.nome}
+        </p>
+      )}
+      {anexo?.tipo === 'imagem' && (
+        <Campo
+          id={`${prefixo}-legenda`}
+          rotulo="Legenda da foto (opcional)"
+          maxLength={80}
+          value={anexo.nome}
+          onChange={(ev) => onChange({ ...anexo, nome: ev.target.value })}
+        />
+      )}
+      {!anexo && (
+        <p className="text-sm text-tinta-suave">
+          Sai depois do texto: um cardápio, uma tabela. Foto (JPG, PNG) ou PDF de até 4 MB.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borda-forte bg-superficie px-4 font-semibold focus-within:outline-2 focus-within:outline-foco">
+          <Paperclip aria-hidden className="size-4" />
+          {enviando ? 'Enviando…' : anexo ? 'Trocar o arquivo' : 'Anexar foto ou PDF'}
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            className="sr-only"
+            disabled={enviando}
+            onChange={async (e) => {
+              const arquivo = e.target.files?.[0];
+              e.target.value = '';
+              if (!arquivo) return;
+              setErro(null);
+              const pdf = arquivo.type === 'application/pdf' || /\.pdf$/i.test(arquivo.name);
+              if (pdf && arquivo.size > MAXIMO_BYTES_PDF_MENU) {
+                setErro('PDF grande demais: até 4 MB.');
+                return;
+              }
+              setEnviando(true);
+              try {
+                const corpo = pdf
+                  ? {
+                      tipo: 'application/pdf',
+                      nome: arquivo.name.replace(/\.pdf$/i, ''),
+                      dados: await emBase64(arquivo),
+                    }
+                  : await reduzirFoto(arquivo);
+                onChange(await api<AnexoOpcao>('bot/anexos', { corpo }));
+              } catch (er) {
+                setErro(
+                  er instanceof ErroApi
+                    ? er.message
+                    : 'Não deu para abrir esse arquivo. Use uma foto JPG, PNG ou um PDF.',
+                );
+              } finally {
+                setEnviando(false);
+              }
+            }}
+          />
+        </label>
+        {anexo && (
+          <Botao variante="fantasma" onClick={() => onChange(null)}>
+            Tirar o arquivo
+          </Botao>
+        )}
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </fieldset>
+  );
+}
 
 /** O que está aberto para editar: o texto de um menu ou uma opção. */
 type Lugar = { alvo: 'menu' | 'opcao'; caminho: number[] };
@@ -263,7 +449,7 @@ function BalaoDoMenu({
             const lugar: Lugar = { alvo: 'opcao', caminho: caminhoDaOpcao };
             const faz = oQueFazDaOpcao(o);
             const Icone = ICONE[faz];
-            const resumo = ESCOLHAS_DA_OPCAO.find((e) => e.valor === faz)?.resumo ?? '';
+            const resumo = resumoDaOpcao(menu, o);
             const prob = porLugar.get(chaveDoLugar('opcao', caminhoDaOpcao)) ?? [];
             const nome = preencher(o.rotulo, exemplo);
             return (
@@ -291,6 +477,12 @@ function BalaoDoMenu({
                     <span className="flex items-center gap-1.5 text-sm text-tinta-suave">
                       <Icone aria-hidden className="size-4 shrink-0" />
                       {resumo}
+                      {o.anexo && (
+                        <>
+                          <Paperclip aria-hidden className="ml-1 size-4 shrink-0" />
+                          {o.anexo.tipo === 'pdf' ? 'com PDF' : 'com foto'}
+                        </>
+                      )}
                     </span>
                   </span>
                   {prob.length > 0 && (
@@ -453,6 +645,7 @@ function PainelDoLugar({
     (e) =>
       e.valor === faz ||
       ((e.valor !== 'submenu' || podeTerSubmenu(lugar.caminho)) &&
+        (e.valor !== 'ir_para' || menusParaIr(menu, o.id).length > 0) &&
         (temAgenda || !(ACOES_DA_AGENDA as readonly string[]).includes(e.valor))),
   );
   const mover = (d: -1 | 1) => {
@@ -511,9 +704,11 @@ function PainelDoLugar({
             rotulo={
               faz === 'submenu'
                 ? 'Texto antes do submenu (opcional)'
-                : faz === 'texto'
-                  ? 'Resposta'
-                  : 'Texto antes (opcional)'
+                : faz === 'perguntar'
+                  ? 'Pergunta que o bot faz'
+                  : faz === 'texto'
+                    ? 'Resposta'
+                    : 'Texto antes (opcional)'
             }
             dica={
               faz === 'submenu'
@@ -531,6 +726,7 @@ function PainelDoLugar({
           />
         </>
       )}
+      <ExtrasDaOpcao menu={menu} opcao={o} prefixo="fluxo-opcao" onChange={mudarOpcao} />
       <div className="flex flex-wrap gap-2 border-t border-borda pt-3">
         <Botao
           variante="fantasma"

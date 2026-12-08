@@ -36,6 +36,14 @@ export interface ProvedorWhatsApp {
     legenda: string,
     opcoes?: { digitandoMs?: number },
   ): Promise<{ idExterno: string | null }>;
+  /** PDF (base64) como documento, com o nome do arquivo: o anexo da opção do menu (ADR 0025). */
+  enviarDocumento(
+    instancia: string,
+    telefone: string,
+    pdfBase64: string,
+    nomeArquivo: string,
+    opcoes?: { digitandoMs?: number },
+  ): Promise<{ idExterno: string | null }>;
 }
 
 /** Provedor fora do ar ou recusou o pedido. A mensagem é para o log, não para o cliente. */

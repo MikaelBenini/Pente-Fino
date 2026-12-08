@@ -122,6 +122,8 @@ export function processadorDeSaida(
     aleatorio?: () => number;
     /** Lê o JPEG da foto do item (FOTOS_DIR/<id>-wa.jpg); null = arquivo não existe. */
     lerFoto?: (fotoId: string) => Promise<Buffer | null>;
+    /** Lê o PDF do menu (FOTOS_DIR/<id>.pdf); null = arquivo não existe. */
+    lerPdf?: (id: string) => Promise<Buffer | null>;
   } = {},
 ) {
   return async (job: Job<TrabalhoWhatsappSaida>, token?: string): Promise<'enviada' | 'pulada'> => {
@@ -159,18 +161,38 @@ export function processadorDeSaida(
     try {
       // Foto do item: sai como imagem com a legenda; sem o arquivo, a legenda sai como texto
       // (o cliente nunca fica sem resposta).
-      const jpeg = preparo.fotoId ? await deps.lerFoto?.(preparo.fotoId) : null;
-      const r = jpeg
-        ? await provedor.enviarImagem(
+      // PDF do menu (ADR 0025, etapa 3): sai como documento; sem o arquivo, sai o nome em texto.
+      const pdf =
+        preparo.fotoId && preparo.arquivoNome ? await deps.lerPdf?.(preparo.fotoId) : null;
+      const jpeg =
+        preparo.fotoId && !preparo.arquivoNome ? await deps.lerFoto?.(preparo.fotoId) : null;
+      // Foto do menu sem legenda e sem o arquivo: não há o que mandar.
+      if (!pdf && !jpeg && !preparo.texto.trim()) {
+        await registrarEnvio(prisma, contaId, mensagemId, {
+          ok: false,
+          erro: 'Arquivo do menu não encontrado.',
+        });
+        return 'pulada';
+      }
+      const r = pdf
+        ? await provedor.enviarDocumento(
             preparo.instancia,
             preparo.telefone,
-            jpeg.toString('base64'),
-            preparo.texto,
+            pdf.toString('base64'),
+            preparo.arquivoNome!,
             { digitandoMs: preparo.digitandoMs },
           )
-        : await provedor.enviarTexto(preparo.instancia, preparo.telefone, preparo.texto, {
-            digitandoMs: preparo.digitandoMs,
-          });
+        : jpeg
+          ? await provedor.enviarImagem(
+              preparo.instancia,
+              preparo.telefone,
+              jpeg.toString('base64'),
+              preparo.texto,
+              { digitandoMs: preparo.digitandoMs },
+            )
+          : await provedor.enviarTexto(preparo.instancia, preparo.telefone, preparo.texto, {
+              digitandoMs: preparo.digitandoMs,
+            });
       await registrarEnvio(prisma, contaId, mensagemId, {
         ok: true,
         idExterno: r.idExterno,
@@ -187,6 +209,16 @@ export function processadorDeSaida(
       throw e;
     }
   };
+}
+
+/** O PDF da opção do menu (gravado pela API). Id fora do formato: nada. */
+export async function lerPdfDoMenu(pasta: string, id: string): Promise<Buffer | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  try {
+    return await readFile(join(resolve(pasta), `${id}.pdf`));
+  } catch {
+    return null;
+  }
 }
 
 /** O JPEG da foto do item (gravado pela API ao lado do WebP). Id fora do formato: nada. */
@@ -724,6 +756,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       processadorDeSaida(this.banco.prisma, provedor, {
         relogio,
         lerFoto: (id) => lerFotoDoItem(this.config.FOTOS_DIR, id),
+        lerPdf: (id) => lerPdfDoMenu(this.config.FOTOS_DIR, id),
       }),
       { connection, concurrency: 3 },
     );

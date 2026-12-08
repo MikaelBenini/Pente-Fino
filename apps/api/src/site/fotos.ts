@@ -80,6 +80,28 @@ export async function gravarFotoWhatsapp(
   await writeFile(join(pasta, `${id}-wa.jpg`), jpeg);
 }
 
+/**
+ * PDF da opção do menu do bot (ADR 0025, etapa 3): FOTOS_DIR/<id>.pdf, fora da rota pública (o
+ * nome não casa com NOME_ARQUIVO_FOTO); o worker lê do disco e manda como documento.
+ */
+export async function gravarPdfDoMenu(
+  pasta: string,
+  id: string,
+  base64: string,
+  maximo: number,
+): Promise<void> {
+  const pdf = Buffer.from(base64, 'base64');
+  if (pdf.length === 0 || pdf.length > maximo)
+    throw Erros.requisicaoInvalida('arquivo_invalido', 'Arquivo grande demais: até 4 MB.');
+  if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-')
+    throw Erros.requisicaoInvalida(
+      'arquivo_invalido',
+      'Esse arquivo não é um PDF. Escolha um PDF ou uma foto.',
+    );
+  await mkdir(pasta, { recursive: true });
+  await writeFile(join(pasta, `${id}.pdf`), pdf);
+}
+
 /** Arquivo pedido em /publico/fotos/:arquivo; null quando o nome não vale ou não existe. */
 export async function lerFoto(pasta: string, arquivo: string): Promise<Buffer | null> {
   if (!NOME_ARQUIVO_FOTO.test(arquivo)) return null;
