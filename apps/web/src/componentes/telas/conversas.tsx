@@ -3,6 +3,7 @@
 import {
   formatarHora,
   formatarTelefone,
+  seloDoCliente,
   ROTULO_SITUACAO,
   type ConversaResumo,
   type SituacaoConversa,
@@ -84,6 +85,22 @@ function FichaAnuncio({ c }: { c: ConversaResumo }) {
     <span title={c.anuncio?.titulo ?? undefined}>
       <Ficha tom="aviso">Veio de anúncio</Ficha>
     </span>
+  );
+}
+
+/**
+ * Quem é o cliente (pedido do dono em 08/12/2026): novo, já é cliente (quantos atendimentos, o
+ * último e o próximo horário) ou já conversou antes, sem abrir a ficha.
+ */
+function QuemEoCliente({ c }: { c: ConversaResumo }) {
+  const selo = seloDoCliente(c.historico, new Date(), { doAnuncio: !!c.anuncio });
+  return (
+    <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <Ficha tom={selo.tipo === 'novo' ? 'acao' : 'neutro'}>{selo.titulo}</Ficha>
+      {selo.detalhes.length > 0 && (
+        <span className="text-tinta-suave">{selo.detalhes.join(' · ')}</span>
+      )}
+    </div>
   );
 }
 
@@ -350,6 +367,9 @@ function GrupoConversas({
                 <span className="flex flex-wrap items-center gap-2 text-xs">
                   <FichaSituacao c={c} />
                   {c.anuncio && <FichaAnuncio c={c} />}
+                  {seloDoCliente(c.historico, new Date()).tipo === 'novo' && (
+                    <Ficha tom="acao">Novo</Ficha>
+                  )}
                   {nomeUnidade && (
                     <span className="text-tinta-suave">{nomeUnidade(c.unidadeId)}</span>
                   )}
@@ -432,6 +452,7 @@ function Conversa({
             </p>
           </div>
         </div>
+        <QuemEoCliente c={c} />
         {c.pedido && (
           <p className="w-full text-sm">
             <span className="font-semibold">O que o cliente já pediu:</span> {c.pedido}

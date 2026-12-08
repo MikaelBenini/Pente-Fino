@@ -147,6 +147,77 @@ export class ConversasService {
         }))
           nomes.set(p.id, p.usuario.nome.trim().split(/\s+/)[0]!);
       }
+      // Quem é o cliente (08/12/2026): atendimentos (comanda fechada com serviço), o último, o
+      // próximo horário e a primeira conversa do número na unidade.
+      const clienteIds = [...new Set(sessoes.flatMap((s) => (s.clienteId ? [s.clienteId] : [])))];
+      const atendido = {
+        clienteId: { in: clienteIds },
+        status: 'fechada' as const,
+        itens: { some: { tipo: 'servico' as const } },
+      };
+      const [contagens, ultimosAtend, proximos, primeiras] = await Promise.all([
+        clienteIds.length
+          ? tx.comanda.groupBy({ by: ['clienteId'], where: atendido, _count: { _all: true } })
+          : [],
+        clienteIds.length
+          ? tx.comanda.findMany({
+              where: atendido,
+              orderBy: [{ fechadaEm: 'desc' }, { id: 'desc' }],
+              distinct: ['clienteId'],
+              select: {
+                clienteId: true,
+                fechadaEm: true,
+                itens: {
+                  where: { tipo: 'servico' },
+                  select: { descricao: true, servico: { select: { nome: true } } },
+                },
+              },
+            })
+          : [],
+        clienteIds.length
+          ? tx.agendamento.findMany({
+              where: {
+                clienteId: { in: clienteIds },
+                status: { in: ['agendado', 'confirmado'] },
+                inicio: { gte: new Date() },
+              },
+              orderBy: { inicio: 'asc' },
+              distinct: ['clienteId'],
+              select: { clienteId: true, inicio: true },
+            })
+          : [],
+        sessoes.length
+          ? tx.mensagem.groupBy({
+              by: ['unidadeId', 'telefone'],
+              where: { OR: sessoes.map((s) => ({ unidadeId: s.unidadeId, telefone: s.telefone })) },
+              _min: { criadoEm: true },
+            })
+          : [],
+      ]);
+      const contagemDe = new Map(contagens.map((c) => [c.clienteId, c._count._all]));
+      const ultimoDe = new Map(ultimosAtend.map((c) => [c.clienteId, c]));
+      const proximoDe = new Map(proximos.map((a) => [a.clienteId, a.inicio]));
+      const primeiraDe = new Map(
+        primeiras.map((m) => [`${m.unidadeId}:${m.telefone}`, m._min.criadoEm]),
+      );
+      const historicoDe = (s: (typeof sessoes)[number]): ConversaResumo['historico'] => {
+        const u = s.clienteId ? ultimoDe.get(s.clienteId) : undefined;
+        return {
+          atendimentos: (s.clienteId && contagemDe.get(s.clienteId)) || 0,
+          ultimo: u?.fechadaEm
+            ? {
+                em: u.fechadaEm.toISOString(),
+                servicos: [
+                  ...new Set(
+                    u.itens.map((i) => i.servico?.nome ?? i.descricao ?? '').filter(Boolean),
+                  ),
+                ],
+              }
+            : null,
+          proximo: (s.clienteId && proximoDe.get(s.clienteId)?.toISOString()) || null,
+          primeiraConversa: primeiraDe.get(`${s.unidadeId}:${s.telefone}`)?.toISOString() ?? null,
+        };
+      };
       const hoje = dataLocal(new Date());
       const conversas: ConversaResumo[] = sessoes.map((s) => {
         const sessao = lerSessao(s.sessao);
@@ -206,6 +277,7 @@ export class ConversasService {
                 }
               : null;
           })(),
+          historico: historicoDe(s),
         };
       });
       return {
