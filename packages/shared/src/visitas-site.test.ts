@@ -37,11 +37,28 @@ describe('resumirVisitas', () => {
     expect(r.rolagem).toEqual({ 25: 3, 50: 2, 75: 1, 100: 1 });
     expect(r.cliques).toEqual({ planos: 1, cadastro: 1, whatsapp: 1, video: 0, chat: 0 });
     expect(r.tempo).toEqual({ 10: 2, 30: 1, 60: 1 });
-    expect(r.funil.map((e) => e.visitas)).toEqual([4, 2, 2, 1, 1]);
+    expect(r.funil.map((e) => e.visitas)).toEqual([4, 2, 2, 1, 1, 0, 0, 0]);
     expect(r.origens).toEqual([
       { origem: 'google ads', visitas: 2 },
       { origem: 'Direto', visitas: 1 },
       { origem: 'instagram.com', visitas: 1 },
+    ]);
+  });
+
+  it('cadastro (07/12/2026): quem chega direto também foi ao cadastro; etapas até criar a conta', () => {
+    const r = resumirVisitas([
+      v({ cliques: ['cadastro'], cadastro: ['abriu', 'comecou', 'tentou', 'concluiu'] }),
+      v({ cadastro: ['abriu', 'comecou', 'tentou'] }), // link de anúncio direto ao cadastro
+      v({ cadastro: ['abriu'] }),
+      v({}),
+    ]);
+    expect(r.cadastro).toEqual({ abriu: 3, comecou: 2, tentou: 2, concluiu: 1 });
+    expect(r.funil.slice(3).map((e) => [e.etapa, e.visitas])).toEqual([
+      ['Viu os planos', 3],
+      ['Foi ao cadastro', 3],
+      ['Começou a preencher', 2],
+      ['Tentou criar a conta', 2],
+      ['Criou a conta', 1],
     ]);
   });
 
@@ -83,6 +100,7 @@ describe('loteVisitaSchema', () => {
           { tipo: 'entrada', pagina: '/' },
           { tipo: 'rolagem', pagina: '/', valor: 50 },
           { tipo: 'clique', pagina: '/planos', valor: 'cadastro' },
+          { tipo: 'cadastro', pagina: '/cadastro', valor: 'tentou' },
         ],
       }).success,
     ).toBe(true);
@@ -92,6 +110,7 @@ describe('loteVisitaSchema', () => {
     for (const e of [
       { tipo: 'rolagem', pagina: '/', valor: 33 },
       { tipo: 'clique', pagina: '/', valor: 'qualquer' },
+      { tipo: 'cadastro', pagina: '/cadastro', valor: 'pagou' },
       { tipo: 'entrada', pagina: 'https://outro.site/' },
     ])
       expect(loteVisitaSchema.safeParse({ ...base, eventos: [e] }).success).toBe(false);

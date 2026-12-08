@@ -60,10 +60,17 @@ const textoFicha = (max: number) =>
  * Ficha do negócio (pedido do dono em 06/12/2026): o que o assistente precisa saber para não
  * frustrar o cliente. Preenchida antes de ligar; vai no prompt, abaixo das regras fixas.
  */
+/** Jeitos de falar do assistente (07/12/2026: além de descontraído e formal, objetivo e acolhedor). */
+export const TONS_IA = ['descontraido', 'formal', 'objetivo', 'acolhedor'] as const;
+export type TomIa = (typeof TONS_IA)[number];
+export const NOME_ASSISTENTE_MAXIMO = 30;
+
 export const fichaIaSchema = z.object({
+  /** Nome com que o assistente se apresenta ("Bia"); vazio = "o assistente automático". */
+  nome: textoFicha(NOME_ASSISTENTE_MAXIMO),
   /** O que o negócio faz, em uma ou duas frases. */
   sobre: textoFicha(400),
-  tom: z.enum(['descontraido', 'formal']).default('descontraido'),
+  tom: z.enum(TONS_IA).default('descontraido'),
   perguntas: z
     .array(
       z.object({
@@ -312,6 +319,13 @@ export const TEXTO_OFERTA_ASSISTENTE =
 /** Aviso na primeira resposta da IA (LGPD: o cliente sabe que é uma IA). */
 export const TEXTO_AVISO_IA =
   '🤖 Aqui é o assistente automático (IA). Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.';
+
+/** O aviso com o nome que o dono deu ao assistente; continua dizendo que é uma IA. */
+export function textoAvisoIa(nome?: string | null): string {
+  const n = nome?.trim();
+  if (!n) return TEXTO_AVISO_IA;
+  return `🤖 Aqui é ${n}, o atendimento automático (IA). Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.`;
+}
 
 /** A IA não pôde responder (limite do mês, sem saldo, chave apagada): o menu de sempre. */
 export const TEXTO_IA_INDISPONIVEL =

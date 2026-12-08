@@ -20,6 +20,7 @@ test('cadastro pelo link da estética fala com a clínica e mostra o preço dela
 }) => {
   await page.goto('/cadastro?licenca=estetica&plano=basico');
   await expect(page.getByLabel('Nome da clínica')).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar plano' }).click();
   await expect(page.getByText('Clínica de estética · plano')).toBeVisible();
   await expect(page.getByText('R$ 89,90/mês').first()).toBeVisible();
 });

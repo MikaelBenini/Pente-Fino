@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { menuBotPadrao } from './bot.js';
 import { conhecimentoDoMenuIa, perguntasDeTesteIa, textoDaFichaIa } from './ficha-ia.js';
-import { configIaSchema, faltaNaFichaIa, fichaIaSchema, salvarConfigIaSchema } from './ia.js';
+import {
+  configIaSchema,
+  faltaNaFichaIa,
+  fichaIaSchema,
+  salvarConfigIaSchema,
+  TEXTO_AVISO_IA,
+  textoAvisoIa,
+} from './ia.js';
 import { vocabulario } from './vocabulario.js';
 
 const ficha = fichaIaSchema.parse({
@@ -56,5 +63,25 @@ describe('ficha do negócio para a IA (06/12/2026)', () => {
     expect(perguntasDeTesteIa(fichaIaSchema.parse({}), true)[0]).toBe(
       'Tem horário amanhã à tarde?',
     );
+  });
+});
+
+describe('nome e tom do assistente (07/12/2026)', () => {
+  it('com nome, o prompt e o aviso usam o nome e continuam dizendo que é IA', () => {
+    const f = fichaIaSchema.parse({ nome: ' Bia ', sobre: 'Salão no centro.', tom: 'objetivo' });
+    const t = textoDaFichaIa(f, 'salao').join('\n');
+    expect(t).toContain('Seu nome é Bia.');
+    expect(t).toContain('nunca finja ser uma pessoa');
+    expect(t).toContain('direto e curto');
+    expect(textoAvisoIa(f.nome)).toMatch(/^🤖 Aqui é Bia, o atendimento automático \(IA\)\./);
+  });
+
+  it('sem nome, o aviso de sempre; ficha gravada antes lê sem nome; tom acolhedor', () => {
+    expect(textoAvisoIa('')).toBe(TEXTO_AVISO_IA);
+    expect(fichaIaSchema.parse({}).nome).toBe('');
+    expect(fichaIaSchema.safeParse({ nome: 'x'.repeat(31) }).success).toBe(false);
+    const t = textoDaFichaIa(fichaIaSchema.parse({ tom: 'acolhedor' }), null).join('\n');
+    expect(t).toContain('caloroso');
+    expect(t).not.toContain('Seu nome');
   });
 });

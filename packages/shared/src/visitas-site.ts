@@ -26,6 +26,13 @@ export const MARCAS_ROLAGEM = [25, 50, 75, 100] as const;
  */
 export const MARCAS_TEMPO = [10, 30, 60] as const;
 
+/**
+ * Etapas do cadastro (07/12/2026: "a aba cadastro converte pouco", e a página não era medida).
+ * Mesmo id anônimo da visita: o funil liga a página de vendas ao cadastro.
+ */
+export const ETAPAS_CADASTRO = ['abriu', 'comecou', 'tentou', 'concluiu'] as const;
+export type EtapaCadastro = (typeof ETAPAS_CADASTRO)[number];
+
 const pagina = z
   .string()
   .trim()
@@ -41,6 +48,7 @@ export const eventoVisitaSchema = z.discriminatedUnion('tipo', [
   }),
   z.object({ tipo: z.literal('clique'), pagina, valor: z.enum(ALVOS_CLIQUE) }),
   z.object({ tipo: z.literal('tempo'), pagina, valor: z.literal(MARCAS_TEMPO) }),
+  z.object({ tipo: z.literal('cadastro'), pagina, valor: z.enum(ETAPAS_CADASTRO) }),
 ]);
 export type EventoVisita = z.infer<typeof eventoVisitaSchema>;
 
@@ -80,6 +88,8 @@ export interface VisitaResumida {
   /** Maior marca de tempo à vista (0 = saiu antes de 10 s ou a medição não chegou). */
   ficou: number;
   cliques: string[];
+  /** Etapas do cadastro a que a visita chegou (vazio = não abriu o cadastro). */
+  cadastro?: string[];
 }
 
 export interface ResumoVisitas {
@@ -91,7 +101,12 @@ export interface ResumoVisitas {
   tempo: Record<(typeof MARCAS_TEMPO)[number], number>;
   /** Quantas visitas clicaram em cada alvo (uma vez por visita). */
   cliques: Record<AlvoClique, number>;
-  /** Funil: entrou → ficou 10 s → rolou metade → viu os planos → foi ao cadastro. */
+  /** Quantas visitas chegaram a cada etapa do cadastro. */
+  cadastro: Record<EtapaCadastro, number>;
+  /**
+   * Funil: entrou → ficou 10 s → rolou metade → viu os planos → foi ao cadastro → começou a
+   * preencher → tentou criar → criou a conta.
+   */
   funil: { etapa: string; visitas: number }[];
   /** As origens que mais trazem visita (até 8), "Direto" para sem origem. */
   origens: { origem: string; visitas: number }[];
@@ -101,16 +116,26 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
   const rolagem = { 25: 0, 50: 0, 75: 0, 100: 0 } as ResumoVisitas['rolagem'];
   const tempo = { 10: 0, 30: 0, 60: 0 } as ResumoVisitas['tempo'];
   const cliques = Object.fromEntries(ALVOS_CLIQUE.map((a) => [a, 0])) as ResumoVisitas['cliques'];
+  const cadastro = Object.fromEntries(ETAPAS_CADASTRO.map((e) => [e, 0])) as Record<
+    EtapaCadastro,
+    number
+  >;
   const porOrigem = new Map<string, number>();
   let novas = 0;
   let planos = 0;
+  let foiAoCadastro = 0;
   for (const v of visitas) {
     if (v.novo) novas++;
     for (const m of MARCAS_ROLAGEM) if (v.rolou >= m) rolagem[m]++;
     for (const m of MARCAS_TEMPO) if (v.ficou >= m) tempo[m]++;
     const unicos = new Set(v.cliques);
     for (const a of ALVOS_CLIQUE) if (unicos.has(a)) cliques[a]++;
-    if (unicos.has('planos') || unicos.has('cadastro')) planos++;
+    const etapas = new Set(v.cadastro ?? []);
+    for (const e of ETAPAS_CADASTRO) if (etapas.has(e)) cadastro[e]++;
+    // Quem chegou direto ao cadastro (link de anúncio) também foi ao cadastro e viu os planos.
+    const foi = unicos.has('cadastro') || etapas.size > 0;
+    if (foi) foiAoCadastro++;
+    if (unicos.has('planos') || foi) planos++;
     const o = v.origem ?? 'Direto';
     porOrigem.set(o, (porOrigem.get(o) ?? 0) + 1);
   }
@@ -120,12 +145,16 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
     rolagem,
     tempo,
     cliques,
+    cadastro,
     funil: [
       { etapa: 'Entrou', visitas: visitas.length },
       { etapa: 'Ficou 10 s ou mais', visitas: tempo[10] },
       { etapa: 'Rolou até a metade', visitas: rolagem[50] },
       { etapa: 'Viu os planos', visitas: planos },
-      { etapa: 'Foi ao cadastro', visitas: cliques.cadastro },
+      { etapa: 'Foi ao cadastro', visitas: foiAoCadastro },
+      { etapa: 'Começou a preencher', visitas: cadastro.comecou },
+      { etapa: 'Tentou criar a conta', visitas: cadastro.tentou },
+      { etapa: 'Criou a conta', visitas: cadastro.concluiu },
     ],
     origens: [...porOrigem]
       .map(([origem, n]) => ({ origem, visitas: n }))

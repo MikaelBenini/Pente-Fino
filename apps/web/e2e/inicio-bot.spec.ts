@@ -12,7 +12,7 @@ test('licença Bot sem Agenda: Início do WhatsApp, sem calendário', async ({ p
   await page.getByLabel('E-mail').fill(`bot-${sufixo}@e2e.pentefino.dev`);
   await page.getByLabel('Senha').fill('senha-forte-123');
   await page.getByText('Li e aceito').click();
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByRole('button', { name: 'Começar teste grátis' }).click();
   await page.waitForURL(/configuracao-inicial|inicio|bot/);
 
   await page.goto('/inicio');

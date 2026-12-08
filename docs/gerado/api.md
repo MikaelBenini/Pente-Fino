@@ -761,7 +761,7 @@
 
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
-| POST | `/visitas` | plataforma: equipe | Eventos anônimos da visita à página de vendas (entrada, rolagem, tempo, clique) |
+| POST | `/visitas` | plataforma: equipe | Eventos anônimos da visita à página de vendas (entrada, rolagem, tempo, clique, cadastro) |
 | GET | `/visitas` | plataforma: admin | Visitantes da página de vendas: hoje, 7 dias e o funil |
 
 ## whatsapp

@@ -12,6 +12,7 @@ import {
   PACOTES_CREDITOS_IA,
   respostasNoPacoteIa,
   PERGUNTAS_FICHA_IA_MAXIMO,
+  NOME_ASSISTENTE_MAXIMO,
   perguntasDeTesteIa,
   RECADO_IA_MAXIMO,
   resumoDaConfigIa,
@@ -398,6 +399,14 @@ function FichaDoNegocio({
         preços, o endereço, o horário e as respostas do menu do bot. Conte aqui o que só você sabe:
         é o que evita resposta vaga para o cliente.
       </p>
+      <Campo
+        id="ia-nome"
+        rotulo="Nome do assistente (opcional)"
+        dica="Ex.: Bia. Ele se apresenta com esse nome e sempre avisa que é um atendimento automático."
+        maxLength={NOME_ASSISTENTE_MAXIMO}
+        value={ficha.nome}
+        onChange={(e) => mudar({ nome: e.target.value })}
+      />
       <CampoTexto
         id="ia-sobre"
         rotulo="O que o negócio faz"
@@ -421,6 +430,16 @@ function FichaDoNegocio({
             detalhe: 'Simpático, como uma conversa de WhatsApp.',
           },
           { valor: 'formal', titulo: 'Formal', detalhe: 'Educado, sem gírias nem emojis.' },
+          {
+            valor: 'objetivo',
+            titulo: 'Objetivo',
+            detalhe: 'Curto e direto: uma ou duas frases por resposta.',
+          },
+          {
+            valor: 'acolhedor',
+            titulo: 'Acolhedor',
+            detalhe: 'Caloroso e paciente, bom para quem chega com dúvida ou receio.',
+          },
         ]}
       />
 
