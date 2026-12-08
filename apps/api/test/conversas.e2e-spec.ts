@@ -121,6 +121,73 @@ describe('lista', () => {
   });
 });
 
+describe('quem é o cliente (08/12/2026)', () => {
+  it('sem atendimento é novo; com comanda fechada de serviço conta, mostra o último e o próximo', async () => {
+    const antes = (await recepcao.get(`/conversas?unidadeId=${a.unidadeA}`).expect(200))
+      .body as ListaConversas;
+    const lucas = antes.conversas.find((c) => c.id === sessaoId)!;
+    expect(lucas.historico).toMatchObject({ atendimentos: 0, ultimo: null, proximo: null });
+    expect(lucas.historico.primeiraConversa).not.toBeNull();
+    // Sem cliente cadastrado, o número também tem histórico (vazio).
+    expect(antes.conversas.find((c) => c.id !== sessaoId)!.historico.atendimentos).toBe(0);
+
+    const fechada = new Date(Date.now() - 3 * 86_400_000);
+    const daqui2Dias = new Date(Date.now() + 2 * 86_400_000);
+    await naConta(prisma, a.contaId, async (tx) => {
+      const cliente = await tx.cliente.findFirstOrThrow({ where: { telefone: TELEFONE } });
+      const usuario = await tx.usuario.findFirstOrThrow({ where: { email: a.emails.barbeiro } });
+      const prof = await tx.profissional.create({
+        data: { usuarioId: usuario.id, unidadeId: a.unidadeA, dataEntrada: new Date('2026-01-01') },
+      });
+      const servico = await tx.servico.create({
+        data: { nome: 'Corte Conversa', duracaoMin: 30, unidadeIds: [a.unidadeA] },
+      });
+      const pomada = await tx.produto.create({
+        data: { nome: 'Pomada Conversa', precoVenda: 3000, unidadeIds: [a.unidadeA] },
+      });
+      const base = { unidadeId: a.unidadeA, profissionalId: prof.id, clienteId: cliente.id };
+      // Só comanda fechada com serviço conta: a de produto e a cancelada ficam de fora.
+      await tx.comanda.create({
+        data: {
+          ...base,
+          status: 'fechada',
+          fechadaEm: fechada,
+          itens: { create: [{ tipo: 'servico', servicoId: servico.id, precoUnitario: 4500 }] },
+        },
+      });
+      await tx.comanda.create({
+        data: {
+          ...base,
+          status: 'fechada',
+          fechadaEm: new Date(),
+          itens: { create: [{ tipo: 'produto', produtoId: pomada.id, precoUnitario: 3000 }] },
+        },
+      });
+      await tx.comanda.create({
+        data: {
+          ...base,
+          status: 'cancelada',
+          itens: { create: [{ tipo: 'servico', servicoId: servico.id, precoUnitario: 4500 }] },
+        },
+      });
+      await tx.agendamento.create({
+        data: {
+          ...base,
+          inicio: daqui2Dias,
+          fim: new Date(daqui2Dias.getTime() + 30 * 60_000),
+        },
+      });
+    });
+    const depois = (await recepcao.get(`/conversas?unidadeId=${a.unidadeA}`).expect(200))
+      .body as ListaConversas;
+    expect(depois.conversas.find((c) => c.id === sessaoId)!.historico).toMatchObject({
+      atendimentos: 1,
+      ultimo: { em: fechada.toISOString(), servicos: ['Corte Conversa'] },
+      proximo: daqui2Dias.toISOString(),
+    });
+  });
+});
+
 describe('assumir', () => {
   it('assumir sem escrever: sai da espera, fica com a equipe; barbeiro não assume', async () => {
     await barbeiro.post(`/conversas/${sessaoId}/assumir`).expect(403);

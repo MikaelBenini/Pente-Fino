@@ -18,6 +18,7 @@ import {
   type TipoMensagemBot,
   type TurnoBot,
 } from './bot.js';
+import type { HistoricoNaConversa } from './cliente-na-conversa.js';
 
 const acao = z.enum(ACOES_BOT).nullable();
 const id = z.string().trim().min(1).max(40);
@@ -278,6 +279,8 @@ export interface ConversaResumo {
    * para o operador saber por que o bot parou (testes de 19/11/2026).
    */
   ultimoEstado: { em: string; origem: string; origemTexto: string; quem: string | null } | null;
+  /** Quem é o cliente: atendimentos, último, próximo horário e a primeira conversa (08/12/2026). */
+  historico: HistoricoNaConversa;
 }
 
 /** Uma mudança de estado da conversa, no histórico (testes de 19/11/2026). */
