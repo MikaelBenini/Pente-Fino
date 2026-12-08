@@ -3,17 +3,21 @@
 import {
   ACOES_BOT,
   conflitosPalavrasChave,
+  digitosDoCaminho,
   formatarData,
   formatarDataHora,
   formatarHora,
   formatarTelefone,
   MAXIMO_OPCOES,
+  menuBotPadrao,
   NOME_ACAO_BOT,
   MENSAGENS_BOT_PADRAO,
   SOBRE_MENSAGEM_BOT,
   sobreMensagemBot,
+  temAgenda,
   TIPOS_MENSAGEM_BOT,
   validarMenu,
+  vocabulario,
   VARIAVEIS_BOT,
   type AcaoBot,
   type ConexaoBot,
@@ -65,6 +69,8 @@ import { Automacoes } from './automacoes';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
+import { useApp } from '../contexto-app';
+import { EditorFluxo } from './fluxo-bot';
 import { ConviteSeFaltar, SoNoPlano } from '../convite-plano';
 
 /** "palavrasChave.2.palavras" → "Palavras-chave, grupo 3". */
@@ -108,6 +114,8 @@ export function TelaBot() {
   const [aba, setAba] = useState(abaInicial);
   // Fora do editor: o editor é recriado quando a versão publicada muda e a confirmação continua.
   const [retorno, setRetorno] = useState<Retorno | null>(null);
+  // "Testar daqui" no fluxo (ADR 0025): o Testar abre no rascunho e vai até a opção.
+  const [roteiro, setRoteiro] = useState<Roteiro | null>(null);
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina
@@ -145,7 +153,11 @@ export function TelaBot() {
                                   e={e}
                                   retorno={retorno}
                                   onRetorno={setRetorno}
-                                  onTestar={() => setAba('testar')}
+                                  onTestar={(digitos) => {
+                                    if (digitos)
+                                      setRoteiro({ id: Date.now(), digitos, versao: 'rascunho' });
+                                    setAba('testar');
+                                  }}
                                 />
                               ),
                             },
@@ -204,7 +216,12 @@ export function TelaBot() {
                         />
                       ),
                     },
-                    { id: 'testar', rotulo: '4. Testar', conteudo: <Simulador e={e} /> },
+                    {
+                      id: 'testar',
+                      rotulo: '4. Testar',
+                      // Um roteiro novo do "Testar daqui" recomeça a conversa do zero.
+                      conteudo: <Simulador key={roteiro?.id ?? 'teste'} e={e} roteiro={roteiro} />,
+                    },
                   ]}
                 />
               </div>
@@ -351,6 +368,39 @@ interface Retorno {
   texto: string;
 }
 
+/** Testar a partir de uma opção: os números que o cliente digitaria, depois do "oi". */
+interface Roteiro {
+  id: number;
+  digitos: string[];
+  versao: 'rascunho' | 'publicado';
+}
+
+type Visao = 'fluxo' | 'lista';
+const CHAVE_VISAO = 'pf-bot-visao';
+
+/** Fluxo ou lista (ADR 0025): a última escolha de cada pessoa; quem nunca escolheu vê o fluxo. */
+function useVisaoDoMenu(): [Visao, (v: Visao) => void] {
+  // O editor só aparece no navegador, depois de carregar o bot: dá para ler a escolha já no início.
+  const [visao, setVisao] = useState<Visao>(() => {
+    try {
+      return localStorage.getItem(CHAVE_VISAO) === 'lista' ? 'lista' : 'fluxo';
+    } catch {
+      return 'fluxo';
+    }
+  });
+  return [
+    visao,
+    (v) => {
+      setVisao(v);
+      try {
+        localStorage.setItem(CHAVE_VISAO, v);
+      } catch {
+        // Vale só nesta visita.
+      }
+    },
+  ];
+}
+
 function EditorDoBot({
   e,
   retorno,
@@ -360,9 +410,13 @@ function EditorDoBot({
   e: EstadoBot;
   retorno: Retorno | null;
   onRetorno: (r: Retorno | null) => void;
-  onTestar: () => void;
+  onTestar: (digitos?: string[]) => void;
 }) {
   const base = e.rascunho?.menu ?? e.publicado.menu;
+  const { usuario } = useApp();
+  const comAgenda = temAgenda(usuario.licenca, !!usuario.agenda);
+  const [visao, setVisao] = useVisaoDoMenu();
+  const [recomecar, setRecomecar] = useState(false);
   const [menu, setMenu] = useState<MenuBot>(() => structuredClone(base));
   const [restaurar, setRestaurar] = useState(false);
   const [descartar, setDescartar] = useState(false);
@@ -473,7 +527,7 @@ function EditorDoBot({
                 <RotateCcw aria-hidden className="size-4" /> Voltar à versão anterior
               </Botao>
             )}
-            <Botao variante="fantasma" onClick={onTestar}>
+            <Botao variante="fantasma" onClick={() => onTestar()}>
               <MessageSquareText aria-hidden className="size-4" /> Testar
             </Botao>
           </div>
@@ -519,22 +573,84 @@ function EditorDoBot({
         </Aviso>
       )}
 
+      {/* Fora do fieldset: quem só vê (gestor) também troca entre fluxo e lista. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="bot-menu" className="text-xl font-semibold">
+            Menu principal
+          </h2>
+          <p className="text-tinta-suave">
+            Vem logo depois da mensagem de boas-vindas. O cliente responde com o número.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Fluxo ou lista (ADR 0025): o mesmo menu, duas formas de ver. */}
+          <div
+            role="radiogroup"
+            aria-label="Ver o menu como"
+            className="inline-flex rounded-lg border border-borda p-0.5"
+          >
+            {(['fluxo', 'lista'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={visao === v}
+                onClick={() => setVisao(v)}
+                className={cn(
+                  'min-h-10 rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-foco',
+                  visao === v ? 'bg-superficie-2 text-tinta shadow-sm' : 'text-tinta-suave',
+                )}
+              >
+                {v === 'fluxo' ? 'Fluxo' : 'Lista'}
+              </button>
+            ))}
+          </div>
+          {!leitura && (
+            <Botao variante="fantasma" onClick={() => setRecomecar(true)}>
+              <RotateCcw aria-hidden className="size-4" /> Recomeçar do modelo
+            </Botao>
+          )}
+        </div>
+      </div>
       <fieldset disabled={leitura} className="flex min-w-0 flex-col gap-6">
         <section aria-labelledby="bot-menu" className="flex flex-col gap-3">
-          <div>
-            <h2 id="bot-menu" className="text-xl font-semibold">
-              Menu principal
-            </h2>
-            <p className="text-tinta-suave">
-              Vem logo depois da mensagem de boas-vindas. O cliente responde com o número.
-            </p>
-          </div>
-          <EditorMenu
-            menu={menu.menu}
-            nivel={1}
-            prefixo="menu"
-            onChange={(m) => setMenu({ ...menu, menu: m })}
-          />
+          {visao === 'fluxo' ? (
+            <EditorFluxo
+              menu={menu}
+              onChange={setMenu}
+              problemas={problemas}
+              leitura={leitura}
+              temAgenda={comAgenda}
+              novoId={novoId}
+              exemplo={{
+                cliente: 'Ana',
+                barbearia: usuario.nomeConta,
+                unidade: e.unidades[0]?.nome ?? usuario.nomeConta,
+                endereco: 'Rua Exemplo, 100',
+                horario: 'de segunda a sábado, das 9h às 19h',
+                link: 'seupentefino.com.br/…',
+              }}
+              onTestarDaqui={async (caminho) => {
+                // O Testar usa o rascunho salvo: salva antes o que mudou.
+                if (naoSalvo)
+                  try {
+                    await salvar.mutateAsync(menu);
+                  } catch (err) {
+                    onRetorno({ tom: 'erro', texto: mensagemDe(err) });
+                    return;
+                  }
+                onTestar(digitosDoCaminho(caminho));
+              }}
+            />
+          ) : (
+            <EditorMenu
+              menu={menu.menu}
+              nivel={1}
+              prefixo="menu"
+              onChange={(m) => setMenu({ ...menu, menu: m })}
+            />
+          )}
         </section>
 
         <section aria-labelledby="bot-palavras" className="flex flex-col gap-3">
@@ -604,6 +720,17 @@ function EditorDoBot({
       </fieldset>
       <Variaveis />
 
+      <ModalConfirmacao
+        aberto={recomecar}
+        titulo="Recomeçar do modelo pronto?"
+        descricao="O menu e as palavras-chave voltam ao modelo do seu tipo de negócio, só como rascunho. O que está publicado continua valendo até você publicar."
+        textoConfirmar="Recomeçar"
+        onCancelar={() => setRecomecar(false)}
+        onConfirmar={() => {
+          setMenu(menuBotPadrao(vocabulario(usuario.segmento), comAgenda));
+          setRecomecar(false);
+        }}
+      />
       <ModalConfirmacao
         aberto={restaurar}
         titulo="Voltar à versão anterior?"
@@ -1267,11 +1394,11 @@ const NOTA_ACAO: Partial<Record<string, string>> = {
   agendar: 'O cliente abriria o link de agendamento.',
 };
 
-function Simulador({ e }: { e: EstadoBot }) {
+function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
   const v = useVocabulario();
   const [unidadeId, setUnidadeId] = useState(e.unidades[0]?.id ?? '');
   // Auditoria de 04/12/2026: abre no que os clientes recebem (o publicado); o rascunho é escolha.
-  const [versao, setVersao] = useState<'rascunho' | 'publicado'>('publicado');
+  const [versao, setVersao] = useState<'rascunho' | 'publicado'>(roteiro?.versao ?? 'publicado');
   const [cliente, setCliente] = useState('João Silva');
   const [fechado, setFechado] = useState(false);
   const [doAnuncio, setDoAnuncio] = useState(false);
@@ -1295,8 +1422,15 @@ function Simulador({ e }: { e: EstadoBot }) {
     setSessao(null);
     setDiagnostico(null);
   };
-  const enviar = async (entrada: string) => {
-    if (!entrada.trim() || enviando) return;
+  // Com `opc`, a conversa segue a sessão e a versão dadas (o roteiro do "Testar daqui" manda várias
+  // mensagens seguidas, antes de o estado da tela atualizar). Devolve a sessão nova.
+  const enviar = async (
+    entrada: string,
+    opc?: { sessao: SessaoBot | null; versao: 'rascunho' | 'publicado' },
+  ): Promise<SessaoBot | null | undefined> => {
+    if (!entrada.trim() || (enviando && !opc)) return;
+    const sessaoAtual = opc ? opc.sessao : sessao;
+    const versaoAtual = opc ? opc.versao : versao;
     setErro(null);
     setEnviando(true);
     setFalas((f) => [...f, { de: 'cliente', texto: entrada }]);
@@ -1306,12 +1440,12 @@ function Simulador({ e }: { e: EstadoBot }) {
         corpo: {
           unidadeId,
           entrada,
-          sessao,
-          versao,
+          sessao: sessaoAtual,
+          versao: versaoAtual,
           cliente: cliente.trim() || null,
           foraDoHorario: fechado,
           // Só a primeira mensagem chega "pelo anúncio"; as respostas seguem a conversa.
-          doAnuncio: anuncioLigado && doAnuncio && sessao === null,
+          doAnuncio: anuncioLigado && doAnuncio && sessaoAtual === null,
         },
       });
       setSessao(r.sessao);
@@ -1333,12 +1467,31 @@ function Simulador({ e }: { e: EstadoBot }) {
         });
       else if (nota) respostas[respostas.length - 1]!.nota = nota;
       setFalas((f) => [...f, ...respostas]);
+      return r.sessao;
     } catch (err) {
       setErro(mensagemDe(err));
     } finally {
       setEnviando(false);
     }
   };
+  // "Testar daqui" (ADR 0025): começa a conversa e digita os números até a opção escolhida.
+  const enviarRef = useRef(enviar);
+  useEffect(() => {
+    enviarRef.current = enviar;
+  });
+  const roteiroRodou = useRef(false);
+  useEffect(() => {
+    // Uma vez por roteiro (a tela é recriada a cada "Testar daqui").
+    if (!roteiro || roteiroRodou.current) return;
+    roteiroRodou.current = true;
+    void (async () => {
+      let s = await enviarRef.current('oi', { sessao: null, versao: roteiro.versao });
+      for (const d of roteiro.digitos) {
+        if (s === undefined) break;
+        s = await enviarRef.current(d, { sessao: s, versao: roteiro.versao });
+      }
+    })();
+  }, [roteiro]);
   // Atalhos: os números do último menu que o bot mandou.
   const ultimoBot = [...falas].reverse().find((f) => f.de === 'bot' && f.texto)?.texto ?? '';
   // O 0 vem numa linha à parte ("Digite 0 para voltar", opcaoZero): também vira atalho.

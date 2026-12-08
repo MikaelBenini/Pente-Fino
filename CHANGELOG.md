@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (bot do WhatsApp, 08/12/2026)
+
+- **Menu do bot como fluxo:** em Bot → Respostas → Menu e palavras-chave, o menu aparece desenhado, do jeito que o cliente recebe: balões com as opções numeradas, o que cada opção faz e os submenus logo abaixo. Para editar, basta tocar no balão ou na opção (no celular, abre numa janela). O painel tem o nome, "o que acontece" em cartões com ícone e o texto com as variáveis em botões. Também dá para adicionar, subir, descer e apagar (com desfazer). O que falta arrumar aparece no próprio bloco.
+- **Testar daqui:** cada opção abre o Testar já com a conversa até ela.
+- **Recomeçar do modelo:** volta ao menu pronto do tipo de negócio, só como rascunho.
+- **A lista continua:** "Ver como: Fluxo | Lista" troca a visão. As duas editam o mesmo rascunho.
+
 ### Melhorado (cadastro e assistente com IA, 07/12/2026)
 
 - **Cadastro mais curto e com a mesma promessa do botão:** quem vem de "Testar o bot grátis" vê "Teste o bot no seu WhatsApp", não mais "a barbearia está configurada". O título vem com três garantias: sem cartão, dias grátis e no fim você decide se assina. O plano, o ciclo e o cupom viram um resumo ("Depois do teste: Pro, R$ 149,90/mês. Só se você assinar."), e as opções abrem em "Trocar plano" (abrem sozinhas se houver erro). O botão agora diz "Começar teste grátis".

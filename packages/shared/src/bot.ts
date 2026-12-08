@@ -83,7 +83,8 @@ export const PALAVRAS_RESERVADAS = ['sair', 'receber', '0'] as const;
 export const MAXIMO_OPCOES = 9;
 /** Palavras por grupo de palavras-chave (pedido do dono em 16/11/2026: 25 não salvava). */
 export const MAXIMO_PALAVRAS_GRUPO = 40;
-const PROFUNDIDADE_MAXIMA = 3;
+/** Níveis de menu (o principal e dois de submenu). */
+export const PROFUNDIDADE_MAXIMA = 3;
 
 // ─── Mensagens prontas ────────────────────────────────────────────────────
 
@@ -538,6 +539,13 @@ export interface ProblemaMenu {
   /** Onde está o problema, em palavras ("Opção 2 do menu principal"). */
   onde: string;
   mensagem: string;
+  /**
+   * Onde no desenho do fluxo (ADR 0025): o caminho de opções desde o menu principal. No menu,
+   * o caminho da opção que o abre ([] = principal); na opção, o dela. Ausente nas palavras-chave.
+   */
+  caminho?: number[];
+  /** O problema é do menu (texto, opções) ou da opção. */
+  alvo?: 'menu' | 'opcao';
 }
 
 function variaveisDesconhecidas(texto: string): string[] {
@@ -553,28 +561,48 @@ export function validarMenu(m: MenuBot): ProblemaMenu[] {
     for (const v of variaveisDesconhecidas(texto))
       problemas.push({ onde, mensagem: `A variável {${v}} não existe.` });
   };
-  const visitar = (menu: MenuNo, nome: string, profundidade: number) => {
-    if (!menu.texto.trim()) problemas.push({ onde: nome, mensagem: 'Escreva o texto do menu.' });
-    checarTexto(nome, menu.texto);
+  // Cada problema leva o lugar no desenho (caminho e alvo), sem mudar o texto de sempre.
+  const visitar = (menu: MenuNo, nome: string, profundidade: number, caminho: number[]) => {
+    const doMenu = { caminho, alvo: 'menu' as const };
+    if (!menu.texto.trim())
+      problemas.push({ onde: nome, mensagem: 'Escreva o texto do menu.', ...doMenu });
+    for (const v of variaveisDesconhecidas(menu.texto))
+      problemas.push({ onde: nome, mensagem: `A variável {${v}} não existe.`, ...doMenu });
     if (menu.opcoes.length === 0)
-      problemas.push({ onde: nome, mensagem: 'O menu precisa de pelo menos uma opção.' });
+      problemas.push({
+        onde: nome,
+        mensagem: 'O menu precisa de pelo menos uma opção.',
+        ...doMenu,
+      });
     if (menu.opcoes.length > MAXIMO_OPCOES)
-      problemas.push({ onde: nome, mensagem: `No máximo ${MAXIMO_OPCOES} opções por menu.` });
+      problemas.push({
+        onde: nome,
+        mensagem: `No máximo ${MAXIMO_OPCOES} opções por menu.`,
+        ...doMenu,
+      });
     menu.opcoes.forEach((o, i) => {
       const onde = `Opção ${i + 1} ${nome === 'Menu principal' ? 'do menu principal' : `de ${nome}`}`;
-      if (!o.rotulo.trim()) problemas.push({ onde, mensagem: 'Dê um nome para a opção.' });
+      const daOpcao = { caminho: [...caminho, i], alvo: 'opcao' as const };
+      const erro = (mensagem: string) => problemas.push({ onde, mensagem, ...daOpcao });
+      if (!o.rotulo.trim()) erro('Dê um nome para a opção.');
       if (!o.resposta.trim() && !o.acao && !o.submenu)
-        problemas.push({ onde, mensagem: 'Escreva a resposta ou escolha o que a opção faz.' });
-      checarTexto(onde, o.rotulo);
-      checarTexto(onde, o.resposta);
+        erro('Escreva a resposta ou escolha o que a opção faz.');
+      for (const v of [...variaveisDesconhecidas(o.rotulo), ...variaveisDesconhecidas(o.resposta)])
+        erro(`A variável {${v}} não existe.`);
       if (o.submenu) {
         if (profundidade >= PROFUNDIDADE_MAXIMA)
-          problemas.push({ onde, mensagem: `No máximo ${PROFUNDIDADE_MAXIMA} níveis de menu.` });
-        else visitar(o.submenu, `"${o.rotulo || `opção ${i + 1}`}"`, profundidade + 1);
+          erro(`No máximo ${PROFUNDIDADE_MAXIMA} níveis de menu.`);
+        else
+          visitar(
+            o.submenu,
+            `"${o.rotulo || `opção ${i + 1}`}"`,
+            profundidade + 1,
+            daOpcao.caminho,
+          );
       }
     });
   };
-  visitar(m.menu, 'Menu principal', 1);
+  visitar(m.menu, 'Menu principal', 1, []);
 
   const vistas = new Map<string, number>();
   m.palavrasChave.forEach((g, i) => {
