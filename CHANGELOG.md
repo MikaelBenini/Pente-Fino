@@ -7,6 +7,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Melhorado (cadastro e assistente com IA, 07/12/2026)
+
+- **Cadastro mais curto e com a mesma promessa do botão:** quem vem de "Testar o bot grátis" vê "Teste o bot no seu WhatsApp", não mais "a barbearia está configurada". O título vem com três garantias: sem cartão, dias grátis e no fim você decide se assina. O plano, o ciclo e o cupom viram um resumo ("Depois do teste: Pro, R$ 149,90/mês. Só se você assinar."), e as opções abrem em "Trocar plano" (abrem sozinhas se houver erro). O botão agora diz "Começar teste grátis".
+- **Cadastro medido no funil do admin:** novas etapas "Começou a preencher", "Tentou criar a conta" e "Criou a conta", com o mesmo id anônimo da visita. Quem chega direto ao cadastro, por um link de anúncio, também conta em "Foi ao cadastro".
+- **Nome e jeito de falar do assistente:** na ficha do negócio, o dono dá um nome ao assistente (ex.: Bia), que se apresenta assim no primeiro aviso e continua dizendo que é um atendimento automático (IA). Além de descontraído e formal, há os tons objetivo e acolhedor.
+
 ### Novo (bot do WhatsApp, 07/12/2026)
 
 - **Foto do item no WhatsApp:** em Serviços, cada item pode ter uma foto. Quando o cliente pergunta do item ("tem foto da progressiva?", "quanto custa o corte?"), o bot manda o preço e a foto, com a legenda "Nome: preço". O assistente com IA também pode mandar a foto. Vem ligado e o dono desliga em Bot → Mensagens ("Mandar a foto do item quando o cliente pedir").

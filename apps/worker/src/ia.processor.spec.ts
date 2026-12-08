@@ -42,7 +42,7 @@ const contexto = {
   contaId: 'c',
   unidadeId: 'u',
   clienteId: 'cl',
-  config: { limiteMensalCentavos: 5000 },
+  config: { limiteMensalCentavos: 5000, ficha: { nome: '' } },
   modo: 'chave_propria',
   chave: 'sk-ant-x',
   sistema: 's',
@@ -81,6 +81,31 @@ describe('processador da IA', () => {
     expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
       d.prisma,
       expect.objectContaining({ textos: [TEXTO_IA_INDISPONIVEL], paraEquipe: false }),
+    );
+  });
+
+  it('com nome, o aviso de IA se apresenta pelo nome (07/12/2026)', async () => {
+    db.contextoDaIa.mockResolvedValue({
+      ...contexto,
+      config: { ...contexto.config, ficha: { nome: 'Bia' } },
+    });
+    const { d } = deps(
+      vi.fn(async () => ({
+        texto: 'Oi! Como posso ajudar?',
+        paraEquipe: false,
+        uso: { entrada: 10, saida: 5, cacheLeitura: 0, cacheEscrita: 0 },
+        chamadas: [],
+      })),
+    );
+    await processadorDaIa(d)(job);
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({
+        textos: [
+          expect.stringMatching(/^🤖 Aqui é Bia, o atendimento automático \(IA\)/),
+          'Oi! Como posso ajudar?',
+        ],
+      }),
     );
   });
 

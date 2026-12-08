@@ -13,7 +13,7 @@ test('Agenda: agenda do mês no Início, cadeado no menu e o Básico por 7 dias'
   await page.getByLabel('E-mail').fill(`agenda-${sufixo}@e2e.pentefino.dev`);
   await page.getByLabel('Senha').fill('senha-forte-123');
   await page.getByText('Li e aceito').click();
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByRole('button', { name: 'Começar teste grátis' }).click();
   await page.waitForURL(/configuracao-inicial/);
 
   await page.goto('/inicio');
@@ -69,7 +69,7 @@ test('Agenda: mudar para qualquer plano maior mostra o preço novo e o botão', 
   await page.getByLabel('E-mail').fill(`troca-${sufixo}@e2e.pentefino.dev`);
   await page.getByLabel('Senha').fill('senha-forte-123');
   await page.getByText('Li e aceito').click();
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByRole('button', { name: 'Começar teste grátis' }).click();
   await page.waitForURL(/configuracao-inicial/);
   await page.goto('/configuracoes?aba=assinatura');
   const planos = page.getByRole('radiogroup', { name: 'Plano novo' });

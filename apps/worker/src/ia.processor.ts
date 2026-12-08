@@ -18,7 +18,7 @@ import {
 import { ErroProvedorIa, responderComIa, type FerramentaIa } from '@pente-fino/ia';
 import {
   ESPERA_ATENDENTE_MAX_MIN,
-  TEXTO_AVISO_IA,
+  textoAvisoIa,
   TEXTO_IA_FALHOU,
   TEXTO_IA_INDISPONIVEL,
   TENTATIVAS_REPETIVEIS,
@@ -150,7 +150,7 @@ export function processadorDaIa(dep: DependenciasDaIa) {
     }
 
     const textos = [
-      ...(ctx.jaAvisou ? [] : [TEXTO_AVISO_IA]),
+      ...(ctx.jaAvisou ? [] : [textoAvisoIa(ctx.config.ficha.nome)]),
       r.texto ?? (r.paraEquipe ? TEXTO_EQUIPE_VAI_RESPONDER : TEXTO_IA_INDISPONIVEL),
       // O resumo do horário marcado ou remarcado, como o bot manda (com o link ou MEUS HORÁRIOS).
       ...efeitos.flatMap((e) => (e.confirmacao ? [e.confirmacao] : [])),

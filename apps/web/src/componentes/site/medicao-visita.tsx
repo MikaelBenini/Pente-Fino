@@ -14,6 +14,7 @@ import {
   MARCAS_ROLAGEM,
   MARCAS_TEMPO,
   origemCurta,
+  type EtapaCadastro,
   type EventoVisita,
   type LoteVisita,
 } from '@pente-fino/shared';
@@ -94,6 +95,25 @@ function mandar(lote: LoteVisita, saindo: boolean) {
     body: corpo,
     keepalive: true,
   }).catch(() => undefined);
+}
+
+/**
+ * Etapa do cadastro (abriu, começou, tentou, concluiu), com o id da visita da página de vendas.
+ * Sai na hora (a etapa "concluiu" vem antes de trocar de página). Uma vez por etapa e aba.
+ */
+export function medirCadastro(etapa: EtapaCadastro) {
+  try {
+    if (naoRastrear()) return;
+    const chave = `pf-cadastro-${etapa}`;
+    if (lerSessao(chave)) return;
+    gravarSessao(chave, '1');
+    mandar(
+      { ...dadosDaVisita(), eventos: [{ tipo: 'cadastro', pagina: '/cadastro', valor: etapa }] },
+      false,
+    );
+  } catch {
+    // Medição nunca atrapalha o cadastro.
+  }
 }
 
 export function MedicaoVisita() {

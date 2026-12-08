@@ -25,6 +25,7 @@ test('página inicial: os produtos, as telas em slides e o teste do bot', async 
   // 07/12/2026: o plano do bot não leva o nome nem os limites do plano Agenda.
   await expect(page.getByText('1 número de WhatsApp', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('até 2 profissionais')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Trocar plano' }).click();
   await expect(page.getByText(/Agenda \(adicional\), mais R\$ 10,00/)).toBeVisible();
 });
 
@@ -41,7 +42,7 @@ test('página da barbearia apresenta a proposta e leva ao teste grátis', async 
     .first()
     .click();
   await expect(page).toHaveURL(/\/cadastro/);
-  await expect(page.getByRole('heading', { name: 'Criar conta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comece seu teste grátis' })).toBeVisible();
 });
 
 test('planos: anual, calculadora do Premium e cadastro com plano escolhido', async ({ page }) => {
@@ -59,12 +60,16 @@ test('planos: anual, calculadora do Premium e cadastro com plano escolhido', asy
 
   await page.getByRole('link', { name: /Testar 14 dias grátis no plano Premium/ }).click();
   await expect(page).toHaveURL(/plano=premium&ciclo=mensal/);
+  // O plano escolhido aparece no resumo; as opções abrem em "Trocar plano".
+  await expect(page.getByText('Depois do teste: Premium')).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar plano' }).click();
   await expect(page.getByRole('radio', { name: /Premium/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Mensal' })).toBeChecked();
 });
 
 test('cadastro ignora plano inválido na URL', async ({ page }) => {
   await page.goto('/cadastro?plano=<script>&ciclo=x');
+  await page.getByRole('button', { name: 'Trocar plano' }).click();
   await expect(page.getByRole('radio', { name: /^Pro/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Mensal' })).toBeChecked();
   await expect(page.getByRole('link', { name: 'termos de uso' })).toHaveAttribute(
@@ -167,6 +172,8 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
 
 test('B3: o cupom do link já mostra o desconto; cupom inválido avisa', async ({ page }) => {
   await page.goto('/cadastro?cupom=LANCAMENTO&plano=pro&ciclo=mensal');
+  await expect(page.getByText(/com o cupom LANCAMENTO/)).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar plano' }).click();
   await expect(page.getByText('30% de desconto para sempre aplicado (LANCAMENTO).')).toBeVisible();
   const pro = page.getByRole('radio', { name: /^Pro/ }).locator('..');
   await expect(pro.locator('s')).toHaveText(/R\$ 149,90/);
@@ -257,7 +264,7 @@ test('do anúncio ao cadastro: origem guardada, eventos do funil e conversão co
   await page.getByLabel('E-mail').fill(`anuncio-${sufixoT}@e2e.pentefino.dev`);
   await page.getByLabel('Senha').fill('senha-forte-123');
   await page.getByText('Li e aceito').click();
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByRole('button', { name: 'Começar teste grátis' }).click();
   await page.waitForURL(/configuracao-inicial/);
 
   const eventos = (await page.evaluate(() =>

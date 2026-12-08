@@ -152,7 +152,7 @@ test('dono novo cria a conta e passa pela configuração guiada', async ({ page 
   await page.getByLabel('E-mail').fill(`dona-${sufixo}@e2e.pentefino.dev`);
   await page.getByLabel('Senha').fill('senha-forte-123');
   await page.getByText('Li e aceito').click();
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByRole('button', { name: 'Começar teste grátis' }).click();
   await page.waitForURL(/configuracao-inicial/);
   await page.getByLabel('Endereço').fill('Rua do Teste, 10');
   await page.getByRole('button', { name: 'Salvar e seguir' }).click();

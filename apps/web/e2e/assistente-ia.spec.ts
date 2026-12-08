@@ -30,7 +30,9 @@ test('assistente com IA: painel simples, ligar com a chave própria e desligar',
       .getByLabel(/^(Chave da Anthropic|Trocar a chave)/)
       .fill('sk-ant-api03-chave-de-teste-do-navegador');
     await page.getByLabel(/Gastar no máximo/).fill('30,00');
-    // Ficha do negócio (06/12/2026): sem o "o que o negócio faz", não liga.
+    // Ficha do negócio (06/12/2026): sem o "o que o negócio faz", não liga. Rodada anterior pode ter
+    // deixado a ficha preenchida: esvazia antes.
+    await page.getByLabel('O que o negócio faz').fill('');
     await page.getByRole('button', { name: 'Salvar assistente' }).click();
     await expect(page.getByText(/o que o negócio faz antes de ligar/)).toBeVisible();
     await expect(page.getByLabel('O que o negócio faz')).toBeFocused();

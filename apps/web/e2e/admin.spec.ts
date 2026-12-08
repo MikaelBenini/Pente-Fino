@@ -270,6 +270,7 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   const site = await browser.newContext();
   const cadastro = await site.newPage();
   await cadastro.goto(`/cadastro?cupom=${codigoCupom.toLowerCase()}`);
+  await cadastro.getByRole('button', { name: 'Trocar plano' }).click();
   await cadastro.getByLabel('Cupom de desconto (opcional)').focus();
   await cadastro.getByLabel('Cupom de desconto (opcional)').blur();
   await expect(cadastro.getByText(/^25% de desconto para sempre aplicado/)).toBeVisible();

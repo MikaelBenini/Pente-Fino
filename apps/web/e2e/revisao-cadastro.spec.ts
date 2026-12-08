@@ -7,6 +7,10 @@ test('cadastro anual com o cupom: total do ano por plano e o que será cobrado d
   page,
 }) => {
   await page.goto('/cadastro?cupom=LANCAMENTO&plano=pro&ciclo=anual');
+  // Resumo do plano com o cupom; o detalhe abre em "Trocar plano" (07/12/2026).
+  await expect(page.getByText('Depois do teste: Pro')).toBeVisible();
+  await expect(page.getByText(/com o cupom LANCAMENTO\. Só se você assinar\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar plano' }).click();
   await expect(page.getByLabel('Cupom de desconto (opcional)')).toHaveValue('LANCAMENTO');
   await expect(page.getByText('por ano, numa cobrança só').first()).toBeVisible();
   const resumo = page.getByText('Depois do teste grátis, se assinar:');

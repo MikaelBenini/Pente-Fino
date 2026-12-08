@@ -61,3 +61,24 @@ test('a entrada sai na hora e o tempo à vista vira a marca de 10 s', async ({ p
   await page.clock.runFor(11_000);
   await expect.poll(() => eventos).toContainEqual({ tipo: 'tempo', pagina: '/', valor: 10 });
 });
+
+// 07/12/2026: "a aba cadastro converte pouco", e o cadastro não era medido. As etapas vão com o
+// mesmo id da visita da página de vendas, para o funil do admin ligar uma ao outro.
+test('cadastro: abriu, começou e tentou vão com o id da visita', async ({ page }) => {
+  const lotes: { visitaId: string; eventos: { tipo: string; valor?: unknown }[] }[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/visitas') && r.method() === 'POST') lotes.push(r.postDataJSON());
+  });
+  await page.goto('/');
+  await expect.poll(() => lotes.length).toBeGreaterThan(0);
+  await page.goto('/cadastro');
+  await page.getByLabel('Seu nome').fill('Teste');
+  await page.getByRole('button', { name: 'Começar teste grátis' }).click();
+  const etapas = () =>
+    lotes
+      .flatMap((l) => l.eventos)
+      .filter((e) => e.tipo === 'cadastro')
+      .map((e) => e.valor);
+  await expect.poll(etapas).toEqual(['abriu', 'comecou', 'tentou']);
+  expect(new Set(lotes.map((l) => l.visitaId)).size).toBe(1);
+});

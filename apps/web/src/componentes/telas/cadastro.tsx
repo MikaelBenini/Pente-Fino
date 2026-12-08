@@ -32,6 +32,7 @@ import {
   PRECO_AGENDA_ATENDIMENTO,
 } from '@pente-fino/shared';
 import { Botao, Campo, cn } from '@pente-fino/ui';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -48,6 +49,7 @@ import { vocabularioDaTela } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { CampoSenha } from '../campo-senha';
 import { eventoGoogle } from '../site/tag-google';
+import { medirCadastro } from '../site/medicao-visita';
 
 /** "(11) 98888-7777" enquanto digita; aceita colar com +55. */
 function mascaraWhatsapp(v: string): string {
@@ -92,6 +94,10 @@ export function FormularioCadastro() {
     }
   }
   const comecou = useRef(false);
+  // Plano recolhido num resumo (07/12/2026): o teste é grátis e sem cartão; escolher plano, ciclo
+  // e cupom antes de começar só atrasava quem veio testar. "Trocar plano" abre as opções.
+  const [verPlano, setVerPlano] = useState(false);
+  useEffect(() => medirCadastro('abriu'), []);
   const router = useRouter();
   const params = useSearchParams();
   // Licença escolhida na página de vendas (?licenca=estetica&segmento=...): ADR 0015.
@@ -169,6 +175,13 @@ export function FormularioCadastro() {
         : 'Não deu para conferir o cupom agora. Ele é conferido de novo ao criar a conta.'
       : null;
   const plano = useWatch({ control, name: 'plano' });
+  const erroNoPlano = !!(
+    formState.errors.plano ||
+    formState.errors.ciclo ||
+    formState.errors.cupom ||
+    erroDoCupom
+  );
+  const planoAberto = verPlano || erroNoPlano;
   const ciclo: Ciclo = useWatch({ control, name: 'ciclo' }) ?? 'mensal';
   const automacoes = useWatch({ control, name: 'automacoes' }) === true;
   // Bot de WhatsApp (ADR 0021): a Agenda é adicional.
@@ -203,6 +216,7 @@ export function FormularioCadastro() {
           value: valor,
           currency: 'BRL',
         };
+        medirCadastro('concluiu');
         eventoGoogle('cadastro_concluido', conversao);
         eventoGoogle('sign_up', { ...conversao, method: 'site' });
         router.replace('/configuracao-inicial');
@@ -215,11 +229,15 @@ export function FormularioCadastro() {
     <form
       method="post"
       noValidate
-      onSubmit={(e) => enviar(String(new FormData(e.currentTarget).get('site') ?? ''))(e)}
+      onSubmit={(e) => {
+        medirCadastro('tentou');
+        return enviar(String(new FormData(e.currentTarget).get('site') ?? ''))(e);
+      }}
       // Site T3: começou a preencher (uma vez por visita ao cadastro).
       onFocus={() => {
         if (comecou.current) return;
         comecou.current = true;
+        medirCadastro('comecou');
         eventoGoogle('begin_sign_up', { plano, ciclo });
       }}
       className="flex flex-col gap-5"
@@ -229,11 +247,28 @@ export function FormularioCadastro() {
         <label htmlFor="cadastro-site">Site (deixe em branco)</label>
         <input id="cadastro-site" name="site" type="text" tabIndex={-1} autoComplete="off" />
       </div>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold">Criar conta</h1>
+      <div className="flex flex-col gap-3">
+        {/* A mesma promessa do botão que trouxe a pessoa: "Testar o bot grátis" cai aqui. */}
+        <h1 className="text-3xl font-semibold text-balance">
+          {licenca === 'atendimento' ? 'Teste o bot no seu WhatsApp' : 'Comece seu teste grátis'}
+        </h1>
         <p className="text-tinta-suave">
-          {DIAS_TESTE} dias para testar, sem cartão. Em 10 minutos a barbearia está configurada.
+          {licenca === 'atendimento'
+            ? 'Você conecta o número pelo QR Code e o bot já responde seus clientes.'
+            : 'Em 10 minutos está tudo configurado, com a agenda e o link para os clientes marcarem.'}
         </p>
+        <ul className="flex flex-col gap-1.5 text-sm">
+          {[
+            'Sem cartão de crédito',
+            `${indicacao.data?.valido ? DIAS_TESTE_INDICADA : DIAS_TESTE} dias grátis, nada é cobrado no teste`,
+            'No fim, você decide se assina',
+          ].map((t) => (
+            <li key={t} className="flex items-center gap-2">
+              <Check aria-hidden className="size-4 shrink-0 text-acao-texto" strokeWidth={2.5} />
+              {t}
+            </li>
+          ))}
+        </ul>
       </div>
       {erroGeral && <Aviso tom="erro">{erroGeral}</Aviso>}
       {indicacao.data?.valido && (
@@ -299,156 +334,190 @@ export function FormularioCadastro() {
           onChange: (e) => setValue('whatsapp', mascaraWhatsapp(e.target.value)),
         })}
       />
-      <fieldset className="min-w-0">
-        <legend className="mb-1.5 text-sm font-medium">Pagamento depois do teste</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {CICLOS.map((c) => (
-            <label
-              key={c}
-              className={cn(
-                'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco',
-                ciclo === c ? 'border-modulo bg-superficie-2' : 'border-borda',
-              )}
+      {!!plano && (
+        <div className="flex flex-col gap-2 rounded-md border border-borda bg-superficie-2 p-3">
+          <div className="flex items-start justify-between gap-3">
+            <p aria-live="polite" className="text-sm tabular-nums">
+              <span className="block font-semibold">
+                Depois do teste: {nomeDoPlano(plano, licenca)}
+              </span>
+              <span className="text-tinta-suave">
+                {ciclo === 'anual'
+                  ? `${formatarMoeda(porMesDe(plano))}/mês no anual`
+                  : `${formatarMoeda(porMesDe(plano))}/mês`}
+                {cupomAtivo && descontoDe(plano) > 0 ? `, com o cupom ${cupomAtivo.codigo}` : ''}.
+                Só se você assinar.
+              </span>
+              <span className="block text-tinta-suave">{textoLimitesDoPlano(plano, licenca)}</span>
+            </p>
+            <button
+              type="button"
+              aria-expanded={planoAberto}
+              aria-controls="cadastro-plano"
+              onClick={() => setVerPlano((v) => !v)}
+              className="min-h-11 shrink-0 rounded-md px-2 text-sm font-medium text-tinta underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
             >
-              <input
-                type="radio"
-                value={c}
-                checked={ciclo === c}
-                onChange={() => setValue('ciclo', c)}
-                className="size-5 accent-[var(--modulo)]"
-                name="ciclo"
-              />
-              <span className="font-medium">{c === 'mensal' ? 'Mensal' : 'Anual'}</span>
-            </label>
-          ))}
+              {planoAberto ? 'Fechar' : 'Trocar plano'}
+            </button>
+          </div>
         </div>
-        <p className="mt-1.5 text-sm text-acao-texto">
-          No anual, {textoEconomiaAnual(tabela, licenca)}.
-        </p>
-      </fieldset>
-      <fieldset className="min-w-0">
-        <legend className="mb-1.5 text-sm font-medium">
-          {licenca === 'barbearia'
-            ? 'Plano'
-            : `${NOME_PRODUTO[produtoDaConta(licenca, segmento)]} · plano`}
-        </legend>
-        <div className="flex flex-col gap-2">
-          {planosDaLicenca.map((p) => (
-            <label
-              key={p}
-              className={cn(
-                'flex min-h-14 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco',
-                plano === p ? 'border-modulo bg-superficie-2' : 'border-borda',
-              )}
-            >
-              <input
-                type="radio"
-                value={p}
-                checked={plano === p}
-                onChange={() => setValue('plano', p)}
-                className="size-5 accent-[var(--modulo)]"
-                name="plano"
-              />
-              <span className="flex flex-1 flex-col">
-                <span className="font-semibold">
-                  {nomeDoPlano(p, licenca)} ·{' '}
-                  {descontoDe(p) > 0 && (
-                    <s className="font-denso font-normal text-tinta-suave tabular-nums">
-                      <span className="sr-only">de </span>
-                      {formatarMoeda(precoPorMes(p, ciclo, 1, tabela, automacoes, licenca, agenda))}
-                    </s>
-                  )}{' '}
-                  <span className="font-denso tabular-nums">
-                    {descontoDe(p) > 0 && <span className="sr-only">por </span>}
-                    {formatarMoeda(porMesDe(p))}
-                    /mês
+      )}
+      <div id="cadastro-plano" hidden={!planoAberto} className="flex flex-col gap-5">
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-sm font-medium">Pagamento depois do teste</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {CICLOS.map((c) => (
+              <label
+                key={c}
+                className={cn(
+                  'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco',
+                  ciclo === c ? 'border-modulo bg-superficie-2' : 'border-borda',
+                )}
+              >
+                <input
+                  type="radio"
+                  value={c}
+                  checked={ciclo === c}
+                  onChange={() => setValue('ciclo', c)}
+                  className="size-5 accent-[var(--modulo)]"
+                  name="ciclo"
+                />
+                <span className="font-medium">{c === 'mensal' ? 'Mensal' : 'Anual'}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-1.5 text-sm text-acao-texto">
+            No anual, {textoEconomiaAnual(tabela, licenca)}.
+          </p>
+        </fieldset>
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-sm font-medium">
+            {licenca === 'barbearia'
+              ? 'Plano'
+              : `${NOME_PRODUTO[produtoDaConta(licenca, segmento)]} · plano`}
+          </legend>
+          <div className="flex flex-col gap-2">
+            {planosDaLicenca.map((p) => (
+              <label
+                key={p}
+                className={cn(
+                  'flex min-h-14 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco',
+                  plano === p ? 'border-modulo bg-superficie-2' : 'border-borda',
+                )}
+              >
+                <input
+                  type="radio"
+                  value={p}
+                  checked={plano === p}
+                  onChange={() => setValue('plano', p)}
+                  className="size-5 accent-[var(--modulo)]"
+                  name="plano"
+                />
+                <span className="flex flex-1 flex-col">
+                  <span className="font-semibold">
+                    {nomeDoPlano(p, licenca)} ·{' '}
+                    {descontoDe(p) > 0 && (
+                      <s className="font-denso font-normal text-tinta-suave tabular-nums">
+                        <span className="sr-only">de </span>
+                        {formatarMoeda(
+                          precoPorMes(p, ciclo, 1, tabela, automacoes, licenca, agenda),
+                        )}
+                      </s>
+                    )}{' '}
+                    <span className="font-denso tabular-nums">
+                      {descontoDe(p) > 0 && <span className="sr-only">por </span>}
+                      {formatarMoeda(porMesDe(p))}
+                      /mês
+                    </span>
+                  </span>
+                  {ciclo === 'anual' && (
+                    <span className="text-sm font-medium tabular-nums">
+                      {formatarMoeda(porMesDe(p) * 12)} por ano, numa cobrança só
+                    </span>
+                  )}
+                  <span className="text-sm text-tinta-suave">
+                    {textoLimitesDoPlano(p, licenca)}
                   </span>
                 </span>
-                {ciclo === 'anual' && (
-                  <span className="text-sm font-medium tabular-nums">
-                    {formatarMoeda(porMesDe(p) * 12)} por ano, numa cobrança só
-                  </span>
-                )}
-                <span className="text-sm text-tinta-suave">{textoLimitesDoPlano(p, licenca)}</span>
+              </label>
+            ))}
+          </div>
+          {!!plano && !incluidas && podeContratarAutomacoes(plano) && (
+            <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-md border border-borda p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco">
+              <input
+                type="checkbox"
+                {...register('automacoes')}
+                className="mt-1 size-5 accent-[var(--modulo)]"
+              />
+              <span className="flex flex-col">
+                <span className="font-semibold">
+                  Automações, mais{' '}
+                  {formatarMoeda(tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'])}
+                  /mês
+                </span>
+                <span className="text-sm text-tinta-suave">
+                  O bot que responde e marca pela conversa, a lista de espera, a pesquisa depois do
+                  atendimento, o retorno de quem sumiu e o aniversário.
+                </span>
               </span>
             </label>
-          ))}
-        </div>
-        {!!plano && !incluidas && podeContratarAutomacoes(plano) && (
-          <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-md border border-borda p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco">
-            <input
-              type="checkbox"
-              {...register('automacoes')}
-              className="mt-1 size-5 accent-[var(--modulo)]"
-            />
-            <span className="flex flex-col">
-              <span className="font-semibold">
-                Automações, mais{' '}
-                {formatarMoeda(tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'])}
-                /mês
+          )}
+          {licenca === 'atendimento' && (
+            <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-md border border-borda p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco">
+              <input
+                type="checkbox"
+                {...register('agenda')}
+                className="mt-1 size-5 accent-[var(--modulo)]"
+              />
+              <span className="flex flex-col">
+                <span className="font-semibold">
+                  Agenda (adicional), mais{' '}
+                  {formatarMoeda(
+                    PRECO_AGENDA_ATENDIMENTO[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'],
+                  )}
+                  /mês
+                </span>
+                <span className="text-sm text-tinta-suave">
+                  Para quem atende com horário marcado: o cliente marca pelo link e pela conversa
+                  com o bot, recebe lembrete e remarca sozinho. Sem ela, o bot responde, mostra
+                  produtos e preços e passa para a equipe. Dá para ligar depois, na Assinatura.
+                </span>
               </span>
-              <span className="text-sm text-tinta-suave">
-                O bot que responde e marca pela conversa, a lista de espera, a pesquisa depois do
-                atendimento, o retorno de quem sumiu e o aniversário.
-              </span>
-            </span>
-          </label>
+            </label>
+          )}
+        </fieldset>
+        <Campo
+          id="cadastro-cupom"
+          rotulo="Cupom de desconto (opcional)"
+          autoComplete="off"
+          dica={
+            cupomAtivo
+              ? `${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto para sempre aplicado (${cupomAtivo.codigo}).`
+              : undefined
+          }
+          erro={formState.errors.cupom?.message ?? erroDoCupom ?? undefined}
+          {...register('cupom', { onBlur: (e) => conferirCupom(e.target.value) })}
+        />
+        {!!plano && (
+          <p
+            aria-live="polite"
+            className="rounded-md border border-borda bg-superficie-2 p-3 text-sm tabular-nums"
+          >
+            <span className="font-semibold">Depois do teste grátis, se assinar: </span>
+            {ciclo === 'anual'
+              ? `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por ano (${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda) / 12)}/mês)`
+              : `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por mês`}
+            {automacoes && automacoesAParte(plano) ? ', com as Automações' : ''}
+            {agenda ? ', com a Agenda' : ''}
+            {cupomAtivo && descontoDe(plano) > 0
+              ? `. Cupom ${cupomAtivo.codigo} aplicado: ${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto.`
+              : cupomAtivo
+                ? // As Automações deixaram de ser vendidas no Agenda (27/11/2026): o cupom não entra.
+                  `. O cupom ${cupomAtivo.codigo} não vale no plano ${NOME_PLANO.agenda}; vale do Básico para cima.`
+                : '.'}
+          </p>
         )}
-        {licenca === 'atendimento' && (
-          <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-md border border-borda p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco">
-            <input
-              type="checkbox"
-              {...register('agenda')}
-              className="mt-1 size-5 accent-[var(--modulo)]"
-            />
-            <span className="flex flex-col">
-              <span className="font-semibold">
-                Agenda (adicional), mais{' '}
-                {formatarMoeda(
-                  PRECO_AGENDA_ATENDIMENTO[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'],
-                )}
-                /mês
-              </span>
-              <span className="text-sm text-tinta-suave">
-                Para quem atende com horário marcado: o cliente marca pelo link e pela conversa com
-                o bot, recebe lembrete e remarca sozinho. Sem ela, o bot responde, mostra produtos e
-                preços e passa para a equipe. Dá para ligar depois, na Assinatura.
-              </span>
-            </span>
-          </label>
-        )}
-      </fieldset>
-      <Campo
-        id="cadastro-cupom"
-        rotulo="Cupom de desconto (opcional)"
-        autoComplete="off"
-        dica={
-          cupomAtivo
-            ? `${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto para sempre aplicado (${cupomAtivo.codigo}).`
-            : undefined
-        }
-        erro={formState.errors.cupom?.message ?? erroDoCupom ?? undefined}
-        {...register('cupom', { onBlur: (e) => conferirCupom(e.target.value) })}
-      />
-      {!!plano && (
-        <p
-          aria-live="polite"
-          className="rounded-md border border-borda bg-superficie-2 p-3 text-sm tabular-nums"
-        >
-          <span className="font-semibold">Depois do teste grátis, se assinar: </span>
-          {ciclo === 'anual'
-            ? `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por ano (${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda) / 12)}/mês)`
-            : `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por mês`}
-          {automacoes && automacoesAParte(plano) ? ', com as Automações' : ''}
-          {agenda ? ', com a Agenda' : ''}
-          {cupomAtivo && descontoDe(plano) > 0
-            ? `. Cupom ${cupomAtivo.codigo} aplicado: ${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto.`
-            : cupomAtivo
-              ? // As Automações deixaram de ser vendidas no Agenda (27/11/2026): o cupom não entra.
-                `. O cupom ${cupomAtivo.codigo} não vale no plano ${NOME_PLANO.agenda}; vale do Básico para cima.`
-              : '.'}
-        </p>
-      )}
+      </div>
       <label className="flex min-h-11 items-start gap-3">
         <input
           type="checkbox"
@@ -475,7 +544,7 @@ export function FormularioCadastro() {
         <p className="text-sm text-perigo-texto">{formState.errors.aceite.message}</p>
       )}
       <Botao type="submit" disabled={!hidratado} carregando={formState.isSubmitting} larguraTotal>
-        Criar conta
+        Começar teste grátis
       </Botao>
       <p className="text-sm text-tinta-suave">
         <Link href="/planos" className="font-medium text-tinta underline underline-offset-4">
