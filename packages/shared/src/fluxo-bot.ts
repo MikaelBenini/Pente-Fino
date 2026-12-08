@@ -15,8 +15,11 @@ import {
 
 export type CaminhoMenu = readonly number[];
 
-/** O que a opção faz, como a pessoa escolhe: responder com texto, abrir submenu ou uma ação. */
-export type OQueFazOpcao = 'texto' | 'submenu' | AcaoBot;
+/**
+ * O que a opção faz, como a pessoa escolhe: responder com texto, abrir submenu, uma ação ou (etapa
+ * 3) perguntar e guardar e ir para outro menu.
+ */
+export type OQueFazOpcao = 'texto' | 'submenu' | 'perguntar' | 'ir_para' | AcaoBot;
 
 /** Cada escolha com o nome curto e o que o bloco do fluxo diz (o dono lê o caminho sem abrir). */
 export const ESCOLHAS_DA_OPCAO: readonly {
@@ -26,6 +29,12 @@ export const ESCOLHAS_DA_OPCAO: readonly {
 }[] = [
   { valor: 'texto', nome: 'Responder com um texto', resumo: 'responde com o texto' },
   { valor: 'submenu', nome: 'Abrir outro menu', resumo: 'abre outro menu' },
+  {
+    valor: 'perguntar',
+    nome: 'Perguntar e guardar',
+    resumo: 'pergunta e guarda na ficha do cliente',
+  },
+  { valor: 'ir_para', nome: 'Ir para um menu que já existe', resumo: 'leva a outro menu' },
   { valor: 'agendar', nome: 'Marcar horário', resumo: 'marca o horário pela conversa' },
   {
     valor: 'meus_horarios',
@@ -48,8 +57,13 @@ export const ACOES_SEM_ESCOLHA = ACOES_BOT.filter(
   (a) => !ESCOLHAS_DA_OPCAO.some((e) => e.valor === a),
 );
 
-export function oQueFazDaOpcao(o: Pick<OpcaoMenu, 'acao' | 'submenu'>): OQueFazOpcao {
-  return o.submenu ? 'submenu' : (o.acao ?? 'texto');
+export function oQueFazDaOpcao(
+  o: Pick<OpcaoMenu, 'acao' | 'submenu' | 'guardar' | 'irPara'>,
+): OQueFazOpcao {
+  if (o.irPara !== undefined && o.irPara !== null) return 'ir_para';
+  if (o.submenu) return 'submenu';
+  if (o.guardar) return 'perguntar';
+  return o.acao ?? 'texto';
 }
 
 /** Opção nova, vazia (o dono escreve o nome e escolhe o que faz). */
@@ -62,9 +76,13 @@ export function opcaoVazia(id: string): OpcaoMenu {
  * se já existia); qualquer outra escolha tira o submenu.
  */
 export function trocarOQueFaz(o: OpcaoMenu, v: OQueFazOpcao, novoId: () => string): OpcaoMenu {
+  const semAcao = v === 'texto' || v === 'submenu' || v === 'perguntar' || v === 'ir_para';
   return {
     ...o,
-    acao: v === 'texto' || v === 'submenu' ? null : v,
+    acao: semAcao ? null : v,
+    guardar: v === 'perguntar' ? (o.guardar ?? 'nome') : null,
+    // Ir para outro menu começa sem destino: o dono escolhe na lista (validarMenu cobra).
+    irPara: v === 'ir_para' ? (o.irPara ?? '') : null,
     submenu:
       v === 'submenu'
         ? (o.submenu ?? { texto: 'Escolha uma opção:', opcoes: [opcaoVazia(novoId())] })
@@ -192,3 +210,21 @@ export function problemasPorLugar(problemas: readonly ProblemaMenu[]): Map<strin
 
 /** O que o cliente digita para chegar à opção: os números, um por menu ("2", depois "1"). */
 export const digitosDoCaminho = (caminho: CaminhoMenu) => caminho.map((i) => String(i + 1));
+
+/**
+ * Os menus para onde uma opção pode levar ("Ir para um menu que já existe"): cada opção que abre
+ * um submenu, com o caminho em palavras ("Preços › Cortes"). A própria opção não entra.
+ */
+export function menusParaIr(m: MenuBot, excetoId?: string): { id: string; nome: string }[] {
+  const lista: { id: string; nome: string }[] = [];
+  const visitar = (no: MenuNo, antes: string[]) => {
+    no.opcoes.forEach((o, i) => {
+      if (!o.submenu) return;
+      const nome = [...antes, o.rotulo.trim() || `Opção ${i + 1}`];
+      if (o.id !== excetoId) lista.push({ id: o.id, nome: nome.join(' › ') });
+      visitar(o.submenu, nome);
+    });
+  };
+  visitar(m.menu, []);
+  return lista;
+}

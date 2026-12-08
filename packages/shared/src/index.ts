@@ -33,6 +33,7 @@ export * from './resumo-dia.js';
 export * from './bot.js';
 export * from './esquemas-bot.js';
 export * from './fluxo-bot.js';
+export * from './resposta-guardada.js';
 export * from './cliente-na-conversa.js';
 export * from './whatsapp.js';
 export * from './estado-conversa.js';

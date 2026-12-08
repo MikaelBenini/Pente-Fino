@@ -162,6 +162,18 @@ describe('ProvedorEvolution', () => {
     });
   });
 
+  it('envia o PDF do menu como documento, com o nome do arquivo (ADR 0025)', async () => {
+    const { provedor, chamadas } = evolution({
+      'POST /message/sendMedia/pf-1': [201, { key: { id: 'DOC1' } }],
+    });
+    expect(await provedor.enviarDocumento('pf-1', '5511988887777', 'JVBE', 'Cardápio')).toEqual({
+      idExterno: 'DOC1',
+    });
+    expect(chamadas[0]).toMatchObject({
+      corpo: { mediatype: 'document', mimetype: 'application/pdf', fileName: 'Cardápio.pdf' },
+    });
+  });
+
   it('erro da Evolution vira ErroProvedorWhatsApp com o status', async () => {
     const { provedor } = evolution({
       'POST /message/sendText/pf-1': [500, { response: { message: 'Connection Closed' } }],

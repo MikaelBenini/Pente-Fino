@@ -11,6 +11,8 @@ export interface EnvioFalso {
   digitandoMs?: number;
   /** Foto: o tamanho do JPEG enviado (o conteúdo não importa nos testes). */
   imagemBytes?: number;
+  /** PDF do menu: o nome do arquivo e o tamanho. */
+  documento?: { nome: string; bytes: number };
   instancia: string;
   telefone: string;
   texto: string;
@@ -49,6 +51,23 @@ export class ProvedorFalso implements ProvedorWhatsApp {
     opcoes?: { digitandoMs?: number },
   ) {
     this.enviados.push({ instancia, telefone, texto, digitandoMs: opcoes?.digitandoMs });
+    return { idExterno: `falso-${++this.contador}` };
+  }
+
+  async enviarDocumento(
+    instancia: string,
+    telefone: string,
+    pdfBase64: string,
+    nomeArquivo: string,
+    opcoes?: { digitandoMs?: number },
+  ) {
+    this.enviados.push({
+      instancia,
+      telefone,
+      texto: nomeArquivo,
+      documento: { nome: nomeArquivo, bytes: Buffer.from(pdfBase64, 'base64').length },
+      digitandoMs: opcoes?.digitandoMs,
+    });
     return { idExterno: `falso-${++this.contador}` };
   }
 

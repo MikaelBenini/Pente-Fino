@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (bot do WhatsApp, 08/12/2026)
+
+- **Foto ou PDF junto da resposta:** cada opção do menu pode mandar um arquivo depois do texto, como um cardápio ou uma tabela em PDF (até 4 MB). O PDF chega como documento, com o nome do arquivo.
+- **Perguntar e guardar:** uma opção pode perguntar o nome, o e-mail, o CPF ou CNPJ, ou uma resposta livre. O bot confere a resposta (o CPF e o CNPJ pelos dígitos) e pede de novo se não servir. O nome e o e-mail atualizam a ficha do cliente, e toda resposta fica nas anotações.
+- **Ir para um menu que já existe:** uma opção pode levar a outro submenu sem copiar. Mudou lá, muda aqui.
+- O Testar mostra o arquivo e diz o que seria guardado na ficha, sem gravar nada.
+
 ### Melhorado (conversas, 08/12/2026)
 
 - **Quem é o cliente, no topo da conversa:** quem atende vê na hora se é "Cliente novo" (ou "Cliente novo, veio do anúncio"), quantos atendimentos a pessoa já teve, o último (data e serviços) e o próximo horário marcado. Quem não tem atendimento mas já conversou antes aparece como "Já conversou antes", com a data da primeira conversa. Na lista, as conversas de cliente novo têm a marca "Novo".

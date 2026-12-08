@@ -366,3 +366,68 @@ describe('foto do item (07/12/2026)', () => {
     await naMinhaConta((tx) => tx.conta.update({ where: { id: conta }, data: { botFotos: true } }));
   });
 });
+
+describe('blocos do fluxo (ADR 0025, etapa 3)', () => {
+  it('PDF sai na fila depois do texto; a resposta guardada vai para a ficha e as anotações', async () => {
+    const pdfId = randomUUID();
+    const tel = '5511988880093';
+    const menu = {
+      menu: {
+        texto: 'Como posso ajudar?',
+        opcoes: [
+          {
+            id: 'cardapio',
+            rotulo: 'Cardápio',
+            resposta: 'Segue:',
+            acao: null,
+            submenu: null,
+            anexo: { id: pdfId, tipo: 'pdf', nome: 'Cardápio.pdf' },
+          },
+          {
+            id: 'email',
+            rotulo: 'E-mail',
+            resposta: 'Qual o seu e-mail?',
+            acao: null,
+            submenu: null,
+            guardar: 'email',
+          },
+        ],
+      },
+      palavrasChave: [],
+    };
+    const menuId = await naMinhaConta(async (tx) => {
+      await registrarEstadoConexao(tx, unidadeId, { status: 'conectado', numero: null });
+      return (await tx.botMenu.create({ data: { unidadeId, status: 'publicado', menu } })).id;
+    });
+    try {
+      const falar = async (texto: string) => {
+        const r = await atenderMensagem(prisma, evento(texto, tel), { appUrl: APP, agora });
+        if (r.tipo !== 'respondida') throw new Error(r.tipo);
+        return naMinhaConta(async (tx) => {
+          const ms = await tx.mensagem.findMany({ where: { id: { in: r.saidas } } });
+          return r.saidas.map((id) => ms.find((m) => m.id === id)!);
+        });
+      };
+      await falar('oi');
+      const c = await falar('1');
+      expect(c.map((m) => [m.texto, m.fotoId, m.arquivoNome])).toEqual([
+        ['Segue:', null, null],
+        ['📄 Cardápio.pdf', pdfId, 'Cardápio.pdf'],
+        ['Digite 0 para ver o menu.', null, null],
+      ]);
+
+      await falar('0');
+      expect((await falar('2')).map((m) => m.texto)).toEqual(['Qual o seu e-mail?']);
+      await falar('é pedro@zap.com.br');
+      const ficha = await naMinhaConta((tx) =>
+        tx.cliente.findFirstOrThrow({ where: { telefone: tel }, include: { notas: true } }),
+      );
+      expect(ficha.email).toBe('pedro@zap.com.br');
+      expect(ficha.notas.map((n) => n.texto)).toEqual([
+        'E-mail: pedro@zap.com.br (respondeu no WhatsApp)',
+      ]);
+    } finally {
+      await naMinhaConta((tx) => tx.botMenu.delete({ where: { id: menuId } }));
+    }
+  });
+});

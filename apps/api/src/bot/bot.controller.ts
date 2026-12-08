@@ -14,6 +14,10 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   automacoesSchema,
+  envioAnexoMenuSchema,
+  MAXIMO_BYTES_PDF_MENU,
+  type AnexoOpcao,
+  type EnvioAnexoMenu,
   dataLocal,
   escopoBotSchema,
   fluxoAnuncioSchema,
@@ -48,6 +52,9 @@ import { Consulta, Corpo } from '../comum/validacao.js';
 import { z } from 'zod';
 import { BotService } from './bot.service.js';
 import { EmailConfirmadoGuard } from '../auth/email-confirmado.guard.js';
+import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
+import { gravarFoto, gravarFotoWhatsapp, gravarPdfDoMenu, processarFoto } from '../site/fotos.js';
+import { randomUUID } from 'node:crypto';
 
 const periodoAutomacoes = z.object({
   de: z.iso.date().optional(),
@@ -59,7 +66,10 @@ const periodoAutomacoes = z.object({
 @ExigeRecurso('bot', { soEscrita: true })
 @Controller('bot')
 export class BotController {
-  constructor(@Inject(BotService) private readonly servico: BotService) {}
+  constructor(
+    @Inject(BotService) private readonly servico: BotService,
+    @Inject(CONFIGURACAO) private readonly config: Configuracao,
+  ) {}
 
   @Get()
   @Papeis(...GESTAO)
@@ -77,6 +87,27 @@ export class BotController {
   })
   salvar(@Corpo(menuBotSchema) menu: MenuBot, @Consulta(escopoBotSchema) e: EscopoBotEntrada) {
     return this.servico.salvarRascunho(menu, e.unidadeId ?? null);
+  }
+
+  @Post('anexos')
+  @Papeis('dono')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Foto ou PDF para mandar junto da resposta de uma opção do menu (vai no rascunho ao salvar)',
+  })
+  async enviarAnexo(@Corpo(envioAnexoMenuSchema) e: EnvioAnexoMenu): Promise<AnexoOpcao> {
+    const id = randomUUID();
+    if (e.tipo === 'application/pdf') {
+      await gravarPdfDoMenu(this.config.fotosDir, id, e.dados, MAXIMO_BYTES_PDF_MENU);
+      const base = e.nome.replace(/^.*[\\/]/, '').trim() || 'Arquivo';
+      return { id, tipo: 'pdf', nome: /\.pdf$/i.test(base) ? base : `${base}.pdf` };
+    }
+    // A foto é refeita como as do site (sem os dados da câmera) e ganha o JPEG do WhatsApp.
+    const foto = await processarFoto(e.dados);
+    await gravarFoto(this.config.fotosDir, id, foto);
+    await gravarFotoWhatsapp(this.config.fotosDir, id, foto);
+    return { id, tipo: 'imagem', nome: '' };
   }
 
   @Delete('menu/rascunho')

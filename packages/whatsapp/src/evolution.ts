@@ -196,4 +196,26 @@ export class ProvedorEvolution implements ProvedorWhatsApp {
     );
     return { idExterno: r.key?.id ?? null };
   }
+
+  async enviarDocumento(
+    instancia: string,
+    telefone: string,
+    pdfBase64: string,
+    nomeArquivo: string,
+    opcoes?: { digitandoMs?: number },
+  ) {
+    const r = await this.api<{ key?: { id?: string } }>(
+      'POST',
+      `/message/sendMedia/${encodeURIComponent(instancia)}`,
+      {
+        number: telefone,
+        mediatype: 'document',
+        mimetype: 'application/pdf',
+        fileName: /\.pdf$/i.test(nomeArquivo) ? nomeArquivo : `${nomeArquivo}.pdf`,
+        media: pdfBase64,
+        ...(opcoes?.digitandoMs ? { delay: Math.round(opcoes.digitandoMs) } : {}),
+      },
+    );
+    return { idExterno: r.key?.id ?? null };
+  }
 }

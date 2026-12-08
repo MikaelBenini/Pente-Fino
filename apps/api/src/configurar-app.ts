@@ -40,6 +40,14 @@ export function configurarApp(app: INestApplication): Configuracao {
   express.set('trust proxy', config.trustProxy ? 1 : false);
   express.use(contextoDaRequisicao);
   // Até 1 MB, como a ponte do painel: a foto do site (lote 7c) chega reduzida, em base64.
+  // Foto ou PDF da opção do menu do bot (ADR 0025): até 4 MB, que em base64 passa de 5 MB.
+  // O primeiro parser só lê essa rota; o de 1 MB pula o corpo já lido.
+  express.useBodyParser('json', {
+    limit: '6mb',
+    type: (req: { url?: string; headers: Record<string, unknown> }) =>
+      !!req.url?.startsWith('/bot/anexos') &&
+      String(req.headers['content-type'] ?? '').includes('application/json'),
+  });
   express.useBodyParser('json', { limit: '1mb' });
   express.enableCors({ origin: config.appUrl, credentials: true });
   express.enableShutdownHooks();

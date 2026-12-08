@@ -38,7 +38,7 @@
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
 | [BotSessao](#botsessao) | `bot_sessao` | 10 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
-| [Mensagem](#mensagem) | `mensagem` | 17 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
+| [Mensagem](#mensagem) | `mensagem` | 18 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
 | [BotMenu](#botmenu) | `bot_menu` | 9 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
@@ -1222,6 +1222,7 @@ Tabela `mensagem`. Mensagens do WhatsApp, recebidas e enviadas. Histórico no pe
 | peloCelular | Boolean | sim | A equipe respondeu pelo WhatsApp do celular, fora do sistema.; padrão false; coluna `pelo_celular` |
 | proativa | Boolean | sim | Automática para quem não escreveu nas últimas 24 h: conta no limite diário do número.; padrão false |
 | fotoId | String | não | Foto do item do catálogo (sai como imagem, com o texto na legenda). Nulo = só texto.; coluna `foto_id` |
+| arquivoNome | String | não | Arquivo do menu em PDF (ADR 0025, etapa 3): sai como documento com este nome (FOTOS_DIR/<foto_id>.pdf).; coluna `arquivo_nome` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |

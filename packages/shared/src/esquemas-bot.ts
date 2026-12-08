@@ -4,10 +4,13 @@ import type { StatusConexaoWhatsapp } from './filas.js';
 import { PASSOS_AGENDA } from './agendar-bot.js';
 import {
   ACOES_BOT,
+  CAMPOS_GUARDADOS,
   MAXIMO_OPCOES,
   MAXIMO_PALAVRAS_GRUPO,
   TIPOS_MENSAGEM_BOT,
   VARIAVEIS_BOT,
+  type AnexoOpcao,
+  type CampoGuardado,
   type GrupoPalavrasChave,
   type MensagensBot,
   type MenuBot,
@@ -32,6 +35,17 @@ const opcaoSchema: z.ZodType<OpcaoMenu> = z.object({
   get submenu() {
     return menuNoSchema.nullable();
   },
+  // Etapa 3 do fluxo (ADR 0025): opcionais, o menu salvo antes continua valendo.
+  anexo: z
+    .object({
+      id: z.uuid(),
+      tipo: z.enum(['imagem', 'pdf']),
+      nome: z.string().trim().max(80),
+    })
+    .nullable()
+    .optional(),
+  guardar: z.enum(CAMPOS_GUARDADOS).nullable().optional(),
+  irPara: z.string().trim().max(40).nullable().optional(),
 });
 
 const menuNoSchema: z.ZodType<MenuNo> = z.object({
@@ -51,6 +65,22 @@ const grupoSchema: z.ZodType<GrupoPalavrasChave> = z.object({
 });
 
 /** Rascunho: pode estar incompleto. Para publicar, `validarMenu` tem que voltar vazio. */
+/** PDF do menu: até 4 MB (cardápio, tabela). A foto segue o limite das fotos do site. */
+export const MAXIMO_BYTES_PDF_MENU = 4 * 1024 * 1024;
+
+/** Foto ou PDF para a opção do menu (ADR 0025, etapa 3), em base64. */
+export const envioAnexoMenuSchema = z.object({
+  tipo: z.enum(['image/webp', 'image/jpeg', 'image/png', 'application/pdf']),
+  nome: z.string().trim().max(80).default(''),
+  dados: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/, { error: 'Arquivo inválido.' })
+    .max(Math.ceil((MAXIMO_BYTES_PDF_MENU * 4) / 3) + 4, {
+      error: 'Arquivo grande demais: até 4 MB.',
+    }),
+});
+export type EnvioAnexoMenu = z.infer<typeof envioAnexoMenuSchema>;
+
 export const menuBotSchema: z.ZodType<MenuBot> = z.object({
   menu: menuNoSchema,
   palavrasChave: z.array(grupoSchema).max(30, { error: 'No máximo 30 grupos de palavras-chave.' }),
@@ -134,6 +164,15 @@ const sessaoSchema: z.ZodType<SessaoBot> = z.object({
   menuNaTela: z.boolean().optional(),
   avisouAudio: z.boolean().optional(),
   agradeceu: z.boolean().optional(),
+  // "Perguntar e guardar" em andamento (etapa 3 do fluxo): o Testar segue a pergunta.
+  pergunta: z
+    .object({
+      opcaoId: id,
+      campo: z.enum(CAMPOS_GUARDADOS),
+      rotulo: z.string().max(80),
+      erros: z.number().int().min(0).max(5).optional(),
+    })
+    .optional(),
 });
 
 export const simularBotSchema = z.object({
@@ -357,6 +396,11 @@ export type EscopoBotEntrada = z.infer<typeof escopoBotSchema>;
 
 export interface RespostaSimulacao {
   respostas: string[];
+  /** Foto ou PDF da opção (etapa 3 do fluxo) e o que sai depois deles. */
+  anexos?: AnexoOpcao[];
+  respostasDepois?: string[];
+  /** O que o bot guardaria na ficha (no teste, nada é gravado). */
+  dado?: { campo: CampoGuardado; valor: string; rotulo: string };
   sessao: SessaoBot;
   acao: string | null;
   consentimento: boolean | null;

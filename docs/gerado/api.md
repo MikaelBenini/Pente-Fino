@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-400 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+401 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -148,6 +148,7 @@
 | --- | --- | --- | --- |
 | GET | `/bot` | GESTAO | Menu publicado e rascunho, mensagens prontas e horário de cada unidade |
 | PUT | `/bot/menu` | dono | Salvar o rascunho do menu (pode estar incompleto; volta os problemas) |
+| POST | `/bot/anexos` | dono | Foto ou PDF para mandar junto da resposta de uma opção do menu (vai no rascunho ao salvar) |
 | DELETE | `/bot/menu/rascunho` | dono | Descartar o rascunho |
 | POST | `/bot/menu/publicar` | dono | Publicar o rascunho (só sem problemas); o anterior fica guardado |
 | POST | `/bot/menu/restaurar` | dono | Voltar à versão publicada antes desta |
