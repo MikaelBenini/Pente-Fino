@@ -246,7 +246,6 @@ function BalaoDoMenu({
           type="button"
           disabled={leitura}
           onClick={() => onAbrir(lugarDoMenu)}
-          aria-label={`${principal ? 'Menu principal' : 'Submenu'}: ${texto || 'sem texto'}. Editar o texto`}
           className="flex flex-col items-start gap-1 rounded-md p-1 text-left hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco disabled:hover:bg-transparent"
         >
           <span className="text-xs font-medium text-tinta-suave">
@@ -255,6 +254,7 @@ function BalaoDoMenu({
           <span className={cn('whitespace-pre-line', !texto && 'text-tinta-suave italic')}>
             {texto || 'Escreva o texto acima das opções'}
           </span>
+          <span className="sr-only">Editar o texto</span>
         </button>
         <Problemas lista={problemasDoMenu} />
         <ol className="flex flex-col gap-1">

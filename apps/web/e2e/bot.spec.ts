@@ -127,7 +127,9 @@ test('gestor vê e testa, mas não edita o menu', async ({ page }) => {
     visivel(page.getByText('Só o dono edita o menu. Você pode ver e testar como o bot responde.')),
   ).toBeVisible();
   // No fluxo, os balões ficam só para ver.
-  await expect(visivel(page.getByRole('button', { name: /^Menu principal:/ }))).toBeDisabled();
+  await expect(
+    visivel(page.getByRole('button', { name: /^Menu principal, depois das boas-vindas/ })),
+  ).toBeDisabled();
   // O menu abre no fluxo (ADR 0025); este teste usa a lista.
   await visivel(page.getByRole('radio', { name: 'Lista' })).click();
   await expect(visivel(page.getByLabel('Nome na lista')).first()).toBeDisabled();
