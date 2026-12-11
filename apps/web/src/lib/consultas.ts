@@ -391,12 +391,20 @@ export const useMensagensCliente = (clienteId: string | null, ativo: boolean) =>
 
 export const chaveConversas = ['conversas'] as const;
 
-/** Lista da unidade; consulta a cada 15 s para a fila de quem espera atendente andar sozinha. */
-export const useConversas = (unidade: string, ativo = true) =>
+/**
+ * Lista da unidade; consulta a cada 15 s para a fila de quem espera atendente andar sozinha.
+ * `canal: 'instagram'` = só o Direct (aba Instagram).
+ */
+export const useConversas = (unidade: string, ativo = true, canal?: 'instagram') =>
   useQuery({
-    queryKey: [...chaveConversas, 'lista', unidade],
-    queryFn: () =>
-      api<ListaConversas>(`conversas${unidade !== 'todas' ? `?unidadeId=${unidade}` : ''}`),
+    queryKey: [...chaveConversas, 'lista', unidade, canal ?? 'conversas'],
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (unidade !== 'todas') q.set('unidadeId', unidade);
+      if (canal) q.set('canal', canal);
+      const s = q.toString();
+      return api<ListaConversas>(`conversas${s ? `?${s}` : ''}`);
+    },
     enabled: ativo,
     refetchInterval: 15_000,
   });

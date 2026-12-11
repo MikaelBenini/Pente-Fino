@@ -24,6 +24,7 @@ export const ROTAS_DO_APP = [
   'financeiro',
   'hoje',
   'inicio',
+  'instagram',
   'lancamento',
   'mentoria',
   'metas',

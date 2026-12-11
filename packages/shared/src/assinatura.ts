@@ -17,7 +17,7 @@ import {
 } from './planos.js';
 import type { DataISO } from './vigencia.js';
 import { automacoesIncluidasNaLicenca, type Licenca } from './licencas.js';
-import { valorDoInstagram } from './instagram.js';
+import { valorDoInstagram, type LugarDirect } from './instagram.js';
 
 /** Dias depois do vencimento em que a conta segue normal, só com aviso. */
 export const TOLERANCIA_ATRASO_DIAS = 5;
@@ -54,8 +54,10 @@ export interface EstadoDaConta extends EstadoAssinatura {
   experimentaAte: string | null;
   /** Quando a conta foi criada (ISO): o convite do Agenda espera 30 dias. */
   contaDesde: string;
-  /** Tem conta do Instagram conectada (ADR 0026): Conversas abre para o Direct mesmo sem o bot. */
+  /** Tem conta do Instagram conectada (ADR 0026): a aba Instagram e o Direct. */
   instagram?: boolean;
+  /** Onde as conversas do Direct aparecem: em Conversas também ou só na aba Instagram. */
+  directEm?: LugarDirect;
 }
 
 const dias = (de: DataISO, ate: DataISO) =>

@@ -15,9 +15,7 @@ test('teste vencido: aviso em toda tela, aba Assinatura e nada grava', async ({ 
   await expect(aviso).toBeVisible();
   await aviso.getByRole('link', { name: 'Ver assinatura' }).click();
   await expect(page).toHaveURL(/\/configuracoes\?aba=assinatura$/);
-  await expect(
-    page.getByRole('tab', { name: 'Assinatura' }).filter({ visible: true }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Assinatura', level: 2 }).first()).toBeVisible();
   await expect(page.getByText('Teste terminado').filter({ visible: true })).toBeVisible();
 
   // Tentar gravar mostra a explicação, sem apagar nada.

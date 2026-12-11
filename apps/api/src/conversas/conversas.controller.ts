@@ -42,9 +42,9 @@ export class ConversasController {
     summary: 'Conversas da unidade: quem espera atendente primeiro, depois as mais recentes',
   })
   listar(
-    @Consulta(listarConversasSchema) { unidadeId }: z.infer<typeof listarConversasSchema>,
+    @Consulta(listarConversasSchema) { unidadeId, canal }: z.infer<typeof listarConversasSchema>,
   ): Promise<ListaConversas> {
-    return this.servico.listar(unidadeId);
+    return this.servico.listar(unidadeId, canal);
   }
 
   @Get('cliente/:clienteId')

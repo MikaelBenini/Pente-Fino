@@ -15,3 +15,4 @@ export * from './marcador.js';
 export * from './modal-confirmacao.js';
 export * from './selecao.js';
 export * from './tabela-editavel.js';
+export * from './secoes-agrupadas.js';

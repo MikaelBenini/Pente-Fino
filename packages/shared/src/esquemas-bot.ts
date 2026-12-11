@@ -466,6 +466,8 @@ export interface DiagnosticoSimulacao {
 
 export const listarConversasSchema = z.object({
   unidadeId: z.uuid({ error: 'Unidade inválida.' }).optional(),
+  /** Aba Instagram: só o Direct. Sem o canal (tela Conversas), o Direct entra se o dono quis. */
+  canal: z.enum(['instagram']).optional(),
 });
 
 // ─── Mensagem para um cliente, pelo bot ou pelo link ──────────────────────

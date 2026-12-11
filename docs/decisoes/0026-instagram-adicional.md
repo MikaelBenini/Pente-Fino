@@ -56,3 +56,14 @@ Na Meta:
 - A venda em escala depende da revisão da Meta e da verificação da empresa. Antes disso, só as
   contas testadoras.
 - Reels, vídeo, comentários e números da conta ficam fora desta decisão (fase I6, só se pedirem).
+
+## Atualização de 11/12/2026: aba Instagram
+
+Pedido do dono: quem só cuida do Instagram não deve ter o Direct misturado com o WhatsApp. O
+Instagram ganha uma aba própria no menu (`/instagram`), com o Direct, a conta e o bot de cada
+unidade (só o dono) e as regras da Meta; as postagens (I4) entram nela. O Direct na aba é o mesmo
+painel da tela Conversas filtrado pelo canal (`PainelConversas canal="instagram"`, `GET
+/conversas?canal=instagram`), não uma segunda tela. O dono escolhe onde o Direct aparece
+(`conta.instagram_direct_em`): em Conversas também (padrão, como era) ou só na aba Instagram;
+nesse caso a tela Conversas, a contagem de "esperando" e o menu sem o bot ficam só com o WhatsApp.
+A conexão saiu de Configurações e a escolha do bot no Direct saiu da tela Bot.

@@ -280,9 +280,10 @@ export function avisoClienteEsperando(d: {
     tipo: 'cliente_esperando',
     titulo: `${d.cliente} espera resposta no ${instagram ? 'Instagram' : 'WhatsApp'}`,
     texto: instagram
-      ? `Escreveu no Direct há ${d.minutos} min e ninguém respondeu ainda. Responda em Conversas (a Meta só deixa responder até 24 horas).`
+      ? `Escreveu no Direct há ${d.minutos} min e ninguém respondeu ainda. Responda na aba Instagram (a Meta só deixa responder até 24 horas).`
       : `Pediu atendente há ${d.minutos} min e ninguém respondeu ainda. Responda em Conversas.`,
-    link: '/conversas',
+    // A aba Instagram mostra o Direct sempre (Conversas, só se o dono quiser).
+    link: instagram ? '/instagram' : '/conversas',
     chave: `esperando:${d.sessaoId}:${d.desde}`,
   };
 }

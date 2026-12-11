@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirSecao } from './secao';
 
 // Etapa 6D nas telas: link público, cadastro + configuração guiada, importação, impressão e exportação.
 const SENHA = 'pentefino123';
@@ -180,7 +181,7 @@ test('dono importa clientes com prévia e relatório de erros', async ({ page },
   test.skip(info.project.name === 'celular', 'importação no computador');
   await entrar(page, 'dono@demo.pentefino.dev');
   await page.goto('/configuracoes');
-  await page.getByRole('tab', { name: 'Importar planilha' }).click();
+  await abrirSecao(page, 'Importar planilha');
   const csv = `nome;telefone;email;aniversario\nImportado A ${sufixo};(11) 9${String(Date.now()).slice(-8)};;10/05/1990\nImportado B ${sufixo};123;;\n`;
   await page
     .locator('#importar-arquivo')

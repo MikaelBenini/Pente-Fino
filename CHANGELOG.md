@@ -9,6 +9,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo
 
+- Aba Instagram no menu: o Direct, a conta conectada e quando o bot responde (antes em Configurações e na tela Bot) e as regras da Meta explicadas. O dono escolhe se as conversas do Direct aparecem também em Conversas ou só na aba Instagram, para não misturar com o WhatsApp.
+- Configurações separadas por setores (O negócio, Agendamento online, Sua conta), cada opção com uma linha dizendo o que tem dentro; no celular, uma lista de escolha.
 - Bot no Instagram: na tela Bot, aba Conexão, o dono escolhe se o bot responde também no Direct (não, sempre ou só fora do horário; começa desligado). É o mesmo menu do WhatsApp, só para quem escreveu e até 24 horas depois; pelo Instagram o bot manda o link de agendamento em vez de marcar pela conversa, e foto e PDF do menu vão como link. O assistente com IA, se ligado, responde preços e chama a equipe. O simulador ganhou "Como no Instagram".
 - Configurações → Instagram: o dono conecta o Instagram de cada unidade colando o token gerado no aplicativo da Meta (o token fica cifrado e não aparece de novo) e vê quando chegou o último aviso da Meta. O webhook do aplicativo do Pente Fino na Meta fica em `/webhooks/instagram` (verificação e assinatura). Ler e responder o Direct vem na próxima etapa.
 - Instagram adicional na assinatura: cada conta conectada soma R$ 10,00 por mês (incluído no Pro e no Premium). A tela mostra o preço antes de conectar, a Assinatura mostra "Com o Instagram", e conectar ou desconectar muda o valor da cobrança automática na hora.

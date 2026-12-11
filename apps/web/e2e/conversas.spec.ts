@@ -13,8 +13,8 @@ test('recepção vê o aviso, abre a conversa de quem pediu atendente e lê as m
   page,
 }) => {
   await entrar(page, 'recepcao.centro@demo.pentefino.dev');
-  const aviso = page.getByRole('status').filter({ hasText: 'esperando atendente no WhatsApp' });
-  await expect(aviso).toContainText('1 cliente está esperando atendente');
+  const aviso = page.getByRole('status').filter({ hasText: 'esperando resposta' });
+  await expect(aviso).toContainText('1 cliente está esperando resposta');
   await aviso.getByRole('link', { name: 'Abrir conversas' }).click();
   await expect(page).toHaveURL(/\/conversas$/);
   await expect(aviso).toHaveCount(0);

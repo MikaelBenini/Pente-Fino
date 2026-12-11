@@ -5,6 +5,7 @@ import {
   recursoDaConta,
   type EstadoDaConta,
   type Recurso,
+  lerLugarDirect,
 } from '@pente-fino/shared';
 import type { Prisma } from './generated/prisma/client.js';
 
@@ -22,6 +23,7 @@ export async function estadoAssinatura(
       licenca: true,
       experimentaBasicoAte: true,
       criadoEm: true,
+      instagramDirectEm: true,
     },
   });
   const faturas = await tx.faturaAssinatura.findMany({
@@ -43,6 +45,7 @@ export async function estadoAssinatura(
     experimentaAte: conta.experimentaBasicoAte?.toISOString() ?? null,
     contaDesde: conta.criadoEm.toISOString(),
     instagram: (await tx.instagramConexao.count()) > 0,
+    directEm: lerLugarDirect(conta.instagramDirectEm),
   };
 }
 

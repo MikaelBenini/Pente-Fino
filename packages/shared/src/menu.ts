@@ -3,6 +3,7 @@
 import type { Papel } from './papeis.js';
 import { temRecurso, type PlanoConta, type Recurso } from './planos.js';
 import type { Funcao } from './vocabulario.js';
+import type { LugarDirect } from './instagram.js';
 
 export type IdMenu =
   | 'inicio'
@@ -29,6 +30,7 @@ export type IdMenu =
   | 'comissoes'
   | 'bot'
   | 'conversas'
+  | 'instagram'
   | 'configuracoes'
   | 'perfil'
   | 'ajuda';
@@ -99,6 +101,8 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     rota: '/conversas',
     papeis: BALCAO,
   },
+  // ADR 0026: tudo do Instagram (conta, bot no Direct, o Direct e depois as postagens).
+  { id: 'instagram', rotulo: 'Instagram', rota: '/instagram', papeis: BALCAO },
   {
     id: 'configuracoes',
     rotulo: 'Configurações',
@@ -154,17 +158,23 @@ export function menuDasFuncoes<T extends { id: string }>(
   });
 }
 
-/** O menu sem as telas que o plano (com as Automações à parte) não traz. */
+/**
+ * O menu sem as telas que o plano (com as Automações à parte) não traz. Instagram (ADR 0026): a
+ * aba Instagram aparece para dono e gestor sempre (é onde se conecta e onde se vê o preço) e para
+ * a recepção só com uma conta conectada; Conversas abre para o Direct mesmo sem o bot no plano,
+ * salvo se o dono escolheu ver o Direct só na aba Instagram.
+ */
 export function menuDoPlano(
   menu: readonly ItemMenu[],
   plano: PlanoConta,
   automacoes = false,
-  /** Instagram conectado (ADR 0026): o Direct fica em Conversas, mesmo sem o bot no plano. */
-  instagram = false,
+  instagram: { conectado?: boolean; directEm?: LugarDirect; gestao?: boolean } = {},
 ): ItemMenu[] {
   return menu.filter((i) => {
+    if (i.id === 'instagram') return !!instagram.conectado || !!instagram.gestao;
     const r = RECURSO_DA_TELA[i.id];
-    if (i.id === 'conversas' && instagram) return true;
+    if (i.id === 'conversas' && instagram.conectado && instagram.directEm !== 'instagram')
+      return true;
     return !r || temRecurso(plano, r, automacoes);
   });
 }
@@ -201,7 +211,11 @@ const BOLINHAS_GESTAO: readonly { id: IdBolinha; rotulo: string; itens: readonly
     rotulo: 'Lançar o dia',
     itens: ['inicio', 'dia', 'agenda', 'checkin', 'turmas', 'comandas', 'lancamento', 'caixa'],
   },
-  { id: 'atendimento', rotulo: 'Atendimento', itens: ['clientes', 'conversas', 'bot', 'pagina'] },
+  {
+    id: 'atendimento',
+    rotulo: 'Atendimento',
+    itens: ['clientes', 'conversas', 'instagram', 'bot', 'pagina'],
+  },
   { id: 'financeiro', rotulo: 'Financeiro', itens: ['financeiro', 'mentoria'] },
   { id: 'relatorios', rotulo: 'Relatórios', itens: ['resultados'] },
   {

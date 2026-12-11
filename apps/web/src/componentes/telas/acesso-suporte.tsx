@@ -41,11 +41,9 @@ export function AcessoSuporte() {
   }
 
   return (
-    <section aria-labelledby="titulo-acesso-suporte" className="flex max-w-2xl flex-col gap-4">
+    // O título vem da seção de Configurações (SecoesAgrupadas).
+    <div className="flex max-w-2xl flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="titulo-acesso-suporte" className="text-xl font-semibold">
-          Acesso do suporte
-        </h2>
         <p className="text-tinta-suave">
           Precisa de ajuda? Libere a equipe do Pente Fino para ver o seu painel por{' '}
           {HORAS_LIBERACAO_SUPORTE} horas, sem passar a senha. É só leitura: ninguém grava nada, e
@@ -77,6 +75,6 @@ export function AcessoSuporte() {
         }
       </Estado>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
-    </section>
+    </div>
   );
 }

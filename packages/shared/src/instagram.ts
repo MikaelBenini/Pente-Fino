@@ -102,6 +102,8 @@ export interface ConexaoInstagram {
   conectada: {
     usuario: string;
     status: 'conectado' | 'desconectado';
+    /** Quando o bot responde no Direct desta conta (I3). */
+    botModo: ModoBotInstagram;
     tokenExpiraEm: string | null;
     ultimoWebhookEm: string | null;
     conectadaEm: string;
@@ -114,6 +116,8 @@ export interface EstadoInstagram {
   webhook: { url: string; pronto: boolean };
   /** Quanto cada conta soma por mês (centavos, no ciclo da conta); 0 quando o plano já o traz. */
   preco: { incluso: boolean; porConta: number };
+  /** Onde as conversas do Direct aparecem (conta toda). */
+  directEm: LugarDirect;
   unidades: ConexaoInstagram[];
 }
 
@@ -180,3 +184,28 @@ export function textosDoDirect(r: SaidasDoBot, appUrl: string): string[] {
     ...(r.respostasDepois ?? []),
   ].filter((t) => t.trim() !== '');
 }
+
+// ─── Aba Instagram (ADR 0026): onde as conversas do Direct aparecem ─────────
+
+/**
+ * "conversas": junto com o WhatsApp na tela Conversas (padrão) e também na aba Instagram;
+ * "instagram": só na aba Instagram (quem só cuida do Instagram não mistura com o WhatsApp).
+ */
+export const LUGARES_DIRECT = ['conversas', 'instagram'] as const;
+export type LugarDirect = (typeof LUGARES_DIRECT)[number];
+
+export const ROTULO_LUGAR_DIRECT: Record<LugarDirect, string> = {
+  conversas: 'Em Conversas, junto com o WhatsApp (e aqui)',
+  instagram: 'Só aqui na aba Instagram',
+};
+
+export const lugarDirectSchema = z.object({
+  lugar: z.enum(LUGARES_DIRECT, { error: 'Escolha onde as conversas do Direct aparecem.' }),
+});
+export type LugarDirectEntrada = z.infer<typeof lugarDirectSchema>;
+
+export const lerLugarDirect = (v: string | null | undefined): LugarDirect =>
+  v === 'instagram' ? 'instagram' : 'conversas';
+
+/** A tela Conversas mostra o Direct? (a aba Instagram mostra sempre). */
+export const directEmConversas = (lugar: LugarDirect) => lugar === 'conversas';

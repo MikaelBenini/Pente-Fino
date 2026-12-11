@@ -160,7 +160,11 @@ export function Casca({ children }: { children: ReactNode }) {
           completo,
           planoDosRecursos(situacao.plano, situacao.experimentaAte, new Date()),
           situacao.automacoes,
-          situacao.instagram,
+          {
+            conectado: situacao.instagram,
+            directEm: situacao.directEm,
+            gestao: papeis.some((p) => p === 'dono' || p === 'gestor'),
+          },
         )
       : completo;
     const gestao = papeis.some((p) => p === 'dono' || p === 'gestor');
@@ -350,7 +354,7 @@ function TopoComputador() {
       >
         <Icone aria-hidden className="menu-icone size-[1.125rem]" strokeWidth={1.75} />
         {item.rotulo}
-        {item.id === 'conversas' && <Contador n={esperando} />}
+        <Contador n={esperandoNaTela(esperando, item.id)} />
       </Link>
     );
   };
@@ -388,7 +392,7 @@ function TopoComputador() {
           {bolinhas.map((b) => {
             const Icone = ICONES_BOLINHA[b.id];
             const marcada = !abaBloqueados && atual?.id === b.id;
-            const temConversas = b.itens.some((i) => i.id === 'conversas');
+            const temConversas = b.itens.some((i) => i.id === 'conversas' || i.id === 'instagram');
             const primeiro = b.itens[0]!;
             return (
               <li key={b.id}>
@@ -411,7 +415,7 @@ function TopoComputador() {
                   >
                     <Icone aria-hidden className="size-5" strokeWidth={marcada ? 2 : 1.75} />
                     {temConversas && (
-                      <Contador n={esperando} className="absolute -top-1.5 -right-1.5" />
+                      <Contador n={esperando.total} className="absolute -top-1.5 -right-1.5" />
                     )}
                   </span>
                   {b.rotulo}
@@ -887,7 +891,7 @@ function MenuInferior() {
           {bolinhas.map((b) => {
             const Icone = ICONES_BOLINHA[b.id];
             const marcada = atual?.id === b.id;
-            const temConversas = b.itens.some((i) => i.id === 'conversas');
+            const temConversas = b.itens.some((i) => i.id === 'conversas' || i.id === 'instagram');
             const conteudo = (
               <>
                 <span
@@ -898,7 +902,7 @@ function MenuInferior() {
                 >
                   <Icone aria-hidden className="size-5" strokeWidth={marcada ? 2 : 1.75} />
                   {temConversas && (
-                    <Contador n={esperando} className="absolute -top-1 -right-0.5" />
+                    <Contador n={esperando.total} className="absolute -top-1 -right-0.5" />
                   )}
                 </span>
                 <span className="max-w-full truncate">{b.rotulo}</span>
@@ -945,7 +949,7 @@ function FolhaBolinha({
   onFechar,
 }: {
   bolinha: Bolinha | null;
-  esperando: number;
+  esperando: { conversas: number; instagram: number };
   onFechar: () => void;
 }) {
   const pathname = usePathname();
@@ -995,7 +999,7 @@ function FolhaBolinha({
                       strokeWidth={1.75}
                     />
                     {item.rotulo}
-                    {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
+                    <Contador n={esperandoNaTela(esperando, item.id)} className="ml-auto" />
                   </Link>
                 </li>
               );
@@ -1024,7 +1028,12 @@ function BotaoConta() {
       >
         <CircleUserRound aria-hidden className="size-5" />
       </button>
-      <FolhaMais aberta={aberta} itens={fixos} esperando={0} onFechar={() => setAberta(false)} />
+      <FolhaMais
+        aberta={aberta}
+        itens={fixos}
+        esperando={{ conversas: 0, instagram: 0 }}
+        onFechar={() => setAberta(false)}
+      />
     </>
   );
 }
@@ -1037,7 +1046,7 @@ function FolhaMais({
 }: {
   aberta: boolean;
   itens: ItemMenu[];
-  esperando: number;
+  esperando: { conversas: number; instagram: number };
   onFechar: () => void;
 }) {
   const nomePapel = useNomePapel();
@@ -1097,7 +1106,7 @@ function FolhaMais({
                         strokeWidth={1.75}
                       />
                       {item.rotulo}
-                      {item.id === 'conversas' && <Contador n={esperando} className="ml-auto" />}
+                      <Contador n={esperandoNaTela(esperando, item.id)} className="ml-auto" />
                     </Link>
                   </li>
                 );
@@ -1276,12 +1285,23 @@ function AvisoAssinatura() {
   );
 }
 
-/** Quantos clientes esperam atendente no WhatsApp (só para quem atende as conversas). */
-function useEsperandoAtendente(): number {
+/**
+ * Quantos clientes esperam resposta, por tela: Conversas (WhatsApp e, se o dono quis, o Direct) e
+ * a aba Instagram (só quando o Direct fica só lá; senão já conta em Conversas).
+ */
+function useEsperandoAtendente(): { total: number; conversas: number; instagram: number } {
   const { menu, unidadeAtiva } = useApp();
+  const situacao = useSituacaoConta().data;
   const atende = menu.some((i) => i.id === 'conversas');
-  return useConversas(unidadeAtiva, atende).data?.aguardando ?? 0;
+  const soNaAba = situacao?.directEm === 'instagram' && menu.some((i) => i.id === 'instagram');
+  const conversas = useConversas(unidadeAtiva, atende).data?.aguardando ?? 0;
+  const instagram = useConversas(unidadeAtiva, soNaAba, 'instagram').data?.aguardando ?? 0;
+  return { total: conversas + instagram, conversas, instagram };
 }
+
+/** O contador de uma tela do menu (Conversas ou Instagram). */
+const esperandoNaTela = (e: { conversas: number; instagram: number }, id: string) =>
+  id === 'conversas' ? e.conversas : id === 'instagram' ? e.instagram : 0;
 
 function Contador({ n, className }: { n: number; className?: string }) {
   if (n <= 0) return null;
@@ -1301,7 +1321,10 @@ function Contador({ n, className }: { n: number; className?: string }) {
 /** Cliente pediu atendente: faixa em qualquer tela até alguém abrir as Conversas. */
 function AvisoConversas() {
   const pathname = usePathname();
-  const n = useEsperandoAtendente();
+  const e = useEsperandoAtendente();
+  const n = e.total;
+  // Só o Direct esperando (e ele fica só na aba Instagram): o aviso leva para lá.
+  const destino = e.conversas === 0 && e.instagram > 0 ? '/instagram' : '/conversas';
   const [preferencias] = usePreferenciasAvisos();
   // Som e notificação só quando aumenta (alguém novo esperando), nunca ao abrir a página.
   const anterior = useRef<number | null>(null);
@@ -1313,13 +1336,11 @@ function AvisoConversas() {
     if (preferencias.notificacao)
       notificar(
         'Cliente esperando atendente',
-        n === 1
-          ? '1 cliente está esperando no WhatsApp.'
-          : `${n} clientes estão esperando no WhatsApp.`,
-        '/conversas',
+        n === 1 ? '1 cliente está esperando resposta.' : `${n} clientes estão esperando resposta.`,
+        destino,
       );
-  }, [n, preferencias]);
-  if (n === 0 || pathname === '/conversas') return null;
+  }, [n, preferencias, destino]);
+  if (n === 0 || pathname === destino) return null;
   return (
     <div
       role="status"
@@ -1329,10 +1350,10 @@ function AvisoConversas() {
         <MessagesSquare aria-hidden className="size-4 shrink-0 text-aviso-texto" />
         <span>
           {n === 1
-            ? '1 cliente está esperando atendente no WhatsApp.'
-            : `${n} clientes estão esperando atendente no WhatsApp.`}
+            ? '1 cliente está esperando resposta.'
+            : `${n} clientes estão esperando resposta.`}
         </span>
-        <Link href="/conversas" className="font-semibold text-acao-texto underline">
+        <Link href={destino} className="font-semibold text-acao-texto underline">
           Abrir conversas
         </Link>
       </p>

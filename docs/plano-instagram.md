@@ -235,8 +235,8 @@ com I2 e I3, porque não depende delas.
 
 ### I3 · Bot no Instagram
 
-- [x] `instagram_conexao.bot_modo`: desligado (padrão), sempre ou só fora do horário. Na tela Bot,
-      aba Conexão, "Responder também no Instagram".
+- [x] `instagram_conexao.bot_modo`: desligado (padrão), sempre ou só fora do horário. Na aba
+      Instagram, "Conta e bot" (antes na tela Bot).
 - [x] `responderNoDirectPeloBot` (o mesmo motor do `atenderMensagem`):
   - mesmo menu, mensagens, palavras-chave, "falar com atendente", "assumir" e "devolver ao bot";
   - sem o convite de avisos e sem o fluxo de anúncio;
@@ -248,6 +248,13 @@ com I2 e I3, porque não depende delas.
       chamar a equipe.
 - [x] Simulador da tela Bot com a opção "Como no Instagram".
 - [x] Testes do motor com o canal e de ponta a ponta.
+
+### Aba Instagram (pedido do dono em 11/12/2026)
+
+- [x] Item Instagram no menu (`/instagram`): Direct, "Conta e bot" (só o dono) e "Como funciona"
+      (regras da Meta). As postagens (I4) entram como mais uma aba.
+- [x] `conta.instagram_direct_em`: o Direct aparece também em Conversas (padrão) ou só na aba.
+- [x] A conexão saiu de Configurações (`?aba=instagram` redireciona).
 
 ### I4 · Postagens
 
