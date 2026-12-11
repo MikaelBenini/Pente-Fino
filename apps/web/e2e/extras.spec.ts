@@ -14,9 +14,10 @@ async function entrar(page: Page, email: string, senha = SENHA) {
 
 /**
  * Dias à frente (pelo calendário de São Paulo) até o próximo dia de expediente. `semSegunda`: a
- * Jardins não abre às segundas (rodar no sábado caía na segunda e não havia horário).
+ * Jardins não abre às segundas (rodar no sábado caía na segunda e não havia horário). `depoisDe`:
+ * o primeiro dia de expediente depois de tantos dias (para pegar o segundo dia útil).
  */
-function diasAteProximoUtil(semSegunda = false): number {
+function diasAteProximoUtil(semSegunda = false, depoisDe = 0): number {
   const hojeSp = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
     new Date(),
   );
@@ -26,7 +27,8 @@ function diasAteProximoUtil(semSegunda = false): number {
     if (
       d.getUTCDay() !== 0 &&
       !(semSegunda && d.getUTCDay() === 1) &&
-      !/-11-(02|15)$/.test(d.toISOString().slice(0, 10))
+      !/-11-(02|15)$/.test(d.toISOString().slice(0, 10)) &&
+      n > depoisDe
     )
       return n;
   }
@@ -292,7 +294,8 @@ test('horário tomado em outra aba: a lista atualiza e pede outro horário', asy
       .click();
     await page
       .getByRole('button', { name: /^(domingo|segunda|terça|quarta|quinta|sexta|sábado), \d+ de / })
-      .nth(diasAteProximoUtil() + 1)
+      // O segundo dia útil (o "+ 1" caía no domingo quando o teste rodava na sexta).
+      .nth(diasAteProximoUtil(false, diasAteProximoUtil()))
       .click();
     await page.getByLabel('Nome').fill(nome);
     await page.getByLabel('WhatsApp').fill(tel);
