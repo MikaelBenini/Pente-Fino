@@ -13,6 +13,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - Instagram adicional na assinatura: cada conta conectada soma R$ 10,00 por mês (incluído no Pro e no Premium). A tela mostra o preço antes de conectar, a Assinatura mostra "Com o Instagram", e conectar ou desconectar muda o valor da cobrança automática na hora.
 - Administração: coluna Instagram na lista de contas; o MRR passa a contar os adicionais (Automações, Agenda e Instagram), como a assinatura cobra, e mostra quanto o Instagram soma.
 - Direct do Instagram na tela Conversas: as mensagens chegam com o ícone do Instagram e o @ do contato, com filtro por canal (Todos, WhatsApp, Instagram). A equipe responde pelo painel dentro da regra da Meta (até 24 horas depois da última mensagem do cliente; depois disso a caixa trava e diz por quê), vê o que foi respondido pelo aplicativo do Instagram e pode "Vincular a um cliente" (existente ou novo). Com o Instagram conectado, Conversas aparece mesmo em plano sem o bot.
+- Política de privacidade: seção Instagram (o que recebemos da Meta, para que serve e como excluir os dados), exigida pela Meta para publicar o aplicativo.
 - O token do Instagram é renovado sozinho antes de vencer (ele dura 60 dias). Se a Meta não aceitar mais o token, o dono recebe o aviso "Instagram desconectado" para conectar de novo.
 
 ### Corrigido (revisão de 08/12/2026)

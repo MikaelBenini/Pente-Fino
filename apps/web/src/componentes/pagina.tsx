@@ -3,7 +3,7 @@
 import { Botao, Carregando, cn, EstadoVazio } from '@pente-fino/ui';
 import { CloudOff } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { ErroApi } from '@/lib/api';
 import { nomeDaUnidade, useApp } from './contexto-app';
 
@@ -208,21 +208,26 @@ export function AcoesDaTela({
  */
 function MaisAcoes({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
-  const [aberto, setAberto] = useState(false);
+  // Ouvintes fixos, conferindo `open` na hora: o evento toggle chega depois do clique, e um Esc
+  // logo após abrir escapava enquanto os ouvintes ainda não estavam registrados.
   useEffect(() => {
-    if (!aberto) return;
     const fora = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) ref.current.open = false;
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
     };
     const tecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !ref.current) return;
+      if (e.key !== 'Escape' || !ref.current?.open) return;
       ref.current.open = false;
       ref.current.querySelector('summary')?.focus();
     };
     // Escolher uma ação recolhe o menu antes de abrir a janela dela.
     const escolheu = (e: MouseEvent) => {
       const alvo = e.target as HTMLElement;
-      if (!ref.current?.contains(alvo) || alvo.closest('summary') || !alvo.closest('a,button'))
+      if (
+        !ref.current?.open ||
+        !ref.current.contains(alvo) ||
+        alvo.closest('summary') ||
+        !alvo.closest('a,button')
+      )
         return;
       ref.current.open = false;
       // O item some com o menu; o foco fica no botão, e a janela aberta o devolve para ele.
@@ -237,13 +242,9 @@ function MaisAcoes({ children }: { children: ReactNode }) {
       document.removeEventListener('pointerdown', fora);
       document.removeEventListener('keydown', tecla);
     };
-  }, [aberto]);
+  }, []);
   return (
-    <details
-      ref={ref}
-      className="relative sm:hidden"
-      onToggle={(e) => setAberto(e.currentTarget.open)}
-    >
+    <details ref={ref} className="relative sm:hidden">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-borda px-3 font-semibold focus-visible:outline-2 focus-visible:outline-foco">
         Mais ações
       </summary>
