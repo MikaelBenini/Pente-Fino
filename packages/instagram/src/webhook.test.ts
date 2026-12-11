@@ -150,6 +150,19 @@ describe('provedores', () => {
     ]);
   });
 
+  it('Meta: limite de uso (429 ou código 4/17/32/613) para na hora, sem tentar o outro caminho', async () => {
+    let chamadas = 0;
+    const busca = (async () => {
+      chamadas++;
+      return new Response(JSON.stringify({ error: { code: 4 } }), { status: 400 });
+    }) as typeof fetch;
+    await expect(new ProvedorInstagramMeta(busca).conta('x')).rejects.toMatchObject({
+      limite: true,
+      tokenRecusado: false,
+    });
+    expect(chamadas).toBe(1);
+  });
+
   it('Meta: token recusado nos dois caminhos vira tokenRecusado', async () => {
     const busca = (async () =>
       new Response(JSON.stringify({ error: { code: 190 } }), { status: 400 })) as typeof fetch;

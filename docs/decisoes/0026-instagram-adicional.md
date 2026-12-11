@@ -47,6 +47,8 @@ Na Meta:
 
 ## Consequências
 
+- As regras da Meta ficam no código e no CI (pedido do dono em 11/12/2026): `podeEnviarNoInstagram` e o tipo `AutorizacaoInstagram`, `partirTextoInstagram`, `ErroInstagram.limite` e a regra 7 do `regras:conferir`. A tabela completa está no plano, em "Regras da Meta que o sistema garante".
+
 - `mensagem.telefone` e `bot_sessao.telefone` ficam opcionais só no canal Instagram (restrição no
   banco), e as consultas do WhatsApp passam a filtrar o canal.
 - `precoPorMes` e `valorDaCobranca` ganham a quantidade de contas do Instagram, e a tabela de

@@ -78,6 +78,32 @@ API, Content Publishing), conferida em 11/12/2026.
   Meta busca a foto por um **endereço público** (JPEG). O contêiner da postagem vence em 24 horas.
 - A Meta exige um caminho para falar com uma pessoa: o "Falar com um atendente" do menu atende.
 
+## Regras da Meta que o sistema garante (pedido do dono em 11/12/2026)
+
+Só para o Instagram; o WhatsApp continua com as regras dele, sem mudança. Cada regra está no
+código e é conferida por teste ou pelo `pnpm regras:conferir` (no CI), para nenhuma etapa
+seguinte conseguir quebrar sem o CI acusar.
+
+| Regra da Meta | Como o sistema garante | Onde |
+| --- | --- | --- |
+| Ninguém escreve primeiro no Direct | Sem mensagem do cliente, não há autorização para enviar | `podeEnviarNoInstagram` (`packages/shared/src/regras-instagram.ts`) |
+| Resposta só até 24 horas depois da última mensagem do cliente | A autorização confere a janela; o bot nunca passa dela | `podeEnviarNoInstagram`, testes em `regras-instagram.test.ts` |
+| Depois de 24 horas, só uma pessoa, até 7 dias, com HUMAN_AGENT e a permissão liberada | Só `quem: 'equipe'` com `humanoLiberado` ganha a marca; o bot nunca | `podeEnviarNoInstagram` |
+| Nada de mensagem proativa (lembrete, campanha, aniversário, promoção) | Sem a mensagem do cliente não há autorização; as automações continuam só no WhatsApp | `AutorizacaoInstagram` (tipo que só a regra cria) |
+| Todo envio passa pela regra | O método de envio do provedor recebe a `AutorizacaoInstagram`; o CI recusa um `enviar...` sem ela | regra 7 do `scripts/conferir-regras.mjs` |
+| Chamadas à Meta num lugar só | Endereço da Meta fora de `packages/instagram` reprova o CI | regra 7 do `scripts/conferir-regras.mjs` |
+| Respeitar os limites de uso (429, códigos 4, 17, 32, 613) | O provedor marca `limite` e para na hora; quem chama espera e tenta depois, nunca insiste | `ehLimiteDaMeta` e `ErroInstagram.limite` (`packages/instagram`) |
+| Texto de até 1.000 bytes por mensagem | Resposta longa vai em partes, sem cortar palavra nem emoji | `partirTextoInstagram` |
+| Até 50 postagens por dia | O limite é lido da Meta (`content_publishing_limit`) antes de publicar (I4) | provedor, fase I4 |
+| Caminho para falar com uma pessoa | "Falar com um atendente" no menu do bot e a conversa em Conversas | motor do bot (I3) |
+| Avisos da Meta são autênticos | Webhook sem a assinatura `X-Hub-Signature-256` do aplicativo volta 401 | `assinaturaMetaValida` |
+| Token protegido | Cifrado com a chave da conta, nunca devolvido nem gravado em log | `chaveDaConta(..., 'instagram')` |
+| Dados apagados quando pedem | Desconectar apaga o token; o pedido de exclusão da Meta apaga as conversas e o vínculo (I5) | `DELETE /instagram/:unidadeId`; I5 |
+
+**O que é do dono, na Meta:** endereço da política de privacidade e da exclusão de dados no
+aplicativo (a Meta pede os dois para publicar), uso só das permissões pedidas na revisão e nada
+de comprar seguidores ou automatizar curtidas e comentários pelo sistema.
+
 ## Arquitetura
 
 ```mermaid
@@ -254,6 +280,9 @@ com I2 e I3, porque não depende delas.
 - [ ] Botão "Conectar com o Instagram" (login da Meta → troca do código pelo token longo no
       servidor), com o campo do token como alternativa.
 - [ ] Pedir a permissão Human Agent para responder até 7 dias.
+- [ ] Exclusão de dados pedida pela Meta (callback de exclusão do aplicativo): apaga as conversas
+      do Instagram e o vínculo da pessoa, com a página de acompanhamento do pedido; e o endereço da
+      política de privacidade no aplicativo.
 
 ## Riscos
 
