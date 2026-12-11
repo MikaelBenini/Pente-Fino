@@ -30,4 +30,14 @@ export interface ProvedorInstagram {
   conta(token: string): Promise<ContaInstagram>;
   /** Liga o webhook do aplicativo a esta conta (campo messages). Falha não impede conectar. */
   assinarWebhook(contaId: string, token: string): Promise<void>;
+  /**
+   * Troca o token de longa duração (60 dias) do login do Instagram por um novo, com mais 60 dias.
+   * Só vale para token com 24 horas ou mais; o do login unificado não se renova por aqui (erro).
+   */
+  renovarToken(token: string, agora?: Date): Promise<TokenRenovado>;
+}
+
+export interface TokenRenovado {
+  token: string;
+  expiraEm: Date;
 }

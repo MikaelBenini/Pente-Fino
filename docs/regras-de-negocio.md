@@ -257,6 +257,20 @@ R$ 5.000 previstos) fecha em −R$ 800.
 Limites e recursos por plano, conferidos pela API (`temRecurso`, `verificarLimite`): tabela
 gerada do código em [gerado/planos.md](gerado/planos.md).
 
+**Instagram adicional** (ADR 0026, `valorDoInstagram`, `instagramCobrado`): cada conta do
+Instagram cadastrada em Configurações → Instagram soma R$ 10,00 por mês (anual R$ 8,25) ao valor
+da assinatura, fora do cupom; no Pro e no Premium vem incluído. A conta conta até o dono clicar em
+Desconectar (mesmo a que a Meta recusou). Com a cobrança automática, conectar e desconectar mudam
+o valor no Asaas na hora; se o Asaas falhar ao conectar, a conexão é desfeita.
+
+> Exemplo: Básico mensal (R$ 79,90) com 1 conta do Instagram = R$ 89,90; desconectou, volta a
+> R$ 79,90. No Pro, com 1 conta, continua R$ 149,90.
+
+**Token do Instagram** (`deveRenovarTokenInstagram`): o token dura 60 dias. A rotina diária
+(5h15) renova o que tem 15 dias ou menos para vencer (só token com 24 horas ou mais). Se a Meta
+recusar o token de vez, a conexão fica "desconectada" e o dono recebe o aviso "Instagram
+desconectado" (central e celular), uma vez por token.
+
 ## 11. Isolamento e privacidade
 
 - Nenhuma conta vê dados de outra (RLS por `conta_id`).

@@ -86,7 +86,7 @@
 | [ReservaTurma](#reservaturma) | `reserva_turma` | 10 | sim | Vaga reservada numa aula (turma + dia); a lista de presença marca presente ou faltou. |
 | [UsoIa](#usoia) | `uso_ia` | 13 | sim | Cada resposta da IA do bot (Fase 4, ADR 0020): tokens e custo, para o limite do mês e o extrato. |
 | [CreditoIa](#creditoia) | `credito_ia` | 8 | sim | Extrato dos créditos de IA (Fase 4): compra soma, consumo subtrai. O saldo é a soma, nunca um contador. |
-| [InstagramConexao](#instagramconexao) | `instagram_conexao` | 12 | sim | Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e nunca volta para a tela. |
+| [InstagramConexao](#instagramconexao) | `instagram_conexao` | 13 | sim | Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e nunca volta para a tela. |
 
 ## Relações
 
@@ -2249,6 +2249,7 @@ Tabela `instagram_conexao`. Conta do Instagram da unidade (ADR 0026). O webhook 
 | usuario | String | sim |  |
 | tokenCifrado | String | sim | coluna `token_cifrado` |
 | tokenExpiraEm | DateTime | não | coluna `token_expira_em` |
+| tokenDesde | DateTime | sim | Quando o token atual foi colado ou renovado (a Meta só renova com 24 horas ou mais).; padrão now(); coluna `token_desde` |
 | status | String | sim | conectado ou desconectado (a Meta recusou o token).; padrão "conectado" |
 | ultimoWebhookEm | DateTime | não | Último aviso da Meta no webhook: mostra na tela que a ligação funciona.; coluna `ultimo_webhook_em` |
 | botModo | String | sim | O bot responde no Instagram: desligado (padrão), sempre ou fora_do_horario.; padrão "desligado"; coluna `bot_modo` |

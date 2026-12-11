@@ -6,6 +6,7 @@ import type { EstadoInstagram } from '@pente-fino/shared';
 import { createHmac, randomInt } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { PROVEDOR_COBRANCA, type ProvedorCobrancaFalso } from '../src/cobranca/provedor.js';
 import { PROVEDOR_INSTAGRAM } from '../src/instagram/provedor.js';
 import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
 
@@ -149,5 +150,49 @@ describe('avisos da Meta (POST)', () => {
       (r.body as EstadoInstagram).unidades.find((x) => x.unidadeId === a.unidadeA)?.conectada,
     ).toBeNull();
     await dono.delete(`/instagram/${a.unidadeA}`).expect(404);
+  });
+});
+
+describe('adicional na assinatura (R$ 10,00 por conta, incluído no Pro e no Premium)', () => {
+  it('Premium: a tela diz que vem no plano e conectar não mexe na assinatura', async () => {
+    const r = await dono.get('/instagram').expect(200);
+    expect((r.body as EstadoInstagram).preco).toEqual({ incluso: true, porConta: 0 });
+  });
+
+  it('Básico com assinatura: conectar soma R$ 10,00 e desconectar tira', async () => {
+    const cobranca = app.get<ProvedorCobrancaFalso>(PROVEDOR_COBRANCA);
+    const espiao = vi.spyOn(cobranca, 'atualizarAssinatura');
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.conta.update({
+        where: { id: a.contaId },
+        data: { plano: 'basico', ciclo: 'mensal', asaasAssinaturaId: `sub_ig_${ig}` },
+      }),
+    );
+    try {
+      const estado = await dono.get('/instagram').expect(200);
+      expect((estado.body as EstadoInstagram).preco).toEqual({ incluso: false, porConta: 1000 });
+      const semInstagram = (await dono.get('/conta/assinatura').expect(200)).body.precoPorMes;
+
+      await dono.put(`/instagram/${a.unidadeA}`).send({ token: token() }).expect(200);
+      const ligado = espiao.mock.calls.at(-1)![1];
+      expect(ligado.descricao).toContain('+ Instagram');
+      const assinatura = (await dono.get('/conta/assinatura').expect(200)).body;
+      expect(assinatura.instagram).toEqual({ contas: 1, incluso: false });
+      expect(assinatura.precoPorMes).toBe(semInstagram + 1000);
+      expect(ligado.valor).toBe(assinatura.precoPorMes);
+
+      await dono.delete(`/instagram/${a.unidadeA}`).expect(200);
+      const desligado = espiao.mock.calls.at(-1)![1];
+      expect(desligado.valor).toBe(semInstagram);
+      expect(desligado.descricao).not.toContain('Instagram');
+    } finally {
+      espiao.mockRestore();
+      await naConta(prisma, a.contaId, (tx) =>
+        tx.conta.update({
+          where: { id: a.contaId },
+          data: { plano: 'premium', asaasAssinaturaId: null },
+        }),
+      );
+    }
   });
 });

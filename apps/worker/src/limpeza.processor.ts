@@ -34,10 +34,13 @@ import {
   type ExecucaoLimpezaNaTela,
   type TipoLimpeza,
   type TrabalhoEmail,
+  type TrabalhoNotificacao,
 } from '@pente-fino/shared';
+import { ProvedorInstagramFalso, ProvedorInstagramMeta } from '@pente-fino/instagram';
 import { Queue, Worker } from 'bullmq';
 import { Banco } from './banco.js';
 import { Batimento } from './batimento.js';
+import { renovarTokensDoInstagram } from './instagram-tokens.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
 type Apagados = Partial<Record<TipoLimpeza, number>>;
@@ -155,6 +158,7 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger('Limpeza');
   private fila?: Queue;
   private emails?: Queue<TrabalhoEmail>;
+  private notificacoes?: Queue<TrabalhoNotificacao>;
   private worker?: Worker;
 
   constructor(
@@ -193,6 +197,19 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
         { name: 'despesas_fixas', data: {} },
       )
       .catch((e: Error) => this.logger.error(`Agendar as despesas fixas: ${e.message}`));
+    // Instagram (ADR 0026): renova o token perto de vencer e avisa o dono do que a Meta recusou.
+    void this.fila
+      .upsertJobScheduler(
+        'instagram-tokens-diaria',
+        { pattern: '15 5 * * *', tz: 'America/Sao_Paulo' },
+        { name: 'instagram_tokens', data: {} },
+      )
+      .catch((e: Error) => this.logger.error(`Agendar os tokens do Instagram: ${e.message}`));
+    this.notificacoes = new Queue<TrabalhoNotificacao>(FILA_NOTIFICACOES, {
+      connection,
+      defaultJobOptions: { removeOnComplete: { count: 1_000 }, removeOnFail: { count: 1_000 } },
+    });
+    const notificacoes = this.notificacoes;
 
     const emails = this.emails;
     this.worker = new Worker(
@@ -209,6 +226,20 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
             }
           }
           return `despesas_fixas: ${total} lançada(s)`;
+        }
+        if (job.name === 'instagram_tokens') {
+          if (!this.config.PLATAFORMA_CHAVE) return 'instagram_tokens: sem PLATAFORMA_CHAVE';
+          const r = await renovarTokensDoInstagram(this.banco.prisma, {
+            provedor:
+              this.config.INSTAGRAM_PROVEDOR === 'falso'
+                ? new ProvedorInstagramFalso()
+                : new ProvedorInstagramMeta(),
+            chavePlataforma: Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64'),
+            agora: new Date(),
+            avisar: (n) => notificacoes.addBulk(n.map((data) => ({ name: 'push', data }))),
+            log: (t) => this.logger.warn(`Instagram ${t}`),
+          });
+          return `instagram_tokens: ${r.renovados} renovado(s), ${r.recusados} recusado(s)${r.limite ? ', parou no limite da Meta' : ''}`;
         }
         const r = await executarLimpeza(
           this.banco.prisma,
@@ -241,7 +272,7 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
       'completed',
       (job, r) =>
         void this.batimento.registrarRotina(
-          job.name === 'despesas_fixas' ? 'despesas_fixas' : 'limpeza',
+          job.name === 'despesas_fixas' || job.name === 'instagram_tokens' ? job.name : 'limpeza',
           r,
         ),
     );
@@ -251,5 +282,6 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
     await this.worker?.close();
     await this.fila?.close();
     await this.emails?.close();
+    await this.notificacoes?.close();
   }
 }

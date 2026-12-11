@@ -24,6 +24,28 @@ export function valorDoInstagram(
   return contas * PRECO_INSTAGRAM[periodo];
 }
 
+/** Se o Instagram entra na cobrança: há conta conectada e o plano não o traz. */
+export const instagramCobrado = (plano: PlanoConta, licenca: Licenca, contas: number) =>
+  contas > 0 && !instagramIncluso(plano, licenca);
+
+/** Renova o token quando faltam 15 dias ou menos (ele dura 60); a rotina roda todo dia. */
+export const RENOVAR_TOKEN_INSTAGRAM_DIAS = 15;
+
+/**
+ * Se a rotina diária tenta renovar o token: a Meta só aceita token com 24 horas ou mais, e sem
+ * data de validade (ainda não renovado ou do login unificado) tenta para descobrir.
+ */
+export function deveRenovarTokenInstagram(c: {
+  tokenDesde: Date;
+  tokenExpiraEm: Date | null;
+  agora: Date;
+}): boolean {
+  const dia = 86_400_000;
+  if (c.agora.getTime() - c.tokenDesde.getTime() < dia) return false;
+  if (!c.tokenExpiraEm) return true;
+  return c.tokenExpiraEm.getTime() - c.agora.getTime() <= RENOVAR_TOKEN_INSTAGRAM_DIAS * dia;
+}
+
 /** Token colado pelo dono (gerado no painel do aplicativo na Meta). */
 export const conectarInstagramSchema = z.object({
   token: z
@@ -52,5 +74,7 @@ export interface ConexaoInstagram {
 export interface EstadoInstagram {
   /** URL de callback e se o servidor já tem a chave e o token de verificação no .env. */
   webhook: { url: string; pronto: boolean };
+  /** Quanto cada conta soma por mês (centavos, no ciclo da conta); 0 quando o plano já o traz. */
+  preco: { incluso: boolean; porConta: number };
   unidades: ConexaoInstagram[];
 }

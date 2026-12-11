@@ -195,27 +195,20 @@ com I2 e I3, porque não depende delas.
 
 ### I1 · Adicional e conexão
 
-- [ ] Shared:
-  - `PRECO_INSTAGRAM`;
-  - `precoPorMes`/`valorDaCobranca` com a quantidade de contas;
-  - `temInstagram(conta)`;
-  - esquema zod do token;
-  - testes e o exemplo em `exemplos-das-regras.test.ts`.
-- [ ] Banco: `conta.instagram_contratado` e a tabela `instagram_conexao`.
-- [ ] `packages/instagram`: provedor real e falso, `perfil` e `renovarToken`.
-- [ ] API:
-  - contratar e cancelar em `PUT /conta/assinatura/instagram`, com o valor no Asaas;
-  - `PUT /instagram/conexao` confere o token na Meta (`perfil`) antes de gravar e devolve só
-    @usuario, foto e vencimento;
-  - `DELETE /instagram/conexao`.
-- [ ] Worker: renovar o token, avisar antes de vencer (aviso novo `instagram_token`) e marcar
-      quando cai.
-- [ ] Web:
-  - Configurações → Assinatura (contratar) e Configurações → Instagram (colar o token, com o
-    passo a passo e a conta conectada);
-  - menu "Instagram" só com o adicional (`menuDaLicenca`).
+- [x] Shared: `PRECO_INSTAGRAM`, `instagramIncluso`, `instagramCobrado`, `valorDoInstagram` e
+      `valorDaCobranca(..., instagramContas)`; esquema zod do token; `deveRenovarTokenInstagram`;
+      testes e o exemplo em `exemplos-das-regras.test.ts`.
+- [x] Banco: a tabela `instagram_conexao` (com `token_desde`). Sem `conta.instagram_contratado`:
+      conectar é contratar e a conta cadastrada é cobrada até o dono desconectar.
+- [x] `packages/instagram`: provedor real e falso, `conta`, `assinarWebhook` e `renovarToken`.
+- [x] API: `GET /instagram` (com o preço), `PUT` e `DELETE /instagram/:unidadeId`; o valor no
+      Asaas muda ao conectar e desconectar e entra nas trocas de plano e licença.
+- [x] Worker: rotina diária `instagram_tokens` (renova com 15 dias ou menos; token recusado vira
+      "desconectado" com o aviso `instagram_caiu` ao dono).
+- [x] Web: Configurações → Instagram (preço antes de conectar, passo a passo e a conta conectada)
+      e "Com o Instagram" em Assinatura. Sem menu próprio: a aba fica em Configurações.
 - [ ] Administração: o adicional na lista de contas e nas métricas.
-- [ ] `pnpm docs:gerar`, CHANGELOG e o CLAUDE.md com as regras novas.
+- [x] `pnpm docs:gerar`, CHANGELOG e o CLAUDE.md com as regras novas.
 
 ### I2 · Mensagens em Conversas
 

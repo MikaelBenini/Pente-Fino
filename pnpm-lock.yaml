@@ -441,6 +441,9 @@ importers:
       '@pente-fino/ia':
         specifier: workspace:*
         version: link:../../packages/ia
+      '@pente-fino/instagram':
+        specifier: workspace:*
+        version: link:../../packages/instagram
       '@pente-fino/shared':
         specifier: workspace:*
         version: link:../../packages/shared

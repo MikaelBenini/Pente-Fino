@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { chaveDaConta, cifrar } from '@pente-fino/db';
 import { ErroInstagram, type ProvedorInstagram } from '@pente-fino/instagram';
-import type { EstadoInstagram } from '@pente-fino/shared';
+import { instagramIncluso, PRECO_INSTAGRAM, type EstadoInstagram } from '@pente-fino/shared';
 import { auditar } from '../auditoria/auditoria.js';
+import { CobrancaService } from '../cobranca/cobranca.service.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
@@ -16,20 +17,29 @@ export class InstagramService {
     @Inject(BancoService) private readonly banco: BancoService,
     @Inject(CONFIGURACAO) private readonly config: Configuracao,
     @Inject(PROVEDOR_INSTAGRAM) private readonly provedor: ProvedorInstagram,
+    @Inject(CobrancaService) private readonly cobranca: CobrancaService,
   ) {}
 
   private readonly logger = new Logger('Instagram');
 
   async estado(): Promise<EstadoInstagram> {
     const { appSecret, webhookToken, webhookUrl } = this.config.instagram;
-    const unidades = await this.banco.daConta((tx) =>
-      tx.unidade.findMany({
+    const { unidades, conta } = await this.banco.daConta(async (tx) => ({
+      unidades: await tx.unidade.findMany({
         orderBy: { criadoEm: 'asc' },
         select: { id: true, nome: true, instagramConexao: true },
       }),
-    );
+      conta: await tx.conta.findFirstOrThrow({
+        select: { plano: true, licenca: true, ciclo: true },
+      }),
+    }));
+    const incluso = instagramIncluso(conta.plano, conta.licenca);
     return {
       webhook: { url: webhookUrl, pronto: !!appSecret && !!webhookToken },
+      preco: {
+        incluso,
+        porConta: incluso ? 0 : PRECO_INSTAGRAM[conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
+      },
       unidades: unidades.map((u) => {
         const c = u.instagramConexao;
         return {
@@ -68,7 +78,7 @@ export class InstagramService {
       token,
       chaveDaConta(this.config.plataforma.chave, contaId, 'instagram'),
     );
-    await this.banco.daConta(async (tx) => {
+    const antes = await this.banco.daConta(async (tx) => {
       const unidade = await tx.unidade.findFirst({
         where: { id: unidadeId },
         select: { id: true },
@@ -90,6 +100,7 @@ export class InstagramService {
         usuario: conta.usuario,
         tokenCifrado,
         tokenExpiraEm: null,
+        tokenDesde: new Date(),
         status: 'conectado',
       };
       try {
@@ -110,7 +121,15 @@ export class InstagramService {
         antes: antes ? { usuario: antes.usuario } : null,
         depois: { usuario: conta.usuario },
       });
+      return antes;
     });
+    // Conta nova soma R$ 10,00 na assinatura (fora do Pro e do Premium). Se o Asaas falhar, a
+    // conexão é desfeita: nada de Instagram sem a cobrança combinada.
+    if (!antes)
+      await this.cobranca.atualizarInstagram().catch(async (e: unknown) => {
+        await this.banco.daConta((tx) => tx.instagramConexao.deleteMany({ where: { unidadeId } }));
+        throw e;
+      });
     // Liga o webhook do aplicativo a esta conta. Se a Meta recusar (aplicativo ainda sem a
     // permissão), conectar vale do mesmo jeito: a tela mostra quando o primeiro aviso chegar.
     await this.provedor
@@ -137,6 +156,12 @@ export class InstagramService {
         depois: null,
       });
     });
+    // Sai da assinatura na hora; se o Asaas falhar agora, a próxima mudança acerta o valor.
+    await this.cobranca
+      .atualizarInstagram()
+      .catch((e: unknown) =>
+        this.logger.error(`Assinatura não atualizada ao desconectar: ${(e as Error).message}`),
+      );
     return this.estado();
   }
 }

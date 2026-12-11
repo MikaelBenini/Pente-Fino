@@ -25,6 +25,7 @@ import {
   aceitaStatusNota,
   statusDaNotaAsaas,
   agendaCobrada,
+  instagramCobrado,
 } from '@pente-fino/shared';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
@@ -79,10 +80,13 @@ const descricaoDaAssinatura = (
   automacoes: boolean,
   licenca: Licenca = 'barbearia',
   agenda = false,
-) =>
-  licenca === 'atendimento'
-    ? `Pente Fino Bot de WhatsApp${agenda ? ' + Agenda' : ''} (${ciclo})`
-    : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ' + Automações' : ''} (${ciclo})`;
+  instagramContas = 0,
+) => {
+  const instagram = instagramCobrado(plano, licenca, instagramContas) ? ' + Instagram' : '';
+  return licenca === 'atendimento'
+    ? `Pente Fino Bot de WhatsApp${agenda ? ' + Agenda' : ''}${instagram} (${ciclo})`
+    : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ' + Automações' : ''}${instagram} (${ciclo})`;
+};
 
 @Injectable()
 export class CobrancaService {
@@ -96,6 +100,48 @@ export class CobrancaService {
     @Inject(PrecosService) private readonly precos: PrecosService,
     @Inject(PlanoGuard) private readonly planos: PlanoGuard,
   ) {}
+
+  /** Contas do Instagram conectadas (ADR 0026): cada uma soma ao valor, salvo no Pro e Premium. */
+  private contasDoInstagram(): Promise<number> {
+    return this.banco.daConta((tx) => tx.instagramConexao.count());
+  }
+
+  /**
+   * Conectou ou desconectou o Instagram: com assinatura no Asaas, o valor novo vale na hora
+   * (como a Agenda adicional). Sem assinatura (teste grátis), entra quando assinar.
+   */
+  async atualizarInstagram(): Promise<void> {
+    const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
+    if (!conta.asaasAssinaturaId) return;
+    const unidades = await this.banco.daConta((tx) => tx.unidade.count({ where: { ativa: true } }));
+    const instagram = await this.contasDoInstagram();
+    const ciclo = conta.ciclo ?? 'mensal';
+    const tabela = await this.precos.vigente(conta.precosDesde);
+    const automacoes = conta.automacoesContratadas;
+    await this.externo(() =>
+      this.provedor.atualizarAssinatura(conta.asaasAssinaturaId!, {
+        valor: valorDaCobranca(
+          conta.plano,
+          ciclo,
+          unidades,
+          tabela,
+          conta.descontoBp,
+          automacoes,
+          conta.licenca,
+          agendaCobrada(conta),
+          instagram,
+        ),
+        descricao: descricaoDaAssinatura(
+          conta.plano,
+          ciclo,
+          automacoes,
+          conta.licenca,
+          agendaCobrada(conta),
+          instagram,
+        ),
+      }),
+    );
+  }
 
   private async externo<T>(fn: () => Promise<T>): Promise<T> {
     try {
@@ -118,6 +164,7 @@ export class CobrancaService {
       unidades: await tx.unidade.count({ where: { ativa: true } }),
       profissionais: await tx.profissional.count({ where: { ativo: true } }),
     }));
+    const instagram = await this.contasDoInstagram();
     if (conta.asaasAssinaturaId)
       throw Erros.conflito(
         'A conta já tem assinatura. Para trocar de plano, fale com o suporte do Pente Fino.',
@@ -173,6 +220,7 @@ export class CobrancaService {
           automacoes,
           conta.licenca,
           agendaCobrada(conta),
+          instagram,
         ),
         ciclo: d.ciclo,
         vencimento: dataLocal(new Date()),
@@ -182,6 +230,7 @@ export class CobrancaService {
           automacoes,
           conta.licenca,
           agendaCobrada(conta),
+          instagram,
         ),
         referencia: conta.id,
       }),
@@ -314,6 +363,7 @@ export class CobrancaService {
       const unidades = await this.banco.daConta((tx) =>
         tx.unidade.count({ where: { ativa: true } }),
       );
+      const instagram = await this.contasDoInstagram();
       const tabelaHoje = await this.precos.vigente(dataLocal(new Date()));
       await this.externo(() =>
         this.provedor.atualizarAssinatura(conta.asaasAssinaturaId!, {
@@ -326,6 +376,7 @@ export class CobrancaService {
             automacoes,
             conta.licenca,
             agendaCobrada(conta),
+            instagram,
           ),
           descricao: descricaoDaAssinatura(
             para,
@@ -333,6 +384,7 @@ export class CobrancaService {
             automacoes,
             conta.licenca,
             agendaCobrada(conta),
+            instagram,
           ),
         }),
       );
@@ -375,6 +427,7 @@ export class CobrancaService {
       const unidades = await this.banco.daConta((tx) =>
         tx.unidade.count({ where: { ativa: true } }),
       );
+      const instagram = await this.contasDoInstagram();
       const ciclo = conta.ciclo ?? 'mensal';
       const tabela = await this.precos.vigente(conta.precosDesde);
       await this.externo(() =>
@@ -388,6 +441,7 @@ export class CobrancaService {
             false,
             conta.licenca,
             agendaCobrada(depois),
+            instagram,
           ),
           descricao: descricaoDaAssinatura(
             conta.plano,
@@ -395,6 +449,7 @@ export class CobrancaService {
             false,
             conta.licenca,
             agendaCobrada(depois),
+            instagram,
           ),
         }),
       );

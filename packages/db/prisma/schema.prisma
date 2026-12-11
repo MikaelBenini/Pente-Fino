@@ -2591,6 +2591,8 @@ model InstagramConexao {
   usuario         String
   tokenCifrado    String    @map("token_cifrado")
   tokenExpiraEm   DateTime? @map("token_expira_em") @db.Timestamptz(3)
+  /// Quando o token atual foi colado ou renovado (a Meta só renova com 24 horas ou mais).
+  tokenDesde      DateTime  @default(now()) @map("token_desde") @db.Timestamptz(3)
   /// conectado ou desconectado (a Meta recusou o token).
   status          String    @default("conectado")
   /// Último aviso da Meta no webhook: mostra na tela que a ligação funciona.
