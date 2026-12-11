@@ -160,6 +160,7 @@ export function Casca({ children }: { children: ReactNode }) {
           completo,
           planoDosRecursos(situacao.plano, situacao.experimentaAte, new Date()),
           situacao.automacoes,
+          situacao.instagram,
         )
       : completo;
     const gestao = papeis.some((p) => p === 'dono' || p === 'gestor');

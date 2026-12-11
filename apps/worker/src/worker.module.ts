@@ -8,6 +8,7 @@ import { Batimento } from './batimento.js';
 import { AlertasProcessor } from './alertas.processor.js';
 import { LimpezaProcessor } from './limpeza.processor.js';
 import { WhatsappProcessor } from './whatsapp.processor.js';
+import { InstagramProcessor } from './instagram.processor.js';
 
 @Module({
   providers: [
@@ -20,6 +21,7 @@ import { WhatsappProcessor } from './whatsapp.processor.js';
     LimpezaProcessor,
     AlertasProcessor,
     WhatsappProcessor,
+    InstagramProcessor,
   ],
 })
 export class WorkerModule {}

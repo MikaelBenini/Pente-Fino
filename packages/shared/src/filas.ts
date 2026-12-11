@@ -27,6 +27,9 @@ export interface TrabalhoIa {
 
 /** Mensagens para enviar, uma por trabalho, espaçadas por número da barbearia. */
 export const FILA_WHATSAPP_SAIDA = 'whatsapp-saida';
+/** Instagram (ADR 0026): o Direct que chega pelo webhook e as respostas que saem. */
+export const FILA_INSTAGRAM_ENTRADA = 'instagram-entrada';
+export const FILA_INSTAGRAM_SAIDA = 'instagram-saida';
 /** Notificações no celular (push do PWA). */
 export const FILA_NOTIFICACOES = 'notificacoes';
 /** Rotina diária de limpeza de dados (Etapa 15.4). */

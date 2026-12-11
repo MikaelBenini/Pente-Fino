@@ -2,12 +2,14 @@
 import type { INestApplication } from '@nestjs/common';
 import { criarPrisma, naConta, type PrismaClient } from '@pente-fino/db';
 import { CABECALHO_ASSINATURA_META, type ProvedorInstagramFalso } from '@pente-fino/instagram';
-import type { EstadoInstagram } from '@pente-fino/shared';
+import type { EstadoInstagram, ListaConversas } from '@pente-fino/shared';
 import { createHmac, randomInt } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PROVEDOR_COBRANCA, type ProvedorCobrancaFalso } from '../src/cobranca/provedor.js';
 import { PROVEDOR_INSTAGRAM } from '../src/instagram/provedor.js';
+import { PlanoGuard } from '../src/assinatura/plano.guard.js';
+import { Filas } from '../src/filas/filas.module.js';
 import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
 
 let app: INestApplication<App>;
@@ -193,6 +195,130 @@ describe('adicional na assinatura (R$ 10,00 por conta, incluído no Pro e no Pre
           data: { plano: 'premium', asaasAssinaturaId: null },
         }),
       );
+    }
+  });
+});
+
+describe('Direct em Conversas (I2)', () => {
+  const contato = String(randomInt(1e9, 9e9));
+  const velho = String(randomInt(1e9, 9e9));
+  const entrada = (quem: string, horasAtras = 0) =>
+    naConta(prisma, a.contaId, async (tx) => {
+      await tx.mensagem.create({
+        data: {
+          unidadeId: a.unidadeA,
+          telefone: `ig:${quem}`,
+          canal: 'instagram',
+          direcao: 'entrada',
+          texto: 'Oi, tem horário?',
+          status: 'recebida',
+          idExterno: `mid.${quem}.${Date.now()}`,
+          enviadaEm: new Date(Date.now() - horasAtras * 3_600_000),
+        },
+      });
+      return tx.botSessao.upsert({
+        where: { unidadeId_telefone: { unidadeId: a.unidadeA, telefone: `ig:${quem}` } },
+        create: {
+          unidadeId: a.unidadeA,
+          telefone: `ig:${quem}`,
+          canal: 'instagram',
+          contatoNome: `cliente.${quem}`,
+          sessao: {},
+          atendenteDesde: new Date(),
+        },
+        update: {},
+      });
+    });
+  let sessaoId = '';
+
+  beforeAll(async () => {
+    await dono.put(`/instagram/${a.unidadeA}`).send({ token: token() }).expect(200);
+    sessaoId = (await entrada(contato)).id;
+  });
+
+  it('o webhook põe o Direct na fila de entrada (o worker grava)', async () => {
+    const filas = app.get(Filas);
+    const antes = await filas.instagramEntrada.getJobCounts('waiting', 'active', 'completed');
+    await webhook(aviso()).expect(200);
+    const depois = await filas.instagramEntrada.getJobCounts('waiting', 'active', 'completed');
+    const soma = (c: Record<string, number>) => Object.values(c).reduce((x, y) => x + y, 0);
+    expect(soma(depois)).toBeGreaterThan(soma(antes));
+  });
+
+  it('a conversa aparece com o canal, o @usuario e a janela aberta', async () => {
+    const r = await dono.get('/conversas').query({ unidadeId: a.unidadeA }).expect(200);
+    const c = (r.body as ListaConversas).conversas.find((x) => x.id === sessaoId);
+    expect(c).toMatchObject({
+      canal: 'instagram',
+      contatoNome: `cliente.${contato}`,
+      conectado: true,
+      instagram: { podeResponder: true, motivo: null },
+    });
+    expect((r.body as ListaConversas).instagram).toBe(true);
+  });
+
+  it('responder pelo painel grava a saída do Instagram e põe na fila de envio', async () => {
+    const r = await dono
+      .post(`/conversas/${sessaoId}/responder`)
+      .send({ texto: 'Tem sim, sábado às 10h!' })
+      .expect(201);
+    const m = await naConta(prisma, a.contaId, (tx) =>
+      tx.mensagem.findUniqueOrThrow({ where: { id: r.body.id } }),
+    );
+    expect(m).toMatchObject({ canal: 'instagram', status: 'pendente', telefone: `ig:${contato}` });
+    expect(await app.get(Filas).instagramSaida.getJob(`ig_${m.id}`)).toBeTruthy();
+  });
+
+  it('passou de 24 horas: a regra da Meta recusa (409) e a tela sabe por quê', async () => {
+    const s = await entrada(velho, 25);
+    const r = await dono
+      .post(`/conversas/${s.id}/responder`)
+      .send({ texto: 'Desculpe a demora' })
+      .expect(409);
+    expect(JSON.stringify(r.body)).toContain('24 horas');
+    const lista = await dono.get('/conversas').query({ unidadeId: a.unidadeA }).expect(200);
+    const c = (lista.body as ListaConversas).conversas.find((x) => x.id === s.id);
+    expect(c?.instagram?.podeResponder).toBe(false);
+  });
+
+  it('vincular a um cliente novo: a conversa e as mensagens passam a ser dele', async () => {
+    await dono
+      .post(`/conversas/${sessaoId}/vincular`)
+      .send({ clienteNovo: { nome: 'Cliente do Direct' } })
+      .expect(200);
+    const s = await naConta(prisma, a.contaId, (tx) =>
+      tx.botSessao.findUniqueOrThrow({ where: { id: sessaoId }, include: { cliente: true } }),
+    );
+    expect(s.cliente?.nome).toBe('Cliente do Direct');
+    const soltas = await naConta(prisma, a.contaId, (tx) =>
+      tx.mensagem.count({ where: { telefone: `ig:${contato}`, clienteId: null } }),
+    );
+    expect(soltas).toBe(0);
+  });
+
+  it('plano sem o bot (Básico): o Direct responde; mandar no WhatsApp continua do bot', async () => {
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.conta.update({ where: { id: a.contaId }, data: { plano: 'basico' } }),
+    );
+    try {
+      // O plano fica guardado 15 s no guard: limpa para valer na hora.
+      app.get(PlanoGuard).esquecer(a.contaId);
+      await dono
+        .post(`/conversas/${sessaoId}/responder`)
+        .send({ texto: 'Confirmado!' })
+        .expect(201);
+      const s = await naConta(prisma, a.contaId, (tx) =>
+        tx.botSessao.findUniqueOrThrow({ where: { id: sessaoId } }),
+      );
+      await dono
+        .post(`/conversas/cliente/${s.clienteId}`)
+        .send({ texto: 'Oi pelo WhatsApp' })
+        .expect(403);
+    } finally {
+      await naConta(prisma, a.contaId, (tx) =>
+        tx.conta.update({ where: { id: a.contaId }, data: { plano: 'premium' } }),
+      );
+      app.get(PlanoGuard).esquecer(a.contaId);
     }
   });
 });

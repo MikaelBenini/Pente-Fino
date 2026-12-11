@@ -21,9 +21,12 @@ const SITUACAO_ENVIO: Partial<Record<MensagemDoCliente['status'], string>> = {
 export function ListaMensagens({
   mensagens,
   className,
+  rotulo = 'Mensagens do WhatsApp',
 }: {
   mensagens: readonly MensagemDoCliente[];
   className?: string;
+  /** Nome da lista para leitor de tela (no Direct, "Mensagens do Instagram"). */
+  rotulo?: string;
 }) {
   const lista = useRef<HTMLOListElement>(null);
   const ultima = mensagens.at(-1)?.id;
@@ -34,7 +37,7 @@ export function ListaMensagens({
   return (
     <ol
       ref={lista}
-      aria-label="Mensagens do WhatsApp"
+      aria-label={rotulo}
       className={cn(
         'flex flex-col gap-2 overflow-y-auto rounded-md border border-borda bg-superficie-2 p-3',
         className,

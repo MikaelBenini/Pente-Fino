@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-407 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+408 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -379,6 +379,7 @@
 | GET | `/conversas/:id/estados` | QUEM_CONVERSA | Histórico do estado da conversa (bot, aguardando, atendimento) |
 | POST | `/conversas/:id/responder` | QUEM_CONVERSA | Responder pelo painel: a equipe assume e o bot fica quieto |
 | POST | `/conversas/:id/assumir` | QUEM_CONVERSA | Assumir a conversa: o bot para de responder este cliente |
+| POST | `/conversas/:id/vincular` | QUEM_CONVERSA | Vincular a conversa (Instagram) a um cliente cadastrado |
 | POST | `/conversas/:id/devolver` | QUEM_CONVERSA | Devolver ao bot, com a mensagem de encerramento |
 
 ## desempenho

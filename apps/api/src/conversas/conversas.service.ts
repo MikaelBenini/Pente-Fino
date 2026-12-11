@@ -17,12 +17,18 @@ import {
   type Papel,
   type SessaoBot,
   motivoDaFalha,
+  podeEnviarNoInstagram,
+  TEXTO_SEM_ENVIO_INSTAGRAM,
+  type VincularConversaEntrada,
+  recursoDaConta,
+  textoRecursoBloqueado,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
 import { exigirUnidade, filtroUnidade } from '../comum/escopo.js';
 import { Filas } from '../filas/filas.module.js';
+import { PlanoGuard } from '../assinatura/plano.guard.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -50,6 +56,7 @@ export class ConversasService {
   constructor(
     @Inject(BancoService) private readonly banco: BancoService,
     @Inject(Filas) private readonly filas: Filas,
+    @Inject(PlanoGuard) private readonly planos: PlanoGuard,
   ) {}
 
   async listar(unidadeId: string | undefined): Promise<ListaConversas> {
@@ -73,6 +80,11 @@ export class ConversasService {
         }),
         tx.botConexao.findMany({ where: escopo, select: { unidadeId: true, status: true } }),
       ]);
+      const instagrams = await tx.instagramConexao.findMany({
+        where: { ...escopo, status: 'conectado' },
+        select: { unidadeId: true },
+      });
+      const comInstagram = new Set(instagrams.map((c) => c.unidadeId));
       const sessoes = [...primeiro, ...recentes];
       const ultimas = sessoes.length
         ? await tx.mensagem.findMany({
@@ -108,6 +120,23 @@ export class ConversasService {
           })
         : [];
       const respostaDe = new Map(respostas.map((m) => [`${m.unidadeId}:${m.telefone}`, m]));
+      // Instagram (ADR 0026): a última mensagem do cliente decide se a equipe ainda responde.
+      const doDirect = sessoes.filter((s) => s.canal === 'instagram');
+      const entradasDirect = doDirect.length
+        ? await tx.mensagem.findMany({
+            where: {
+              direcao: 'entrada',
+              OR: doDirect.map((s) => ({ unidadeId: s.unidadeId, telefone: s.telefone })),
+            },
+            orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+            distinct: ['unidadeId', 'telefone'],
+            select: { unidadeId: true, telefone: true, enviadaEm: true, criadoEm: true },
+          })
+        : [];
+      const entradaDe = new Map(
+        entradasDirect.map((m) => [`${m.unidadeId}:${m.telefone}`, m.enviadaEm ?? m.criadoEm]),
+      );
+      const agora = new Date();
       // A última mudança de estado de cada conversa: por que o bot parou (testes de 19/11).
       const estados = sessoes.length
         ? await tx.botSessaoEvento.findMany({
@@ -238,11 +267,27 @@ export class ConversasService {
           id: s.id,
           unidadeId: s.unidadeId,
           telefone: s.telefone,
+          canal: s.canal === 'instagram' ? 'instagram' : 'whatsapp',
+          contatoNome: s.contatoNome,
+          instagram:
+            s.canal === 'instagram'
+              ? (() => {
+                  const r = podeEnviarNoInstagram({
+                    ultimaDoCliente: entradaDe.get(`${s.unidadeId}:${s.telefone}`) ?? null,
+                    agora,
+                    quem: 'equipe',
+                  });
+                  return r.pode
+                    ? { podeResponder: true, motivo: null }
+                    : { podeResponder: false, motivo: TEXTO_SEM_ENVIO_INSTAGRAM[r.motivo] };
+                })()
+              : null,
           clienteId: s.clienteId,
           cliente: s.cliente?.nome ?? null,
           situacao: s.atendenteDesde ? 'aguardando' : sessao.comAtendente ? 'atendimento' : 'bot',
           aguardandoDesde: s.atendenteDesde?.toISOString() ?? null,
-          conectado: conectadas.has(s.unidadeId),
+          conectado:
+            s.canal === 'instagram' ? comInstagram.has(s.unidadeId) : conectadas.has(s.unidadeId),
           ultimaMensagem: m
             ? { texto: m.texto, direcao: m.direcao, criadoEm: m.criadoEm.toISOString() }
             : null,
@@ -296,6 +341,7 @@ export class ConversasService {
         conversas,
         aguardando,
         conectado: conectadas.size > 0,
+        instagram: comInstagram.size > 0,
       };
     });
   }
@@ -305,7 +351,7 @@ export class ConversasService {
       where: { id },
       include: {
         cliente: { select: { nome: true } },
-        unidade: { include: { botConexao: true } },
+        unidade: { include: { botConexao: true, instagramConexao: true } },
       },
     });
     if (!s) throw Erros.naoEncontrado('Conversa não encontrada.');
@@ -317,7 +363,11 @@ export class ConversasService {
     return this.banco.daConta(async (tx) => {
       const s = await this.sessao(tx, id);
       const ms = await tx.mensagem.findMany({
-        where: { unidadeId: s.unidadeId, telefone: { in: variantesTelefone(s.telefone) } },
+        where: {
+          unidadeId: s.unidadeId,
+          // No Instagram o contato é "ig:<id>" (não é telefone: sem variantes).
+          telefone: { in: s.canal === 'instagram' ? [s.telefone] : variantesTelefone(s.telefone) },
+        },
         orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
         take: 200,
       });
@@ -338,6 +388,12 @@ export class ConversasService {
   async responder(id: string, texto: string): Promise<{ id: string }> {
     const r = await this.banco.daConta(async (tx) => {
       const s = await this.sessao(tx, id);
+      await this.conferirRecursoDoCanal(s.canal);
+      if (s.canal === 'instagram')
+        return {
+          canal: 'instagram' as const,
+          mensagemId: await this.responderNoDirect(tx, s, texto),
+        };
       const conexao = s.unidade.botConexao;
       if (conexao?.status !== 'conectado')
         throw Erros.conflito(
@@ -359,16 +415,91 @@ export class ConversasService {
         },
       });
       const m = await this.gravarSaida(tx, s, texto);
-      return { contaId: s.contaId, instancia: conexao.instancia, mensagemId: m };
+      return {
+        canal: 'whatsapp' as const,
+        contaId: s.contaId,
+        instancia: conexao.instancia,
+        mensagemId: m,
+      };
     });
+    if (r.canal === 'instagram') {
+      await this.filas.instagramSaida.add(
+        'responder',
+        { contaId: Contexto.usuario().contaId, mensagemId: r.mensagemId },
+        { jobId: `ig_${r.mensagemId}` },
+      );
+      return { id: r.mensagemId };
+    }
     await this.enfileirar(r.contaId, r.instancia, [r.mensagemId]);
     return { id: r.mensagemId };
+  }
+
+  /**
+   * Instagram (ADR 0026): a regra da Meta antes de aceitar (o worker confere de novo na hora de
+   * mandar). Ninguém escreve primeiro; a equipe só até 24 horas da última mensagem do cliente.
+   */
+  private async responderNoDirect(
+    tx: Tx,
+    s: Awaited<ReturnType<ConversasService['sessao']>>,
+    texto: string,
+  ): Promise<string> {
+    if (s.unidade.instagramConexao?.status !== 'conectado')
+      throw Erros.conflito(
+        'O Instagram desta unidade está desconectado. Conecte de novo em Configurações → Instagram.',
+      );
+    const ultima = await tx.mensagem.findFirst({
+      where: { unidadeId: s.unidadeId, telefone: s.telefone, direcao: 'entrada' },
+      orderBy: { criadoEm: 'desc' },
+      select: { enviadaEm: true, criadoEm: true },
+    });
+    const regra = podeEnviarNoInstagram({
+      ultimaDoCliente: ultima ? (ultima.enviadaEm ?? ultima.criadoEm) : null,
+      agora: new Date(),
+      quem: 'equipe',
+    });
+    if (!regra.pode) throw Erros.conflito(TEXTO_SEM_ENVIO_INSTAGRAM[regra.motivo]);
+    const sessao = lerSessao(s.sessao);
+    await origemDaConversa(tx, 'painel_respondeu', Contexto.usuario().id);
+    await tx.botSessao.update({
+      where: { id: s.id },
+      data: {
+        sessao: json({
+          ...sessao,
+          comAtendente: true,
+          erros: 0,
+          ultimaEm: new Date().toISOString(),
+        }),
+        atendenteDesde: null,
+      },
+    });
+    return this.gravarSaida(tx, s, texto);
+  }
+
+  /**
+   * "Vincular a um cliente" (Instagram, ADR 0026): o contato do Direct não tem telefone, então a
+   * equipe aponta quem é. A conversa e as mensagens passam a aparecer no cliente.
+   */
+  async vincular(id: string, d: VincularConversaEntrada): Promise<{ ok: true }> {
+    await this.banco.daConta(async (tx) => {
+      const s = await this.sessao(tx, id);
+      await this.conferirRecursoDoCanal(s.canal);
+      const clienteId = d.clienteId ?? (await this.clienteNovo(tx, d.clienteNovo!, s.unidadeId));
+      const c = await tx.cliente.findFirst({ where: { id: clienteId }, select: { id: true } });
+      if (!c) throw Erros.naoEncontrado('Cliente não encontrado.');
+      await tx.botSessao.update({ where: { id: s.id }, data: { clienteId } });
+      await tx.mensagem.updateMany({
+        where: { unidadeId: s.unidadeId, telefone: s.telefone },
+        data: { clienteId },
+      });
+    });
+    return { ok: true };
   }
 
   /** Assume sem precisar escrever: o bot fica quieto e a conversa sai da fila de espera. */
   async assumir(id: string): Promise<{ ok: true }> {
     await this.banco.daConta(async (tx) => {
       const s = await this.sessao(tx, id);
+      await this.conferirRecursoDoCanal(s.canal);
       const sessao = lerSessao(s.sessao);
       await origemDaConversa(tx, 'painel_assumiu', Contexto.usuario().id);
       await tx.botSessao.update({
@@ -397,6 +528,7 @@ export class ConversasService {
   async devolver(id: string): Promise<{ ok: true; situacao: SituacaoConversa }> {
     const r = await this.banco.daConta(async (tx) => {
       const s = await this.sessao(tx, id);
+      await this.conferirRecursoDoCanal(s.canal);
       const sessao = lerSessao(s.sessao);
       await origemDaConversa(tx, 'painel_devolveu', Contexto.usuario().id);
       const gravada = await tx.botSessao.update({
@@ -416,6 +548,8 @@ export class ConversasService {
         gravada.atendenteDesde,
         lerSessao(gravada.sessao).comAtendente,
       );
+      // Instagram: o bot ainda não responde lá (I3); devolver só muda o estado, sem mensagem.
+      if (s.canal === 'instagram') return { situacao, envio: null };
       const conexao = s.unidade.botConexao;
       // Sem conexão, devolve em silêncio: o encerramento não teria como sair.
       if (conexao?.status !== 'conectado') return { situacao, envio: null };
@@ -434,6 +568,38 @@ export class ConversasService {
     });
     if (r.envio) await this.enfileirar(r.envio.contaId, r.envio.instancia, [r.envio.mensagemId]);
     return { ok: true, situacao: r.situacao };
+  }
+
+  /** Cliente novo pela conversa: com telefone que já existe, usa o cadastro de antes. */
+  private async clienteNovo(
+    tx: Tx,
+    novo: { nome: string; telefone?: string | null },
+    unidadeId: string,
+  ): Promise<string> {
+    if (novo.telefone) {
+      const existente = await tx.cliente.findFirst({
+        where: { telefone: { in: variantesTelefone(novo.telefone) } },
+        orderBy: { criadoEm: 'asc' },
+        select: { id: true },
+      });
+      if (existente) return existente.id;
+    }
+    const c = await tx.cliente.create({
+      data: { nome: novo.nome, telefone: novo.telefone ?? null, unidadeOrigemId: unidadeId },
+      select: { id: true },
+    });
+    return c.id;
+  }
+
+  /**
+   * No WhatsApp, responder, assumir e devolver são do bot (plano); no Instagram (ADR 0026), do
+   * adicional, que já está pago por estar conectado.
+   */
+  private async conferirRecursoDoCanal(canal: string): Promise<void> {
+    if (canal === 'instagram') return;
+    const conta = await this.planos.plano(Contexto.usuario().contaId);
+    if (!recursoDaConta(conta, 'bot'))
+      throw Erros.recursoDoPlano(textoRecursoBloqueado('bot', conta.plano, conta.licenca));
   }
 
   /** Histórico do estado da conversa: cada mudança com horário, de, para, origem e quem. */
@@ -535,7 +701,7 @@ export class ConversasService {
 
   private async gravarSaida(
     tx: Tx,
-    s: { unidadeId: string; clienteId: string | null; telefone: string },
+    s: { unidadeId: string; clienteId: string | null; telefone: string; canal?: string },
     texto: string,
   ): Promise<string> {
     const m = await tx.mensagem.create({
@@ -543,6 +709,7 @@ export class ConversasService {
         unidadeId: s.unidadeId,
         clienteId: s.clienteId,
         telefone: s.telefone,
+        canal: s.canal === 'instagram' ? 'instagram' : 'whatsapp',
         direcao: 'saida',
         texto,
         status: 'pendente',

@@ -13,6 +13,8 @@ import {
   enviarParaClienteSchema,
   listarConversasSchema,
   responderConversaSchema,
+  vincularConversaSchema,
+  type VincularConversaEntrada,
   type EnviarParaClienteEntrada,
   type EnvioParaCliente,
   type ListaConversas,
@@ -29,7 +31,8 @@ import { ConversasService, QUEM_CONVERSA } from './conversas.service.js';
 @ApiBearerAuth()
 @Controller('conversas')
 // Responder, assumir e devolver são do bot (relatório de produção de 30/11/2026); ler, livre.
-@ExigeRecurso('bot', { soEscrita: true })
+// Instagram (ADR 0026): o Direct não depende do bot no plano; o serviço confere por conversa
+// (conferirRecursoDoCanal). Mandar mensagem nova a um cliente é só do WhatsApp com o bot.
 export class ConversasController {
   constructor(@Inject(ConversasService) private readonly servico: ConversasService) {}
 
@@ -57,6 +60,7 @@ export class ConversasController {
   }
 
   @Post('cliente/:clienteId')
+  @ExigeRecurso('bot')
   @Papeis(...QUEM_CONVERSA)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -100,6 +104,17 @@ export class ConversasController {
   @ApiOperation({ summary: 'Assumir a conversa: o bot para de responder este cliente' })
   assumir(@Param('id', ParseUUIDPipe) id: string) {
     return this.servico.assumir(id);
+  }
+
+  @Post(':id/vincular')
+  @Papeis(...QUEM_CONVERSA)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Vincular a conversa (Instagram) a um cliente cadastrado' })
+  vincular(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Corpo(vincularConversaSchema) d: VincularConversaEntrada,
+  ) {
+    return this.servico.vincular(id, d);
   }
 
   @Post(':id/devolver')

@@ -76,7 +76,7 @@ export interface ClienteDetalhe extends ClienteResumo {
 
 // ─── Agenda ───────────────────────────────────────────────────────────────
 
-const clienteNovoSchema = z.object({
+export const clienteNovoSchema = z.object({
   nome: clienteSchema.shape.nome,
   telefone: telefone.optional(),
 });

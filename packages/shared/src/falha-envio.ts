@@ -14,6 +14,8 @@ export function falhaDeConexao(erro: string | null | undefined): boolean {
 /** Texto curto do motivo, para o painel. */
 export function motivoDaFalha(erro: string | null | undefined): string {
   if (!erro) return 'O WhatsApp não aceitou a mensagem.';
+  // Instagram (ADR 0026): o erro já vem em palavras de quem usa (regra da Meta ou o que ela disse).
+  if (/^instagram:/i.test(erro)) return erro.slice('instagram:'.length).trim();
   if (/não está conectado|nao esta conectado/i.test(erro) || falhaDeConexao(erro))
     return 'O WhatsApp da unidade estava desconectado.';
   if (/nunca falou/i.test(erro)) return 'O número nunca escreveu para a unidade.';

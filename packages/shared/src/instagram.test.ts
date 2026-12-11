@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   conectarInstagramSchema,
+  contatoInstagram,
+  igsidDoContato,
   deveRenovarTokenInstagram,
   instagramCobrado,
   instagramIncluso,
@@ -61,5 +63,13 @@ describe('deveRenovarTokenInstagram', () => {
     expect(
       deveRenovarTokenInstagram({ tokenDesde: dias(-45), tokenExpiraEm: dias(15), agora }),
     ).toBe(true);
+  });
+});
+
+describe('contato do Instagram', () => {
+  it('guarda o IGSID com o prefixo e não confunde com telefone', () => {
+    expect(contatoInstagram('178414')).toBe('ig:178414');
+    expect(igsidDoContato('ig:178414')).toBe('178414');
+    expect(igsidDoContato('5511999990000')).toBeNull();
   });
 });

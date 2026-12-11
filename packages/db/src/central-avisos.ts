@@ -196,7 +196,14 @@ async function clientesEsperando(tx: Tx, contaId: string, unidadeId: string, ago
     const aviso = avisoClienteEsperando({
       unidadeId,
       sessaoId: s.id,
-      cliente: s.cliente?.nome ?? formatarTelefone(s.telefone),
+      cliente:
+        s.cliente?.nome ??
+        (s.canal === 'instagram'
+          ? s.contatoNome
+            ? `@${s.contatoNome}`
+            : 'Contato do Instagram'
+          : formatarTelefone(s.telefone)),
+      canal: s.canal === 'instagram' ? 'instagram' : 'whatsapp',
       desde: s.atendenteDesde!.toISOString(),
       minutos: Math.round((agora.getTime() - s.atendenteDesde!.getTime()) / 60_000),
     });

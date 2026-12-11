@@ -266,6 +266,20 @@ o valor no Asaas na hora; se o Asaas falhar ao conectar, a conexão é desfeita.
 > Exemplo: Básico mensal (R$ 79,90) com 1 conta do Instagram = R$ 89,90; desconectou, volta a
 > R$ 79,90. No Pro, com 1 conta, continua R$ 149,90.
 
+**Direct do Instagram em Conversas** (ADR 0026, I2): a mensagem do Direct entra em Conversas
+com o ícone do Instagram. Sem o bot ligado no Instagram (fase I3), quem escreve fica "aguardando"
+a equipe desde a primeira mensagem. A equipe responde pelo painel só até 24 horas depois da última
+mensagem do cliente (`podeEnviarNoInstagram`), conferido ao enviar e de novo na hora em que a
+mensagem sai; fora disso, a caixa de resposta fica travada com o motivo e a mensagem que ficou na
+fila sai como "descartada". Ninguém escreve primeiro. Resposta feita pelo aplicativo do Instagram
+aparece como "pelo celular". O contato do Direct não tem telefone: "Vincular a um cliente" põe a
+conversa e as mensagens na ficha dele. Com o Instagram conectado, Conversas abre mesmo em plano
+sem o bot (só o Direct; mandar no WhatsApp continua do bot).
+
+> Exemplo: a cliente escreveu no Direct às 9h de segunda. Às 8h de terça a recepção responde e
+> sai. Às 10h de terça a caixa fica travada: "A última mensagem do cliente tem mais de 24
+> horas...". Quando ela escrever de novo, abre outra vez.
+
 **Token do Instagram** (`deveRenovarTokenInstagram`): o token dura 60 dias. A rotina diária
 (5h15) renova o que tem 15 dias ou menos para vencer (só token com 24 horas ou mais). Se a Meta
 recusar o token de vez, a conexão fica "desconectada" e o dono recebe o aviso "Instagram

@@ -42,6 +42,7 @@ export async function estadoAssinatura(
     automacoes: conta.automacoesContratadas || automacoesIncluidasNaLicenca(conta.licenca),
     experimentaAte: conta.experimentaBasicoAte?.toISOString() ?? null,
     contaDesde: conta.criadoEm.toISOString(),
+    instagram: (await tx.instagramConexao.count()) > 0,
   };
 }
 

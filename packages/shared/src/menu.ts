@@ -159,9 +159,12 @@ export function menuDoPlano(
   menu: readonly ItemMenu[],
   plano: PlanoConta,
   automacoes = false,
+  /** Instagram conectado (ADR 0026): o Direct fica em Conversas, mesmo sem o bot no plano. */
+  instagram = false,
 ): ItemMenu[] {
   return menu.filter((i) => {
     const r = RECURSO_DA_TELA[i.id];
+    if (i.id === 'conversas' && instagram) return true;
     return !r || temRecurso(plano, r, automacoes);
   });
 }

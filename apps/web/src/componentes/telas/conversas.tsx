@@ -17,7 +17,7 @@ import {
   ModalConfirmacao,
   Selecao,
 } from '@pente-fino/ui';
-import { ArrowLeft, Bot, Hand, MessagesSquare, Send } from 'lucide-react';
+import { ArrowLeft, AtSign, Bot, Hand, MessageCircle, MessagesSquare, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
@@ -37,6 +37,7 @@ import {
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { ListaMensagens } from '../lista-mensagens';
+import { BuscaCliente, clienteParaApi, type ClienteEscolhido } from './busca-cliente';
 import { FichaCliente } from './clientes';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 
@@ -62,7 +63,27 @@ function haQuanto(iso: string, agora = Date.now()): string {
   return `há ${Math.floor(min / 60)} h`;
 }
 
-const nomeDa = (c: ConversaResumo) => c.cliente ?? formatarTelefone(c.telefone);
+const nomeDa = (c: ConversaResumo) =>
+  c.cliente ??
+  (c.canal === 'instagram'
+    ? c.contatoNome
+      ? `@${c.contatoNome}`
+      : 'Contato do Instagram'
+    : formatarTelefone(c.telefone));
+
+/** Por onde a conversa chegou (ADR 0026): ícone e nome, para leitor de tela também. */
+function IconeCanal({ c }: { c: ConversaResumo }) {
+  const Icone = c.canal === 'instagram' ? AtSign : MessageCircle;
+  const nome = c.canal === 'instagram' ? 'Instagram' : 'WhatsApp';
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-tinta-suave" title={nome}>
+      <Icone aria-hidden className="size-3.5" />
+      <span className={c.canal === 'instagram' ? undefined : 'sr-only'}>{nome}</span>
+    </span>
+  );
+}
+
+type FiltroCanal = 'todos' | 'whatsapp' | 'instagram';
 
 /**
  * Agenda com o cliente e, se ele pediu algo no bot, os serviços, o profissional, o dia e o
@@ -117,6 +138,12 @@ function FichaSituacao({ c }: { c: ConversaResumo }) {
       </Ficha>
     );
   if (c.situacao === 'atendimento') return <Ficha tom="acao">{ROTULO_SITUACAO.atendimento}</Ficha>;
+  if (c.canal === 'instagram')
+    return c.conectado ? (
+      <Ficha tom="neutro">Sem bot no Instagram: a equipe responde</Ficha>
+    ) : (
+      <Ficha tom="perigo">Instagram desconectado</Ficha>
+    );
   // O selo segue a conexão real da unidade: desconectado, o bot não responde ninguém.
   if (!c.conectado) return <Ficha tom="perigo">Bot parado: WhatsApp desconectado</Ficha>;
   return <Ficha tom="neutro">{ROTULO_SITUACAO.bot}</Ficha>;
@@ -177,8 +204,8 @@ function HistoricoEstados({ id }: { id: string }) {
 }
 
 /**
- * Conversas do WhatsApp da unidade. Quem pediu atendente aparece primeiro; a equipe responde
- * por aqui (o bot fica quieto) e devolve ao bot quando termina.
+ * Conversas do WhatsApp (e do Direct do Instagram, ADR 0026) da unidade. Quem pediu atendente
+ * aparece primeiro; a equipe responde por aqui (o bot fica quieto) e devolve ao bot quando termina.
  */
 export function TelaConversas() {
   const { unidadeAtiva, unidades, papeis } = useApp();
@@ -186,6 +213,7 @@ export function TelaConversas() {
   // escolher uma unidade aqui; e ver só quem veio de anúncio.
   const [filtroUnidade, setFiltroUnidade] = useState('todas');
   const [soAnuncio, setSoAnuncio] = useState(false);
+  const [canal, setCanal] = useState<FiltroCanal>('todos');
   const escolhida = unidadeAtiva === 'todas' ? filtroUnidade : unidadeAtiva;
   const lista = useConversas(escolhida);
   const ativas = unidades.filter((u) => u.ativa);
@@ -202,10 +230,11 @@ export function TelaConversas() {
       />
       <Estado consulta={lista}>
         {() => {
-          const { conectado } = lista.data!;
-          const conversas = soAnuncio
-            ? lista.data!.conversas.filter((c) => c.anuncio)
-            : lista.data!.conversas;
+          const { conectado, instagram } = lista.data!;
+          const comDirect = instagram || lista.data!.conversas.some((c) => c.canal === 'instagram');
+          const conversas = lista.data!.conversas.filter(
+            (c) => (!soAnuncio || c.anuncio) && (canal === 'todos' || c.canal === canal),
+          );
           const atual = conversas.find((c) => c.id === aberta) ?? null;
           const esperando = conversas.filter((c) => c.situacao === 'aguardando');
           const outras = conversas.filter((c) => c.situacao !== 'aguardando');
@@ -229,6 +258,24 @@ export function TelaConversas() {
                     />
                   </div>
                 )}
+                {comDirect && (
+                  <div className="w-full max-w-48">
+                    <Selecao
+                      id="conversas-canal"
+                      rotulo="Canal"
+                      value={canal}
+                      onChange={(e) => {
+                        setCanal(e.target.value as FiltroCanal);
+                        setAberta(null);
+                      }}
+                      opcoes={[
+                        { valor: 'todos', rotulo: 'Todos' },
+                        { valor: 'whatsapp', rotulo: 'WhatsApp' },
+                        { valor: 'instagram', rotulo: 'Instagram' },
+                      ]}
+                    />
+                  </div>
+                )}
                 <label className="flex min-h-11 items-center gap-2">
                   <input
                     type="checkbox"
@@ -239,17 +286,19 @@ export function TelaConversas() {
                   Só quem veio de anúncio
                 </label>
               </div>
-              {!conectado && (
-                <Aviso tom="aviso">
-                  O WhatsApp {escolhida === 'todas' ? 'das unidades' : 'desta unidade'} não está
-                  conectado: dá para ler as conversas, mas as respostas não saem.{' '}
-                  {gestao && (
-                    <Link href="/bot?aba=conexao" className="font-semibold underline">
-                      Conectar
-                    </Link>
-                  )}
-                </Aviso>
-              )}
+              {!conectado &&
+                canal !== 'instagram' &&
+                !(instagram && !lista.data!.conversas.some((c) => c.canal === 'whatsapp')) && (
+                  <Aviso tom="aviso">
+                    O WhatsApp {escolhida === 'todas' ? 'das unidades' : 'desta unidade'} não está
+                    conectado: dá para ler as conversas, mas as respostas não saem.{' '}
+                    {gestao && (
+                      <Link href="/bot?aba=conexao" className="font-semibold underline">
+                        Conectar
+                      </Link>
+                    )}
+                  </Aviso>
+                )}
               {conversas.length === 0 ? (
                 <EstadoVazio
                   icone={MessagesSquare}
@@ -257,7 +306,9 @@ export function TelaConversas() {
                   texto={
                     soAnuncio
                       ? 'Quem chegar por um anúncio do Facebook ou do Instagram aparece aqui, marcado "Veio de anúncio".'
-                      : 'Quando um cliente mandar mensagem no WhatsApp da unidade, a conversa aparece aqui. Quem pedir atendente fica no topo.'
+                      : comDirect
+                        ? 'Quando um cliente mandar mensagem no WhatsApp ou no Direct do Instagram da unidade, a conversa aparece aqui. Quem espera resposta fica no topo.'
+                        : 'Quando um cliente mandar mensagem no WhatsApp da unidade, a conversa aparece aqui. Quem pedir atendente fica no topo.'
                   }
                 />
               ) : (
@@ -346,7 +397,10 @@ function GrupoConversas({
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate font-semibold">{nomeDa(c)}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <IconeCanal c={c} />
+                    <span className="truncate font-semibold">{nomeDa(c)}</span>
+                  </span>
                   {c.ultimaMensagem && (
                     <span className="shrink-0 text-xs text-tinta-suave">
                       {formatarHora(c.ultimaMensagem.criadoEm)}
@@ -412,6 +466,16 @@ function Conversa({
   );
 
   const [fichaAberta, setFichaAberta] = useState(false);
+  const [vinculando, setVinculando] = useState(false);
+  const [escolhido, setEscolhido] = useState<ClienteEscolhido | null>(null);
+  const vincular = useAcao(
+    (e: ClienteEscolhido) => api(`conversas/${c.id}/vincular`, { corpo: clienteParaApi(e) }),
+    [chaveConversas],
+  );
+  const instagram = c.canal === 'instagram';
+  // Regras da Meta (ADR 0026): a equipe só responde até 24 horas da última mensagem do cliente.
+  const janelaFechada = instagram && c.instagram?.podeResponder === false;
+  const podeEscrever = conectado && !janelaFechada;
 
   async function enviar() {
     if (!texto.trim()) return;
@@ -439,7 +503,15 @@ function Conversa({
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold">{nomeDa(c)}</h2>
             <p className="text-sm text-tinta-suave">
-              {formatarTelefone(c.telefone)}
+              {instagram ? 'Direct do Instagram' : formatarTelefone(c.telefone)}
+              {instagram && (
+                <>
+                  {' · '}
+                  <button type="button" className="underline" onClick={() => setVinculando(true)}>
+                    {c.clienteId ? 'Trocar o cliente' : 'Vincular a um cliente'}
+                  </button>
+                </>
+              )}
               {c.clienteId && (
                 <>
                   {' · '}
@@ -478,7 +550,10 @@ function Conversa({
           <FichaSituacao c={c} />
           {c.anuncio && <FichaAnuncio c={c} />}
           {!conectado && gestao && (
-            <Link href="/bot?aba=conexao" className="text-sm font-semibold underline">
+            <Link
+              href={instagram ? '/configuracoes?aba=instagram' : '/bot?aba=conexao'}
+              className="text-sm font-semibold underline"
+            >
               Conectar
             </Link>
           )}
@@ -497,7 +572,7 @@ function Conversa({
               <Hand aria-hidden className="size-4" /> Assumir conversa
             </Botao>
           )}
-          {c.situacao !== 'bot' && (
+          {c.situacao !== 'bot' && !instagram && (
             <Botao variante="secundario" onClick={() => setDevolver(true)}>
               <Bot aria-hidden className="size-4" /> Devolver ao bot
             </Botao>
@@ -512,9 +587,47 @@ function Conversa({
         </Aviso>
       )}
       <Estado consulta={mensagens}>
-        {() => <ListaMensagens mensagens={mensagens.data!} className="h-[50dvh] min-h-64" />}
+        {() => (
+          <ListaMensagens
+            mensagens={mensagens.data!}
+            className="h-[50dvh] min-h-64"
+            rotulo={instagram ? 'Mensagens do Instagram' : 'Mensagens do WhatsApp'}
+          />
+        )}
       </Estado>
       <HistoricoEstados id={c.id} />
+      {vinculando && (
+        <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-3">
+          <p className="text-sm">
+            Quem é este contato? O Direct não traz telefone: escolha o cliente para a conversa
+            aparecer na ficha dele.
+          </p>
+          <BuscaCliente id="vincular-cliente" valor={escolhido} onEscolher={setEscolhido} />
+          <div className="flex gap-2">
+            <Botao
+              disabled={!escolhido}
+              carregando={vincular.isPending}
+              onClick={async () => {
+                if (!escolhido) return;
+                setErro(null);
+                try {
+                  await vincular.mutateAsync(escolhido);
+                  setVinculando(false);
+                  setEscolhido(null);
+                } catch (e) {
+                  setErro(mensagemDe(e));
+                }
+              }}
+            >
+              Vincular
+            </Botao>
+            <Botao variante="fantasma" onClick={() => setVinculando(false)}>
+              Cancelar
+            </Botao>
+          </div>
+        </div>
+      )}
+      {janelaFechada && c.instagram?.motivo && <Aviso tom="aviso">{c.instagram.motivo}</Aviso>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       <form
         method="post"
@@ -530,11 +643,15 @@ function Conversa({
           rotulo="Responder"
           rows={2}
           maxLength={1000}
-          disabled={!conectado}
+          disabled={!podeEscrever}
           dica={
-            conectado
-              ? 'Ao responder, o bot para de falar com este cliente até você devolver (ou a conversa ficar parada no tempo escolhido em Bot). Ctrl + Enter envia.'
-              : 'O WhatsApp está desconectado: a resposta não sairia.'
+            instagram
+              ? conectado
+                ? 'Pelo Direct do Instagram. A Meta deixa responder até 24 horas depois da última mensagem do cliente. Ctrl + Enter envia.'
+                : 'O Instagram desta unidade está desconectado: a resposta não sairia.'
+              : conectado
+                ? 'Ao responder, o bot para de falar com este cliente até você devolver (ou a conversa ficar parada no tempo escolhido em Bot). Ctrl + Enter envia.'
+                : 'O WhatsApp está desconectado: a resposta não sairia.'
           }
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -549,7 +666,7 @@ function Conversa({
           type="submit"
           className="self-end"
           carregando={responder.isPending}
-          disabled={!conectado || !texto.trim()}
+          disabled={!podeEscrever || !texto.trim()}
         >
           <Send aria-hidden className="size-4" /> Enviar
         </Botao>

@@ -214,26 +214,24 @@ com I2 e I3, porque não depende delas.
 
 ### I2 · Mensagens em Conversas
 
-- [ ] Migração:
-  - `canal` e `instagram_id` em `mensagem` e `bot_sessao`;
-  - `instagram_id` e `instagram_usuario` em `cliente`;
-  - a restrição do telefone por canal.
-- [ ] `POST /webhooks/instagram`:
-  - verificação do `hub.challenge`;
-  - assinatura;
-  - fila `instagram-entrada`;
-  - a mesma mensagem duas vezes é descartada pelo id.
-- [ ] Shared: `dentroDaJanelaInstagram(ultimaDoCliente, agora, humano)`, que dá 24 horas, ou 7
-      dias para pessoa da equipe com Human Agent, com testes.
-- [ ] Conversas:
-  - ícone do canal e filtro "Todos, WhatsApp, Instagram";
-  - responder pelo painel pela fila `instagram-saida`;
-  - aviso "A janela de 24 horas fechou" quando não dá mais para responder;
-  - "Vincular a um cliente".
-- [ ] Mensagem que a equipe mandou pelo próprio aplicativo do Instagram aparece na conversa (eco),
-      como "pelo celular" no WhatsApp.
-- [ ] Testes de banco (isolamento das tabelas novas) e de API de ponta a ponta com o provedor
-      falso.
+- [x] Migração: `canal` em `mensagem` e `bot_sessao`, `contato_nome` em `bot_sessao`. Decisão na
+      implementação: o contato fica em `telefone` como `ig:<IGSID>` (restrições no banco: canal
+      instagram ⇔ prefixo `ig:`; o formato de telefone segue no WhatsApp). Assim a chave
+      (unidade, telefone) continua única e todo o caminho da conversa serve aos dois canais, sem
+      `instagram_id` nem colunas novas em `cliente` (o vínculo é `cliente_id`, por "Vincular a um
+      cliente").
+- [x] `POST /webhooks/instagram`: verificação, assinatura e fila `instagram-entrada`; a mesma
+      mensagem duas vezes é descartada pelo id.
+- [x] Shared: `podeEnviarNoInstagram` (já na etapa das regras), `contatoInstagram`,
+      `igsidDoContato`, filas e tipos do Direct.
+- [x] Conversas: ícone do canal e filtro "Todos, WhatsApp, Instagram"; @usuario do contato;
+      responder pelo painel pela fila `instagram-saida`; aviso da janela fechada; "Vincular a um
+      cliente" (existente ou novo); sem "Devolver ao bot" no Direct enquanto não há bot nele.
+- [x] Eco: a resposta pelo aplicativo do Instagram aparece "pelo celular"; o eco do que o painel
+      mandou não duplica.
+- [x] Conversas abre com o Instagram conectado mesmo em plano sem o bot (o Direct é do adicional).
+- [x] Testes de banco (Direct que chega, eco, janela, restrições), da API de ponta a ponta com o
+      provedor falso e do envio na Meta (marca HUMAN_AGENT e limite).
 
 ### I3 · Bot no Instagram
 

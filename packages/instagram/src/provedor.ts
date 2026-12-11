@@ -1,3 +1,5 @@
+import type { AutorizacaoInstagram } from '@pente-fino/shared';
+
 /** A conta do Instagram que o token abre (ADR 0026). */
 export interface ContaInstagram {
   /** Id da conta do Instagram na Meta: o mesmo que chega no webhook (entry.id). */
@@ -35,6 +37,28 @@ export interface ProvedorInstagram {
    * Só vale para token com 24 horas ou mais; o do login unificado não se renova por aqui (erro).
    */
   renovarToken(token: string, agora?: Date): Promise<TokenRenovado>;
+  /**
+   * Manda um texto no Direct para o contato (IGSID). Só com a autorização de
+   * `podeEnviarNoInstagram` (janela de 24 horas; HUMAN_AGENT até 7 dias) e texto de até 1.000
+   * bytes (`partirTextoInstagram`). Devolve o id da mensagem na Meta (o mesmo do eco).
+   */
+  enviarTexto(e: EnvioInstagram, a: AutorizacaoInstagram): Promise<Enviada>;
+  /** O @usuario do contato (IGSID), quando a Meta devolve; null se não der. */
+  usuarioDoContato(contato: string, token: string): Promise<string | null>;
+}
+
+/** O id da mensagem na Meta (o mesmo que volta no eco). */
+export interface Enviada {
+  idExterno: string;
+}
+
+export interface EnvioInstagram {
+  /** Conta do Instagram da unidade (quem manda). */
+  contaIg: string;
+  /** IGSID de quem recebe. */
+  contato: string;
+  texto: string;
+  token: string;
 }
 
 export interface TokenRenovado {

@@ -2,6 +2,8 @@ import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '
 import {
   FILA_EMAILS,
   FILA_EVENTOS,
+  FILA_INSTAGRAM_ENTRADA,
+  FILA_INSTAGRAM_SAIDA,
   FILA_NOTIFICACOES,
   FILA_PUSH_EQUIPE,
   FILA_WHATSAPP_ENTRADA,
@@ -9,6 +11,8 @@ import {
   type TrabalhoNotificacao,
   type TrabalhoPushEquipe,
   type TrabalhoWhatsappEntrada,
+  type TrabalhoInstagramEntrada,
+  type TrabalhoInstagramSaida,
   type NomeEvento,
   type TrabalhoEmail,
 } from '@pente-fino/shared';
@@ -34,6 +38,9 @@ export class Filas implements OnApplicationShutdown {
   readonly notificacoes: Queue<TrabalhoNotificacao>;
   /** Admin F6: push no celular da equipe (chat). */
   readonly pushEquipe: Queue<TrabalhoPushEquipe>;
+  /** Instagram (ADR 0026): o Direct que chega e as respostas da equipe que saem. */
+  readonly instagramEntrada: Queue<TrabalhoInstagramEntrada>;
+  readonly instagramSaida: Queue<TrabalhoInstagramSaida>;
 
   constructor(@Inject(CONFIGURACAO) config: Configuracao) {
     const connection = { url: config.redisUrl };
@@ -62,6 +69,19 @@ export class Filas implements OnApplicationShutdown {
       connection,
       defaultJobOptions: { ...OPCOES_PADRAO, attempts: 2 },
     });
+    this.instagramEntrada = new Queue<TrabalhoInstagramEntrada>(FILA_INSTAGRAM_ENTRADA, {
+      connection,
+      defaultJobOptions: OPCOES_PADRAO,
+    });
+    // Limite da Meta: espera e tenta depois (1, 2, 4 minutos), nunca insiste na hora.
+    this.instagramSaida = new Queue<TrabalhoInstagramSaida>(FILA_INSTAGRAM_SAIDA, {
+      connection,
+      defaultJobOptions: {
+        ...OPCOES_PADRAO,
+        attempts: 4,
+        backoff: { type: 'exponential', delay: 60_000 },
+      },
+    });
   }
 
   async onApplicationShutdown(): Promise<void> {
@@ -71,6 +91,8 @@ export class Filas implements OnApplicationShutdown {
       this.whatsappEntrada.close(),
       this.notificacoes.close(),
       this.pushEquipe.close(),
+      this.instagramEntrada.close(),
+      this.instagramSaida.close(),
     ]);
   }
 }
