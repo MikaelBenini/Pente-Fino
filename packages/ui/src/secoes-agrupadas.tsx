@@ -75,30 +75,33 @@ export function SecoesAgrupadas({
                 {g.secoes.map((s) => {
                   const ativa = s.id === escolhida.id;
                   return (
-                    <li key={s.id}>
+                    <li
+                      key={s.id}
+                      className={cn(
+                        // A linha toda clica (o ::after do botão cobre o item); a descrição fica
+                        // fora do botão, para o nome dele ser só o rótulo que aparece (axe 2.5.3).
+                        'relative flex flex-col items-start rounded-md border-l-2 px-3 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-foco',
+                        ativa
+                          ? 'border-modulo bg-superficie-2 text-tinta'
+                          : 'border-transparent text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
+                      )}
+                    >
                       <button
                         type="button"
-                        aria-label={s.rotulo}
                         aria-current={ativa ? 'page' : undefined}
                         aria-controls={`${base}-secao`}
                         aria-describedby={`${base}-desc-${s.id}`}
                         onClick={() => onTrocar(s.id)}
-                        className={cn(
-                          'flex min-h-11 w-full flex-col items-start rounded-md border-l-2 px-3 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
-                          ativa
-                            ? 'border-modulo bg-superficie-2 text-tinta'
-                            : 'border-transparent text-tinta-suave hover:bg-superficie-2 hover:text-tinta',
-                        )}
+                        className="min-h-6 text-left font-semibold outline-none after:absolute after:inset-0 after:content-['']"
                       >
-                        <span className="font-semibold">{s.rotulo}</span>
-                        <span
-                          id={`${base}-desc-${s.id}`}
-                          aria-hidden
-                          className="text-sm leading-snug text-tinta-suave"
-                        >
-                          {s.descricao}
-                        </span>
+                        {s.rotulo}
                       </button>
+                      <span
+                        id={`${base}-desc-${s.id}`}
+                        className="text-sm leading-snug text-tinta-suave"
+                      >
+                        {s.descricao}
+                      </span>
                     </li>
                   );
                 })}
