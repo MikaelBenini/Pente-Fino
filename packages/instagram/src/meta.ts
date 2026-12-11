@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { ErroInstagram, type ContaInstagram, type ProvedorInstagram } from './provedor.js';
+import {
+  ErroInstagram,
+  type ContaInstagram,
+  type ProvedorInstagram,
+  type TokenRenovado,
+} from './provedor.js';
 
 /** Versão da API da Meta usada em todas as chamadas (documentação conferida em 11/12/2026). */
 /**
@@ -15,6 +20,10 @@ export const VERSAO_API_META = 'v27.0';
 
 const contasAtribuidas = z.object({
   data: z.array(z.object({ id: z.string().min(1), username: z.string().min(1) })),
+});
+const tokenNovo = z.object({
+  access_token: z.string().min(1),
+  expires_in: z.coerce.number().int().positive(),
 });
 const contaAntiga = z.object({
   user_id: z.union([z.string(), z.number()]).optional(),
@@ -80,6 +89,19 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
     if (!r.success || !id)
       throw new ErroInstagram('O token não abre uma conta do Instagram.', true);
     return { id, usuario: r.data.username };
+  }
+
+  async renovarToken(token: string, agora = new Date()): Promise<TokenRenovado> {
+    const r = tokenNovo.safeParse(
+      await this.pedir(
+        `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`,
+      ),
+    );
+    if (!r.success) throw new ErroInstagram('A Meta não devolveu um token novo.');
+    return {
+      token: r.data.access_token,
+      expiraEm: new Date(agora.getTime() + r.data.expires_in * 1000),
+    };
   }
 
   async assinarWebhook(contaId: string, token: string): Promise<void> {

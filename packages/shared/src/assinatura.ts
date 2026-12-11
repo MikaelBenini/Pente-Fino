@@ -17,6 +17,7 @@ import {
 } from './planos.js';
 import type { DataISO } from './vigencia.js';
 import { automacoesIncluidasNaLicenca, type Licenca } from './licencas.js';
+import { valorDoInstagram } from './instagram.js';
 
 /** Dias depois do vencimento em que a conta segue normal, só com aviso. */
 export const TOLERANCIA_ATRASO_DIAS = 5;
@@ -182,6 +183,8 @@ export interface AssinaturaDetalhe {
   automacoes: boolean;
   /** Licença Atendimento (ADR 0021): a Agenda adicional (contratada e se é cortesia). */
   agenda?: { contratada: boolean; cortesia: boolean };
+  /** Instagram adicional (ADR 0026): contas conectadas e se o plano já o traz. */
+  instagram: { contas: number; incluso: boolean };
   /** Fim do teste grátis (ISO); null fora do teste. */
   testeAte: string | null;
   /** Preço por mês do plano no ciclo, com as unidades ativas (centavos). */
@@ -268,13 +271,17 @@ export function valorDaCobranca(
   licenca: Licenca = 'barbearia',
   /** Agenda adicional cobrada (Licença Atendimento, ADR 0021; a cortesia não entra). */
   agenda = false,
+  /** Contas do Instagram conectadas (ADR 0026): somam fora do cupom, salvo no Pro e no Premium. */
+  instagramContas = 0,
 ): number {
   const incluidas = automacoesIncluidasNaLicenca(licenca);
   const comAutomacoes = !incluidas && automacoes && automacoesAParte(plano);
-  const porMes = aplicarDesconto(
-    precoPorMes(plano, ciclo, Math.max(1, unidades), tabela, comAutomacoes, licenca, agenda),
-    descontoQueVale(plano, comAutomacoes || incluidas, descontoBp),
-  );
+  const porMes =
+    aplicarDesconto(
+      precoPorMes(plano, ciclo, Math.max(1, unidades), tabela, comAutomacoes, licenca, agenda),
+      descontoQueVale(plano, comAutomacoes || incluidas, descontoBp),
+    ) +
+    valorDoInstagram(plano, licenca, instagramContas, ciclo === 'anual' ? 'anualPorMes' : 'mensal');
   return ciclo === 'anual' ? porMes * 12 : porMes;
 }
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { conectarInstagramSchema, instagramIncluso, valorDoInstagram } from './instagram.js';
+import {
+  conectarInstagramSchema,
+  deveRenovarTokenInstagram,
+  instagramCobrado,
+  instagramIncluso,
+  valorDoInstagram,
+} from './instagram.js';
 
 describe('Instagram adicional (ADR 0026)', () => {
   it('incluído no Pro e no Premium; pagam Agenda, Básico e a Licença Atendimento', () => {
@@ -26,5 +32,34 @@ describe('Instagram adicional (ADR 0026)', () => {
     expect(conectarInstagramSchema.safeParse({ token: 'abc def'.padEnd(40, 'x') }).success).toBe(
       false,
     );
+  });
+});
+
+describe('instagramCobrado', () => {
+  it('cobra só com conta conectada e fora do Pro e do Premium', () => {
+    expect(instagramCobrado('basico', 'barbearia', 1)).toBe(true);
+    expect(instagramCobrado('basico', 'barbearia', 0)).toBe(false);
+    expect(instagramCobrado('pro', 'barbearia', 2)).toBe(false);
+  });
+});
+
+describe('deveRenovarTokenInstagram', () => {
+  const agora = new Date('2026-12-11T12:00:00Z');
+  const dias = (n: number) => new Date(agora.getTime() + n * 86_400_000);
+  it('espera 24 horas desde que o token foi colado', () => {
+    expect(deveRenovarTokenInstagram({ tokenDesde: dias(-0.5), tokenExpiraEm: null, agora })).toBe(
+      false,
+    );
+    expect(deveRenovarTokenInstagram({ tokenDesde: dias(-1), tokenExpiraEm: null, agora })).toBe(
+      true,
+    );
+  });
+  it('renova com 15 dias ou menos para vencer', () => {
+    expect(
+      deveRenovarTokenInstagram({ tokenDesde: dias(-40), tokenExpiraEm: dias(20), agora }),
+    ).toBe(false);
+    expect(
+      deveRenovarTokenInstagram({ tokenDesde: dias(-45), tokenExpiraEm: dias(15), agora }),
+    ).toBe(true);
   });
 });

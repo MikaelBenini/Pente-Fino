@@ -466,6 +466,25 @@ export async function avisarConexaoCaida(
 }
 
 /**
+ * Instagram adicional (ADR 0026): a Meta recusou o token na renovação diária. Avisa o dono na
+ * central e no celular, uma vez por token (chave pelo momento em que ele foi colado).
+ */
+export async function avisarInstagramCaiu(
+  tx: Tx,
+  contaId: string,
+  c: { unidadeId: string; usuario: string; tokenDesde: Date },
+): Promise<TrabalhoNotificacao[]> {
+  return gravarAviso(tx, contaId, c.unidadeId, {
+    tipo: 'instagram_caiu',
+    titulo: `Instagram @${c.usuario} desconectado`,
+    texto:
+      'A Meta não aceita mais o token: as mensagens do Direct pararam de chegar. Gere um token novo e conecte de novo em Configurações.',
+    link: '/configuracoes?aba=instagram',
+    chave: `instagram_caiu:${c.unidadeId}:${c.tokenDesde.toISOString()}`,
+  });
+}
+
+/**
  * Alertas da mentoria (Fase 3, F5): serviço no prejuízo, plano do clube arriscado com o uso real
  * e despesa subindo 3 meses seguidos. Só para quem tem a operação (comandas e financeiro) e fora
  * da Licença Atendimento.

@@ -17,6 +17,7 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@pente-fino/db": "workspace:*",
+    "@pente-fino/instagram": "workspace:*",
     "@pente-fino/shared": "workspace:*",
     "@pente-fino/whatsapp": "workspace:*",
     "bullmq": "6.7.12",

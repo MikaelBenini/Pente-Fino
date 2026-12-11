@@ -1,10 +1,11 @@
 'use client';
 
-// Instagram adicional (ADR 0026), parte 1: o dono cola o token gerado no painel do aplicativo na
+// Instagram adicional (ADR 0026): o dono cola o token gerado no painel do aplicativo na
 // Meta e vê a conta conectada de cada unidade. O token nunca volta para a tela.
 import {
   conectarInstagramSchema,
   formatarDataHora,
+  formatarMoeda,
   type ConexaoInstagram,
   type EstadoInstagram,
 } from '@pente-fino/shared';
@@ -44,7 +45,11 @@ export function InstagramConexao() {
             <ul className="flex flex-col gap-4">
               {q.data!.unidades.map((u) => (
                 <li key={u.unidadeId}>
-                  <UnidadeInstagram u={u} variasUnidades={q.data!.unidades.length > 1} />
+                  <UnidadeInstagram
+                    u={u}
+                    variasUnidades={q.data!.unidades.length > 1}
+                    preco={q.data!.preco}
+                  />
                 </li>
               ))}
             </ul>
@@ -56,7 +61,15 @@ export function InstagramConexao() {
   );
 }
 
-function UnidadeInstagram({ u, variasUnidades }: { u: ConexaoInstagram; variasUnidades: boolean }) {
+function UnidadeInstagram({
+  u,
+  variasUnidades,
+  preco,
+}: {
+  u: ConexaoInstagram;
+  variasUnidades: boolean;
+  preco: EstadoInstagram['preco'];
+}) {
   const cliente = useQueryClient();
   const [token, setToken] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -134,6 +147,11 @@ function UnidadeInstagram({ u, variasUnidades }: { u: ConexaoInstagram; variasUn
             onChange={(e) => setToken(e.target.value)}
             erro={erro ?? undefined}
           />
+          <p className="text-sm text-tinta-suave">
+            {preco.incluso
+              ? 'O Instagram já vem no seu plano, sem custo a mais.'
+              : `Cada conta conectada soma ${formatarMoeda(preco.porConta)} por mês na sua assinatura. Desconectou, sai da cobrança.`}
+          </p>
           <Botao type="submit" className="self-start" carregando={enviando}>
             Conectar o Instagram
           </Botao>

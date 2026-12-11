@@ -30,6 +30,8 @@ const esquema = z.object({
   ANTHROPIC_API_KEY_CREDITOS: z.string().default(''),
   /** Endereço do painel, para o link de agendamento nas respostas do bot. */
   APP_URL: z.url().transform((u) => u.replace(/\/$/, '')),
+  /** Instagram adicional (ADR 0026): renovação diária dos tokens; falso nos testes. */
+  INSTAGRAM_PROVEDOR: z.enum(['meta', 'falso']).default('meta'),
   WHATSAPP_PROVEDOR: z.enum(['evolution', 'falso']).default('evolution'),
   EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
   EVOLUTION_API_KEY: z.string().default(''),

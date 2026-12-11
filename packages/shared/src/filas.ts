@@ -74,6 +74,7 @@ export const ROTINAS_WORKER = [
   { rotina: 'cobranca_manual', nome: 'Avisos da assinatura', prazoMin: 24 * 60 + 30 },
   { rotina: 'limpeza', nome: 'Limpeza de dados', prazoMin: 24 * 60 + 30 },
   { rotina: 'despesas_fixas', nome: 'Despesas que repetem todo mês', prazoMin: 24 * 60 + 30 },
+  { rotina: 'instagram_tokens', nome: 'Renovação dos tokens do Instagram', prazoMin: 24 * 60 + 30 },
   // Verificação final: os alertas da equipe (de hora em hora) não apareciam na Saúde do sistema.
   { rotina: 'alertas', nome: 'Alertas da equipe da administração', prazoMin: 90 },
 ] as const;

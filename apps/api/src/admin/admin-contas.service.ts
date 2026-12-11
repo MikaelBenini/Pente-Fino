@@ -45,6 +45,7 @@ import {
   fimDaSessaoSuporte,
   type SessaoSuporteAberta,
   temAgenda,
+  agendaCobrada,
   type Licenca,
   type PlanoConta,
 } from '@pente-fino/shared';
@@ -282,6 +283,7 @@ export class AdminContasService {
             Number(ficha.descontoBp ?? 0),
             automacoes,
             licenca,
+            ...(await this.adicionaisDaConta(contaId, licenca)),
           ),
           descricao: `Pente Fino ${nomeNaCobranca(d.plano, licenca)} (${d.ciclo})`,
         });
@@ -306,6 +308,20 @@ export class AdminContasService {
     });
     this.valeNaHora(contaId);
     return { asaas };
+  }
+
+  /**
+   * Adicionais que entram no valor da assinatura: a Agenda cobrada (Licença Atendimento) e as
+   * contas do Instagram conectadas (ADR 0026). Na ordem de `valorDaCobranca`.
+   */
+  private adicionaisDaConta(contaId: string, licenca: Licenca): Promise<[boolean, number]> {
+    return this.bancoApp.naConta(contaId, async (tx) => {
+      const c = await tx.conta.findFirstOrThrow({
+        select: { agendaContratada: true, agendaCortesia: true },
+      });
+      const instagram = await tx.instagramConexao.count();
+      return [agendaCobrada({ licenca, ...c }), instagram];
+    });
   }
 
   async mudarPlano(
@@ -339,6 +355,7 @@ export class AdminContasService {
             Number(fichaAntes?.descontoBp ?? 0),
             antes.automacoes === true,
             licenca,
+            ...(await this.adicionaisDaConta(contaId, licenca)),
           ),
           descricao: `Pente Fino ${nomeNaCobranca(d.plano, licenca)}${antes.automacoes === true ? ' + Automações' : ''} (${d.ciclo})`,
         });
@@ -398,6 +415,7 @@ export class AdminContasService {
             Number(ficha.descontoBp ?? 0),
             antes.automacoes === true,
             d.licenca,
+            ...(await this.adicionaisDaConta(contaId, d.licenca)),
           ),
           descricao: `Pente Fino ${nomeNaCobranca(ficha.plano, d.licenca)} (${ficha.ciclo})`,
         });

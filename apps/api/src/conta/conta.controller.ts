@@ -52,6 +52,8 @@ import {
   carenciaCheckinSchema,
   agendaAdicionalSchema,
   agendaCobrada,
+  instagramIncluso,
+  valorDoInstagram,
 } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -98,6 +100,7 @@ export class ContaController {
     return this.banco.daConta(async (tx) => {
       const conta = await tx.conta.findFirstOrThrow();
       const unidades = await tx.unidade.count({ where: { ativa: true } });
+      const instagram = await tx.instagramConexao.count();
       const faturas = await tx.faturaAssinatura.findMany({
         orderBy: { vencimento: 'desc' },
         take: 24,
@@ -151,23 +154,34 @@ export class ContaController {
           conta.licenca === 'atendimento'
             ? { contratada: conta.agendaContratada, cortesia: conta.agendaCortesia }
             : undefined,
+        instagram: {
+          contas: instagram,
+          incluso: instagramIncluso(conta.plano, conta.licenca),
+        },
         testeAte: conta.testeAte?.toISOString() ?? null,
-        precoPorMes: aplicarDesconto(
-          precoPorMes(
+        precoPorMes:
+          aplicarDesconto(
+            precoPorMes(
+              conta.plano,
+              conta.ciclo,
+              Math.max(1, unidades),
+              await this.precos.vigente(conta.precosDesde),
+              conta.automacoesContratadas,
+              conta.licenca,
+              agendaCobrada(conta),
+            ),
+            descontoQueVale(
+              conta.plano,
+              conta.automacoesContratadas || automacoesIncluidasNaLicenca(conta.licenca),
+              conta.descontoBp,
+            ),
+          ) +
+          valorDoInstagram(
             conta.plano,
-            conta.ciclo,
-            Math.max(1, unidades),
-            await this.precos.vigente(conta.precosDesde),
-            conta.automacoesContratadas,
             conta.licenca,
-            agendaCobrada(conta),
+            instagram,
+            conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal',
           ),
-          descontoQueVale(
-            conta.plano,
-            conta.automacoesContratadas || automacoesIncluidasNaLicenca(conta.licenca),
-            conta.descontoBp,
-          ),
-        ),
         descontoBp: conta.descontoBp,
         cupom: conta.cupom,
         // Para assinar agora: a tabela de hoje.

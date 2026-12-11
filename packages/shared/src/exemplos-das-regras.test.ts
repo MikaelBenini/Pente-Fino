@@ -22,6 +22,7 @@ import { conferirReserva, presencaDaTurma } from './turmas.js';
 import { analisarServico, custoDaHora, simularClube, simularEse } from './mentoria.js';
 import { ehProativa, limiteProativasDoDia } from './protecao-whatsapp.js';
 import { ordemSemPreferencia } from './agenda.js';
+import { valorDaCobranca } from './assinatura.js';
 import { deveConvidarRetorno, intervaloDeRetorno } from './automacoes.js';
 
 const item = (d: Partial<Parameters<typeof calcularIndicadores>[0][number]['itens'][number]>) => ({
@@ -325,6 +326,32 @@ describe('regras-de-negocio.md: bot de WhatsApp com a Agenda adicional (ADR 0021
       );
     expect(preco({ agendaContratada: true, agendaCortesia: false })).toBe(8980);
     expect(preco({ agendaContratada: true, agendaCortesia: true })).toBe(7980);
+  });
+});
+
+describe('regras-de-negocio.md: Instagram adicional (ADR 0026)', () => {
+  it('Básico com 1 conta do Instagram = R$ 89,90; no Pro, incluído (R$ 149,90)', () => {
+    const conta = {
+      descontoBp: 0,
+      automacoes: false,
+      licenca: 'barbearia' as const,
+      agenda: false,
+    };
+    const preco = (plano: 'basico' | 'pro', contas: number) =>
+      valorDaCobranca(
+        plano,
+        'mensal',
+        1,
+        undefined,
+        conta.descontoBp,
+        conta.automacoes,
+        conta.licenca,
+        conta.agenda,
+        contas,
+      );
+    expect(preco('basico', 1)).toBe(8990);
+    expect(preco('pro', 1)).toBe(14990);
+    expect(preco('basico', 0)).toBe(7990);
   });
 });
 

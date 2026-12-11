@@ -10,6 +10,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Novo
 
 - Configurações → Instagram: o dono conecta o Instagram de cada unidade colando o token gerado no aplicativo da Meta (o token fica cifrado e não aparece de novo) e vê quando chegou o último aviso da Meta. O webhook do aplicativo do Pente Fino na Meta fica em `/webhooks/instagram` (verificação e assinatura). Ler e responder o Direct vem na próxima etapa.
+- Instagram adicional na assinatura: cada conta conectada soma R$ 10,00 por mês (incluído no Pro e no Premium). A tela mostra o preço antes de conectar, a Assinatura mostra "Com o Instagram", e conectar ou desconectar muda o valor da cobrança automática na hora.
+- O token do Instagram é renovado sozinho antes de vencer (ele dura 60 dias). Se a Meta não aceitar mais o token, o dono recebe o aviso "Instagram desconectado" para conectar de novo.
 
 ### Corrigido (revisão de 08/12/2026)
 
