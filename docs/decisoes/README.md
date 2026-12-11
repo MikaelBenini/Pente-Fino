@@ -29,3 +29,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0023 | [Reserva pela capacidade da unidade, com o responsável definido depois](0023-reserva-por-capacidade.md) | Proposta | 2026-12-06 |
 | 0024 | [Foto do item no bot, só quando o cliente pede](0024-foto-do-item-no-bot.md) | Aceita | 2026-12-07 |
 | 0025 | [Respostas do bot vistas como fluxo](0025-respostas-do-bot-como-fluxo.md) | Aceita | 2026-12-08 |
+| 0026 | [Instagram como adicional: mensagens, bot e postagens](0026-instagram-adicional.md) | Proposta | 2026-12-11 |

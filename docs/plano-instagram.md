@@ -1,0 +1,270 @@
+# Plano do Instagram adicional (pedido do dono em 11/12/2026)
+
+Pedido: "um assistente do Instagram, onde posso fazer postagens, ver mensagens e pôr o bot para
+responder caso necessário, igual ao WhatsApp. O acesso é pelo token. Deixe como adicional, a
+R$ 10,00, igual à Agenda."
+
+Decisão registrada em [ADR 0026](decisoes/0026-instagram-adicional.md). As etapas ficam na
+[linha de desenvolvimento](linha-de-desenvolvimento.md) (Etapa 27) e no [a-fazer](a-fazer.md).
+
+**Regras desta rodada:**
+
+- Nada muda para quem não contrata: o Instagram só aparece com o adicional ligado na conta.
+- Cada fase termina com código, testes, docs, CHANGELOG e um resumo para o dono.
+- **Sem páginas repetidas:** as mensagens do Instagram entram na tela **Conversas**, a mesma do
+  WhatsApp. O bot é o mesmo menu da tela Bot. Só as postagens ganham uma tela nova (Instagram).
+
+**Esforço:** semanas de uma pessoa desenvolvendo com IA, com testes e docs. P vai até 1 semana,
+M vai de 1 a 2, G vai de 2 a 4.
+
+## O que o adicional faz
+
+| Função | O que o dono vê | Observação |
+| --- | --- | --- |
+| Conectar | Configurações → Instagram: colar o token, ver a conta conectada (@usuario, foto) e quando o token vence | O token é renovado sozinho; o dono só refaz se a Meta derrubar |
+| Mensagens | A tela Conversas mostra WhatsApp e Instagram juntos, com o ícone do canal e um filtro | Responder pelo painel, assumir e devolver ao bot como no WhatsApp |
+| Bot | Na tela Bot: "Responder também no Instagram" (desligado, sempre ou só fora do horário) | O mesmo menu, as mesmas mensagens e o mesmo fluxo do WhatsApp |
+| Postagens | Tela Instagram: nova postagem (uma foto ou um carrossel de até 10, com legenda), publicar agora ou agendar, ver as agendadas e as publicadas | Vídeo e Reels ficam para depois (I6) |
+
+## Preço
+
+- **R$ 10,00 por mês (anual R$ 8,25 por mês) por conta do Instagram conectada**, igual à Agenda
+  adicional (`PRECO_AGENDA_ATENDIMENTO`). Constante nova: `PRECO_INSTAGRAM`.
+- Vale para **todas as licenças e todos os planos**, inclusive o plano Agenda e o Bot de WhatsApp.
+- Uma conta do Instagram por unidade. A rede com 3 unidades e 3 perfis paga 3 × R$ 10,00.
+- O dono contrata e cancela em Configurações → Assinatura (`PUT /conta/assinatura/instagram`), e
+  o valor da assinatura no Asaas muda na hora, como a Agenda. Cancelar desliga o bot e as
+  postagens agendadas no fim do ciclo pago, e as conversas antigas continuam em Conversas.
+- `precoPorMes` e `valorDaCobranca` recebem a quantidade de contas do Instagram. A tabela de
+  `docs/gerado/planos.md` mostra o adicional.
+
+## Como a Meta funciona (o que limita o plano)
+
+Fontes: documentação da Meta para desenvolvedores (Instagram Platform, Business Login, Messaging
+API, Content Publishing), conferida em 11/12/2026.
+
+- **Só conta profissional** (Empresa ou Criador de conteúdo). Conta pessoal não tem API. No
+  aplicativo do Instagram, o dono precisa ligar "Permitir acesso às mensagens" (ferramentas
+  conectadas) para o bot ler o Direct.
+- **Token:** o token longo do Instagram vale **60 dias**. Ele pode ser renovado
+  (`graph.instagram.com/refresh_access_token`) depois de 24 horas de vida e antes de vencer. Cada
+  renovação dá mais 60 dias. Se vencer, não volta: o dono precisa gerar outro.
+- **O token precisa ser do aplicativo do Pente Fino na Meta.** As mensagens chegam por webhook ao
+  aplicativo dono do token. Um token gerado em outro aplicativo publica postagens, mas as
+  mensagens do Direct nunca chegariam ao sistema.
+- **Para atender contas de terceiros, a Meta exige a revisão do aplicativo** (App Review, com
+  vídeo de cada permissão e a verificação da empresa). Sem ela, o aplicativo só funciona para as
+  contas cadastradas nele como testadoras. Por isso o plano vai em dois passos:
+  1. **Token colado (I1):** a administração do Pente Fino cadastra a conta do cliente como
+     testadora no aplicativo, e o dono gera o token pelo link que o sistema mostra e cola em
+     Configurações. Serve para o piloto e para as primeiras contas.
+  2. **Botão "Conectar com o Instagram" (I5):** depois da revisão da Meta, o dono entra com a
+     conta do Instagram e o sistema guarda o token sozinho. O campo do token continua como
+     alternativa.
+- **Permissões:** `instagram_business_basic`, `instagram_business_manage_messages` e
+  `instagram_business_content_publish`. Para responder depois de 24 horas, a permissão Human
+  Agent também precisa de pedido à Meta.
+- **Janela de 24 horas:** o bot e a equipe respondem até 24 horas depois da última mensagem do
+  cliente. Com o Human Agent, só uma pessoa da equipe responde até 7 dias depois, e nunca com
+  promoção. **Nada de mensagem proativa no Instagram**: lembrete, aniversário, retorno e campanha
+  continuam só no WhatsApp.
+- **Postagens:** até **50 por conta a cada 24 horas** pela API, e o carrossel conta como uma. A
+  Meta busca a foto por um **endereço público** (JPEG). O contêiner da postagem vence em 24 horas.
+- A Meta exige um caminho para falar com uma pessoa: o "Falar com um atendente" do menu atende.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  Meta[Instagram / Meta] -- webhook assinado --> API[/webhooks/instagram/]
+  API -- fila instagram-entrada --> Worker
+  Worker -- atenderMensagem(canal instagram) --> DB[(PostgreSQL)]
+  Worker -- fila instagram-saida --> Meta
+  Painel -- Conversas / Instagram --> API
+  Worker -- rotina: renovar token, publicar agendadas --> Meta
+```
+
+- **`packages/instagram`** (novo, no molde de `packages/whatsapp`):
+  - `ProvedorInstagram` com `perfil`, `enviarTexto`, `enviarImagem`, `criarContainer`,
+    `statusDoContainer`, `publicar`, `limiteDePublicacao` e `renovarToken`, mais um provedor falso
+    para os testes;
+  - `lerWebhookInstagram` (texto, foto, figurinha, áudio, reação e eco das mensagens da própria
+    conta), conferindo a assinatura `X-Hub-Signature-256` com o segredo do aplicativo.
+- **Banco** (migração com `habilitar_isolamento_conta` em cada tabela nova):
+  - `instagram_conexao`: `conta_id`, `unidade_id` (única), `ig_usuario_id` (único), `usuario`,
+    `token_cifrado`, `token_expira_em`, `renovado_em`, `status`, `caiu_em` e `bot_modo`
+    (desligado, sempre ou fora do horário);
+  - `instagram_postagem`: unidade, legenda, fotos em ordem, `agendada_para`, status (rascunho,
+    agendada, publicando, publicada, falhou), erro, id e link da mídia publicada, autor e
+    `publicada_em`;
+  - `mensagem` e `bot_sessao` ganham `canal` (`whatsapp` por padrão, ou `instagram`) e
+    `instagram_id`. O `telefone` fica opcional só quando o canal é o Instagram (restrição no
+    banco);
+  - `cliente` ganha `instagram_id` e `instagram_usuario`, com (conta, `instagram_id`) único.
+    Anonimizar o cliente apaga os dois.
+- **Cliente do Instagram:** quem escreve pelo Direct vira cliente pelo `instagram_id`, sem
+  telefone. Para juntar com o cliente do WhatsApp, a equipe usa "Vincular a um cliente" em
+  Conversas, ou o fluxo do bot usa o bloco "Perguntar e guardar" com o telefone. A regra "um
+  telefone, um cliente" continua valendo: ao vincular, o sistema busca com `variantesTelefone`.
+- **Bot:** o mesmo `responder` do shared, com o menu publicado e as mensagens da unidade.
+  Diferenças no Instagram:
+  - nada de convite de avisos (RECEBER/SAIR), que é coisa do WhatsApp;
+  - o PDF do fluxo vira um link para o arquivo, porque o Direct não recebe documento;
+  - "Agendar pela conversa" funciona igual, se a conta tem a Agenda;
+  - a IA (ADR 0020) responde no Instagram nas mesmas condições do WhatsApp.
+- **Saída:** fila própria `instagram-saida`. Ela confere a janela de 24 horas
+  (`dentroDaJanelaInstagram`, regra no shared com teste) e o ritmo da Meta. O `prepararEnvio` é a
+  proteção dos números de WhatsApp e não se aplica aqui. Como o Instagram só tem respostas, a
+  regra "nada automático de madrugada" já fica cumprida.
+- **Foto da postagem:** o envio passa pelo mesmo tratamento das fotos do site e gera o JPEG.
+  - A Meta busca a foto em `/instagram/midia/<id>?assinatura=…`, um endereço assinado que vale 24
+    horas e só serve a foto da postagem;
+  - depois de publicada, a foto fica guardada como as do site;
+  - a foto nunca sai do endereço assinado antes de a postagem ser publicada.
+- **Rotinas do worker:**
+  - renovar o token aos 45 dias;
+  - avisar o dono 7 dias antes de vencer, se a renovação falhar;
+  - marcar como desconectado e avisar quando a Meta recusar o token;
+  - publicar as agendadas na hora, conferindo o limite de 50.
+- **Segurança:**
+  - o token é cifrado com `chaveDaConta(contaId, 'instagram')` e nunca é devolvido pela API nem
+    gravado em log ou auditoria;
+  - o `.env` da VPS recebe `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` e
+    `INSTAGRAM_WEBHOOK_TOKEN`, que nunca vão para o git;
+  - o webhook sem assinatura válida volta 401;
+  - quem pode: dono e gestor conectam e postam, e a recepção vê e responde as mensagens, como no
+    WhatsApp. A matriz completa fica em `papeis-e-permissoes.md`.
+
+## Fases
+
+| Fase | Assunto | Esforço | Depende de |
+| --- | --- | --- | --- |
+| I0 | Aplicativo do Pente Fino na Meta (dono + administração) | P | conta de desenvolvedor da Meta, CNPJ para a verificação |
+| I1 | Adicional na assinatura e conexão por token | M | I0 |
+| I2 | Mensagens do Instagram em Conversas | M | I1 |
+| I3 | Bot respondendo no Instagram | M | I2 |
+| I4 | Postagens: publicar agora e agendar | M | I1 |
+| I5 | Revisão da Meta e o botão "Conectar com o Instagram" | P de código, semanas de espera | I1 a I4 em produção (a Meta pede vídeo de cada permissão funcionando) |
+| I6 | Depois, se pedirem: Reels e vídeo, comentários, resposta automática a comentário, números da conta | G | I5 |
+
+**Ordem sugerida:** I0 → I1 → I2 → I3 → I4 → I5. As mensagens com o bot vêm primeiro, porque
+quem chama no Direct quer resposta, e é ali que o sistema já é forte. A postagem pode andar junto
+com I2 e I3, porque não depende delas.
+
+### I0 · Aplicativo na Meta
+
+- [ ] Criar o aplicativo "Pente Fino" (tipo Empresa) com o produto "API do Instagram com login do
+      Instagram".
+- [ ] Verificar a empresa no Gerenciador de Negócios (CNPJ e documento). Isso é feito pelo dono.
+- [ ] Webhook do aplicativo em `https://<domínio>/api/webhooks/instagram`, com o campo `messages`.
+- [ ] Pôr `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` e `INSTAGRAM_WEBHOOK_TOKEN` no `.env` da VPS.
+      Isso é feito pelo dono, nunca no chat nem no git.
+- [ ] Passo a passo em `producao.md`: cadastrar uma conta testadora e gerar o token.
+
+### I1 · Adicional e conexão
+
+- [ ] Shared:
+  - `PRECO_INSTAGRAM`;
+  - `precoPorMes`/`valorDaCobranca` com a quantidade de contas;
+  - `temInstagram(conta)`;
+  - esquema zod do token;
+  - testes e o exemplo em `exemplos-das-regras.test.ts`.
+- [ ] Banco: `conta.instagram_contratado` e a tabela `instagram_conexao`.
+- [ ] `packages/instagram`: provedor real e falso, `perfil` e `renovarToken`.
+- [ ] API:
+  - contratar e cancelar em `PUT /conta/assinatura/instagram`, com o valor no Asaas;
+  - `PUT /instagram/conexao` confere o token na Meta (`perfil`) antes de gravar e devolve só
+    @usuario, foto e vencimento;
+  - `DELETE /instagram/conexao`.
+- [ ] Worker: renovar o token, avisar antes de vencer (aviso novo `instagram_token`) e marcar
+      quando cai.
+- [ ] Web:
+  - Configurações → Assinatura (contratar) e Configurações → Instagram (colar o token, com o
+    passo a passo e a conta conectada);
+  - menu "Instagram" só com o adicional (`menuDaLicenca`).
+- [ ] Administração: o adicional na lista de contas e nas métricas.
+- [ ] `pnpm docs:gerar`, CHANGELOG e o CLAUDE.md com as regras novas.
+
+### I2 · Mensagens em Conversas
+
+- [ ] Migração:
+  - `canal` e `instagram_id` em `mensagem` e `bot_sessao`;
+  - `instagram_id` e `instagram_usuario` em `cliente`;
+  - a restrição do telefone por canal.
+- [ ] `POST /webhooks/instagram`:
+  - verificação do `hub.challenge`;
+  - assinatura;
+  - fila `instagram-entrada`;
+  - a mesma mensagem duas vezes é descartada pelo id.
+- [ ] Shared: `dentroDaJanelaInstagram(ultimaDoCliente, agora, humano)`, que dá 24 horas, ou 7
+      dias para pessoa da equipe com Human Agent, com testes.
+- [ ] Conversas:
+  - ícone do canal e filtro "Todos, WhatsApp, Instagram";
+  - responder pelo painel pela fila `instagram-saida`;
+  - aviso "A janela de 24 horas fechou" quando não dá mais para responder;
+  - "Vincular a um cliente".
+- [ ] Mensagem que a equipe mandou pelo próprio aplicativo do Instagram aparece na conversa (eco),
+      como "pelo celular" no WhatsApp.
+- [ ] Testes de banco (isolamento das tabelas novas) e de API de ponta a ponta com o provedor
+      falso.
+
+### I3 · Bot no Instagram
+
+- [ ] `instagram_conexao.bot_modo`: desligado (padrão), sempre ou só fora do horário. Na tela Bot,
+      "Responder também no Instagram".
+- [ ] `atenderMensagem` com o canal:
+  - mesmo menu, mensagens, fluxo, "assumir" e "devolver ao bot";
+  - sem o convite de avisos;
+  - PDF vira link.
+- [ ] A IA no Instagram nas mesmas regras da ADR 0020 (só se o dono ligou).
+- [ ] Simulador da tela Bot com a opção "como no Instagram".
+- [ ] Testes do motor com o canal e de ponta a ponta (mensagem entra, bot responde pela fila).
+
+### I4 · Postagens
+
+- [ ] Tabela `instagram_postagem`, com as fotos guardadas como as do site.
+- [ ] API:
+  - `POST /instagram/postagens` (rascunho, publicar agora ou agendar);
+  - `GET` (lista por status);
+  - `DELETE` (só antes de publicar);
+  - `POST /instagram/postagens/:id/fotos`;
+  - endereço assinado `/instagram/midia/:id`.
+- [ ] Shared: validação da legenda (até 2.200 letras e 30 hashtags), das fotos (1 a 10, JPEG,
+      proporção entre 4:5 e 1,91:1) e do horário (pelo menos 10 minutos à frente), com testes.
+- [ ] Worker:
+  - publicar (criar contêiner → esperar pronto → publicar);
+  - conferir o limite de 50;
+  - tentar de novo uma vez;
+  - avisar o dono se falhar.
+- [ ] Tela Instagram:
+  - "Nova postagem" (fotos, legenda e prévia de como fica no feed; agora ou agendar);
+  - "Agendadas" e "Publicadas" (com o link).
+- [ ] Testes: shared, API de ponta a ponta com o provedor falso e a tela no Playwright.
+
+### I5 · Revisão da Meta e botão de conectar
+
+- [ ] Gravar o vídeo de cada permissão funcionando, escrever o uso de cada uma e mandar a
+      revisão. Isso é feito pelo dono, com o roteiro pronto em `producao.md`.
+- [ ] Botão "Conectar com o Instagram" (login da Meta → troca do código pelo token longo no
+      servidor), com o campo do token como alternativa.
+- [ ] Pedir a permissão Human Agent para responder até 7 dias.
+
+## Riscos
+
+- **A revisão da Meta demora ou recusa.** Enquanto isso, só entram as contas cadastradas como
+  testadoras. O piloto funciona, mas a venda em escala espera a I5.
+- **O token vence sem ninguém ver.** A renovação automática aos 45 dias e o aviso 7 dias antes
+  cobrem isso. O token vencido não volta, e o dono precisa gerar outro.
+- **Regras da Meta mudam** (limites e nomes de permissão já mudaram em 2024 e 2025). Tudo passa
+  por `packages/instagram`, para a troca ficar num lugar só.
+- **Cliente em dobro:** a mesma pessoa no WhatsApp e no Instagram vira dois clientes até alguém
+  vincular. Aceitável, porque o Instagram não dá o telefone.
+
+## Perguntas para o dono
+
+1. **Preço por conta do Instagram ou por negócio?** Proposta: por conta do Instagram conectada,
+   uma por unidade, igual ao "por número" do Bot de WhatsApp.
+2. **Quem já tem o Pro ou o Premium paga o adicional?** Proposta: sim, todos pagam R$ 10,00, como
+   a Agenda, sem cortesia.
+3. **O bot começa desligado no Instagram?** Proposta: sim, e o dono liga na tela Bot ("caso
+   necessário", como no pedido).
