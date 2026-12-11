@@ -235,15 +235,19 @@ com I2 e I3, porque não depende delas.
 
 ### I3 · Bot no Instagram
 
-- [ ] `instagram_conexao.bot_modo`: desligado (padrão), sempre ou só fora do horário. Na tela Bot,
-      "Responder também no Instagram".
-- [ ] `atenderMensagem` com o canal:
-  - mesmo menu, mensagens, fluxo, "assumir" e "devolver ao bot";
-  - sem o convite de avisos;
-  - PDF vira link.
-- [ ] A IA no Instagram nas mesmas regras da ADR 0020 (só se o dono ligou).
-- [ ] Simulador da tela Bot com a opção "como no Instagram".
-- [ ] Testes do motor com o canal e de ponta a ponta (mensagem entra, bot responde pela fila).
+- [x] `instagram_conexao.bot_modo`: desligado (padrão), sempre ou só fora do horário. Na tela Bot,
+      aba Conexão, "Responder também no Instagram".
+- [x] `responderNoDirectPeloBot` (o mesmo motor do `atenderMensagem`):
+  - mesmo menu, mensagens, palavras-chave, "falar com atendente", "assumir" e "devolver ao bot";
+  - sem o convite de avisos e sem o fluxo de anúncio;
+  - não marca horário pela conversa: manda o link de agendamento (lá o cliente deixa o telefone
+    e recebe os lembretes pelo WhatsApp);
+  - foto e PDF viram link (`textosDoDirect`; o PDF do menu em `/f/<id>.pdf`);
+  - a espera do atendente não volta ao bot com mensagem (seria mensagem não pedida).
+- [x] A IA no Instagram nas mesmas regras da ADR 0020 (só se o dono ligou), só com preços, foto e
+      chamar a equipe.
+- [x] Simulador da tela Bot com a opção "Como no Instagram".
+- [x] Testes do motor com o canal e de ponta a ponta.
 
 ### I4 · Postagens
 

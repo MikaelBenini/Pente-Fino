@@ -1,7 +1,12 @@
 // Fotos do site da barbearia (seção 7, lote 7c). A imagem já chega reduzida do navegador; aqui
 // ela é refeita do zero (sem os dados da câmera, como a localização), girada pela orientação da
 // foto e guardada em dois tamanhos WebP: FOTOS_DIR/<id>-640.webp e <id>-1600.webp.
-import { MAXIMO_BYTES_FOTO, NOME_ARQUIVO_FOTO, TAMANHOS_FOTO } from '@pente-fino/shared';
+import {
+  MAXIMO_BYTES_FOTO,
+  NOME_ARQUIVO_FOTO,
+  NOME_ARQUIVO_PDF_MENU,
+  TAMANHOS_FOTO,
+} from '@pente-fino/shared';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cifrarBytes, decifrarBytes } from '@pente-fino/db';
@@ -81,8 +86,8 @@ export async function gravarFotoWhatsapp(
 }
 
 /**
- * PDF da opção do menu do bot (ADR 0025, etapa 3): FOTOS_DIR/<id>.pdf, fora da rota pública (o
- * nome não casa com NOME_ARQUIVO_FOTO); o worker lê do disco e manda como documento.
+ * PDF da opção do menu do bot (ADR 0025, etapa 3): FOTOS_DIR/<id>.pdf; o worker lê do disco e manda
+ * como documento no WhatsApp. No Instagram sai como link (/f/<id>.pdf, rota /publico/arquivos).
  */
 export async function gravarPdfDoMenu(
   pasta: string,
@@ -100,6 +105,19 @@ export async function gravarPdfDoMenu(
     );
   await mkdir(pasta, { recursive: true });
   await writeFile(join(pasta, `${id}.pdf`), pdf);
+}
+
+/**
+ * PDF do menu pedido em /publico/arquivos/:arquivo (no Direct do Instagram o PDF vai como link,
+ * ADR 0026, I3); null quando o nome não é <id>.pdf ou o arquivo não existe.
+ */
+export async function lerPdfDoMenu(pasta: string, arquivo: string): Promise<Buffer | null> {
+  if (!NOME_ARQUIVO_PDF_MENU.test(arquivo)) return null;
+  try {
+    return await readFile(join(pasta, arquivo));
+  } catch {
+    return null;
+  }
 }
 
 /** Arquivo pedido em /publico/fotos/:arquivo; null quando o nome não vale ou não existe. */

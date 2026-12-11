@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-408 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+410 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -157,6 +157,7 @@
 | DELETE | `/bot/anuncio` | dono | A unidade volta a usar as mensagens de anúncio da barbearia |
 | PUT | `/bot/anuncio` | dono | Gravar o fluxo de quem vem de anúncio: frases, mensagens em sequência e a final |
 | PUT | `/bot/pesquisa` | dono | Ligar ou desligar a pesquisa de 1 a 5 depois do atendimento |
+| PUT | `/bot/instagram/:unidadeId` | dono | Quando o bot responde no Instagram da unidade (desligado, sempre ou fora do horário) |
 | PUT | `/bot/fotos` | dono | Ligar ou desligar a foto do item quando o cliente pede |
 | PUT | `/bot/devolver` | dono | Em quanto tempo a conversa parada com a equipe volta ao bot (30, 60, 120 ou 240 min) |
 | PUT | `/bot/mensagens` | dono | Mensagens prontas (boas-vindas, fora do horário, não entendi…) |
@@ -619,6 +620,7 @@
 | GET | `/publico/dominio-liberado` | público | Pergunta do Caddy antes de emitir o certificado: o domínio é de uma barbearia? |
 | GET | `/publico/endereco-antigo/:tipo/:slug` | público | Endereço que a unidade deixou de usar: devolve o atual (link ou site) para redirecionar |
 | GET | `/publico/fotos/:arquivo` | público | Foto do site da barbearia (<id>-640.webp ou <id>-1600.webp) |
+| GET | `/publico/arquivos/:arquivo` | público | PDF do menu do bot (<id>.pdf), mandado como link no Instagram |
 | GET | `/publico/paginas` | público | Páginas de barbearia que aparecem no Google (para o sitemap): endereço e data |
 | GET | `/publico/sites` | público | Sites de barbearia publicados que aparecem no Google (para o sitemap) |
 | GET | `/publico/agendamento/:slug/cliente` | público | Quem veio pelo link do bot: nome e telefone para preencher |

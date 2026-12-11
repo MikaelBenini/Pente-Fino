@@ -37,6 +37,7 @@ import { AutenticacaoGuard, PermissaoGuard } from './auth/guardas.js';
 import { limitesDeRequisicao } from './auth/limite.js';
 import { TokensAcesso } from './auth/tokens.js';
 import { BancoService } from './comum/banco.service.js';
+import { semTokenDaMeta } from './comum/log-seguro.js';
 import { Contexto } from './comum/contexto.js';
 import { FiltroErros } from './comum/filtro-erros.js';
 import { CONFIGURACAO, type Configuracao } from './config/configuracao.js';
@@ -156,6 +157,8 @@ export class ComumModule {}
             const u = Contexto.atual()?.usuario;
             return u ? { usuarioId: u.id, contaId: u.contaId } : {};
           },
+          // O "Verificar e salvar" da Meta traz o token de verificação no endereço: fora do registro.
+          serializers: { req: semTokenDaMeta },
           redact: [
             'req.headers.authorization',
             'req.headers.cookie',

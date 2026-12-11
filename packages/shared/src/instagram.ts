@@ -61,6 +61,12 @@ export interface TrabalhoInstagramSaida {
 }
 
 /** Renova o token quando faltam 15 dias ou menos (ele dura 60); a rotina roda todo dia. */
+/** Fila instagram-saida: limite da Meta espera e tenta depois (1, 2, 4 minutos), nunca na hora. */
+export const TENTATIVAS_SAIDA_INSTAGRAM = {
+  attempts: 4,
+  backoff: { type: 'exponential' as const, delay: 60_000 },
+};
+
 export const RENOVAR_TOKEN_INSTAGRAM_DIAS = 15;
 
 /**
@@ -109,4 +115,68 @@ export interface EstadoInstagram {
   /** Quanto cada conta soma por mês (centavos, no ciclo da conta); 0 quando o plano já o traz. */
   preco: { incluso: boolean; porConta: number };
   unidades: ConexaoInstagram[];
+}
+
+// ─── Bot no Instagram (ADR 0026, I3) ───────────────────────────────────────
+
+/**
+ * "Responder também no Instagram", por conta conectada: desligado (padrão, a equipe responde),
+ * sempre ou só fora do horário do bot. Mesmo bot do WhatsApp, só respondendo a quem escreveu.
+ */
+export const MODOS_BOT_INSTAGRAM = ['desligado', 'sempre', 'fora_do_horario'] as const;
+export type ModoBotInstagram = (typeof MODOS_BOT_INSTAGRAM)[number];
+
+export const ROTULO_MODO_BOT_INSTAGRAM: Record<ModoBotInstagram, string> = {
+  desligado: 'Não: a equipe responde',
+  sempre: 'Sim, sempre',
+  fora_do_horario: 'Só fora do horário',
+};
+
+export const botInstagramSchema = z.object({
+  modo: z.enum(MODOS_BOT_INSTAGRAM, { error: 'Escolha quando o bot responde no Instagram.' }),
+});
+export type BotInstagramEntrada = z.infer<typeof botInstagramSchema>;
+
+export const lerModoBotInstagram = (v: string | null | undefined): ModoBotInstagram =>
+  (MODOS_BOT_INSTAGRAM as readonly string[]).includes(v ?? '')
+    ? (v as ModoBotInstagram)
+    : 'desligado';
+
+/** Se o bot responde agora esta mensagem do Direct (fora disso, a conversa espera a equipe). */
+export function botRespondeNoInstagram(modo: ModoBotInstagram, dentroDoHorario: boolean): boolean {
+  if (modo === 'sempre') return true;
+  return modo === 'fora_do_horario' && !dentroDoHorario;
+}
+
+/** PDF do menu no Direct: /f/<id>.pdf (o id não se adivinha; o arquivo é o que o bot manda). */
+export const NOME_ARQUIVO_PDF_MENU =
+  /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/;
+
+/** O que o motor do bot devolve para mandar (texto, foto do item e anexos da opção). */
+export interface SaidasDoBot {
+  respostas: string[];
+  fotos?: { fotoId: string; legenda: string }[];
+  anexos?: { id: string; tipo: 'imagem' | 'pdf'; nome: string }[];
+  respostasDepois?: string[];
+}
+
+/**
+ * No Direct o bot só manda texto: a foto do item e a foto da opção vão como link (/f/<id>.webp)
+ * e o PDF do menu como link (/f/<id>.pdf), na ordem em que sairiam no WhatsApp.
+ */
+export function textosDoDirect(r: SaidasDoBot, appUrl: string): string[] {
+  const base = appUrl.replace(/\/+$/, '');
+  const foto = (id: string) => `${base}/f/${id}-1600.webp`;
+  return [
+    ...r.respostas,
+    ...(r.fotos ?? []).map((f) => (f.legenda ? `${f.legenda}\n${foto(f.fotoId)}` : foto(f.fotoId))),
+    ...(r.anexos ?? []).map((a) =>
+      a.tipo === 'pdf'
+        ? `📄 ${a.nome}: ${base}/f/${a.id}.pdf`
+        : a.nome
+          ? `${a.nome}\n${foto(a.id)}`
+          : foto(a.id),
+    ),
+    ...(r.respostasDepois ?? []),
+  ].filter((t) => t.trim() !== '');
 }

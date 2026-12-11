@@ -46,6 +46,8 @@ import {
   type SimularBotDados,
   retomarAutomaticasSchema,
   type RetomarAutomaticasEntrada,
+  botInstagramSchema,
+  type BotInstagramEntrada,
 } from '@pente-fino/shared';
 import { Auditada } from '../auditoria/auditoria.js';
 import { ExigeRecurso, LivreDoPlano, Papeis } from '../auth/decoradores.js';
@@ -188,6 +190,19 @@ export class BotController {
   @ApiOperation({ summary: 'Ligar ou desligar a pesquisa de 1 a 5 depois do atendimento' })
   pesquisa(@Corpo(pesquisaBotSchema) d: PesquisaBotEntrada) {
     return this.servico.salvarPesquisa(d.ativa);
+  }
+
+  @Put('instagram/:unidadeId')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({
+    summary: 'Quando o bot responde no Instagram da unidade (desligado, sempre ou fora do horário)',
+  })
+  botInstagram(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Corpo(botInstagramSchema) d: BotInstagramEntrada,
+  ) {
+    return this.servico.salvarBotInstagram(unidadeId, d.modo);
   }
 
   @Put('fotos')

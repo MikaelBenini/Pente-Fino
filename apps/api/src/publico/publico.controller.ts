@@ -104,7 +104,7 @@ import { Consulta, Corpo, PipeZod } from '../comum/validacao.js';
 import { emSequencia, umPorVez } from '../comum/sequencia.js';
 import { ChatService } from '../chat/chat.service.js';
 import { montarSitePublico } from './site.js';
-import { lerFoto } from '../site/fotos.js';
+import { lerFoto, lerPdfDoMenu } from '../site/fotos.js';
 
 const slugParam = new PipeZod(slugSchema);
 
@@ -528,6 +528,28 @@ export class PublicoController {
       .status(200)
       .set({
         'content-type': 'image/webp',
+        'cache-control': 'public, max-age=31536000, immutable',
+      })
+      .send(dados);
+  }
+
+  @Get('arquivos/:arquivo')
+  @Publico()
+  @ApiOperation({ summary: 'PDF do menu do bot (<id>.pdf), mandado como link no Instagram' })
+  async arquivo(@Param('arquivo') arquivo: string, @Res() res: Response): Promise<void> {
+    const dados = await lerPdfDoMenu(this.config.fotosDir, arquivo);
+    if (!dados) {
+      res
+        .status(404)
+        .json({ erro: { codigo: 'nao_encontrado', mensagem: 'Arquivo não encontrado.' } });
+      return;
+    }
+    res
+      .status(200)
+      .set({
+        'content-type': 'application/pdf',
+        'content-disposition': 'inline',
+        'x-content-type-options': 'nosniff',
         'cache-control': 'public, max-age=31536000, immutable',
       })
       .send(dados);

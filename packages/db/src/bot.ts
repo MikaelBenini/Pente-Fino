@@ -85,6 +85,9 @@ import {
   DIAS_SEM_REPETIR_ANUNCIO,
   linkDeAgendamento,
   falhaDeConexao,
+  botRespondeNoInstagram,
+  textosDoDirect,
+  type ModoBotInstagram,
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -1315,6 +1318,187 @@ export async function atenderMensagem(
     if (repetida(e)) return { tipo: 'repetida' };
     throw e;
   }
+}
+
+// ─── Bot no Instagram (ADR 0026, I3) ──────────────────────────────────────
+
+/** O que o bot gravou para mandar no Direct (fila instagram-saida) e se a IA responde. */
+export interface RespostaDoDirect {
+  saidas: string[];
+  /** A IA responde esta mensagem (o worker põe na fila da IA, como no WhatsApp). */
+  paraIa?: { mensagemId: string };
+}
+
+/**
+ * O bot no Direct: o mesmo motor do WhatsApp, só respondendo a quem acabou de escrever (a regra
+ * das 24 horas vale no envio, em prepararEnvioDirect). Devolve null quando o bot não responde
+ * (desligado, fora da escolha do dono, sem as Automações ou conta parada): a conversa espera a
+ * equipe, como na I2. Diferenças do WhatsApp: sem o convite de avisos (lá não há lembrete), sem
+ * o fluxo de anúncio, sem marcar pela conversa (o bot manda o link de agendamento, que pede o
+ * telefone para os lembretes), foto e PDF como link, e a espera do atendente não volta ao bot
+ * com mensagem (seria uma mensagem que o cliente não pediu).
+ */
+export async function responderNoDirectPeloBot(
+  tx: Tx,
+  d: {
+    unidadeId: string;
+    /** "ig:" + IGSID. */
+    telefone: string;
+    texto: string;
+    conteudo: 'texto' | 'midia';
+    /** A mensagem do cliente já gravada (a IA responde a ela). */
+    mensagemId: string;
+    modo: ModoBotInstagram;
+    agora: Date;
+    appUrl: string;
+  },
+): Promise<RespostaDoDirect | null> {
+  if (d.modo === 'desligado') return null;
+  if (!(await temNaConta(tx, 'bot')) || (await contaParada(tx))) return null;
+  const u = await unidadeDoBot(tx, d.unidadeId);
+  if (!u) return null;
+  const { agora, unidadeId, telefone } = d;
+  const salva = await tx.botSessao.findUnique({
+    where: { unidadeId_telefone: { unidadeId, telefone } },
+  });
+  const cliente = salva?.clienteId
+    ? await tx.cliente.findUnique({
+        where: { id: salva.clienteId },
+        select: { id: true, nome: true, canalPreferido: true },
+      })
+    : null;
+  const agenda = await agendaDaConta(tx);
+  const ctx = await contextoDaConversa(tx, u, agora, d.appUrl, {
+    cliente: cliente?.nome ?? null,
+    clienteId: cliente?.id,
+    pedirConsentimento: false,
+    conteudo: d.conteudo,
+    agendarPelaConversa: false,
+    ...(agenda ? {} : { link: null }),
+  });
+  if (!botRespondeNoInstagram(d.modo, ctx.dentroDoHorario)) return null;
+
+  const salvaSessao = (salva?.sessao as unknown as SessaoBot | undefined) ?? null;
+  // Mesma trava contra loop do WhatsApp (outra conta automática respondendo o bot).
+  const desde = inicioDaJanelaDoLoop(agora, salvaSessao?.botDesde);
+  const [respostasDoBot, entradasRecentes] = await Promise.all([
+    tx.mensagem.count({
+      where: {
+        unidadeId,
+        telefone,
+        direcao: 'saida',
+        autorId: null,
+        peloCelular: false,
+        criadoEm: { gte: desde, lte: agora },
+      },
+    }),
+    tx.mensagem.count({
+      where: { unidadeId, telefone, direcao: 'entrada', criadoEm: { gte: desde, lte: agora } },
+    }),
+  ]);
+  if (pareceLoop(respostasDoBot, entradasRecentes)) {
+    await origemDaConversa(tx, 'trava_loop');
+    const sessao: SessaoBot = {
+      caminho: [],
+      erros: 0,
+      ultimaEm: agora.toISOString(),
+      ...(salvaSessao ?? {}),
+      comAtendente: true,
+    };
+    await tx.botSessao.upsert({
+      where: { unidadeId_telefone: { unidadeId, telefone } },
+      create: {
+        unidadeId,
+        telefone,
+        canal: 'instagram',
+        sessao: json(sessao),
+        atendenteDesde: agora,
+      },
+      update: { sessao: json(sessao), atendenteDesde: salva?.atendenteDesde ?? agora },
+    });
+    return { saidas: [] };
+  }
+
+  // IA (ADR 0020) só onde o bot já responde; no Direct, só preços, foto e chamar a equipe.
+  const disp = await iaDisponivel(tx, agora);
+  const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
+  if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
+  const publicado = lerMenu((await menuPublicado(tx, unidadeId)).menu);
+  const menu = agenda ? publicado : menuSemAgenda(publicado);
+  const voltouPeloCliente = voltaAoBotPeloCliente(
+    salvaSessao,
+    normalizar(d.texto),
+    !!salva?.atendenteDesde,
+  );
+  const r = await responderComAgenda(tx, {
+    menu,
+    mensagens: await mensagensDoBot(tx, unidadeId),
+    sessao: voltouPeloCliente
+      ? { ...salvaSessao!, comAtendente: false, caminho: [], erros: 0 }
+      : salvaSessao,
+    entrada: d.texto,
+    ctx,
+    dados: {
+      unidadeId,
+      clienteId: cliente?.id ?? '',
+      barbearia: ctx.barbearia,
+      link: ctx.link,
+      canalPreferido: cliente ? lerCanal(cliente.canalPreferido) : null,
+      appUrl: d.appUrl,
+      agora,
+      regras: lerRegrasAgendamento(u.regrasAgendamento),
+    },
+    ia,
+  });
+
+  // Pediu atendente: entra na fila de Conversas; o bot respondeu: sai de "aguardando".
+  const atendenteDesde = r.sessao.comAtendente ? (salva?.atendenteDesde ?? agora) : null;
+  const antes = situacaoDaConversa(
+    salva?.atendenteDesde ?? null,
+    salvaSessao?.comAtendente === true,
+  );
+  const depois = situacaoDaConversa(atendenteDesde, r.sessao.comAtendente);
+  if (antes !== depois) {
+    if (depois === 'bot') r.sessao.botDesde = agora.toISOString();
+    await origemDaConversa(
+      tx,
+      depois === 'bot'
+        ? voltouPeloCliente
+          ? 'cliente_voltou'
+          : salvaSessao?.comAtendente
+            ? 'atendimento_venceu'
+            : 'instagram_cliente'
+        : 'cliente_pediu',
+    );
+  }
+  await tx.botSessao.upsert({
+    where: { unidadeId_telefone: { unidadeId, telefone } },
+    create: { unidadeId, telefone, canal: 'instagram', sessao: json(r.sessao), atendenteDesde },
+    update: { sessao: json(r.sessao), atendenteDesde },
+  });
+  if (cliente && r.consentimento !== null)
+    await tx.cliente.update({
+      where: { id: cliente.id },
+      data: { consentimentoMsg: r.consentimento, consentimentoEm: agora },
+    });
+  if (cliente && r.dado) await guardarRespostaNaFicha(tx, cliente.id, r.dado);
+  const saidas: string[] = [];
+  for (const texto of textosDoDirect(r, d.appUrl)) {
+    const m = await tx.mensagem.create({
+      data: {
+        unidadeId,
+        clienteId: cliente?.id ?? null,
+        telefone,
+        canal: 'instagram',
+        direcao: 'saida',
+        texto,
+        status: 'pendente',
+      },
+      select: { id: true },
+    });
+    saidas.push(m.id);
+  }
+  return { saidas, ...(r.paraIa ? { paraIa: { mensagemId: d.mensagemId } } : {}) };
 }
 
 // ─── Envio ────────────────────────────────────────────────────────────────

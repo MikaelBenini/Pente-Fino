@@ -22,6 +22,8 @@ import {
   type UsoTokens,
   type VagaLiberada,
   variantesTelefone,
+  igsidDoContato,
+  textosDoDirect,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import {
@@ -108,7 +110,9 @@ export async function contextoDaIa(
     const conta = await tx.conta.findFirstOrThrow({
       select: { iaChaveCifrada: true, segmento: true, licenca: true, agendaContratada: true },
     });
-    const comAgenda = temAgenda(conta.licenca, conta.agendaContratada);
+    // No Direct do Instagram (ADR 0026, I3) a IA não marca horário: preços, foto e a equipe.
+    const instagram = igsidDoContato(d.telefone) !== null;
+    const comAgenda = temAgenda(conta.licenca, conta.agendaContratada) && !instagram;
     let chave: string | undefined;
     if (disp.config.modo === 'chave_propria') {
       if (!d.chavePlataforma || !conta.iaChaveCifrada) return { indisponivel: 'sem_chave' };
@@ -124,16 +128,19 @@ export async function contextoDaIa(
           where: { id: sessao.clienteId },
           select: { id: true, nome: true },
         })
-      : await tx.cliente.findFirst({
-          where: { telefone: { in: variantesTelefone(d.telefone) } },
-          select: { id: true, nome: true },
-        });
+      : instagram
+        ? // Contato do Instagram ainda sem vínculo: nenhuma ferramenta usa o cliente.
+          { id: '', nome: sessao?.contatoNome ? `@${sessao.contatoNome}` : 'cliente' }
+        : await tx.cliente.findFirst({
+            where: { telefone: { in: variantesTelefone(d.telefone) } },
+            select: { id: true, nome: true },
+          });
     if (!cliente) return { indisponivel: 'sem_cliente' };
     const u = await unidadeDoBot(tx, d.unidadeId);
     if (!u) return { indisponivel: 'sem_unidade' };
     const ctx = await contextoDaConversa(tx, u, d.agora, d.appUrl, {
       cliente: cliente.nome,
-      clienteId: cliente.id,
+      ...(cliente.id ? { clienteId: cliente.id } : {}),
     });
     const mensagens = await tx.mensagem.findMany({
       where: {
@@ -155,7 +162,7 @@ export async function contextoDaIa(
       link: ctx.link,
     });
     const sistema = [
-      `Você é o assistente de WhatsApp da ${ctx.barbearia} (unidade ${ctx.unidade}). Responda em português do Brasil, curto e simpático, como numa conversa de WhatsApp (1 a 3 frases, sem markdown).`,
+      `Você é o assistente de ${instagram ? 'Instagram' : 'WhatsApp'} da ${ctx.barbearia} (unidade ${ctx.unidade}). Responda em português do Brasil, curto e simpático, como numa conversa de ${instagram ? 'Direct' : 'WhatsApp'} (1 a 3 frases, sem markdown).`,
       `Hoje é ${rotuloDoDia(hoje, hoje)}, ${hoje}. Endereço: ${ctx.endereco ?? 'não informado'}. Funcionamento: ${ctx.horario}.`,
       ...(comAgenda
         ? [
@@ -163,9 +170,13 @@ export async function contextoDaIa(
             'Só marque, remarque ou cancele depois que o cliente confirmar o serviço, o dia e a hora. Mostre poucas opções de horário por vez.',
             'Para horários, chame horarios_livres com o dia, os serviços, o profissional (ou nulo) e o período que o cliente pediu em de/ate. Só diga que não há horário quando horarios_livres responder total 0 para esse dia e período; se a ferramenta der erro, diga que não conseguiu consultar agora e ofereça chamar a equipe. Se mais for verdadeiro, ofereça outros horários com um período menor. Se o cliente não escolheu profissional, use profissional_id nulo e marque com qualquer_profissional verdadeiro.',
           ]
-        : [
-            'Use a ferramenta de serviços para preços; nunca invente preço. Este negócio não marca horário pelo WhatsApp: se o cliente quiser marcar ou fazer um pedido, chame a equipe.',
-          ]),
+        : instagram && ctx.link
+          ? [
+              `Use a ferramenta de serviços para preços; nunca invente preço. Pelo Instagram você não marca horário: para marcar, mande o link ${ctx.link} (lá o cliente escolhe o horário e recebe os lembretes); pedido ou outra coisa, chame a equipe.`,
+            ]
+          : [
+              `Use a ferramenta de serviços para preços; nunca invente preço. Este negócio não marca horário pelo ${instagram ? 'Instagram' : 'WhatsApp'}: se o cliente quiser marcar ou fazer um pedido, chame a equipe.`,
+            ]),
       'Você só enxerga e muda os horários deste cliente. Não fale de outros clientes, de dinheiro do negócio nem de assuntos fora do atendimento.',
       'Se não souber, se o cliente reclamar, pedir uma pessoa ou o assunto sair do atendimento, chame a equipe com a ferramenta chamar_equipe.',
       `Nome do cliente: ${cliente.nome}.`,
@@ -559,9 +570,18 @@ export async function gravarRespostaDaIa(
     paraEquipe: boolean;
     /** Foto do item que a IA mandou mostrar (ferramenta foto_do_item), depois dos textos. */
     fotos?: { fotoId: string; legenda: string }[];
+    /** Endereço do sistema: no Instagram a foto vai como link (/f/<id>.webp). */
+    appUrl?: string;
     agora?: Date;
   },
-): Promise<{ saidas: string[]; esperaAtendente?: string; devolverMin?: number } | null> {
+): Promise<{
+  saidas: string[];
+  canal: 'whatsapp' | 'instagram';
+  esperaAtendente?: string;
+  devolverMin?: number;
+} | null> {
+  const instagram = igsidDoContato(d.telefone) !== null;
+  const canal = instagram ? 'instagram' : 'whatsapp';
   const agora = d.agora ?? new Date();
   return naConta(prisma, d.contaId, async (tx) => {
     const respondida = await tx.mensagem.findUnique({
@@ -601,12 +621,17 @@ export async function gravarRespostaDaIa(
         },
       });
     const saidas: string[] = [];
-    for (const texto of d.textos.filter((t) => t.trim())) {
+    // No Direct só sai texto: a foto vai como link, depois dos textos.
+    const textos = instagram
+      ? textosDoDirect({ respostas: d.textos, fotos: d.fotos }, d.appUrl ?? '')
+      : d.textos.filter((t) => t.trim());
+    for (const texto of textos) {
       const m = await tx.mensagem.create({
         data: {
           unidadeId: d.unidadeId,
           clienteId: respondida.clienteId,
           telefone: d.telefone,
+          canal,
           direcao: 'saida',
           texto,
           status: 'pendente',
@@ -615,7 +640,7 @@ export async function gravarRespostaDaIa(
       });
       saidas.push(m.id);
     }
-    for (const f of d.fotos ?? []) {
+    for (const f of instagram ? [] : (d.fotos ?? [])) {
       const m = await tx.mensagem.create({
         data: {
           unidadeId: d.unidadeId,
@@ -630,10 +655,11 @@ export async function gravarRespostaDaIa(
       });
       saidas.push(m.id);
     }
-    if (!esperaAtendente || salva?.atendenteDesde) return { saidas };
+    // No Instagram a espera não volta ao bot com mensagem (seria uma mensagem não pedida).
+    if (!esperaAtendente || salva?.atendenteDesde || instagram) return { saidas, canal };
     // O fim da espera segue o tempo da conta (Bot → Mensagens).
     const conta = await tx.conta.findFirst({ select: { botDevolverMin: true } });
-    return { saidas, esperaAtendente, devolverMin: conta?.botDevolverMin };
+    return { saidas, canal, esperaAtendente, devolverMin: conta?.botDevolverMin };
   });
 }
 

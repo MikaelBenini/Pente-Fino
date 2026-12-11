@@ -4,6 +4,7 @@ import {
   FILA_EVENTOS,
   FILA_INSTAGRAM_ENTRADA,
   FILA_INSTAGRAM_SAIDA,
+  TENTATIVAS_SAIDA_INSTAGRAM,
   FILA_NOTIFICACOES,
   FILA_PUSH_EQUIPE,
   FILA_WHATSAPP_ENTRADA,
@@ -76,11 +77,7 @@ export class Filas implements OnApplicationShutdown {
     // Limite da Meta: espera e tenta depois (1, 2, 4 minutos), nunca insiste na hora.
     this.instagramSaida = new Queue<TrabalhoInstagramSaida>(FILA_INSTAGRAM_SAIDA, {
       connection,
-      defaultJobOptions: {
-        ...OPCOES_PADRAO,
-        attempts: 4,
-        backoff: { type: 'exponential', delay: 60_000 },
-      },
+      defaultJobOptions: { ...OPCOES_PADRAO, ...TENTATIVAS_SAIDA_INSTAGRAM },
     });
   }
 

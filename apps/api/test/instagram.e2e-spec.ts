@@ -2,7 +2,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { criarPrisma, naConta, type PrismaClient } from '@pente-fino/db';
 import { CABECALHO_ASSINATURA_META, type ProvedorInstagramFalso } from '@pente-fino/instagram';
-import type { EstadoInstagram, ListaConversas } from '@pente-fino/shared';
+import type {
+  EstadoBot,
+  EstadoInstagram,
+  ListaConversas,
+  RespostaSimulacao,
+} from '@pente-fino/shared';
 import { createHmac, randomInt } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -320,5 +325,47 @@ describe('Direct em Conversas (I2)', () => {
       );
       app.get(PlanoGuard).esquecer(a.contaId);
     }
+  });
+});
+
+describe('bot no Instagram (I3)', () => {
+  it('a tela Bot mostra a conta conectada com o bot desligado por padrão', async () => {
+    const r = await dono.get('/bot').expect(200);
+    const u = (r.body as EstadoBot).unidades.find((x) => x.id === a.unidadeA)!;
+    expect(u.instagram).toMatchObject({ usuario: 'studio.centro', botModo: 'desligado' });
+  });
+
+  it('só o dono escolhe quando o bot responde no Instagram; modo inválido: 400', async () => {
+    await gestor.put(`/bot/instagram/${a.unidadeA}`).send({ modo: 'sempre' }).expect(403);
+    await dono.put(`/bot/instagram/${a.unidadeA}`).send({ modo: 'as_vezes' }).expect(400);
+    await dono.put(`/bot/instagram/${a.unidadeA}`).send({ modo: 'sempre' }).expect(200);
+    const c = await naConta(prisma, a.contaId, (tx) =>
+      tx.instagramConexao.findUniqueOrThrow({ where: { unidadeId: a.unidadeA } }),
+    );
+    expect(c.botModo).toBe('sempre');
+  });
+
+  it('unidade sem Instagram conectado: 404', async () => {
+    await dono.put(`/bot/instagram/${a.unidadeB}`).send({ modo: 'sempre' }).expect(404);
+  });
+
+  it('simulador "como no Instagram": sem o convite de avisos', async () => {
+    const corpo = { unidadeId: a.unidadeA, entrada: 'oi', sessao: null, cliente: null };
+    const whats = await dono.post('/bot/simular').send(corpo).expect(200);
+    const insta = await dono
+      .post('/bot/simular')
+      .send({ ...corpo, canal: 'instagram' })
+      .expect(200);
+    const texto = (r: { body: RespostaSimulacao }) => r.body.respostas.join('\n');
+    expect(texto(insta)).not.toMatch(/SAIR/);
+    expect(insta.body.anexos).toBeUndefined();
+    expect(texto(whats).length).toBeGreaterThan(0);
+  });
+
+  it('PDF do menu por link: só <id>.pdf; o resto é 404', async () => {
+    await request(app.getHttpServer()).get('/publico/arquivos/..%2F.env').expect(404);
+    await request(app.getHttpServer())
+      .get('/publico/arquivos/0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.pdf')
+      .expect(404);
   });
 });

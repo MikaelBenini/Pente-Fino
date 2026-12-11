@@ -58,6 +58,7 @@ function deps(responder = vi.fn()) {
       prisma: {} as never,
       appUrl: 'http://app',
       agendar,
+      agendarDirect: vi.fn(async () => undefined),
       adicionarEntrada: vi.fn(async () => undefined),
       adicionarNotificacao: vi.fn(async () => undefined),
       responder,

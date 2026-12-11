@@ -24,6 +24,7 @@ import {
   type TurnoBot,
 } from './bot.js';
 import type { HistoricoNaConversa } from './cliente-na-conversa.js';
+import type { ModoBotInstagram } from './instagram.js';
 
 const acao = z.enum(ACOES_BOT).nullable();
 const id = z.string().trim().min(1).max(40);
@@ -200,6 +201,8 @@ export const simularBotSchema = z.object({
   foraDoHorario: z.boolean().default(false),
   /** Simular a mensagem chegando por um anúncio (fluxo automático do anúncio). */
   doAnuncio: z.boolean().default(false),
+  /** "Como no Instagram" (ADR 0026, I3): sem o convite de avisos, foto e PDF como link. */
+  canal: z.enum(['whatsapp', 'instagram']).default('whatsapp'),
 });
 export type SimularBotEntrada = z.input<typeof simularBotSchema>;
 export type SimularBotDados = z.output<typeof simularBotSchema>;
@@ -227,6 +230,8 @@ export interface UnidadeDoBot {
     /** Proteção do número contra restrição (só conectado). */
     protecao?: ProtecaoDoNumero | null;
   } | null;
+  /** Conta do Instagram conectada na unidade e quando o bot responde nela (ADR 0026, I3). */
+  instagram: { usuario: string; conectado: boolean; botModo: ModoBotInstagram } | null;
 }
 
 /** Conexão do WhatsApp de uma unidade, como a tela Bot mostra. */

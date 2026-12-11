@@ -1,6 +1,7 @@
-// Instagram adicional (ADR 0026), I2: o Direct que chega pelo webhook (fila instagram-entrada) e
-// as respostas da equipe que saem (fila instagram-saida). Toda saída passa por
-// prepararEnvioDirect, que confere a regra da Meta na hora do envio (podeEnviarNoInstagram).
+// Instagram adicional (ADR 0026), I2 e I3: o Direct que chega pelo webhook (fila instagram-entrada),
+// a resposta do bot quando o dono ligou "Responder também no Instagram", e as respostas do bot e da
+// equipe que saem (fila instagram-saida). Toda saída passa por prepararEnvioDirect, que confere a
+// regra da Meta na hora do envio (podeEnviarNoInstagram).
 import {
   Inject,
   Injectable,
@@ -27,10 +28,13 @@ import {
 import {
   FILA_INSTAGRAM_ENTRADA,
   FILA_INSTAGRAM_SAIDA,
+  FILA_WHATSAPP_IA,
+  TENTATIVAS_SAIDA_INSTAGRAM,
+  type TrabalhoIa,
   type TrabalhoInstagramEntrada,
   type TrabalhoInstagramSaida,
 } from '@pente-fino/shared';
-import { Worker, type Job } from 'bullmq';
+import { Queue, Worker, type Job } from 'bullmq';
 import { Banco } from './banco.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
@@ -38,15 +42,33 @@ export interface DependenciasInstagram {
   prisma: PrismaClient;
   provedor: ProvedorInstagram;
   chavePlataforma: Buffer;
+  /** Endereço do sistema: o link de agendamento e o link da foto ou do PDF no Direct. */
+  appUrl: string;
+  /** Respostas do bot para a fila instagram-saida, na ordem. */
+  enviar: (contaId: string, mensagemIds: string[]) => Promise<void>;
+  /** A IA responde a mensagem (fila da IA, como no WhatsApp). */
+  paraIa: (t: TrabalhoIa) => Promise<void>;
   log: (texto: string) => void;
 }
 
-/** Grava o Direct e, na primeira mensagem de cada contato, busca o @usuario na Meta. */
+/**
+ * Grava o Direct (e a resposta do bot, se ligado), põe as respostas na fila de saída e, na
+ * primeira mensagem de cada contato, busca o @usuario na Meta.
+ */
 export async function processarEntradaInstagram(
   d: DependenciasInstagram,
   job: TrabalhoInstagramEntrada,
 ): Promise<string> {
-  const r = await gravarDirectRecebido(d.prisma, job);
+  const r = await gravarDirectRecebido(d.prisma, job, { appUrl: d.appUrl });
+  if (r.saidas.length) await d.enviar(job.contaId, r.saidas);
+  for (const ia of r.paraIa)
+    await d.paraIa({
+      contaId: job.contaId,
+      unidadeId: job.unidadeId,
+      instancia: '',
+      telefone: ia.telefone,
+      mensagemId: ia.mensagemId,
+    });
   if (r.semNome.length && d.chavePlataforma.length) {
     const cifrado = await tokenDoInstagram(d.prisma, job.contaId, job.unidadeId);
     if (cifrado) {
@@ -57,7 +79,7 @@ export async function processarEntradaInstagram(
       }
     }
   }
-  return `instagram: ${r.novas} mensagem(ns) nova(s)`;
+  return `instagram: ${r.novas} mensagem(ns) nova(s), ${r.saidas.length} resposta(s) do bot`;
 }
 
 /**
@@ -101,6 +123,8 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger('Instagram');
   private entrada?: Worker<TrabalhoInstagramEntrada>;
   private saida?: Worker<TrabalhoInstagramSaida>;
+  private filaSaida?: Queue<TrabalhoInstagramSaida>;
+  private filaIa?: Queue<TrabalhoIa>;
 
   constructor(
     @Inject(CONFIGURACAO_WORKER) private readonly config: ConfiguracaoWorker,
@@ -109,6 +133,20 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
 
   onModuleInit(): void {
     const connection = { url: this.config.REDIS_URL };
+    const filaSaida = new Queue<TrabalhoInstagramSaida>(FILA_INSTAGRAM_SAIDA, {
+      connection,
+      defaultJobOptions: {
+        ...TENTATIVAS_SAIDA_INSTAGRAM,
+        removeOnComplete: { count: 1_000 },
+        removeOnFail: { count: 5_000 },
+      },
+    });
+    const filaIa = new Queue<TrabalhoIa>(FILA_WHATSAPP_IA, {
+      connection,
+      defaultJobOptions: { removeOnComplete: { count: 1_000 }, removeOnFail: { count: 5_000 } },
+    });
+    this.filaSaida = filaSaida;
+    this.filaIa = filaIa;
     const d: DependenciasInstagram = {
       prisma: this.banco.prisma,
       provedor:
@@ -116,6 +154,15 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
           ? new ProvedorInstagramFalso()
           : new ProvedorInstagramMeta(),
       chavePlataforma: Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64'),
+      appUrl: this.config.APP_URL,
+      enviar: async (contaId, ids) => {
+        for (const mensagemId of ids)
+          await filaSaida.add('responder', { contaId, mensagemId }, { jobId: `ig_${mensagemId}` });
+      },
+      // 1,5 s de espera junta mensagens seguidas, como no WhatsApp.
+      paraIa: async (t) => {
+        await filaIa.add('ia', t, { delay: 1_500, jobId: `ia_${t.mensagemId}` });
+      },
       log: (t) => this.logger.warn(t),
     };
     this.entrada = new Worker<TrabalhoInstagramEntrada>(
@@ -137,5 +184,7 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
   async onApplicationShutdown(): Promise<void> {
     await this.entrada?.close();
     await this.saida?.close();
+    await this.filaSaida?.close();
+    await this.filaIa?.close();
   }
 }

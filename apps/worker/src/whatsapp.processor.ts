@@ -43,6 +43,9 @@ import {
   FILA_NOTIFICACOES,
   FILA_WHATSAPP_ENTRADA,
   FILA_WHATSAPP_IA,
+  FILA_INSTAGRAM_SAIDA,
+  TENTATIVAS_SAIDA_INSTAGRAM,
+  type TrabalhoInstagramSaida,
   type TrabalhoIa,
   FILA_WHATSAPP_ROTINAS,
   FILA_WHATSAPP_SAIDA,
@@ -277,6 +280,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
   private filaEmails?: Queue<TrabalhoEmail>;
   private ia?: Worker<TrabalhoIa>;
   private filaIa?: Queue<TrabalhoIa>;
+  private filaInstagramSaida?: Queue<TrabalhoInstagramSaida>;
   private redis?: Redis;
 
   constructor(
@@ -311,6 +315,16 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       defaultJobOptions: { removeOnComplete: { count: 1_000 }, removeOnFail: { count: 5_000 } },
     });
     this.filaIa = filaIa;
+    // Respostas da IA no Direct do Instagram (ADR 0026, I3): saem pela fila instagram-saida.
+    const filaInstagramSaida = new Queue<TrabalhoInstagramSaida>(FILA_INSTAGRAM_SAIDA, {
+      connection,
+      defaultJobOptions: {
+        ...TENTATIVAS_SAIDA_INSTAGRAM,
+        removeOnComplete: { count: 1_000 },
+        removeOnFail: { count: 5_000 },
+      },
+    });
+    this.filaInstagramSaida = filaInstagramSaida;
     const filaNotificacoes = new Queue<TrabalhoNotificacao>(FILA_NOTIFICACOES, {
       connection,
       defaultJobOptions: {
@@ -745,6 +759,14 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
           : undefined,
         chaveCreditos: this.config.ANTHROPIC_API_KEY_CREDITOS || undefined,
         agendar: (r) => agendarRespostas(r, { relogio, adicionar }),
+        agendarDirect: async (contaId, saidas) => {
+          for (const mensagemId of saidas)
+            await filaInstagramSaida.add(
+              'responder',
+              { contaId, mensagemId },
+              { jobId: `ig_${mensagemId}` },
+            );
+        },
         adicionarEntrada: (nome, dados, opcoes) => filaEntrada.add(nome, dados, opcoes),
         adicionarNotificacao: (n) => filaNotificacoes.add('push', n),
       }),
@@ -785,6 +807,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       this.ia?.close(),
     ]);
     await this.filaIa?.close();
+    await this.filaInstagramSaida?.close();
     await this.filaRotinas?.close();
     await this.filaSaida?.close();
     await this.filaEntrada?.close();
