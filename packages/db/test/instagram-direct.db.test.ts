@@ -1,6 +1,7 @@
-// Instagram adicional (ADR 0026), I2: o Direct na tela Conversas. O que chega espera a equipe; o
-// eco do aplicativo do Instagram é resposta "pelo celular"; a resposta só sai dentro da regra da
-// Meta (24 horas da última mensagem do cliente), conferida de novo na hora do envio.
+// Instagram adicional (ADR 0026), I2 e I3: o Direct na tela Conversas. Com o bot desligado, o que
+// chega espera a equipe; ligado, o bot responde (sempre ou fora do horário). O eco do aplicativo
+// do Instagram é resposta "pelo celular"; a resposta só sai dentro da regra da Meta (24 horas da
+// última mensagem do cliente), conferida de novo na hora do envio.
 import { randomInt, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -32,7 +33,11 @@ const mensagem = (contato: string, texto: string, o: { eco?: boolean; em?: Date 
   recebidaEm: (o.em ?? agora).toISOString(),
 });
 const chega = (...mensagens: ReturnType<typeof mensagem>[]) =>
-  gravarDirectRecebido(prisma, { contaId: conta, unidadeId, mensagens }, agora);
+  gravarDirectRecebido(
+    prisma,
+    { contaId: conta, unidadeId, mensagens },
+    { appUrl: 'https://app.teste', agora },
+  );
 const naMinhaConta = <T>(fn: Parameters<typeof naConta<T>>[2]) => naConta(prisma, conta, fn);
 const sessao = (contato: string) =>
   naMinhaConta((tx) =>
@@ -81,7 +86,12 @@ afterAll(async () => {
 describe('Direct que chega', () => {
   it('grava a mensagem, cria a conversa do Instagram e põe para a equipe', async () => {
     const r = await chega(mensagem('111', 'Oi, tem horário sábado?'));
-    expect(r).toEqual({ novas: 1, semNome: [{ sessaoId: expect.any(String), contato: '111' }] });
+    expect(r).toEqual({
+      novas: 1,
+      semNome: [{ sessaoId: expect.any(String), contato: '111' }],
+      saidas: [],
+      paraIa: [],
+    });
     const s = await sessao('111');
     expect(s).toMatchObject({ canal: 'instagram', atendenteDesde: agora });
     const eventos = await naMinhaConta((tx) =>
@@ -172,5 +182,66 @@ describe('resposta da equipe pelo painel', () => {
         }),
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe('bot no Instagram (I3)', () => {
+  const modo = (botModo: string) =>
+    naMinhaConta((tx) => tx.instagramConexao.update({ where: { unidadeId }, data: { botModo } }));
+  const saidasDe = (contato: string) =>
+    naMinhaConta((tx) =>
+      tx.mensagem.findMany({
+        where: { unidadeId, telefone: `ig:${contato}`, direcao: 'saida' },
+        orderBy: { criadoEm: 'asc' },
+      }),
+    );
+
+  it('sem as Automações no plano, o bot ligado não responde: a conversa espera a equipe', async () => {
+    await modo('sempre');
+    const r = await chega(mensagem('601', 'Oi'));
+    expect(r.saidas).toEqual([]);
+    expect((await sessao('601')).atendenteDesde).toEqual(agora);
+  });
+
+  it('"Sim, sempre": o bot responde no Direct e a conversa fica com o bot', async () => {
+    await naMinhaConta((tx) => tx.conta.update({ where: { id: conta }, data: { plano: 'pro' } }));
+    const r = await chega(mensagem('602', 'Oi'));
+    expect(r.saidas.length).toBeGreaterThan(0);
+    const saidas = await saidasDe('602');
+    expect(saidas.map((m) => m.id)).toEqual(r.saidas);
+    expect(saidas.every((m) => m.canal === 'instagram' && m.status === 'pendente')).toBe(true);
+    // Sem o convite para receber avisos (no Instagram não há lembrete).
+    expect(saidas.some((m) => /SAIR/.test(m.texto))).toBe(false);
+    const s = await sessao('602');
+    expect(s.atendenteDesde).toBeNull();
+    expect(s.canal).toBe('instagram');
+  });
+
+  it('pedir atendente no Direct põe a conversa em "aguardando"', async () => {
+    await chega(mensagem('602', 'atendente'));
+    const s = await sessao('602');
+    expect(s.atendenteDesde).toEqual(agora);
+    expect((s.sessao as { comAtendente?: boolean }).comAtendente).toBe(true);
+  });
+
+  it('a resposta do bot passa pela regra da Meta na hora do envio (quem: bot)', async () => {
+    const [primeira] = await saidasDe('602');
+    const p = await prepararEnvioDirect(prisma, conta, primeira!.id, agora);
+    expect(p.tipo).toBe('enviar');
+    if (p.tipo === 'enviar') expect(p.autorizacao.tag).toBeNull();
+  });
+
+  it('"Só fora do horário": com a unidade aberta, quem responde é a equipe', async () => {
+    // Sem horário cadastrado, a unidade conta como aberta (o bot não diz que está fechado).
+    await modo('fora_do_horario');
+    const r = await chega(mensagem('603', 'Oi'));
+    expect(r.saidas).toEqual([]);
+    expect((await sessao('603')).atendenteDesde).toEqual(agora);
+  });
+
+  it('desligado (padrão): volta a esperar a equipe', async () => {
+    await modo('desligado');
+    const r = await chega(mensagem('604', 'Oi'));
+    expect(r.saidas).toEqual([]);
   });
 });

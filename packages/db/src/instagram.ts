@@ -5,10 +5,11 @@ import {
   podeEnviarNoInstagram,
   TEXTO_SEM_ENVIO_INSTAGRAM,
   type AutorizacaoInstagram,
+  lerModoBotInstagram,
   type MotivoSemEnvioInstagram,
   type TrabalhoInstagramEntrada,
 } from '@pente-fino/shared';
-import { origemDaConversa } from './bot.js';
+import { origemDaConversa, responderNoDirectPeloBot } from './bot.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 
@@ -32,12 +33,17 @@ export interface DirectGravado {
   /** Conversas que ainda não têm o @usuario do contato (o worker pergunta à Meta). */
   semNome: { sessaoId: string; contato: string }[];
   novas: number;
+  /** Respostas do bot gravadas como pendentes, na ordem (I3): vão para a fila instagram-saida. */
+  saidas: string[];
+  /** Mensagens que a IA responde (fila da IA). */
+  paraIa: { mensagemId: string; telefone: string }[];
 }
 
 const TEXTO_MIDIA_INSTAGRAM = '📎 Foto, áudio ou figurinha (veja no Instagram)';
 
 /**
- * Grava o Direct que chegou (ADR 0026, I2). Sem o bot no Instagram (I3), quem escreve espera a
+ * Grava o Direct que chegou (ADR 0026, I2). Com o bot ligado no Instagram (I3, "Responder também
+ * no Instagram"), o bot responde (responderNoDirectPeloBot); sem ele, quem escreve espera a
  * equipe: a conversa vai para "aguardando" (salvo se alguém já está atendendo). O eco (a própria
  * conta mandou, pelo aplicativo do Instagram) entra como resposta da equipe "pelo celular"; o eco
  * do que o painel mandou só confirma o id. A mesma mensagem duas vezes é descartada pelo id.
@@ -45,10 +51,17 @@ const TEXTO_MIDIA_INSTAGRAM = '📎 Foto, áudio ou figurinha (veja no Instagram
 export async function gravarDirectRecebido(
   prisma: PrismaClient,
   job: TrabalhoInstagramEntrada,
-  agora: Date = new Date(),
+  opcoes: { appUrl: string; agora?: Date },
 ): Promise<DirectGravado> {
+  const agora = opcoes.agora ?? new Date();
   return naConta(prisma, job.contaId, async (tx) => {
-    const r: DirectGravado = { semNome: [], novas: 0 };
+    const r: DirectGravado = { semNome: [], novas: 0, saidas: [], paraIa: [] };
+    const conexao = await tx.instagramConexao.findUnique({
+      where: { unidadeId: job.unidadeId },
+      select: { botModo: true, status: true },
+    });
+    const modo =
+      conexao?.status === 'conectado' ? lerModoBotInstagram(conexao.botModo) : 'desligado';
     for (const m of job.mensagens) {
       const telefone = contatoInstagram(m.contato);
       const ja = await tx.mensagem.findFirst({
@@ -103,7 +116,7 @@ export async function gravarDirectRecebido(
         });
         continue;
       }
-      await tx.mensagem.create({
+      const recebida = await tx.mensagem.create({
         data: {
           unidadeId: job.unidadeId,
           clienteId: antes?.clienteId ?? null,
@@ -115,8 +128,30 @@ export async function gravarDirectRecebido(
           idExterno: m.idExterno,
           enviadaEm: quando,
         },
+        select: { id: true },
       });
       r.novas++;
+      const doBot = await responderNoDirectPeloBot(tx, {
+        unidadeId: job.unidadeId,
+        telefone,
+        texto: m.texto,
+        conteudo: m.texto.trim() ? m.conteudo : 'midia',
+        mensagemId: recebida.id,
+        modo,
+        agora,
+        appUrl: opcoes.appUrl,
+      });
+      if (doBot) {
+        r.saidas.push(...doBot.saidas);
+        if (doBot.paraIa) r.paraIa.push({ ...doBot.paraIa, telefone });
+        const s = await tx.botSessao.findUnique({
+          where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+          select: { id: true, contatoNome: true },
+        });
+        if (s && !s.contatoNome && !r.semNome.some((x) => x.sessaoId === s.id))
+          r.semNome.push({ sessaoId: s.id, contato: m.contato });
+        continue;
+      }
       const sessao = (antes?.sessao ?? {}) as Record<string, unknown>;
       const atendendo = sessao.comAtendente === true;
       await origemDaConversa(tx, 'instagram_cliente');

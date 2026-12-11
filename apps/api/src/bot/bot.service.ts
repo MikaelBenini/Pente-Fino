@@ -46,6 +46,9 @@ import {
   normalizar,
   voltaAoBotPeloCliente,
   motivoDaFalha,
+  lerModoBotInstagram,
+  textosDoDirect,
+  type ModoBotInstagram,
 } from '@pente-fino/shared';
 import type { EstadoConexao, ProvedorWhatsApp } from '@pente-fino/whatsapp';
 import { auditar } from '../auditoria/auditoria.js';
@@ -126,7 +129,11 @@ export class BotService {
         : null;
       const unidades = await tx.unidade.findMany({
         where: { ativa: true, ...filtroUnidade(GESTAO, 'id') },
-        include: { profissionais: { include: { horarios: true } }, botConexao: true },
+        include: {
+          profissionais: { include: { horarios: true } },
+          botConexao: true,
+          instagramConexao: { select: { usuario: true, status: true, botModo: true } },
+        },
         orderBy: { nome: 'asc' },
       });
       const agora = new Date();
@@ -188,6 +195,13 @@ export class BotService {
                 numero: u.botConexao.numero,
                 caiuEm: u.botConexao.caiuEm?.toISOString() ?? null,
                 protecao,
+              }
+            : null,
+          instagram: u.instagramConexao
+            ? {
+                usuario: u.instagramConexao.usuario,
+                conectado: u.instagramConexao.status === 'conectado',
+                botModo: lerModoBotInstagram(u.instagramConexao.botModo),
               }
             : null,
         })),
@@ -412,6 +426,31 @@ export class BotService {
   }
 
   /** Liga ou desliga a foto do item quando o cliente pede (só o dono). */
+  /** "Responder também no Instagram" da unidade (ADR 0026, I3): desligado, sempre ou fora do horário. */
+  async salvarBotInstagram(
+    unidadeId: string,
+    modo: ModoBotInstagram,
+  ): Promise<{ modo: ModoBotInstagram }> {
+    this.exigirDono();
+    return this.banco.daConta(async (tx) => {
+      await this.unidade(tx, unidadeId);
+      const c = await tx.instagramConexao.findUnique({
+        where: { unidadeId },
+        select: { id: true, botModo: true },
+      });
+      if (!c) throw Erros.naoEncontrado('Conecte o Instagram desta unidade em Configurações.');
+      await tx.instagramConexao.update({ where: { id: c.id }, data: { botModo: modo } });
+      await auditar(tx, {
+        entidade: 'instagram_conexao',
+        entidadeId: c.id,
+        acao: 'bot_instagram',
+        antes: { botModo: c.botModo },
+        depois: { botModo: modo },
+      });
+      return { modo };
+    });
+  }
+
   async salvarFotos(ativa: boolean): Promise<{ ativa: boolean }> {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
@@ -543,19 +582,22 @@ export class BotService {
         aviso,
       };
       const agora = new Date();
+      // "Como no Instagram" (I3): contato sem vínculo, sem convite de avisos e sem marcar pela
+      // conversa (o bot manda o link); foto e PDF saem como link.
+      const instagram = d.canal === 'instagram';
       const ctx = await contextoDaConversa(tx, u, agora, this.config.appUrl, {
         cliente: d.cliente,
         // Número novo: a primeira conversa termina com o convite para receber avisos.
-        pedirConsentimento: d.cliente === null,
-        agendarPelaConversa: await podeAgendarPelaConversa(tx, u.id, dataLocal(agora)),
+        pedirConsentimento: d.cliente === null && !instagram,
+        agendarPelaConversa:
+          !instagram && (await podeAgendarPelaConversa(tx, u.id, dataLocal(agora))),
       });
       if (d.foraDoHorario) ctx.dentroDoHorario = false;
       // O mesmo passo a passo do WhatsApp, sem gravar o agendamento no fim.
       const r = await responderComAgenda(tx, {
-        anuncio: {
-          fluxo: await fluxoAnuncioDaUnidade(tx, u),
-          chegada: d.doAnuncio,
-        },
+        ...(instagram
+          ? {}
+          : { anuncio: { fluxo: await fluxoAnuncioDaUnidade(tx, u), chegada: d.doAnuncio } }),
         menu,
         mensagens: await mensagensDoBot(tx, u.id),
         // No simulador ninguém assume a conversa: MENU volta ao bot como no WhatsApp esperando.
@@ -575,6 +617,15 @@ export class BotService {
           regras: lerRegrasAgendamento(u.regrasAgendamento),
         },
       });
+      if (instagram)
+        return {
+          ...r,
+          respostas: textosDoDirect(r, this.config.appUrl),
+          fotos: undefined,
+          anexos: undefined,
+          respostasDepois: undefined,
+          diagnostico,
+        };
       return { ...r, diagnostico };
     });
   }

@@ -39,6 +39,8 @@ export interface DependenciasDaIa {
   chaveCreditos?: string;
   /** Põe as respostas gravadas na fila de saída (mesmo ritmo das outras). */
   agendar: (r: { contaId: string; instancia: string; saidas: string[] }) => Promise<void>;
+  /** No Direct do Instagram (ADR 0026, I3): as respostas vão para a fila instagram-saida. */
+  agendarDirect: (contaId: string, saidas: string[]) => Promise<void>;
   adicionarEntrada: (
     nome: string,
     dados: TrabalhoWhatsappEntrada,
@@ -77,10 +79,12 @@ export function processadorDaIa(dep: DependenciasDaIa) {
         textos,
         paraEquipe,
         fotos,
+        appUrl: dep.appUrl,
         agora,
       });
       if (!g) return false;
-      await dep.agendar({ contaId: t.contaId, instancia: t.instancia, saidas: g.saidas });
+      if (g.canal === 'instagram') await dep.agendarDirect(t.contaId, g.saidas);
+      else await dep.agendar({ contaId: t.contaId, instancia: t.instancia, saidas: g.saidas });
       if (g.esperaAtendente)
         await dep.adicionarEntrada(
           'atendente_expira',

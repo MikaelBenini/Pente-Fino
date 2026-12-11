@@ -40,6 +40,9 @@ import {
   type SessaoBot,
   type TurnoBot,
   type UnidadeDoBot,
+  MODOS_BOT_INSTAGRAM,
+  ROTULO_MODO_BOT_INSTAGRAM,
+  type ModoBotInstagram,
 } from '@pente-fino/shared';
 import {
   Abas,
@@ -1466,6 +1469,8 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
   const [cliente, setCliente] = useState('João Silva');
   const [fechado, setFechado] = useState(false);
   const [doAnuncio, setDoAnuncio] = useState(false);
+  // "Como no Instagram" (ADR 0026, I3): sem convite de avisos, foto e PDF como link.
+  const [instagram, setInstagram] = useState(false);
   // Só dá para simular a chegada por anúncio com as mensagens de anúncio ligadas na unidade.
   const anuncio = useQuery({
     queryKey: [...chaveBot, 'anuncio', unidadeId || 'padrao'],
@@ -1509,7 +1514,8 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
           cliente: cliente.trim() || null,
           foraDoHorario: fechado,
           // Só a primeira mensagem chega "pelo anúncio"; as respostas seguem a conversa.
-          doAnuncio: anuncioLigado && doAnuncio && sessaoAtual === null,
+          doAnuncio: !instagram && anuncioLigado && doAnuncio && sessaoAtual === null,
+          canal: instagram ? 'instagram' : 'whatsapp',
         },
       });
       setSessao(r.sessao);
@@ -1628,7 +1634,21 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
           />
           Simular fora do horário
         </label>
-        {anuncioLigado ? (
+        {e.unidades.some((u) => u.instagram) && (
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={instagram}
+              onChange={(ev) => {
+                setInstagram(ev.target.checked);
+                reiniciar();
+              }}
+              className="size-5 accent-[var(--modulo)]"
+            />
+            Como no Instagram
+          </label>
+        )}
+        {instagram ? null : anuncioLigado ? (
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
@@ -1799,7 +1819,84 @@ function Conexao({ e }: { e: EstadoBot }) {
         Para não arriscar o número, o bot só responde quem escreveu, espaça as mensagens e nunca
         manda nada em massa.
       </Aviso>
+      <BotNoInstagram e={e} />
     </div>
+  );
+}
+
+/**
+ * "Responder também no Instagram" (ADR 0026, I3): por conta conectada, desligado por padrão. O
+ * mesmo bot, só para quem escreveu no Direct e até 24 horas depois (regra da Meta).
+ */
+function BotNoInstagram({ e }: { e: EstadoBot }) {
+  const comInstagram = e.unidades.filter((u) => u.instagram);
+  if (comInstagram.length === 0) return null;
+  return (
+    <section aria-labelledby="bot-instagram" className="flex flex-col gap-3">
+      <h2 id="bot-instagram" className="text-xl font-semibold">
+        Instagram
+      </h2>
+      <p className="text-tinta-suave">
+        O mesmo menu responde no Direct, só para quem escreveu e até 24 horas depois da última
+        mensagem (regra da Meta). Pelo Instagram o bot não marca horário: manda o link de
+        agendamento. Foto e PDF do menu vão como link.
+      </p>
+      <ul className="flex flex-col gap-3">
+        {comInstagram.map((u) => (
+          <ModoInstagramUnidade
+            key={u.id}
+            u={u}
+            podeEditar={e.podeEditar}
+            varias={comInstagram.length > 1}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ModoInstagramUnidade({
+  u,
+  podeEditar,
+  varias,
+}: {
+  u: UnidadeDoBot;
+  podeEditar: boolean;
+  varias: boolean;
+}) {
+  const [erro, setErro] = useState<string | null>(null);
+  const salvar = useAcao(
+    (modo: ModoBotInstagram) => api(`bot/instagram/${u.id}`, { metodo: 'PUT', corpo: { modo } }),
+    [chaveBot],
+  );
+  const ig = u.instagram!;
+  return (
+    <li className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
+      <Selecao
+        id={`bot-instagram-${u.id}`}
+        rotulo={`Responder também no Instagram${varias ? ` (${u.nome})` : ''}: @${ig.usuario}`}
+        value={ig.botModo}
+        disabled={!podeEditar || salvar.isPending}
+        onChange={async (ev) => {
+          setErro(null);
+          try {
+            await salvar.mutateAsync(ev.target.value as ModoBotInstagram);
+          } catch (err) {
+            setErro(mensagemDe(err));
+          }
+        }}
+        opcoes={MODOS_BOT_INSTAGRAM.map((m) => ({
+          valor: m,
+          rotulo: ROTULO_MODO_BOT_INSTAGRAM[m],
+        }))}
+      />
+      {!ig.conectado && (
+        <Aviso tom="aviso">
+          O Instagram desta unidade está desconectado. Conecte de novo em Configurações → Instagram.
+        </Aviso>
+      )}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </li>
   );
 }
 

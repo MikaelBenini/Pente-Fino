@@ -267,14 +267,23 @@ o valor no Asaas na hora; se o Asaas falhar ao conectar, a conexão é desfeita.
 > R$ 79,90. No Pro, com 1 conta, continua R$ 149,90.
 
 **Direct do Instagram em Conversas** (ADR 0026, I2): a mensagem do Direct entra em Conversas
-com o ícone do Instagram. Sem o bot ligado no Instagram (fase I3), quem escreve fica "aguardando"
-a equipe desde a primeira mensagem. A equipe responde pelo painel só até 24 horas depois da última
+com o ícone do Instagram. Sem o bot ligado no Instagram, quem escreve fica "aguardando" a equipe
+desde a primeira mensagem. A equipe responde pelo painel só até 24 horas depois da última
 mensagem do cliente (`podeEnviarNoInstagram`), conferido ao enviar e de novo na hora em que a
 mensagem sai; fora disso, a caixa de resposta fica travada com o motivo e a mensagem que ficou na
 fila sai como "descartada". Ninguém escreve primeiro. Resposta feita pelo aplicativo do Instagram
 aparece como "pelo celular". O contato do Direct não tem telefone: "Vincular a um cliente" põe a
 conversa e as mensagens na ficha dele. Com o Instagram conectado, Conversas abre mesmo em plano
 sem o bot (só o Direct; mandar no WhatsApp continua do bot).
+
+**Bot no Instagram** (ADR 0026, I3, `botRespondeNoInstagram`): desligado por padrão; o dono
+escolhe por conta conectada "Sim, sempre" ou "Só fora do horário" (fora do horário do bot; dentro
+dele, a equipe responde). É o mesmo menu do WhatsApp, só para quem escreveu e dentro das 24 horas,
+sem o convite de avisos e sem marcar horário pela conversa: o bot manda o link de agendamento.
+Foto e PDF do menu saem como link. O bot exige as Automações no plano, como no WhatsApp.
+
+> Exemplo: "Só fora do horário" com a unidade aberta das 9h às 19h. Mensagem às 20h: o bot
+> responde com o menu. Mensagem às 10h: fica "aguardando" a equipe em Conversas.
 
 > Exemplo: a cliente escreveu no Direct às 9h de segunda. Às 8h de terça a recepção responde e
 > sai. Às 10h de terça a caixa fica travada: "A última mensagem do cliente tem mais de 24

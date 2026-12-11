@@ -7,6 +7,10 @@ import {
   instagramCobrado,
   instagramIncluso,
   valorDoInstagram,
+  botRespondeNoInstagram,
+  lerModoBotInstagram,
+  NOME_ARQUIVO_PDF_MENU,
+  textosDoDirect,
 } from './instagram.js';
 
 describe('Instagram adicional (ADR 0026)', () => {
@@ -71,5 +75,39 @@ describe('contato do Instagram', () => {
     expect(contatoInstagram('178414')).toBe('ig:178414');
     expect(igsidDoContato('ig:178414')).toBe('178414');
     expect(igsidDoContato('5511999990000')).toBeNull();
+  });
+});
+
+describe('Bot no Instagram (ADR 0026, I3)', () => {
+  it('desligado por padrão; sempre; ou só fora do horário', () => {
+    expect(lerModoBotInstagram(null)).toBe('desligado');
+    expect(lerModoBotInstagram('qualquer')).toBe('desligado');
+    expect(botRespondeNoInstagram('desligado', false)).toBe(false);
+    expect(botRespondeNoInstagram('sempre', true)).toBe(true);
+    expect(botRespondeNoInstagram('fora_do_horario', true)).toBe(false);
+    expect(botRespondeNoInstagram('fora_do_horario', false)).toBe(true);
+  });
+
+  it('foto e PDF viram link no Direct, na ordem do WhatsApp', () => {
+    const id = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+    const pdf = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c';
+    expect(
+      textosDoDirect(
+        {
+          respostas: ['Nossos preços:'],
+          fotos: [{ fotoId: id, legenda: 'Corte' }],
+          anexos: [{ id: pdf, tipo: 'pdf', nome: 'Tabela.pdf' }],
+          respostasDepois: ['Digite 0 para voltar.'],
+        },
+        'https://app.exemplo.com/',
+      ),
+    ).toEqual([
+      'Nossos preços:',
+      `Corte\nhttps://app.exemplo.com/f/${id}-1600.webp`,
+      `📄 Tabela.pdf: https://app.exemplo.com/f/${pdf}.pdf`,
+      'Digite 0 para voltar.',
+    ]);
+    expect(NOME_ARQUIVO_PDF_MENU.test(`${pdf}.pdf`)).toBe(true);
+    expect(NOME_ARQUIVO_PDF_MENU.test(`../${pdf}.pdf`)).toBe(false);
   });
 });

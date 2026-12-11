@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo
 
+- Bot no Instagram: na tela Bot, aba Conexão, o dono escolhe se o bot responde também no Direct (não, sempre ou só fora do horário; começa desligado). É o mesmo menu do WhatsApp, só para quem escreveu e até 24 horas depois; pelo Instagram o bot manda o link de agendamento em vez de marcar pela conversa, e foto e PDF do menu vão como link. O assistente com IA, se ligado, responde preços e chama a equipe. O simulador ganhou "Como no Instagram".
 - Configurações → Instagram: o dono conecta o Instagram de cada unidade colando o token gerado no aplicativo da Meta (o token fica cifrado e não aparece de novo) e vê quando chegou o último aviso da Meta. O webhook do aplicativo do Pente Fino na Meta fica em `/webhooks/instagram` (verificação e assinatura). Ler e responder o Direct vem na próxima etapa.
 - Instagram adicional na assinatura: cada conta conectada soma R$ 10,00 por mês (incluído no Pro e no Premium). A tela mostra o preço antes de conectar, a Assinatura mostra "Com o Instagram", e conectar ou desconectar muda o valor da cobrança automática na hora.
 - Administração: coluna Instagram na lista de contas; o MRR passa a contar os adicionais (Automações, Agenda e Instagram), como a assinatura cobra, e mostra quanto o Instagram soma.
@@ -18,6 +19,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (revisão de 08/12/2026)
 
+- No celular, apertar Esc logo depois de abrir "Mais ações" agora fecha o menu.
+- O token de verificação do webhook do Instagram não aparece mais no registro de acessos da API.
 - Mensagem que chega ilegível no WhatsApp ("Aguardando esta mensagem") não fica mais sem resposta: o bot pede para o cliente mandar de novo, uma vez, sem perder o passo da conversa.
 - PDF de até 4 MB no menu do bot: o painel recusava qualquer arquivo acima de cerca de 750 KB.
 - Nome de PDF comprido não impede mais salvar o menu (fica em até 80 letras).
