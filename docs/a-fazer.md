@@ -65,10 +65,11 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 ## Instagram adicional (pedido do dono em 11/12/2026)
 
 Plano em [plano-instagram.md](plano-instagram.md), decisão na
-[ADR 0026](decisoes/0026-instagram-adicional.md). R$ 10,00 por conta do Instagram conectada.
+[ADR 0026](decisoes/0026-instagram-adicional.md). R$ 10,00 por conta do Instagram conectada,
+incluído no Pro e no Premium.
 
-- [ ] Respostas do dono às 3 perguntas do plano (preço por conta ou por negócio, Pro e Premium
-      pagam, bot começa desligado)
+- [x] Respostas do dono (11/12/2026): por conta conectada, incluído no Pro e no Premium, bot
+      começa desligado
 - [ ] I0: aplicativo do Pente Fino na Meta, verificação da empresa e as chaves no `.env` da VPS (dono)
 - [ ] I1: adicional na assinatura e conexão por token
 - [ ] I2: Direct em Conversas
