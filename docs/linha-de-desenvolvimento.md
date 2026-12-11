@@ -1160,7 +1160,8 @@ Cada fase só começa com a aprovação do dono.
 
 Plano, regras da Meta, arquitetura e perguntas em [plano-instagram.md](plano-instagram.md);
 decisão na [ADR 0026](decisoes/0026-instagram-adicional.md). R$ 10,00 por mês (anual R$ 8,25)
-por conta do Instagram conectada, em todas as licenças. Cada fase começa com a aprovação do dono.
+por conta do Instagram conectada, incluído no Pro e no Premium; o bot começa desligado no Instagram
+(respostas do dono em 2026-12-11).
 
 - [x] **Plano e documentos** (feito em 2026-12-11: `plano-instagram.md`, ADR 0026, glossário, mapa da documentação e esta etapa)
 - [ ] **I0 · Aplicativo do Pente Fino na Meta:** aplicativo com a API do Instagram, verificação da empresa, webhook `messages` e as chaves no `.env` da VPS (dono); passo a passo da conta testadora em `producao.md`

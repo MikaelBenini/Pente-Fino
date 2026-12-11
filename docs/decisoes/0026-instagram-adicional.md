@@ -1,6 +1,6 @@
 # 0026 · Instagram como adicional: mensagens, bot e postagens
 
-- **Status:** Proposta (aguarda as respostas do dono no plano)
+- **Status:** Aceita (respostas do dono em 11/12/2026)
 - **Data:** 2026-12-11
 - **Plano:** [plano-instagram.md](../plano-instagram.md)
 
@@ -22,8 +22,10 @@ Na Meta:
 ## Decisão
 
 - **Adicional Instagram:** R$ 10,00 por mês (anual R$ 8,25) **por conta do Instagram
-  conectada**, uma por unidade, em todas as licenças e planos (`PRECO_INSTAGRAM`,
-  `conta.instagram_contratado`, `temInstagram`). O dono contrata em Configurações → Assinatura.
+  conectada**, uma por unidade, igual ao "por número" do WhatsApp (`PRECO_INSTAGRAM`,
+  `conta.instagram_contratado`, `temInstagram`). **Incluído no Pro e no Premium** (como a Agenda);
+  pagam o Agenda, o Básico e a Licença Atendimento (`instagramIncluso`, `instagramCobrado`). O
+  dono contrata em Configurações → Assinatura.
 - **Token do aplicativo do Pente Fino:** até a revisão da Meta, a administração cadastra a conta
   como testadora e o dono cola o token gerado no aplicativo do Pente Fino. Depois da revisão, entra
   o botão "Conectar com o Instagram", e colar o token continua como alternativa. O token:

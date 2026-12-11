@@ -26,17 +26,23 @@ M vai de 1 a 2, G vai de 2 a 4.
 | Bot | Na tela Bot: "Responder também no Instagram" (desligado, sempre ou só fora do horário) | O mesmo menu, as mesmas mensagens e o mesmo fluxo do WhatsApp |
 | Postagens | Tela Instagram: nova postagem (uma foto ou um carrossel de até 10, com legenda), publicar agora ou agendar, ver as agendadas e as publicadas | Vídeo e Reels ficam para depois (I6) |
 
-## Preço
+## Preço (respostas do dono em 11/12/2026)
 
-- **R$ 10,00 por mês (anual R$ 8,25 por mês) por conta do Instagram conectada**, igual à Agenda
-  adicional (`PRECO_AGENDA_ATENDIMENTO`). Constante nova: `PRECO_INSTAGRAM`.
-- Vale para **todas as licenças e todos os planos**, inclusive o plano Agenda e o Bot de WhatsApp.
-- Uma conta do Instagram por unidade. A rede com 3 unidades e 3 perfis paga 3 × R$ 10,00.
+- **R$ 10,00 por mês (anual R$ 8,25 por mês) por conta do Instagram conectada**, igual ao "por
+  número" do WhatsApp, com uma conta por unidade. Constante nova: `PRECO_INSTAGRAM`.
+- **Incluído no Pro e no Premium**, como a Agenda e as Automações: todas as contas conectadas
+  (uma por unidade) sem custo a mais.
+- **Pagam o adicional:** os planos Agenda e Básico, e a Licença Atendimento (Bot de WhatsApp). Uma
+  rede no Básico não existe, porque o Básico tem uma unidade só. A regra é uma só:
+  `instagramIncluso(plano, licenca)` (Pro ou Premium, fora da Licença Atendimento) e
+  `instagramCobrado(conta)` (contratado, não incluso e com contas conectadas).
 - O dono contrata e cancela em Configurações → Assinatura (`PUT /conta/assinatura/instagram`), e
   o valor da assinatura no Asaas muda na hora, como a Agenda. Cancelar desliga o bot e as
   postagens agendadas no fim do ciclo pago, e as conversas antigas continuam em Conversas.
-- `precoPorMes` e `valorDaCobranca` recebem a quantidade de contas do Instagram. A tabela de
-  `docs/gerado/planos.md` mostra o adicional.
+- Subir para o Pro deixa de cobrar o adicional. Descer do Pro para o Básico passa a cobrar, e a
+  tela de troca de plano avisa o valor.
+- `precoPorMes` e `valorDaCobranca` recebem a quantidade de contas do Instagram e só somam quando
+  não está incluso. A tabela de `docs/gerado/planos.md` mostra o adicional e onde vem incluso.
 
 ## Como a Meta funciona (o que limita o plano)
 
@@ -260,11 +266,8 @@ com I2 e I3, porque não depende delas.
 - **Cliente em dobro:** a mesma pessoa no WhatsApp e no Instagram vira dois clientes até alguém
   vincular. Aceitável, porque o Instagram não dá o telefone.
 
-## Perguntas para o dono
+## Respostas do dono (11/12/2026)
 
-1. **Preço por conta do Instagram ou por negócio?** Proposta: por conta do Instagram conectada,
-   uma por unidade, igual ao "por número" do Bot de WhatsApp.
-2. **Quem já tem o Pro ou o Premium paga o adicional?** Proposta: sim, todos pagam R$ 10,00, como
-   a Agenda, sem cortesia.
-3. **O bot começa desligado no Instagram?** Proposta: sim, e o dono liga na tela Bot ("caso
-   necessário", como no pedido).
+1. **Preço:** por conta do Instagram conectada, igual ao WhatsApp.
+2. **Pro e Premium:** incluído, como a Agenda. Pagam o Agenda, o Básico e a Licença Atendimento.
+3. **Bot no Instagram:** começa desligado, e o dono liga na tela Bot quando precisar.
