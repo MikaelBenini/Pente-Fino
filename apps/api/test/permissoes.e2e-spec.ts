@@ -20,6 +20,7 @@ const PUBLICAS = new Set([
   'GET /health',
   'GET /chat/conversas/:id', // chat do site: exige o segredo da conversa (x-chat-token)
   'GET /publico/agendamento/:slug',
+  'GET /publico/arquivos/:arquivo', // PDF do menu do bot (nome é um uuid)
   'GET /publico/agendamento/:slug/cliente', // exige o token do link do bot
   'GET /publico/agendamento/:slug/horarios',
   'GET /publico/clube/:slug',
