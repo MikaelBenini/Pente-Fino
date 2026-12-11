@@ -117,6 +117,8 @@ export interface ContaNaPlataforma {
   unidades: number;
   profissionais: number;
   whatsappConectado: boolean;
+  /** Contas do Instagram cadastradas (ADR 0026). */
+  instagramContas: number;
   fechadas7Dias: number;
   ultimaFechadaEm: string | null;
   ultimoAcessoEm: string | null;

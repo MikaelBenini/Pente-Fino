@@ -210,7 +210,7 @@ export function MetricasAdmin({ onIrPara }: { onIrPara: (aba: string) => void })
                 <Numero
                   rotulo="MRR por plano"
                   valor={formatarMoeda(d.receita.porPlano.premium)}
-                  detalhe={`${NOME_PLANO.premium} · ${NOME_PLANO.pro} ${formatarMoeda(d.receita.porPlano.pro)} · ${NOME_PLANO.basico} ${formatarMoeda(d.receita.porPlano.basico)}`}
+                  detalhe={`${NOME_PLANO.premium} · ${NOME_PLANO.pro} ${formatarMoeda(d.receita.porPlano.pro)} · ${NOME_PLANO.basico} ${formatarMoeda(d.receita.porPlano.basico)}${d.receita.instagram.mrr ? ` · Instagram ${formatarMoeda(d.receita.instagram.mrr)} (${d.receita.instagram.contas} ${d.receita.instagram.contas === 1 ? 'conta' : 'contas'})` : ''}`}
                 />
                 <Numero
                   rotulo="Cobrança automática"

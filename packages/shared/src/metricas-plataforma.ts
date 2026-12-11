@@ -1,14 +1,13 @@
 // Métricas do negócio na administração (Etapa 15.1): contas, receita recorrente (MRR),
 // conversão do teste, cancelamentos e renovações. Regras puras; os dados vêm das funções da
 // plataforma (só assinatura e contagens, nunca cliente da barbearia).
-import { situacaoAssinatura, type FaturaParaSituacao } from './assinatura.js';
+import { situacaoAssinatura, valorDaCobranca, type FaturaParaSituacao } from './assinatura.js';
+import { valorDoInstagram } from './instagram.js';
 import { dataLocal } from './datas.js';
 import { SEM_ORIGEM } from './ficha-admin.js';
 import type { Licenca } from './licencas.js';
 import {
-  aplicarDesconto,
   DIAS_TESTE,
-  precoPorMes,
   TABELA_PADRAO,
   tabelaVigente,
   type Ciclo,
@@ -35,6 +34,10 @@ export interface ContaParaMetricas {
   licenca?: Licenca;
   /** Conta da própria equipe: fica fora de todos os números (admin R5). */
   interna?: boolean;
+  /** Adicionais que entram no valor: Automações à parte, Agenda cobrada e contas do Instagram. */
+  automacoes?: boolean;
+  agenda?: boolean;
+  instagramContas?: number;
   /** Cortesia (sem cobrança) até este dia, AAAA-MM-DD. */
   cortesiaAte?: string | null;
   /** De onde veio o cadastro, já resumido ("Google Ads · lancamento"); null = sem dado. */
@@ -133,6 +136,8 @@ export interface MetricasDaPlataforma {
     porPlano: Record<PlanoConta, number>;
     porForma: { automatica: number; manual: number };
     pagantes: number;
+    /** Instagram adicional (ADR 0026): contas cobradas das pagantes e quanto somam no MRR. */
+    instagram: { contas: number; mrr: number };
     ticketMedio: number;
     /** MRR de hoje mais os testes que terminam nos próximos 30 dias × a conversão. */
     previsaoProximoMes: number;
@@ -170,18 +175,19 @@ export function metricasDaPlataforma(d: {
   // Admin R5: conta interna não entra em nenhum número (MRR, conversão, gráficos, cancelamentos).
   const contas = d.contas.filter((c) => !c.interna);
   const internas = d.contas.length - contas.length;
+  // O mesmo valor que a assinatura cobra (com os adicionais), por mês.
   const preco = (c: ContaParaMetricas) =>
-    aplicarDesconto(
-      precoPorMes(
-        c.plano,
-        c.ciclo,
-        Math.max(1, c.unidades),
-        tabelaVigente(tabelas, c.precosDesde ?? null),
-        false,
-        c.licenca,
-      ),
+    valorDaCobranca(
+      c.plano,
+      c.ciclo,
+      c.unidades,
+      tabelaVigente(tabelas, c.precosDesde ?? null),
       c.descontoBp,
-    );
+      c.automacoes ?? false,
+      c.licenca,
+      c.agenda ?? false,
+      c.instagramContas ?? 0,
+    ) / (c.ciclo === 'anual' ? 12 : 1);
   const hoje = dataLocal(d.agora);
   const mes = hoje.slice(0, 7);
   const porConta = new Map<string, FaturaParaMetricas[]>();
@@ -197,6 +203,7 @@ export function metricasDaPlataforma(d: {
     porPlano: { agenda: 0, basico: 0, pro: 0, premium: 0 } as Record<PlanoConta, number>,
     porForma: { automatica: 0, manual: 0 },
     pagantes: 0,
+    instagram: { contas: 0, mrr: 0 },
   };
   for (const c of contas) {
     const situacao = situacaoNaPlataforma(c, porConta.get(c.id) ?? [], d.agora);
@@ -208,6 +215,16 @@ export function metricasDaPlataforma(d: {
       receita.porPlano[c.plano] += valor;
       receita.porForma[c.cobrancaAutomatica ? 'automatica' : 'manual'] += valor;
       receita.pagantes += 1;
+      const instagram = valorDoInstagram(
+        c.plano,
+        c.licenca ?? 'barbearia',
+        c.instagramContas ?? 0,
+        c.ciclo === 'anual' ? 'anualPorMes' : 'mensal',
+      );
+      if (instagram) {
+        receita.instagram.contas += c.instagramContas ?? 0;
+        receita.instagram.mrr += instagram;
+      }
     }
   }
 

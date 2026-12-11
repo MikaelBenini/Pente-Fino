@@ -188,6 +188,9 @@ export class AdminController {
         descontoBp: c.desconto_bp,
         licenca: c.licenca,
         interna: c.interna,
+        automacoes: c.automacoes,
+        agenda: c.agenda_cobrada,
+        instagramContas: c.instagram_contas,
         cortesiaAte: c.cortesia_ate?.toISOString().slice(0, 10) ?? null,
         // Admin F2: contas novas por origem, com o mesmo resumo da lista de Contas.
         origem: resumoDaOrigem(origemCadastroSchema.safeParse(c.origem).data),

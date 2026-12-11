@@ -206,3 +206,19 @@ describe('MRR pela licença (ADR 0015)', () => {
     expect(r.receita.mrr).toBe(8990 + 4990);
   });
 });
+
+describe('MRR com os adicionais (ADR 0021 e 0026)', () => {
+  it('Básico com Automações e 2 Instagram; Pro com Instagram incluído', () => {
+    const r = metricasDaPlataforma({
+      agora,
+      faturas: [paga('b1', '2026-11-15', 11990), paga('p1', '2026-11-15')],
+      contas: [
+        conta('b1', { plano: 'basico', automacoes: true, instagramContas: 2 }),
+        conta('p1', { plano: 'pro', instagramContas: 1 }),
+      ],
+    });
+    // Básico 79,90 + Automações 10,00 + 2 × Instagram 10,00; Pro 149,90 sem nada a mais.
+    expect(r.receita.mrr).toBe(7990 + 1000 + 2000 + 14990);
+    expect(r.receita.instagram).toEqual({ contas: 2, mrr: 2000 });
+  });
+});

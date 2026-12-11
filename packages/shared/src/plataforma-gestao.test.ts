@@ -29,6 +29,7 @@ const conta = (o: Partial<ContaNaPlataforma>): ContaNaPlataforma => ({
   unidades: 1,
   profissionais: 2,
   whatsappConectado: true,
+  instagramContas: 0,
   fechadas7Dias: 10,
   ultimaFechadaEm: '2026-11-19T12:00:00Z',
   ultimoAcessoEm: '2026-11-19T12:00:00Z',
