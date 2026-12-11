@@ -56,6 +56,25 @@ nunca sai do servidor). Os arquivos vêm de `infra/` no repositório.
 - Sem o acesso fiscal, deixe a emissão desligada: nada muda para as barbearias, as mensalidades
   seguem cobradas normalmente, só sem nota.
 
+## Instagram: aplicativo do Pente Fino na Meta (ADR 0026)
+
+- Aplicativo em developers.facebook.com, ligado a um portfólio empresarial, com o caso de uso
+  **Gerenciar mensagens e conteúdo no Instagram** e a configuração **API com login unificado**.
+- **Webhook** (Webhooks do aplicativo → objeto **Instagram**):
+  - URL de callback: `https://api.seudominio/webhooks/instagram`;
+  - Token de verificação: um texto aleatório criado por você (`openssl rand -hex 32`), o mesmo em
+    `INSTAGRAM_WEBHOOK_TOKEN` no `.env` do servidor;
+  - campo **messages** assinado.
+- `INSTAGRAM_APP_SECRET` no `.env`: a **Chave secreta do aplicativo** (Configurações do app →
+  Básico). Confere a assinatura `X-Hub-Signature-256` de cada aviso; sem ela, o webhook recusa
+  tudo (401) e a tela Configurações → Instagram avisa que a ligação ainda está sendo liberada.
+- Depois de pôr as duas no `.env`, suba a API
+  (`docker compose --env-file .env -f docker-compose.prod.yml up -d api`) e só então clique em
+  "Verificar e salvar" na Meta: ela chama a URL e espera o desafio de volta.
+- Até a revisão da Meta, só as contas testadoras funcionam: em Funções do aplicativo → Testadores
+  do Instagram, convide a conta; o dono aceita no Instagram (Configurações → Apps e sites →
+  Convites de testador), gera o token no painel e cola em Configurações → Instagram.
+
 ## Segurança dos webhooks
 
 - **Asaas:** do corpo recebido o sistema só usa o evento e o id. A cobrança e a nota são
@@ -63,6 +82,9 @@ nunca sai do servidor). Os arquivos vêm de `infra/` no repositório.
   nem um token vazado permite inventar pagamento, valor ou repasse.
 - **WhatsApp:** `/webhooks/whatsapp` responde 404 para fora (Caddy). A Evolution chama a API por
   dentro (`http://api:3001`, `WHATSAPP_WEBHOOK_URL` no `docker-compose.prod.yml`).
+- **Instagram:** `/webhooks/instagram` é público (a Meta chama de fora), mas todo aviso precisa da
+  assinatura com `INSTAGRAM_APP_SECRET`; o recusado entra em Saúde do sistema → "Webhooks
+  recusados".
 - **Segredos:** `ASAAS_WEBHOOK_TOKEN` e `WHATSAPP_WEBHOOK_SEGREDO` com 32 caracteres ou mais
   (`openssl rand -hex 32`). Mais curto, a Saúde do sistema avisa. O token de produção existe só no
   `.env` do servidor; os do desenvolvimento são de teste (sandbox). Trocar o do Asaas: novo valor no

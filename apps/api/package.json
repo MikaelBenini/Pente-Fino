@@ -25,6 +25,7 @@
     "@node-rs/argon2": "2.2.2",
     "@pente-fino/db": "workspace:*",
     "@pente-fino/ia": "workspace:*",
+    "@pente-fino/instagram": "workspace:*",
     "@pente-fino/shared": "workspace:*",
     "@pente-fino/whatsapp": "workspace:*",
     "@simplewebauthn/server": "14.1.0",

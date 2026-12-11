@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-78 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+79 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -86,6 +86,7 @@
 | [ReservaTurma](#reservaturma) | `reserva_turma` | 10 | sim | Vaga reservada numa aula (turma + dia); a lista de presença marca presente ou faltou. |
 | [UsoIa](#usoia) | `uso_ia` | 13 | sim | Cada resposta da IA do bot (Fase 4, ADR 0020): tokens e custo, para o limite do mês e o extrato. |
 | [CreditoIa](#creditoia) | `credito_ia` | 8 | sim | Extrato dos créditos de IA (Fase 4): compra soma, consumo subtrai. O saldo é a soma, nunca um contador. |
+| [InstagramConexao](#instagramconexao) | `instagram_conexao` | 12 | sim | Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e nunca volta para a tela. |
 
 ## Relações
 
@@ -277,6 +278,8 @@ erDiagram
   Usuario |o--o{ ReservaTurma : "criadoPor"
   Conta ||--o{ UsoIa : "conta"
   Conta ||--o{ CreditoIa : "conta"
+  Conta ||--o{ InstagramConexao : "conta"
+  Unidade ||--o{ InstagramConexao : "unidade"
 ```
 
 ## Campos por entidade
@@ -388,6 +391,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | usosIa | UsoIa[] | não | lista de UsoIa |
 | creditosIa | CreditoIa[] | não | lista de CreditoIa |
 | turmas | Turma[] | não | lista de Turma |
+| instagramConexoes | InstagramConexao[] | não | lista de InstagramConexao |
 | reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
 | fichaModelos | FichaModelo[] | não | lista de FichaModelo |
 | fichasClientes | FichaCliente[] | não | lista de FichaCliente |
@@ -459,6 +463,7 @@ Tabela `unidade`.
 | pacotesClientes | PacoteCliente[] | não | lista de PacoteCliente |
 | checkins | CheckIn[] | não | lista de CheckIn |
 | turmas | Turma[] | não | lista de Turma |
+| instagramConexao | InstagramConexao | não | relação com InstagramConexao |
 
 Restrições: índice (contaId).
 
@@ -2230,6 +2235,29 @@ Tabela `credito_ia`. Extrato dos créditos de IA (Fase 4): compra soma, consumo 
 | conta | Conta | sim | relação com Conta |
 
 Restrições: índice (contaId, criadoEm).
+
+### InstagramConexao
+
+Tabela `instagram_conexao`. Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e nunca volta para a tela.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | único; coluna `unidade_id` |
+| igUsuarioId | String | sim | Conta do Instagram conectada (id da Meta e @usuario).; único; coluna `ig_usuario_id` |
+| usuario | String | sim |  |
+| tokenCifrado | String | sim | coluna `token_cifrado` |
+| tokenExpiraEm | DateTime | não | coluna `token_expira_em` |
+| status | String | sim | conectado ou desconectado (a Meta recusou o token).; padrão "conectado" |
+| ultimoWebhookEm | DateTime | não | Último aviso da Meta no webhook: mostra na tela que a ligação funciona.; coluna `ultimo_webhook_em` |
+| botModo | String | sim | O bot responde no Instagram: desligado (padrão), sempre ou fora_do_horario.; padrão "desligado"; coluna `bot_modo` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+
+Restrições: índice (contaId).
 
 ## Enums
 

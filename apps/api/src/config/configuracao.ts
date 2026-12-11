@@ -76,6 +76,18 @@ const esquema = z
     WHATSAPP_WEBHOOK_SEGREDO: z.string().min(16),
     /** Endereço da API visto pela Evolution. Padrão: API_URL/webhooks/whatsapp. */
     WHATSAPP_WEBHOOK_URL: z.url().optional(),
+    /** meta = API do Instagram de verdade; falso = sem Meta (testes). ADR 0026. */
+    INSTAGRAM_PROVEDOR: z.enum(['meta', 'falso']).default('meta'),
+    /** Chave secreta do aplicativo do Pente Fino na Meta: confere a assinatura do webhook. */
+    INSTAGRAM_APP_SECRET: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(16).optional(),
+    ),
+    /** Token de verificação cadastrado na Meta junto com a URL do webhook. */
+    INSTAGRAM_WEBHOOK_TOKEN: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(16).optional(),
+    ),
     /** asaas = cobrança de verdade (sandbox ou produção); falso = sem Asaas (testes). */
     COBRANCA_PROVEDOR: z.enum(['asaas', 'falso']).default('asaas'),
     ASAAS_API_URL: z.url().default('https://api-sandbox.asaas.com/v3'),
@@ -164,6 +176,13 @@ export interface Configuracao {
   nivelLog: string;
   limiteAuthPorMinuto: number;
   limitePorMinuto: number;
+  instagram: {
+    provedor: 'meta' | 'falso';
+    appSecret: string | undefined;
+    webhookToken: string | undefined;
+    /** URL de callback para cadastrar no aplicativo da Meta. */
+    webhookUrl: string;
+  };
   whatsapp: {
     provedor: 'evolution' | 'falso';
     evolutionUrl: string;
@@ -235,6 +254,12 @@ export function carregarConfiguracao(env: NodeJS.ProcessEnv = process.env): Conf
     nivelLog: e.LOG_LEVEL,
     limiteAuthPorMinuto: e.LIMITE_AUTH_POR_MINUTO,
     limitePorMinuto: e.LIMITE_POR_MINUTO,
+    instagram: {
+      provedor: e.INSTAGRAM_PROVEDOR,
+      appSecret: e.INSTAGRAM_APP_SECRET,
+      webhookToken: e.INSTAGRAM_WEBHOOK_TOKEN,
+      webhookUrl: `${e.API_URL.replace(/\/$/, '')}/webhooks/instagram`,
+    },
     whatsapp: {
       provedor: e.WHATSAPP_PROVEDOR,
       evolutionUrl: e.EVOLUTION_API_URL.replace(/\/$/, ''),

@@ -244,6 +244,9 @@ importers:
       '@pente-fino/ia':
         specifier: workspace:*
         version: link:../../packages/ia
+      '@pente-fino/instagram':
+        specifier: workspace:*
+        version: link:../../packages/instagram
       '@pente-fino/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -542,6 +545,22 @@ importers:
       '@pente-fino/shared':
         specifier: workspace:*
         version: link:../shared
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/instagram:
+    dependencies:
       zod:
         specifier: 'catalog:'
         version: 4.6.7

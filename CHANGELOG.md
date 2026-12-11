@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo
+
+- Configurações → Instagram: o dono conecta o Instagram de cada unidade colando o token gerado no aplicativo da Meta (o token fica cifrado e não aparece de novo) e vê quando chegou o último aviso da Meta. O webhook do aplicativo do Pente Fino na Meta fica em `/webhooks/instagram` (verificação e assinatura). Ler e responder o Direct vem na próxima etapa.
+
 ### Corrigido (revisão de 08/12/2026)
 
 - Mensagem que chega ilegível no WhatsApp ("Aguardando esta mensagem") não fica mais sem resposta: o bot pede para o cliente mandar de novo, uma vez, sem perder o passo da conversa.

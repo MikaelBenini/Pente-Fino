@@ -109,3 +109,4 @@ export * from './mentoria.js';
 export * from './fluxo-caixa.js';
 export * from './saude-do-negocio.js';
 export * from './prontidao-unidade.js';
+export * from './instagram.js';
