@@ -1156,6 +1156,23 @@ Cada fase só começa com a aprovação do dono.
 - [ ] Fase 4 · IA opcional (packages/ia, modos de cobrança, bot com ferramentas limitadas, assistente do painel)
 - [ ] Fase 5 · Landing page por segmento e marca
 
+## Etapa 27 · Instagram adicional (pedido do dono em 2026-12-11)
+
+Plano, regras da Meta, arquitetura e perguntas em [plano-instagram.md](plano-instagram.md);
+decisão na [ADR 0026](decisoes/0026-instagram-adicional.md). R$ 10,00 por mês (anual R$ 8,25)
+por conta do Instagram conectada, incluído no Pro e no Premium; o bot começa desligado no Instagram
+(respostas do dono em 2026-12-11).
+
+- [x] **Plano e documentos** (feito em 2026-12-11: `plano-instagram.md`, ADR 0026, glossário, mapa da documentação e esta etapa)
+- [ ] **I0 · Aplicativo do Pente Fino na Meta:** aplicativo com a API do Instagram, verificação da empresa, webhook `messages` e as chaves no `.env` da VPS (dono); passo a passo da conta testadora em `producao.md`
+- [ ] **I1 · Adicional e conexão por token:** `PRECO_INSTAGRAM`, `instagramIncluso` (Pro e Premium) e o preço com a quantidade de contas; `conta.instagram_contratado`, `instagram_conexao` (token cifrado com `chaveDaConta(..., 'instagram')`); `packages/instagram` (provedor real e falso); contratar em Assinatura e colar o token em Configurações → Instagram; renovação aos 45 dias e aviso antes de vencer
+- [ ] **I2 · Direct em Conversas:** `canal` e `instagram_id` em `mensagem`, `bot_sessao` e `cliente`; `POST /webhooks/instagram` assinado e fila `instagram-entrada`; `dentroDaJanelaInstagram`; filtro e ícone do canal, responder pelo painel, "Vincular a um cliente"
+- [ ] **I3 · Bot no Instagram:** "Responder também no Instagram" (desligado, sempre ou fora do horário) na tela Bot; o mesmo motor sem o convite de avisos, PDF como link; fila `instagram-saida`; IA nas regras da ADR 0020; simulador "como no Instagram"
+- [ ] **I4 · Postagens:** `instagram_postagem`; foto ou carrossel (até 10) com legenda, agora ou agendada; endereço assinado da foto por 24 horas; publicação no worker com o limite de 50 por dia e aviso de falha; tela Instagram (nova, agendadas, publicadas)
+- [ ] **I5 · Revisão da Meta e botão "Conectar com o Instagram":** vídeos e textos de cada permissão (dono), login da Meta com o token longo trocado no servidor, permissão Human Agent (resposta da equipe até 7 dias)
+- [ ] I6 · Depois, só se pedirem: Reels e vídeo, comentários, resposta automática a comentário, números da conta
+- [ ] **Pronto quando:** um negócio com o adicional recebe e responde o Direct em Conversas, o bot atende quando o dono liga, e uma postagem agendada sai na hora certa
+
 ## Etapa 24 · Premium completo
 
 Depois do lançamento, o que o Premium anuncia como "em breve".

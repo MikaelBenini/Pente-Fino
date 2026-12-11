@@ -1,0 +1,56 @@
+# 0026 · Instagram como adicional: mensagens, bot e postagens
+
+- **Status:** Aceita (respostas do dono em 11/12/2026)
+- **Data:** 2026-12-11
+- **Plano:** [plano-instagram.md](../plano-instagram.md)
+
+## Contexto
+
+O dono pediu (11/12/2026) um assistente do Instagram: fazer postagens, ver as mensagens do
+Direct e pôr o bot para responder quando precisar, igual ao WhatsApp. O acesso é por token, e o
+recurso é vendido como adicional de R$ 10,00, igual à Agenda (ADR 0021).
+
+Na Meta:
+
+- só conta profissional tem API;
+- o token longo vale 60 dias e pode ser renovado;
+- as mensagens chegam por webhook ao aplicativo dono do token;
+- atender contas de terceiros exige a revisão do aplicativo;
+- o bot só responde até 24 horas depois da última mensagem do cliente;
+- a API publica até 50 postagens por dia, com a foto num endereço público.
+
+## Decisão
+
+- **Adicional Instagram:** R$ 10,00 por mês (anual R$ 8,25) **por conta do Instagram
+  conectada**, uma por unidade, igual ao "por número" do WhatsApp (`PRECO_INSTAGRAM`,
+  `conta.instagram_contratado`, `temInstagram`). **Incluído no Pro e no Premium** (como a Agenda);
+  pagam o Agenda, o Básico e a Licença Atendimento (`instagramIncluso`, `instagramCobrado`). O
+  dono contrata em Configurações → Assinatura.
+- **Token do aplicativo do Pente Fino:** até a revisão da Meta, a administração cadastra a conta
+  como testadora e o dono cola o token gerado no aplicativo do Pente Fino. Depois da revisão, entra
+  o botão "Conectar com o Instagram", e colar o token continua como alternativa. O token:
+  - é cifrado com `chaveDaConta(..., 'instagram')`;
+  - nunca é devolvido nem gravado em log;
+  - é renovado sozinho aos 45 dias, com aviso ao dono se falhar.
+- **Uma tela de conversas:** o Direct entra em Conversas, ao lado do WhatsApp, com o canal na
+  mensagem e na sessão (`canal`, `instagram_id`). O cliente do Instagram pode não ter telefone, e
+  a equipe vincula ao cliente do WhatsApp quando souber quem é.
+- **O mesmo bot:** o mesmo `responder`, menu, mensagens e fluxo. Desligado por padrão no
+  Instagram: o dono escolhe entre desligado, sempre ou só fora do horário. Sem convite de avisos,
+  e sem nenhuma mensagem proativa no Instagram: lembrete, campanha e aniversário continuam só no
+  WhatsApp. A saída é pela fila `instagram-saida`, que confere a janela de 24 horas
+  (`dentroDaJanelaInstagram`).
+- **Postagens** numa tela própria (Instagram): foto ou carrossel com legenda, agora ou agendada,
+  publicada pelo worker. A foto fica num endereço assinado de 24 horas só para a Meta buscar.
+- **Tudo da Meta em `packages/instagram`** (provedor real e falso, leitura do webhook com
+  assinatura), no molde de `packages/whatsapp`.
+
+## Consequências
+
+- `mensagem.telefone` e `bot_sessao.telefone` ficam opcionais só no canal Instagram (restrição no
+  banco), e as consultas do WhatsApp passam a filtrar o canal.
+- `precoPorMes` e `valorDaCobranca` ganham a quantidade de contas do Instagram, e a tabela de
+  planos gerada mostra o adicional.
+- A venda em escala depende da revisão da Meta e da verificação da empresa. Antes disso, só as
+  contas testadoras.
+- Reels, vídeo, comentários e números da conta ficam fora desta decisão (fase I6, só se pedirem).

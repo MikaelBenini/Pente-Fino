@@ -37,6 +37,7 @@ Refeito com `pnpm docs:gerar`; o CI falha se ficar diferente do código. Não ed
 | [retomada.md](retomada.md) | Como trabalhar com o dono (PR por lote, testes, sugestões) |
 | [a-fazer.md](a-fazer.md) | O que está aberto agora e o próximo passo |
 | [plano-multissegmento.md](plano-multissegmento.md) | Plano das fases 0 a 5: multissegmento, interface simples, mentoria financeira, IA opcional e site |
+| [plano-instagram.md](plano-instagram.md) | Plano do Instagram adicional (R$ 10,00): conexão por token, mensagens em Conversas, bot e postagens |
 | [linha-de-desenvolvimento.md](linha-de-desenvolvimento.md) | Histórico definitivo, etapa por etapa, do que foi feito |
 | [../CHANGELOG.md](../CHANGELOG.md) | O que muda para quem usa e opera |
 

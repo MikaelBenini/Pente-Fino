@@ -62,6 +62,21 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [ ] IA5: assistente do painel
 - [ ] **Fase 5 · Landing page e marca** (por último)
 
+## Instagram adicional (pedido do dono em 11/12/2026)
+
+Plano em [plano-instagram.md](plano-instagram.md), decisão na
+[ADR 0026](decisoes/0026-instagram-adicional.md). R$ 10,00 por conta do Instagram conectada,
+incluído no Pro e no Premium.
+
+- [x] Respostas do dono (11/12/2026): por conta conectada, incluído no Pro e no Premium, bot
+      começa desligado
+- [ ] I0: aplicativo do Pente Fino na Meta, verificação da empresa e as chaves no `.env` da VPS (dono)
+- [ ] I1: adicional na assinatura e conexão por token
+- [ ] I2: Direct em Conversas
+- [ ] I3: bot no Instagram
+- [ ] I4: postagens (publicar agora e agendar)
+- [ ] I5: revisão da Meta e o botão "Conectar com o Instagram"
+
 ## Pendências do dono (dados e produção)
 
 - [ ] Trocar a senha do root da VPS (ficou registrada numa conversa em 24/11) e, quando quiser,
