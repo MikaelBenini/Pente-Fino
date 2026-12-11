@@ -34,6 +34,9 @@ export const ORIGENS_CONVERSA = {
   atendimento_venceu: 'O cliente escreveu depois do tempo escolhido: o bot voltou',
   atendimento_parado: 'A conversa ficou parada no tempo escolhido: voltou ao bot',
   ia_chamou_equipe: 'O assistente (IA) passou a conversa para a equipe',
+  // Instagram (ADR 0026): sem o bot ligado nele, quem escreve no Direct espera a equipe.
+  instagram_cliente: 'Mensagem no Direct do Instagram: espera a equipe',
+  instagram_respondeu: 'A equipe respondeu pelo aplicativo do Instagram',
   bot: 'Conversa com o bot',
   sistema: 'Sistema',
 } as const;

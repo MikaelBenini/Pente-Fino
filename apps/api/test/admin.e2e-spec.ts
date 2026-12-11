@@ -1065,6 +1065,8 @@ describe('configurações e saúde do sistema', () => {
       'WhatsApp (envio)',
       'Notificações no celular',
       'Eventos',
+      'Instagram (Direct que chega)',
+      'Instagram (envio)',
       'WhatsApp (rotinas de todas as contas)',
       'Alertas da equipe',
       'Limpeza e despesas fixas',

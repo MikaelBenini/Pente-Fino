@@ -1,5 +1,6 @@
 // Entradas e respostas da API do bot (Etapa 10). Mesma validação no painel e na API.
 import { z } from 'zod';
+import { clienteNovoSchema } from './esquemas-operacao.js';
 import type { StatusConexaoWhatsapp } from './filas.js';
 import { PASSOS_AGENDA } from './agendar-bot.js';
 import {
@@ -289,11 +290,23 @@ export interface MensagemDoCliente {
 
 // ─── Conversas (recepção) ─────────────────────────────────────────────────
 
+/** Por onde a conversa chega (ADR 0026): o WhatsApp da unidade ou o Direct do Instagram. */
+export type CanalConversa = 'whatsapp' | 'instagram';
+
 export interface ConversaResumo {
   /** Id da sessão do número na unidade. */
   id: string;
   unidadeId: string;
+  /** No Instagram, "ig:" + o id do contato na Meta (não é telefone: não mostrar nem ligar). */
   telefone: string;
+  canal: CanalConversa;
+  /** @usuario do contato no Instagram, quando a Meta devolve. */
+  contatoNome: string | null;
+  /**
+   * Instagram: se a equipe ainda pode responder (regras da Meta, `podeEnviarNoInstagram`) e,
+   * se não, o porquê em palavras de quem usa. Null no WhatsApp.
+   */
+  instagram: { podeResponder: boolean; motivo: string | null } | null;
   clienteId: string | null;
   cliente: string | null;
   /**
@@ -303,7 +316,7 @@ export interface ConversaResumo {
   situacao: 'bot' | 'aguardando' | 'atendimento';
   /** Desde quando espera resposta da equipe (ISO). */
   aguardandoDesde: string | null;
-  /** O WhatsApp da unidade desta conversa está conectado (sem isso, o bot não responde). */
+  /** O WhatsApp (ou o Instagram, no Direct) da unidade desta conversa está conectado. */
   conectado: boolean;
   ultimaMensagem: { texto: string; direcao: 'entrada' | 'saida'; criadoEm: string } | null;
   atualizadoEm: string;
@@ -353,6 +366,8 @@ export interface ListaConversas {
   aguardando: number;
   /** A unidade tem WhatsApp conectado (sem isso, a resposta não sai). */
   conectado: boolean;
+  /** A unidade tem Instagram conectado (ADR 0026): o Direct aparece aqui também. */
+  instagram: boolean;
 }
 
 export const responderConversaSchema = z.object({
@@ -363,6 +378,17 @@ export const responderConversaSchema = z.object({
     .max(1000, { error: 'No máximo 1.000 caracteres.' }),
 });
 export type ResponderConversaEntrada = z.infer<typeof responderConversaSchema>;
+
+/** "Vincular a um cliente" (Instagram, ADR 0026): o contato do Direct não traz telefone. */
+export const vincularConversaSchema = z
+  .object({
+    clienteId: z.uuid().optional(),
+    clienteNovo: clienteNovoSchema.optional(),
+  })
+  .refine((d) => !!d.clienteId !== !!d.clienteNovo, {
+    error: 'Escolha um cliente ou cadastre um novo.',
+  });
+export type VincularConversaEntrada = z.infer<typeof vincularConversaSchema>;
 
 export interface EstadoBot {
   publicado: { menu: MenuBot; publicadoEm: string | null; publicadoPor: string | null };

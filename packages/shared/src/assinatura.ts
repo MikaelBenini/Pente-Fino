@@ -54,6 +54,8 @@ export interface EstadoDaConta extends EstadoAssinatura {
   experimentaAte: string | null;
   /** Quando a conta foi criada (ISO): o convite do Agenda espera 30 dias. */
   contaDesde: string;
+  /** Tem conta do Instagram conectada (ADR 0026): Conversas abre para o Direct mesmo sem o bot. */
+  instagram?: boolean;
 }
 
 const dias = (de: DataISO, ate: DataISO) =>

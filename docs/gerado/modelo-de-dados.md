@@ -36,9 +36,9 @@
 | [Meta](#meta) | `meta` | 9 | sim | O valor atual é calculado, não guardado. |
 | [Auditoria](#auditoria) | `auditoria` | 10 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
-| [BotSessao](#botsessao) | `bot_sessao` | 10 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
+| [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
-| [Mensagem](#mensagem) | `mensagem` | 18 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
+| [Mensagem](#mensagem) | `mensagem` | 19 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
 | [BotMenu](#botmenu) | `bot_menu` | 9 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
@@ -1170,7 +1170,9 @@ Tabela `bot_sessao`. Onde cada número está no menu do bot. Sem resposta por 30
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | unidadeId | String | sim | coluna `unidade_id` |
-| telefone | String | sim |  |
+| telefone | String | sim | No Instagram (ADR 0026, canal instagram): "ig:" + o id do contato na Meta (IGSID). |
+| canal | String | sim | whatsapp ou instagram (Direct).; padrão "whatsapp" |
+| contatoNome | String | não | @usuario do contato no Instagram, quando a Meta devolve.; coluna `contato_nome` |
 | clienteId | String | não | coluna `cliente_id` |
 | sessao | Json | sim |  |
 | atendenteDesde | DateTime | não | Pediu atendente e espera a recepção (tela Conversas). Volta a null ao devolver ao bot.; coluna `atendente_desde` |
@@ -1216,7 +1218,8 @@ Tabela `mensagem`. Mensagens do WhatsApp, recebidas e enviadas. Histórico no pe
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | unidadeId | String | sim | coluna `unidade_id` |
 | clienteId | String | não | coluna `cliente_id` |
-| telefone | String | sim |  |
+| telefone | String | sim | No Instagram: "ig:" + o IGSID do contato (o mesmo de bot_sessao.telefone). |
+| canal | String | sim | whatsapp ou instagram (Direct, ADR 0026).; padrão "whatsapp" |
 | direcao | DirecaoMensagem | sim | enum DirecaoMensagem |
 | texto | String | sim |  |
 | status | StatusMensagem | sim | enum StatusMensagem |

@@ -272,11 +272,16 @@ export function avisoClienteEsperando(d: {
   cliente: string;
   desde: string;
   minutos: number;
+  /** Instagram (ADR 0026): escreveu no Direct (sem o bot lá, espera a equipe desde a 1ª). */
+  canal?: 'whatsapp' | 'instagram';
 }): AvisoNovo {
+  const instagram = d.canal === 'instagram';
   return {
     tipo: 'cliente_esperando',
-    titulo: `${d.cliente} espera resposta no WhatsApp`,
-    texto: `Pediu atendente há ${d.minutos} min e ninguém respondeu ainda. Responda em Conversas.`,
+    titulo: `${d.cliente} espera resposta no ${instagram ? 'Instagram' : 'WhatsApp'}`,
+    texto: instagram
+      ? `Escreveu no Direct há ${d.minutos} min e ninguém respondeu ainda. Responda em Conversas (a Meta só deixa responder até 24 horas).`
+      : `Pediu atendente há ${d.minutos} min e ninguém respondeu ainda. Responda em Conversas.`,
     link: '/conversas',
     chave: `esperando:${d.sessaoId}:${d.desde}`,
   };

@@ -564,6 +564,9 @@ importers:
 
   packages/instagram:
     dependencies:
+      '@pente-fino/shared':
+        specifier: workspace:*
+        version: link:../shared
       zod:
         specifier: 'catalog:'
         version: 4.6.7

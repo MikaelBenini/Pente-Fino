@@ -3,8 +3,11 @@ import {
   ErroInstagram,
   type ContaInstagram,
   type ProvedorInstagram,
+  type Enviada,
+  type EnvioInstagram,
   type TokenRenovado,
 } from './provedor.js';
+import type { AutorizacaoInstagram } from '@pente-fino/shared';
 
 /** Versão da API da Meta usada em todas as chamadas (documentação conferida em 11/12/2026). */
 /**
@@ -25,6 +28,8 @@ const tokenNovo = z.object({
   access_token: z.string().min(1),
   expires_in: z.coerce.number().int().positive(),
 });
+const enviada = z.object({ message_id: z.string().min(1) });
+const contato = z.object({ username: z.string().min(1) });
 const contaAntiga = z.object({
   user_id: z.union([z.string(), z.number()]).optional(),
   id: z.string().optional(),
@@ -102,6 +107,47 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
       token: r.data.access_token,
       expiraEm: new Date(agora.getTime() + r.data.expires_in * 1000),
     };
+  }
+
+  async enviarTexto(e: EnvioInstagram, a: AutorizacaoInstagram): Promise<Enviada> {
+    const corpo = JSON.stringify({
+      recipient: { id: e.contato },
+      message: { text: e.texto },
+      // Fora das 24 horas, só a resposta de uma pessoa da equipe, marcada (até 7 dias).
+      ...(a.tag ? { messaging_type: 'MESSAGE_TAG', tag: a.tag } : {}),
+    });
+    const init = (host: string): [string, RequestInit] => [
+      `https://${host}/${VERSAO_API_META}/${encodeURIComponent(e.contaIg)}/messages`,
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${e.token}`, 'content-type': 'application/json' },
+        body: corpo,
+      },
+    ];
+    let resposta: unknown;
+    try {
+      resposta = await this.pedir(...init('graph.instagram.com'));
+    } catch (erro) {
+      // Token do login unificado: o envio é pelo graph.facebook.com. Limite: não insiste.
+      if (!(erro instanceof ErroInstagram) || erro.limite || !erro.tokenRecusado) throw erro;
+      resposta = await this.pedir(...init('graph.facebook.com'));
+    }
+    const r = enviada.safeParse(resposta);
+    if (!r.success) throw new ErroInstagram('A Meta não confirmou o envio.');
+    return { idExterno: r.data.message_id };
+  }
+
+  async usuarioDoContato(igsid: string, token: string): Promise<string | null> {
+    try {
+      const r = contato.safeParse(
+        await this.pedir(
+          `https://graph.instagram.com/${VERSAO_API_META}/${encodeURIComponent(igsid)}?fields=username&access_token=${encodeURIComponent(token)}`,
+        ),
+      );
+      return r.success ? r.data.username : null;
+    } catch {
+      return null;
+    }
   }
 
   async assinarWebhook(contaId: string, token: string): Promise<void> {

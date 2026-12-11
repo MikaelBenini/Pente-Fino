@@ -28,6 +28,38 @@ export function valorDoInstagram(
 export const instagramCobrado = (plano: PlanoConta, licenca: Licenca, contas: number) =>
   contas > 0 && !instagramIncluso(plano, licenca);
 
+/** No Instagram, a conversa e as mensagens guardam o contato como "ig:" + o IGSID da Meta. */
+export const PREFIXO_CONTATO_INSTAGRAM = 'ig:';
+export const contatoInstagram = (igsid: string) => `${PREFIXO_CONTATO_INSTAGRAM}${igsid}`;
+/** O IGSID de um contato do Instagram; null quando é telefone (WhatsApp). */
+export const igsidDoContato = (contato: string) =>
+  contato.startsWith(PREFIXO_CONTATO_INSTAGRAM)
+    ? contato.slice(PREFIXO_CONTATO_INSTAGRAM.length)
+    : null;
+
+/** Uma mensagem do Direct como a API põe na fila de entrada (o worker grava). */
+export interface MensagemInstagramNaFila {
+  /** IGSID de quem escreveu (ou, no eco, de quem recebeu). */
+  contato: string;
+  idExterno: string;
+  texto: string;
+  conteudo: 'texto' | 'midia';
+  /** Mandada pela própria conta (pelo aplicativo do Instagram ou pelo painel). */
+  eco: boolean;
+  recebidaEm: string;
+}
+
+export interface TrabalhoInstagramEntrada {
+  contaId: string;
+  unidadeId: string;
+  mensagens: MensagemInstagramNaFila[];
+}
+
+export interface TrabalhoInstagramSaida {
+  contaId: string;
+  mensagemId: string;
+}
+
 /** Renova o token quando faltam 15 dias ou menos (ele dura 60); a rotina roda todo dia. */
 export const RENOVAR_TOKEN_INSTAGRAM_DIAS = 15;
 

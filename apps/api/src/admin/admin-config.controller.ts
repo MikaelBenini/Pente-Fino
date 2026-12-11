@@ -251,6 +251,8 @@ export class SaudeService implements OnModuleDestroy {
       ['WhatsApp (envio)', this.saida],
       ['Notificações no celular', this.filas.notificacoes],
       ['Eventos', this.filas.eventos],
+      ['Instagram (Direct que chega)', this.filas.instagramEntrada],
+      ['Instagram (envio)', this.filas.instagramSaida],
       ...this.extras,
     ];
   }

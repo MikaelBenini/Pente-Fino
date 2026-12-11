@@ -1318,7 +1318,12 @@ model BotSessao {
   id             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   contaId        String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   unidadeId      String    @map("unidade_id") @db.Uuid
+  /// No Instagram (ADR 0026, canal instagram): "ig:" + o id do contato na Meta (IGSID).
   telefone       String
+  /// whatsapp ou instagram (Direct).
+  canal          String    @default("whatsapp")
+  /// @usuario do contato no Instagram, quando a Meta devolve.
+  contatoNome    String?   @map("contato_nome")
   clienteId      String?   @map("cliente_id") @db.Uuid
   sessao         Json
   /// Pediu atendente e espera a recepção (tela Conversas). Volta a null ao devolver ao bot.
@@ -1369,7 +1374,10 @@ model Mensagem {
   contaId     String          @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   unidadeId   String          @map("unidade_id") @db.Uuid
   clienteId   String?         @map("cliente_id") @db.Uuid
+  /// No Instagram: "ig:" + o IGSID do contato (o mesmo de bot_sessao.telefone).
   telefone    String
+  /// whatsapp ou instagram (Direct, ADR 0026).
+  canal       String          @default("whatsapp")
   direcao     DirecaoMensagem
   texto       String
   status      StatusMensagem

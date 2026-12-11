@@ -175,7 +175,13 @@ describe('recursos por plano', () => {
     bloqueado(await dono.post('/clube/itens', {}));
     bloqueado(await dono.post('/espera', {}));
     bloqueado(await dono.put('/bot/menu', {}));
-    bloqueado(await dono.post('/conversas/00000000-0000-0000-0000-000000000000/assumir', {}));
+    // Conversa do WhatsApp: assumir é do bot (o Direct do Instagram é do adicional, ADR 0026).
+    const conversa = await naConta(prisma, a.contaId, (tx) =>
+      tx.botSessao.create({
+        data: { unidadeId: a.unidadeA, telefone: '5511987650000', sessao: {} },
+      }),
+    );
+    bloqueado(await dono.post(`/conversas/${conversa.id}/assumir`, {}));
     // Ler o que já foi lançado: livre.
     await dono.get(`/clube/adesoes`).expect(200);
     await dono.get(`/metas?mes=${hoje.slice(0, 7)}`).expect(200);

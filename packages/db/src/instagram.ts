@@ -1,4 +1,16 @@
+import {
+  contatoInstagram,
+  igsidDoContato,
+  partirTextoInstagram,
+  podeEnviarNoInstagram,
+  TEXTO_SEM_ENVIO_INSTAGRAM,
+  type AutorizacaoInstagram,
+  type MotivoSemEnvioInstagram,
+  type TrabalhoInstagramEntrada,
+} from '@pente-fino/shared';
+import { origemDaConversa } from './bot.js';
 import type { PrismaClient } from './generated/prisma/client.js';
+import { naConta } from './index.js';
 
 /**
  * Webhook do Instagram (ADR 0026): chega com o id da conta do Instagram. A transação declara o
@@ -13,4 +25,223 @@ export function conexaoDoInstagram(prisma: PrismaClient, igUsuarioId: string) {
       select: { id: true, contaId: true, unidadeId: true },
     });
   });
+}
+
+/** O que o worker faz com cada mensagem do Direct: gravar e pôr a conversa para a equipe. */
+export interface DirectGravado {
+  /** Conversas que ainda não têm o @usuario do contato (o worker pergunta à Meta). */
+  semNome: { sessaoId: string; contato: string }[];
+  novas: number;
+}
+
+const TEXTO_MIDIA_INSTAGRAM = '📎 Foto, áudio ou figurinha (veja no Instagram)';
+
+/**
+ * Grava o Direct que chegou (ADR 0026, I2). Sem o bot no Instagram (I3), quem escreve espera a
+ * equipe: a conversa vai para "aguardando" (salvo se alguém já está atendendo). O eco (a própria
+ * conta mandou, pelo aplicativo do Instagram) entra como resposta da equipe "pelo celular"; o eco
+ * do que o painel mandou só confirma o id. A mesma mensagem duas vezes é descartada pelo id.
+ */
+export async function gravarDirectRecebido(
+  prisma: PrismaClient,
+  job: TrabalhoInstagramEntrada,
+  agora: Date = new Date(),
+): Promise<DirectGravado> {
+  return naConta(prisma, job.contaId, async (tx) => {
+    const r: DirectGravado = { semNome: [], novas: 0 };
+    for (const m of job.mensagens) {
+      const telefone = contatoInstagram(m.contato);
+      const ja = await tx.mensagem.findFirst({
+        where: { unidadeId: job.unidadeId, idExterno: m.idExterno },
+        select: { id: true },
+      });
+      if (ja) continue;
+      const texto = m.texto.trim() || TEXTO_MIDIA_INSTAGRAM;
+      const quando = new Date(m.recebidaEm);
+      const antes = await tx.botSessao.findUnique({
+        where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+      });
+      if (m.eco) {
+        // O que o painel mandou volta como eco: só falta o id (gravado no envio, mas o eco pode
+        // chegar antes da resposta da Meta).
+        const doPainel = await tx.mensagem.findFirst({
+          where: {
+            unidadeId: job.unidadeId,
+            telefone,
+            canal: 'instagram',
+            direcao: 'saida',
+            texto: m.texto.trim(),
+            idExterno: null,
+            criadoEm: { gte: new Date(quando.getTime() - 10 * 60_000) },
+          },
+          orderBy: { criadoEm: 'desc' },
+          select: { id: true },
+        });
+        if (doPainel || !antes) continue;
+        await tx.mensagem.create({
+          data: {
+            unidadeId: job.unidadeId,
+            clienteId: antes.clienteId,
+            telefone,
+            canal: 'instagram',
+            direcao: 'saida',
+            texto,
+            status: 'enviada',
+            idExterno: m.idExterno,
+            enviadaEm: quando,
+            peloCelular: true,
+          },
+        });
+        const sessao = (antes.sessao ?? {}) as Record<string, unknown>;
+        await origemDaConversa(tx, 'instagram_respondeu');
+        await tx.botSessao.update({
+          where: { id: antes.id },
+          data: {
+            atendenteDesde: null,
+            sessao: { ...sessao, comAtendente: true, ultimaEm: agora.toISOString() },
+          },
+        });
+        continue;
+      }
+      await tx.mensagem.create({
+        data: {
+          unidadeId: job.unidadeId,
+          clienteId: antes?.clienteId ?? null,
+          telefone,
+          canal: 'instagram',
+          direcao: 'entrada',
+          texto,
+          status: 'recebida',
+          idExterno: m.idExterno,
+          enviadaEm: quando,
+        },
+      });
+      r.novas++;
+      const sessao = (antes?.sessao ?? {}) as Record<string, unknown>;
+      const atendendo = sessao.comAtendente === true;
+      await origemDaConversa(tx, 'instagram_cliente');
+      const s = await tx.botSessao.upsert({
+        where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+        create: {
+          unidadeId: job.unidadeId,
+          telefone,
+          canal: 'instagram',
+          sessao: { caminho: [], erros: 0, comAtendente: false, ultimaEm: agora.toISOString() },
+          atendenteDesde: agora,
+        },
+        update: {
+          sessao: { ...sessao, ultimaEm: agora.toISOString() },
+          // Em atendimento, a equipe segue com a conversa; senão, espera desde a primeira.
+          ...(atendendo ? {} : { atendenteDesde: antes?.atendenteDesde ?? agora }),
+        },
+        select: { id: true, contatoNome: true },
+      });
+      if (!s.contatoNome && !r.semNome.some((x) => x.sessaoId === s.id))
+        r.semNome.push({ sessaoId: s.id, contato: m.contato });
+    }
+    return r;
+  });
+}
+
+/** O que sai da conferência antes de mandar a resposta no Direct. */
+export type PreparoDirect =
+  | { tipo: 'ignorar' }
+  | { tipo: 'sem_envio'; motivo: MotivoSemEnvioInstagram }
+  | {
+      tipo: 'enviar';
+      contaIg: string;
+      contato: string;
+      partes: string[];
+      tokenCifrado: string;
+      autorizacao: AutorizacaoInstagram;
+    };
+
+/**
+ * Antes de mandar (worker, fila instagram-saida): a regra da Meta vale na hora do envio, não na
+ * hora em que a equipe escreveu (a janela pode ter fechado). Sem envio, a mensagem fica
+ * "descartada" com o motivo em palavras de quem usa.
+ */
+export async function prepararEnvioDirect(
+  prisma: PrismaClient,
+  contaId: string,
+  mensagemId: string,
+  agora: Date = new Date(),
+): Promise<PreparoDirect> {
+  return naConta(prisma, contaId, async (tx) => {
+    const m = await tx.mensagem.findUnique({ where: { id: mensagemId } });
+    if (!m || m.canal !== 'instagram' || m.status !== 'pendente') return { tipo: 'ignorar' };
+    const contato = igsidDoContato(m.telefone);
+    const conexao = await tx.instagramConexao.findUnique({ where: { unidadeId: m.unidadeId } });
+    const descartar = async (erro: string) =>
+      tx.mensagem.update({ where: { id: m.id }, data: { status: 'descartada', erro } });
+    if (!contato || !conexao || conexao.status !== 'conectado') {
+      await descartar('instagram: O Instagram desta unidade está desconectado.');
+      return { tipo: 'ignorar' };
+    }
+    const ultima = await tx.mensagem.findFirst({
+      where: { unidadeId: m.unidadeId, telefone: m.telefone, direcao: 'entrada' },
+      orderBy: { criadoEm: 'desc' },
+      select: { enviadaEm: true, criadoEm: true },
+    });
+    const regra = podeEnviarNoInstagram({
+      ultimaDoCliente: ultima ? (ultima.enviadaEm ?? ultima.criadoEm) : null,
+      agora,
+      quem: m.autorId ? 'equipe' : 'bot',
+    });
+    if (!regra.pode) {
+      await descartar(`instagram: ${TEXTO_SEM_ENVIO_INSTAGRAM[regra.motivo]}`);
+      return { tipo: 'sem_envio', motivo: regra.motivo };
+    }
+    return {
+      tipo: 'enviar',
+      contaIg: conexao.igUsuarioId,
+      contato,
+      partes: partirTextoInstagram(m.texto),
+      tokenCifrado: conexao.tokenCifrado,
+      autorizacao: regra.autorizacao,
+    };
+  });
+}
+
+/** Depois de mandar: enviada (com o id da Meta) ou falhou (com o motivo). */
+export async function registrarEnvioDirect(
+  prisma: PrismaClient,
+  contaId: string,
+  mensagemId: string,
+  r: { idExterno: string } | { erro: string },
+  agora: Date = new Date(),
+): Promise<void> {
+  await naConta(prisma, contaId, (tx) =>
+    tx.mensagem.update({
+      where: { id: mensagemId },
+      data:
+        'idExterno' in r
+          ? { status: 'enviada', idExterno: r.idExterno, enviadaEm: agora, erro: null }
+          : { status: 'falhou', erro: `instagram: ${r.erro}` },
+    }),
+  );
+}
+
+/** Guarda o @usuario do contato (o worker pergunta à Meta uma vez por conversa). */
+export async function guardarNomeDoContato(
+  prisma: PrismaClient,
+  contaId: string,
+  sessaoId: string,
+  nome: string,
+): Promise<void> {
+  await naConta(prisma, contaId, (tx) =>
+    tx.botSessao.update({ where: { id: sessaoId }, data: { contatoNome: nome } }),
+  );
+}
+
+/** Token cifrado da conexão da unidade (o worker decifra com a chave da conta). */
+export async function tokenDoInstagram(
+  prisma: PrismaClient,
+  contaId: string,
+  unidadeId: string,
+): Promise<string | null> {
+  const c = await naConta(prisma, contaId, (tx) =>
+    tx.instagramConexao.findUnique({ where: { unidadeId }, select: { tokenCifrado: true } }),
+  );
+  return c?.tokenCifrado ?? null;
 }

@@ -19,11 +19,13 @@ import {
   assinaturaMetaValida,
   CABECALHO_ASSINATURA_META,
   contasDoWebhook,
+  lerWebhookInstagram,
 } from '@pente-fino/instagram';
 import type { Request, Response } from 'express';
 import { Publico } from '../auth/decoradores.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Erros } from '../comum/erros.js';
+import { Filas } from '../filas/filas.module.js';
 import { WebhooksRecusados } from '../comum/webhooks-recusados.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import { desafioDaVerificacao } from '@pente-fino/instagram';
@@ -31,8 +33,8 @@ import { desafioDaVerificacao } from '@pente-fino/instagram';
 /**
  * Webhook do aplicativo do Pente Fino na Meta (ADR 0026). GET = "Verificar e salvar" (devolve o
  * hub.challenge quando o token de verificação confere). POST = avisos da Meta, com a assinatura
- * X-Hub-Signature-256 sobre o corpo bruto. Nesta fase o aviso só marca a conexão (a tela mostra
- * que a ligação funciona); ler e responder o Direct vem na fase I2.
+ * X-Hub-Signature-256 sobre o corpo bruto. O aviso marca a conexão (a tela mostra que a ligação
+ * funciona) e as mensagens do Direct vão para a fila instagram-entrada (o worker grava).
  */
 @ApiExcludeController()
 @Controller('webhooks')
@@ -41,6 +43,7 @@ export class WebhookInstagramController {
     @Inject(CONFIGURACAO) private readonly config: Configuracao,
     @Inject(BancoService) private readonly banco: BancoService,
     @Inject(WebhooksRecusados) private readonly recusas: WebhooksRecusados,
+    @Inject(Filas) private readonly filas: Filas,
   ) {}
 
   @Get('instagram')
@@ -72,6 +75,7 @@ export class WebhookInstagramController {
       throw Erros.naoAutenticado('Assinatura do webhook inválida.');
     }
     const agora = new Date();
+    const mensagens = lerWebhookInstagram(corpo, agora);
     for (const igId of contasDoWebhook(corpo)) {
       const conexao = await conexaoDoInstagram(this.banco.prisma, igId);
       if (!conexao) continue;
@@ -81,6 +85,13 @@ export class WebhookInstagramController {
           data: { ultimoWebhookEm: agora },
         }),
       );
+      const daConta = mensagens.filter((m) => m.contaIg === igId);
+      if (daConta.length)
+        await this.filas.instagramEntrada.add('mensagens', {
+          contaId: conexao.contaId,
+          unidadeId: conexao.unidadeId,
+          mensagens: daConta.map(({ contaIg: _conta, ...m }) => m),
+        });
     }
     return { ok: true };
   }

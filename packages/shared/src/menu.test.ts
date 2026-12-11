@@ -124,6 +124,12 @@ describe('menuDoPlano (Plano Agenda)', () => {
     const agenda = menuDoPlano(menuPara(['dono']), 'agenda').map((i) => i.id);
     for (const fora of ['bot', 'conversas', 'clube']) expect(agenda).not.toContain(fora);
   });
+
+  it('Instagram conectado (ADR 0026): Conversas abre para o Direct, o Bot continua fora', () => {
+    const ids = menuDoPlano(menuPara(['dono']), 'basico', false, true).map((i) => i.id);
+    expect(ids).toContain('conversas');
+    expect(ids).not.toContain('bot');
+  });
 });
 
 describe('funções da conta no menu (Fase 1d)', () => {
