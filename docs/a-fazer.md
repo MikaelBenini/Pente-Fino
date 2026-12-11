@@ -71,7 +71,8 @@ incluído no Pro e no Premium.
 - [x] Respostas do dono (11/12/2026): por conta conectada, incluído no Pro e no Premium, bot
       começa desligado
 - [ ] I0: aplicativo do Pente Fino na Meta, verificação da empresa e as chaves no `.env` da VPS (dono)
-- [ ] I1: adicional na assinatura e conexão por token
+- [x] I1, parte 1: conexão por token e webhook (Configurações → Instagram)
+- [ ] I1, parte 2: adicional na assinatura (cobrança) e renovação do token
 - [ ] I2: Direct em Conversas
 - [ ] I3: bot no Instagram
 - [ ] I4: postagens (publicar agora e agendar)

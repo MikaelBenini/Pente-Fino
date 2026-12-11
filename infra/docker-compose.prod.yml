@@ -44,6 +44,10 @@ x-ambiente-app: &ambiente-app
   # Fase 4 (ADR 0020): nossa chave da Anthropic para os créditos de IA; vazia, só a chave própria.
   ANTHROPIC_API_KEY_CREDITOS: ${ANTHROPIC_API_KEY_CREDITOS:-}
   ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+  # Instagram (ADR 0026): chave secreta do aplicativo do Pente Fino na Meta e o token de
+  # verificação do webhook (o mesmo cadastrado na Meta). Vazios, o webhook responde 403.
+  INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
+  INSTAGRAM_WEBHOOK_TOKEN: ${INSTAGRAM_WEBHOOK_TOKEN:-}
   VAPID_CHAVE_PUBLICA: ${VAPID_CHAVE_PUBLICA:-}
   VAPID_CHAVE_PRIVADA: ${VAPID_CHAVE_PRIVADA:-}
   VAPID_CONTATO: ${VAPID_CONTATO:-mailto:suporte@pentefino.dev}

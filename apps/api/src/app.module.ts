@@ -99,6 +99,10 @@ import { BotController } from './bot/bot.controller.js';
 import { BotService } from './bot/bot.service.js';
 import { provedorWhatsApp } from './whatsapp/provedor.js';
 import { WebhooksController } from './whatsapp/webhooks.controller.js';
+import { WebhookInstagramController } from './instagram/webhook-instagram.controller.js';
+import { InstagramController } from './instagram/instagram.controller.js';
+import { InstagramService } from './instagram/instagram.service.js';
+import { provedorInstagram } from './instagram/provedor.js';
 import { AlertaConexaoService } from './whatsapp/alerta-conexao.service.js';
 import { DespesasController } from './despesas/despesas.controller.js';
 import { ResumoController } from './resumo/resumo.controller.js';
@@ -221,6 +225,8 @@ export class ComumModule {}
     BotController,
     ConversasController,
     WebhooksController,
+    WebhookInstagramController,
+    InstagramController,
     WebhookAsaasController,
     MeController,
     AssistenteController,
@@ -282,6 +288,8 @@ export class ComumModule {}
     CreditosIaService,
     provedorCobranca,
     provedorWhatsApp,
+    provedorInstagram,
+    InstagramService,
     // Ordem das guardas: limite de requisições → login → papel e unidade.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AutenticacaoGuard },

@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-402 rotas em 58 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+407 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -492,6 +492,23 @@
 | GET | `/publico/indicadores` | plataforma: admin,financeiro | Quem indica: Pix a pagar e meses grátis a aplicar |
 | POST | `/publico/indicadores/:id/pagar` | plataforma: admin,financeiro | Marcar o Pix do mês como pago (o que já liberou) |
 | POST | `/publico/indicadores/comissoes/:id/aplicar` | plataforma: admin,financeiro | Marcar o mês grátis como aplicado na assinatura |
+
+## instagram
+
+`apps/api/src/instagram/instagram.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/instagram` | dono | URL do webhook e a conta do Instagram de cada unidade |
+| PUT | `/instagram/:unidadeId` | dono | Conectar o Instagram da unidade com o token gerado na Meta |
+| DELETE | `/instagram/:unidadeId` | dono | Desconectar o Instagram da unidade (apaga o token) |
+
+`apps/api/src/instagram/webhook-instagram.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/webhooks/instagram` | público |  |
+| POST | `/webhooks/instagram` | público |  |
 
 ## me
 

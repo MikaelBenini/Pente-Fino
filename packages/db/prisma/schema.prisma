@@ -427,13 +427,14 @@ model Conta {
   enderecosAntigos     EnderecoAntigo[]
   passkeys             Passkey[]
 
-  pacotes         Pacote[]
-  pacotesClientes PacoteCliente[]
-  checkins        CheckIn[]
-  usosIa          UsoIa[]
-  creditosIa      CreditoIa[]
-  turmas          Turma[]
-  reservasTurma   ReservaTurma[]
+  pacotes           Pacote[]
+  pacotesClientes   PacoteCliente[]
+  checkins          CheckIn[]
+  usosIa            UsoIa[]
+  creditosIa        CreditoIa[]
+  turmas            Turma[]
+  instagramConexoes InstagramConexao[]
+  reservasTurma     ReservaTurma[]
 
   fichaModelos   FichaModelo[]
   fichasClientes FichaCliente[]
@@ -527,10 +528,11 @@ model Unidade {
   fotosSite        FotoSite[]
   enderecosAntigos EnderecoAntigo[]
 
-  pacotes         Pacote[]
-  pacotesClientes PacoteCliente[]
-  checkins        CheckIn[]
-  turmas          Turma[]
+  pacotes          Pacote[]
+  pacotesClientes  PacoteCliente[]
+  checkins         CheckIn[]
+  turmas           Turma[]
+  instagramConexao InstagramConexao?
 
   @@index([contaId])
   @@map("unidade")
@@ -2575,4 +2577,32 @@ model CreditoIa {
 
   @@index([contaId, criadoEm])
   @@map("credito_ia")
+}
+
+/// Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega
+/// em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e
+/// nunca volta para a tela.
+model InstagramConexao {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId         String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId       String    @unique @map("unidade_id") @db.Uuid
+  /// Conta do Instagram conectada (id da Meta e @usuario).
+  igUsuarioId     String    @unique @map("ig_usuario_id")
+  usuario         String
+  tokenCifrado    String    @map("token_cifrado")
+  tokenExpiraEm   DateTime? @map("token_expira_em") @db.Timestamptz(3)
+  /// conectado ou desconectado (a Meta recusou o token).
+  status          String    @default("conectado")
+  /// Último aviso da Meta no webhook: mostra na tela que a ligação funciona.
+  ultimoWebhookEm DateTime? @map("ultimo_webhook_em") @db.Timestamptz(3)
+  /// O bot responde no Instagram: desligado (padrão), sempre ou fora_do_horario.
+  botModo         String    @default("desligado") @map("bot_modo")
+  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  conta   Conta   @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+
+  @@index([contaId])
+  @@map("instagram_conexao")
 }

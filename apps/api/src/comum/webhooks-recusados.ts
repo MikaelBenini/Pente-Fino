@@ -56,7 +56,7 @@ export class WebhooksRecusados {
 
   /** Segredo errado: registra (log, contagem do dia, últimas) e conta para o limite do IP. */
   async registrar(
-    rota: 'asaas' | 'whatsapp',
+    rota: 'asaas' | 'whatsapp' | 'instagram',
     ipBruto: string | undefined,
     detalhe: { motivo?: MotivoRecusaWebhook; evento?: string | null } = {},
   ): Promise<void> {

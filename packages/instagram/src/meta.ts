@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import { ErroInstagram, type ContaInstagram, type ProvedorInstagram } from './provedor.js';
+
+/** Versão da API da Meta usada em todas as chamadas (documentação conferida em 11/12/2026). */
+export const VERSAO_API_META = 'v27.0';
+
+const contasAtribuidas = z.object({
+  data: z.array(z.object({ id: z.string().min(1), username: z.string().min(1) })),
+});
+const contaAntiga = z.object({
+  user_id: z.union([z.string(), z.number()]).optional(),
+  id: z.string().optional(),
+  username: z.string().min(1),
+});
+
+type Busca = typeof fetch;
+
+/**
+ * API da Meta. O token pode ser do login unificado (painel do aplicativo, `graph.facebook.com`,
+ * a conta vem de `me/assigned_instagram_accounts`) ou do login do Instagram de antes
+ * (`graph.instagram.com/me`): tenta os dois, nessa ordem.
+ */
+export class ProvedorInstagramMeta implements ProvedorInstagram {
+  constructor(
+    private readonly busca: Busca = fetch,
+    private readonly tempoMs = 10_000,
+  ) {}
+
+  private async pedir(url: string, init: RequestInit = {}): Promise<unknown> {
+    let r: Response;
+    try {
+      r = await this.busca(url, { ...init, signal: AbortSignal.timeout(this.tempoMs) });
+    } catch {
+      throw new ErroInstagram('A Meta não respondeu. Tente de novo em instantes.');
+    }
+    const corpo: unknown = await r.json().catch(() => null);
+    if (!r.ok) {
+      const erro = (corpo as { error?: { code?: number; type?: string } } | null)?.error;
+      // 190 = token inválido ou vencido; OAuthException = sem permissão para o que pediu.
+      const recusado = r.status === 401 || erro?.code === 190 || erro?.type === 'OAuthException';
+      throw new ErroInstagram(
+        recusado ? 'A Meta recusou o token.' : `A Meta respondeu ${r.status}.`,
+        recusado,
+      );
+    }
+    return corpo;
+  }
+
+  async conta(token: string): Promise<ContaInstagram> {
+    const t = encodeURIComponent(token);
+    try {
+      const r = contasAtribuidas.safeParse(
+        await this.pedir(
+          `https://graph.facebook.com/${VERSAO_API_META}/me/assigned_instagram_accounts?fields=id,username&access_token=${t}`,
+        ),
+      );
+      const primeira = r.success ? r.data.data[0] : undefined;
+      if (primeira) return { id: primeira.id, usuario: primeira.username };
+    } catch (e) {
+      if (!(e instanceof ErroInstagram)) throw e;
+    }
+    const r = contaAntiga.safeParse(
+      await this.pedir(
+        `https://graph.instagram.com/${VERSAO_API_META}/me?fields=user_id,username&access_token=${t}`,
+      ),
+    );
+    const id = r.success ? String(r.data.user_id ?? r.data.id ?? '') : '';
+    if (!r.success || !id)
+      throw new ErroInstagram('O token não abre uma conta do Instagram.', true);
+    return { id, usuario: r.data.username };
+  }
+
+  async assinarWebhook(contaId: string, token: string): Promise<void> {
+    const caminho = `${encodeURIComponent(contaId)}/subscribed_apps?subscribed_fields=messages&access_token=${encodeURIComponent(token)}`;
+    try {
+      await this.pedir(`https://graph.facebook.com/${VERSAO_API_META}/${caminho}`, {
+        method: 'POST',
+      });
+    } catch {
+      await this.pedir(`https://graph.instagram.com/${VERSAO_API_META}/${caminho}`, {
+        method: 'POST',
+      });
+    }
+  }
+}

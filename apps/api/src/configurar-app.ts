@@ -48,6 +48,18 @@ export function configurarApp(app: INestApplication): Configuracao {
       !!req.url?.startsWith('/bot/anexos') &&
       String(req.headers['content-type'] ?? '').includes('application/json'),
   });
+  // Webhook do Instagram (ADR 0026): a assinatura da Meta é sobre os bytes exatos do corpo.
+  // O verify é do body-parser (o tipo do Nest não o expõe, mas passa adiante).
+  const comCorpoBruto = {
+    limit: '1mb',
+    type: (req: { url?: string; headers: Record<string, unknown> }) =>
+      !!req.url?.startsWith('/webhooks/instagram') &&
+      String(req.headers['content-type'] ?? '').includes('application/json'),
+    verify: (req: { corpoBruto?: Buffer }, _res: unknown, buf: Buffer) => {
+      req.corpoBruto = Buffer.from(buf);
+    },
+  };
+  express.useBodyParser('json', comCorpoBruto as Parameters<typeof express.useBodyParser>[1]);
   express.useBodyParser('json', { limit: '1mb' });
   express.enableCors({ origin: config.appUrl, credentials: true });
   express.enableShutdownHooks();

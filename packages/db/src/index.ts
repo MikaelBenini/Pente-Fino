@@ -73,3 +73,4 @@ export * from './limpeza.js';
 export * from './cifra.js';
 export * from './ficha-link.js';
 export * from './mentoria.js';
+export * from './instagram.js';
