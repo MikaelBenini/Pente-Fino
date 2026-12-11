@@ -70,6 +70,8 @@ const PUBLICAS = new Set([
   'POST /visitas', // eventos anônimos da página de vendas (limite padrão por IP)
   'POST /webhooks/asaas', // token do Asaas no cabeçalho
   'POST /webhooks/whatsapp', // assinatura da instância
+  'GET /webhooks/instagram', // Verificar e salvar da Meta (token de verificação)
+  'POST /webhooks/instagram', // assinatura X-Hub-Signature-256 com a chave do aplicativo
 ]);
 
 /** Logado, qualquer papel: só o que é da própria pessoa ou da conta, sem dado de cliente. */
