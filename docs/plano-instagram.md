@@ -207,7 +207,9 @@ com I2 e I3, porque não depende delas.
       "desconectado" com o aviso `instagram_caiu` ao dono).
 - [x] Web: Configurações → Instagram (preço antes de conectar, passo a passo e a conta conectada)
       e "Com o Instagram" em Assinatura. Sem menu próprio: a aba fica em Configurações.
-- [ ] Administração: o adicional na lista de contas e nas métricas.
+- [x] Administração: coluna Instagram na lista de contas e no CSV; o MRR usa o valor da
+      assinatura com os adicionais (Automações, Agenda cobrada e Instagram), e o detalhe do "MRR
+      por plano" mostra quanto o Instagram soma (`plataforma_contas()` com os adicionais).
 - [x] `pnpm docs:gerar`, CHANGELOG e o CLAUDE.md com as regras novas.
 
 ### I2 · Mensagens em Conversas

@@ -46,6 +46,10 @@ export interface LinhaContaPlataforma {
   segmento: Segmento;
   /** O negócio mais antigo do mesmo dono (e-mail); o próprio id quando não há outro. */
   grupo_id: string;
+  /** Adicionais no valor (MRR): Automações à parte, Agenda cobrada e contas do Instagram. */
+  automacoes: boolean;
+  agenda_cobrada: boolean;
+  instagram_contas: number;
 }
 
 /** Todas as contas, das mais novas para as mais antigas (plataforma_contas()). */

@@ -38,6 +38,7 @@ export function contaParaTela(
     unidades: c.unidades,
     profissionais: c.profissionais,
     whatsappConectado: c.whatsapp_conectado,
+    instagramContas: Number(c.instagram_contas) || 0,
     fechadas7Dias: c.fechadas_7_dias,
     ultimaFechadaEm: iso(c.ultima_fechada_em),
     ultimoAcessoEm: iso(c.ultimo_acesso_em),

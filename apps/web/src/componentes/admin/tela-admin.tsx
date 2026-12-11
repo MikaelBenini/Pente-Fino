@@ -447,6 +447,7 @@ function baixarCsv(contas: ContaNaPlataforma[]) {
       'Unidades',
       'Profissionais',
       'WhatsApp',
+      'Instagram',
       'Fechadas 7 dias',
       'Último acesso',
       'Cobrança',
@@ -467,6 +468,7 @@ function baixarCsv(contas: ContaNaPlataforma[]) {
       c.unidades,
       c.profissionais,
       c.whatsappConectado ? 'Conectado' : 'Não',
+      c.instagramContas,
       c.fechadas7Dias,
       c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : '',
       c.cobrancaAutomatica ? 'Asaas' : 'Manual',
@@ -684,6 +686,7 @@ function ContasAdmin({
                     'Unidades',
                     'Profissionais',
                     'WhatsApp',
+                    'Instagram',
                     'Fechadas (7 dias)',
                     'Última fechada',
                     'Último acesso',
@@ -788,6 +791,9 @@ function ContasAdmin({
                       <td className={`${td} tabular-nums`}>{c.unidades}</td>
                       <td className={`${td} tabular-nums`}>{c.profissionais}</td>
                       <td className={td}>{c.whatsappConectado ? 'Conectado' : 'Não'}</td>
+                      <td className={`${td} tabular-nums`}>
+                        {c.instagramContas || <span className="text-tinta-suave">—</span>}
+                      </td>
                       <td className={`${td} tabular-nums`}>{c.fechadas7Dias}</td>
                       <td className={`${td} tabular-nums`}>
                         {c.ultimaFechadaEm ? formatarDataHora(c.ultimaFechadaEm) : '—'}
