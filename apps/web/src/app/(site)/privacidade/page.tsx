@@ -100,6 +100,40 @@ const SECOES: readonly SecaoLegal[] = [
     ),
   },
   {
+    id: 'instagram',
+    titulo: 'Instagram (opcional)',
+    conteudo: (
+      <>
+        <p>
+          O negócio pode conectar a conta profissional do Instagram dele em Configurações →
+          Instagram. Conectada, o Pente Fino recebe da Meta as mensagens do Direct enviadas para
+          essa conta (o texto, o identificador do contato no Instagram e o nome de usuário) e mostra
+          tudo na tela Conversas, para a equipe do negócio responder. As respostas saem pela mesma
+          conta, sempre dentro das regras da Meta: só para quem escreveu antes e só no prazo que a
+          Meta permite. Não enviamos mensagens promocionais nem escrevemos primeiro para ninguém.
+        </p>
+        <p>
+          O token de acesso que a Meta gera fica guardado cifrado, nunca é mostrado de novo e serve
+          só para receber e responder as mensagens daquela conta. Não vendemos nem usamos esses
+          dados para anúncios. As mensagens seguem o mesmo prazo de guarda das conversas do WhatsApp
+          (veja &quot;Por quanto tempo guardamos&quot;).
+        </p>
+        <p>
+          <strong>Como excluir os dados do Instagram:</strong> o negócio desconecta a conta em
+          Configurações → Instagram, e o token é apagado na hora. Para apagar também as mensagens já
+          recebidas, ou se você escreveu para um negócio pelo Instagram e quer que suas mensagens
+          sejam apagadas, mande um e-mail para{' '}
+          <a href={`mailto:${EMAIL_PRIVACIDADE}`} className="underline">
+            {EMAIL_PRIVACIDADE}
+          </a>{' '}
+          com o seu nome de usuário no Instagram. Apagamos em até 15 dias e confirmamos por e-mail.
+          Você também pode remover o acesso do Pente Fino no próprio Instagram, em Configurações →
+          Apps e sites.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'seguranca',
     titulo: 'Segurança',
     conteudo: (
