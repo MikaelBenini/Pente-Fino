@@ -2,6 +2,7 @@ import {
   DIAS_TESTE,
   formatarMoeda,
   PRECO_AGENDA_ATENDIMENTO,
+  PRECO_INSTAGRAM,
   precoPorMes,
 } from '@pente-fino/shared';
 import {
@@ -94,6 +95,7 @@ const PRODUTOS: readonly Produto[] = [
       'Endereço, horário e mapa sem ninguém digitar',
       'Atendente assume a conversa quando precisa',
       'Assistente com IA opcional para o que o menu não entende',
+      `O Direct do Instagram no mesmo painel, por mais ${formatarMoeda(PRECO_INSTAGRAM.mensal)}/mês`,
     ],
     extra: `Atende com horário marcado? Some a Agenda por mais ${PRECO_AGENDA}/mês: o cliente marca pela conversa e recebe lembrete.`,
     acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },
@@ -108,10 +110,11 @@ const PRODUTOS: readonly Produto[] = [
     detalhePreco: 'por mês, no plano de entrada',
     itens: [
       'Agenda e link para o cliente marcar sozinho',
+      'Site do negócio, sem pagar hospedagem',
       'O barbeiro lança no celular, a recepção fecha',
       'Comissão calculada sem planilha',
       'Lucro real por serviço, barbeiro e unidade',
-      'Bot que marca pela conversa do Pro em diante',
+      'Bot que marca pela conversa e o Direct do Instagram do Pro em diante',
     ],
     acao: { rotulo: 'Testar grátis', extra: '' },
     saibaMais: { rotulo: 'Ver tudo do sistema', href: '/recursos' },

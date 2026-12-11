@@ -258,7 +258,7 @@ Limites e recursos por plano, conferidos pela API (`temRecurso`, `verificarLimit
 gerada do código em [gerado/planos.md](gerado/planos.md).
 
 **Instagram adicional** (ADR 0026, `valorDoInstagram`, `instagramCobrado`): cada conta do
-Instagram cadastrada em Configurações → Instagram soma R$ 10,00 por mês (anual R$ 8,25) ao valor
+Instagram cadastrada na aba Instagram soma R$ 10,00 por mês (anual R$ 8,25) ao valor
 da assinatura, fora do cupom; no Pro e no Premium vem incluído. A conta conta até o dono clicar em
 Desconectar (mesmo a que a Meta recusou). Com a cobrança automática, conectar e desconectar mudam
 o valor no Asaas na hora; se o Asaas falhar ao conectar, a conexão é desfeita.

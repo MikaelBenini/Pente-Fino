@@ -21,7 +21,12 @@ import {
   nomeDoPlano,
   textoLimitesDoPlano,
   textoEconomiaAnual,
+  PLANOS,
+  podeContratarAutomacoes,
+  RECURSOS_DAS_AUTOMACOES,
+  recursoAdicional,
 } from './planos.js';
+import { instagramIncluso } from './instagram.js';
 import { valorDaCobranca } from './assinatura.js';
 
 describe('limites do plano', () => {
@@ -105,6 +110,24 @@ describe('recursos por plano', () => {
       const item = RECURSOS_PLANO.find((x) => x.recurso === r);
       expect(item?.desde).toBe(RECURSOS[r].desde);
     }
+  });
+
+  it('o que vem pagando à parte bate com a regra da API (Automações e Instagram)', () => {
+    const adicionais = (nome: RegExp) => {
+      const r = RECURSOS_PLANO.find((x) => nome.test(x.nome))!;
+      return PLANOS.filter((p) => recursoAdicional(p, r));
+    };
+    // Automações à parte só no Básico (o Agenda deixou de contratar).
+    for (const r of RECURSOS_DAS_AUTOMACOES) {
+      const item = RECURSOS_PLANO.find((x) => x.recurso === r)!;
+      expect(PLANOS.filter((p) => recursoAdicional(p, item))).toEqual(['basico']);
+      expect(podeContratarAutomacoes('basico')).toBe(true);
+    }
+    // Instagram: incluso no Pro e no Premium, adicional nos outros (`instagramIncluso`).
+    expect(adicionais(/^Instagram/)).toEqual(
+      PLANOS.filter((p) => !instagramIncluso(p, 'barbearia')),
+    );
+    expect(adicionais(/^Site/)).toEqual([]);
   });
 });
 

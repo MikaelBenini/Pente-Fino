@@ -21,7 +21,7 @@ M vai de 1 a 2, G vai de 2 a 4.
 
 | Função | O que o dono vê | Observação |
 | --- | --- | --- |
-| Conectar | Configurações → Instagram: colar o token, ver a conta conectada (@usuario, foto) e quando o token vence | O token é renovado sozinho; o dono só refaz se a Meta derrubar |
+| Conectar | Aba Instagram, "Conta e bot": colar o token, ver a conta conectada (@usuario, foto) e quando o token vence | O token é renovado sozinho; o dono só refaz se a Meta derrubar |
 | Mensagens | A tela Conversas mostra WhatsApp e Instagram juntos, com o ícone do canal e um filtro | Responder pelo painel, assumir e devolver ao bot como no WhatsApp |
 | Bot | Na tela Bot: "Responder também no Instagram" (desligado, sempre ou só fora do horário) | O mesmo menu, as mesmas mensagens e o mesmo fluxo do WhatsApp |
 | Postagens | Tela Instagram: nova postagem (uma foto ou um carrossel de até 10, com legenda), publicar agora ou agendar, ver as agendadas e as publicadas | Vídeo e Reels ficam para depois (I6) |

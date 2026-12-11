@@ -1,4 +1,10 @@
-import { DIAS_TESTE, type Recurso } from '@pente-fino/shared';
+import {
+  DIAS_TESTE,
+  formatarMoeda,
+  type PlanoConta,
+  PRECO_INSTAGRAM,
+  type Recurso,
+} from '@pente-fino/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LinkCadastro } from '@/componentes/site/oferta-lancamento';
@@ -10,7 +16,7 @@ import { TELAS } from '@/componentes/site/vitrine';
 export const metadata: Metadata = {
   title: 'Recursos: tudo o que o Pente Fino faz',
   description:
-    'Agenda, link de agendamento, site da barbearia, comanda, caixa, comissão, lucro por serviço, WhatsApp, clube de assinatura e várias unidades. Veja tudo o que o Pente Fino faz.',
+    'Agenda, link de agendamento, site sem pagar hospedagem, comanda, caixa, comissão, lucro por serviço, bot de WhatsApp, Direct do Instagram, clube de assinatura, pacotes e várias unidades. Veja tudo o que o Pente Fino faz.',
   alternates: { canonical: '/recursos' },
 };
 
@@ -59,6 +65,8 @@ interface Item {
   texto: string;
   /** Recurso que não vem em todos os planos: mostra o selo do plano (a mesma regra da API). */
   recurso?: Recurso;
+  /** Para o que não é um recurso da API (o Instagram, ADR 0026): o plano em que já vem. */
+  plano?: PlanoConta;
 }
 
 /** Pedido do dono em 14/11: uma página com tudo o que o sistema faz, por assunto. */
@@ -77,7 +85,8 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       },
       {
         nome: 'Site da barbearia',
-        texto: 'Serviços, preços, equipe e fotos, com temas e o seu endereço.',
+        texto:
+          'Serviços, preços, equipe e fotos, com temas. Sem pagar hospedagem; com domínio próprio, se quiser.',
       },
       {
         nome: 'Avisos no WhatsApp',
@@ -94,6 +103,7 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       },
       { nome: 'Encaixe e remarcação', texto: 'Mova o horário e avise o cliente.' },
       { nome: 'Horário de funcionamento', texto: 'Ninguém marca fora do horário da unidade.' },
+      { nome: 'Folgas e feriados', texto: 'Marque o dia fechado e a agenda não aceita horário.' },
     ],
   },
   {
@@ -129,6 +139,11 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         texto: 'PDF com QR code, quatro ou seis por folha.',
         recurso: 'operacao',
       },
+      {
+        nome: 'Pacotes de sessões',
+        texto: 'O cliente paga antes; cada sessão desconta do saldo na comanda.',
+        recurso: 'operacao',
+      },
     ],
   },
   {
@@ -155,6 +170,11 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         texto: 'Cada barbeiro pode ter o próprio preço de um serviço.',
       },
       {
+        nome: 'Preço livre',
+        texto: 'Para o serviço sem preço fixo: o valor é digitado na comanda, com faixa se quiser.',
+        recurso: 'operacao',
+      },
+      {
         nome: 'Metas',
         texto: 'Meta por unidade e por serviço, com o ritmo do mês.',
         recurso: 'metas',
@@ -167,9 +187,9 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
     ],
   },
   {
-    titulo: 'WhatsApp e automações',
+    titulo: 'WhatsApp, Instagram e automações',
     frase:
-      'Com o WhatsApp do próprio negócio, sem custo por mensagem. O assistente com IA é opcional.',
+      'Com o WhatsApp do próprio negócio, sem custo por mensagem, e o Direct do Instagram no mesmo painel. O assistente com IA é opcional.',
     itens: [
       {
         nome: 'Bot que marca horário',
@@ -177,6 +197,11 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         recurso: 'bot',
       },
       { nome: 'Conversas', texto: 'Quem pediu atendente aparece para a recepção responder.' },
+      {
+        nome: 'Direct do Instagram',
+        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, e o mesmo bot, se você ligar. Nos outros planos, ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+        plano: 'pro',
+      },
       {
         nome: 'Pedido e orçamento',
         texto: 'O cliente escreve o que precisa e a equipe responde pela conversa.',
@@ -195,6 +220,31 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         nome: 'Pesquisa depois do atendimento',
         texto: 'A nota de cada atendimento, com aviso da nota baixa.',
         recurso: 'avaliacoes',
+      },
+      {
+        nome: 'Sem mensagem de madrugada',
+        texto:
+          'Aviso automático não sai entre 22h e 7h, e o envio segue um ritmo que protege o número.',
+      },
+    ],
+  },
+  {
+    titulo: 'Ficha, fotos e termo',
+    frase:
+      'Para estética, tatuagem e quem precisa guardar mais do que o telefone. Você liga o que usa.',
+    itens: [
+      {
+        nome: 'Ficha e anamnese',
+        texto:
+          'Perguntas antes do atendimento, respondidas no balcão ou pelo link, guardadas cifradas.',
+      },
+      {
+        nome: 'Termo de consentimento',
+        texto: 'O cliente lê e assina pelo link, antes de chegar.',
+      },
+      {
+        nome: 'Fotos de antes e depois',
+        texto: 'Na ficha do cliente, protegidas, nunca num endereço público.',
       },
     ],
   },
@@ -220,6 +270,32 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         nome: 'Várias unidades',
         texto: 'Painel da rede, catálogo e preço por unidade.',
         recurso: 'rede',
+      },
+    ],
+  },
+  {
+    titulo: 'Sua conta',
+    frase: 'Começar rápido, sair quando quiser e pedir ajuda sem passar a senha.',
+    itens: [
+      {
+        nome: 'Importar planilha',
+        texto: 'Clientes, serviços e preços de uma planilha ou de outro sistema.',
+      },
+      {
+        nome: 'Seus dados, quando quiser',
+        texto: 'Clientes, comandas e despesas em planilha, a qualquer hora.',
+      },
+      {
+        nome: 'Dois negócios, um login',
+        texto: 'Troque de negócio sem sair, com o mesmo e-mail e senha.',
+      },
+      {
+        nome: 'Acesso do suporte',
+        texto: 'Libere o suporte por 24 horas, só para ver, sem passar a senha.',
+      },
+      {
+        nome: 'Indique e ganhe',
+        texto: 'Indique outro negócio e ganhe em dinheiro ou em mensalidades.',
       },
     ],
   },
@@ -264,6 +340,7 @@ export default function Pagina() {
                 <span className="flex flex-wrap items-center gap-2 font-semibold">
                   {i.nome}
                   {i.recurso && <SeloPlano recurso={i.recurso} />}
+                  {i.plano && <SeloPlano plano={i.plano} />}
                 </span>
                 <span className="text-tinta-suave">{i.texto}</span>
               </li>

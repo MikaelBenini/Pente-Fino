@@ -5,6 +5,7 @@ import {
   DIAS_TESTE,
   formatarMoeda,
   PRECO_AGENDA_ATENDIMENTO,
+  PRECO_INSTAGRAM,
   PRECOS_LICENCA,
   textoLimitesDoPlano,
   NOME_PLANO,
@@ -38,7 +39,7 @@ const CHAMADA: Record<PlanoConta, string> = {
 const DESTAQUES: Record<PlanoConta, readonly string[]> = {
   agenda: [
     'Agenda online e link de agendamento',
-    'Site do negócio',
+    'Site do negócio, sem pagar hospedagem',
     'Avisos no WhatsApp do negócio',
     `Só o bot? Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês`,
   ],
@@ -53,6 +54,7 @@ const DESTAQUES: Record<PlanoConta, readonly string[]> = {
     'Metas com ritmo e projeção',
     'Ficha e ranking dos barbeiros',
     'Clube de assinatura e bot de WhatsApp',
+    'Instagram: o Direct no painel, com o bot',
   ],
   premium: [
     'Tudo do Pro',
@@ -331,6 +333,7 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
       {!compacto && (
         <AvisosEAutomacoes
           preco={tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
+          precoInstagram={PRECO_INSTAGRAM[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
         />
       )}
     </div>
@@ -341,7 +344,7 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
  * Revisão de 16/11/2026: avisos (todo plano), bot que marca pela conversa e o adicional das
  * Automações lado a lado, para ninguém confundir lembrete com bot.
  */
-function AvisosEAutomacoes({ preco }: { preco: number }) {
+function AvisosEAutomacoes({ preco, precoInstagram }: { preco: number; precoInstagram: number }) {
   const colunas = [
     {
       titulo: 'Avisos no WhatsApp',
@@ -361,13 +364,20 @@ function AvisosEAutomacoes({ preco }: { preco: number }) {
       texto:
         'Liberam o bot, a lista de espera, a pesquisa depois do atendimento, o retorno de quem sumiu, o aniversário e o aviso do clube.',
     },
+    {
+      // ADR 0026: incluso no Pro e no Premium, por conta conectada nos outros.
+      titulo: 'Instagram',
+      quem: `Já vem no Pro e no Premium; nos outros, ${formatarMoeda(precoInstagram)} por mês por conta`,
+      texto:
+        'O Direct do Instagram no painel, numa aba própria ou junto com o WhatsApp, e o mesmo bot respondendo, se você ligar. Dentro das regras da Meta.',
+    },
   ];
   return (
     <section aria-labelledby="avisos-automacoes" className="flex flex-col gap-4">
       <h2 id="avisos-automacoes" className="text-center text-xl font-semibold">
-        Avisos, bot e Automações: o que vem em cada um
+        Avisos, bot, Automações e Instagram: o que vem em cada um
       </h2>
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         {colunas.map((c) => (
           <li
             key={c.titulo}

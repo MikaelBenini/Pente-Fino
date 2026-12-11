@@ -67,13 +67,13 @@ nunca sai do servidor). Os arquivos vêm de `infra/` no repositório.
   - campo **messages** assinado.
 - `INSTAGRAM_APP_SECRET` no `.env`: a **Chave secreta do aplicativo** (Configurações do app →
   Básico). Confere a assinatura `X-Hub-Signature-256` de cada aviso; sem ela, o webhook recusa
-  tudo (401) e a tela Configurações → Instagram avisa que a ligação ainda está sendo liberada.
+  tudo (401) e a aba Instagram ("Conta e bot") avisa que a ligação ainda está sendo liberada.
 - Depois de pôr as duas no `.env`, suba a API
   (`docker compose --env-file .env -f docker-compose.prod.yml up -d api`) e só então clique em
   "Verificar e salvar" na Meta: ela chama a URL e espera o desafio de volta.
 - Até a revisão da Meta, só as contas testadoras funcionam: em Funções do aplicativo → Testadores
   do Instagram, convide a conta; o dono aceita no Instagram (Configurações → Apps e sites →
-  Convites de testador), gera o token no painel e cola em Configurações → Instagram.
+  Convites de testador), gera o token no painel e cola na aba Instagram, "Conta e bot".
 
 ## Segurança dos webhooks
 

@@ -614,7 +614,13 @@ function VisaoDia({ agenda, dia }: { agenda: Agenda; dia: string }) {
           {coluna(agenda.profissionais.find((p) => p.id === profissionalCelular)!)}
         </div>
       </div>
-      <div className="relative hidden overflow-x-auto rounded-lg border border-borda bg-fundo md:block">
+      {/* Com muitos profissionais a grade rola para o lado: recebe foco para rolar pelo teclado. */}
+      <div
+        role="region"
+        aria-label="Grade da agenda, role para o lado"
+        tabIndex={0}
+        className="relative hidden overflow-x-auto rounded-lg border border-borda bg-fundo focus-visible:outline-2 focus-visible:outline-foco md:block"
+      >
         <div
           className="grid min-w-fit"
           style={{
