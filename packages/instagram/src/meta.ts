@@ -2,6 +2,15 @@ import { z } from 'zod';
 import { ErroInstagram, type ContaInstagram, type ProvedorInstagram } from './provedor.js';
 
 /** Versão da API da Meta usada em todas as chamadas (documentação conferida em 11/12/2026). */
+/**
+ * Códigos de limite de uso da Meta (4: do aplicativo, 17: do usuário, 32: da página, 613: de
+ * chamadas por tempo) e o 429: o sistema para e tenta mais tarde.
+ */
+export const CODIGOS_LIMITE_META = [4, 17, 32, 613] as const;
+export const ehLimiteDaMeta = (status: number, codigo?: number) =>
+  status === 429 ||
+  (codigo !== undefined && (CODIGOS_LIMITE_META as readonly number[]).includes(codigo));
+
 export const VERSAO_API_META = 'v27.0';
 
 const contasAtribuidas = z.object({
@@ -36,6 +45,8 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
     const corpo: unknown = await r.json().catch(() => null);
     if (!r.ok) {
       const erro = (corpo as { error?: { code?: number; type?: string } } | null)?.error;
+      if (ehLimiteDaMeta(r.status, erro?.code))
+        throw new ErroInstagram('A Meta pediu para esperar um pouco.', false, true);
       // 190 = token inválido ou vencido; OAuthException = sem permissão para o que pediu.
       const recusado = r.status === 401 || erro?.code === 190 || erro?.type === 'OAuthException';
       throw new ErroInstagram(
@@ -57,7 +68,8 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
       const primeira = r.success ? r.data.data[0] : undefined;
       if (primeira) return { id: primeira.id, usuario: primeira.username };
     } catch (e) {
-      if (!(e instanceof ErroInstagram)) throw e;
+      // Limite da Meta: para aqui (tentar o outro caminho seria insistir).
+      if (!(e instanceof ErroInstagram) || e.limite) throw e;
     }
     const r = contaAntiga.safeParse(
       await this.pedir(

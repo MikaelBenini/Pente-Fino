@@ -62,6 +62,7 @@ Mapa da documentação em `docs/README.md`: produto, arquitetura (diagrama), reg
 - **Estado da conversa** (bot, aguardando, atendimento): toda mudança fica em `bot_sessao_evento` pelo gatilho; antes de gravar a sessão por um caminho novo, chamar `origemDaConversa(tx, origem, autor)`.
 - **Nada automático de madrugada:** mensagem automática que não responde a quem acabou de escrever não sai entre 22h e 7h (`emHorarioDeSilencio`, conferido no `prepararEnvio`).
 - **Proteção dos números de WhatsApp** (`packages/shared/src/protecao-whatsapp.ts`): toda mensagem automática passa pelo `prepararEnvio` (proativa, aquecimento, repetida, pausa por risco) e sai pela fila de saída do worker (ritmo das proativas e "digitando..."). Envio novo de automática nunca chama o provedor direto.
+- **Regras da Meta no Instagram** (ADR 0026, só o Instagram; o WhatsApp segue as dele): todo envio no Direct passa por `podeEnviarNoInstagram` (`packages/shared/src/regras-instagram.ts`), que dá a `AutorizacaoInstagram` exigida pelo método de envio do provedor: ninguém escreve primeiro, bot e equipe só até 24 horas depois da última mensagem do cliente, depois disso só uma pessoa até 7 dias com HUMAN_AGENT e a permissão liberada, nunca proativa nem promoção. Chamada à Meta só em `packages/instagram` (o `regras:conferir` recusa fora dele e o `enviar...` sem a autorização); limite de uso da Meta (`ErroInstagram.limite`) para e espera, nunca insiste; texto em partes de até 1.000 bytes (`partirTextoInstagram`).
 
 ## Papéis
 

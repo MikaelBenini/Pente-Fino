@@ -146,6 +146,40 @@ for (const a of textosFixos())
     'use o vocabulário do segmento: useVocabulario() na tela (v.t("[[o profissional]]")), vocabularioDaConta(tx) na API, ou um texto neutro (equipe, unidade)',
   );
 
+// 7. Instagram (ADR 0026): a Meta só é chamada de dentro de packages/instagram, e o envio de
+//    mensagem no Direct exige a AutorizacaoInstagram de podeEnviarNoInstagram (janela de 24 horas,
+//    ninguém escreve primeiro). Vale só para o Instagram; o WhatsApp tem as regras dele.
+{
+  const META = /graph\.(facebook|instagram)\.com|rupload\.facebook\.com|api\.instagram\.com/;
+  const foraDoPacote = arquivos(
+    ['apps/api/src', 'apps/web/src', 'apps/worker/src', 'packages/db/src', 'packages/shared/src'],
+    (p) => /\.(tsx?|mjs|js)$/.test(p) && !ehTeste(p),
+  );
+  for (const p of foraDoPacote)
+    ler(p)
+      .split('\n')
+      .forEach((linha, i) => {
+        if (META.test(linha))
+          falhar(
+            'Chamada à Meta fora de packages/instagram',
+            `${rel(p)}:${i + 1}`,
+            'use o ProvedorInstagram (@pente-fino/instagram): limites, erros e regras ficam num lugar só',
+          );
+      });
+  // Todo método que manda mensagem no provedor recebe a autorização da regra.
+  for (const p of arquivos(['packages/instagram/src'], (f) => /\.ts$/.test(f) && !ehTeste(f)))
+    ler(p)
+      .split('\n')
+      .forEach((linha, i) => {
+        if (/^\s*(async\s+)?enviar\w*\s*\(/.test(linha) && !/AutorizacaoInstagram/.test(linha))
+          falhar(
+            'Envio no Instagram sem a autorização da regra',
+            `${rel(p)}:${i + 1}`,
+            'o método recebe autorizacao: AutorizacaoInstagram (de podeEnviarNoInstagram) na mesma linha',
+          );
+      });
+}
+
 if (falhas.length) {
   console.error(`\n${falhas.length} regra(s) do docs/CLAUDE.md quebrada(s):\n`);
   for (const f of falhas)
@@ -153,5 +187,5 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  'Regras do docs/CLAUDE.md: tudo certo (WhatsApp do cliente, telefone, RLS, IA, centavos, vocabulário).',
+  'Regras do docs/CLAUDE.md: tudo certo (WhatsApp do cliente, telefone, RLS, IA, centavos, vocabulário, Instagram).',
 );

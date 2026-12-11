@@ -5,11 +5,16 @@ export interface ContaInstagram {
   usuario: string;
 }
 
-/** Erro da Meta: `tokenRecusado` quando o token não vale (vencido, revogado ou de outra conta). */
+/**
+ * Erro da Meta: `tokenRecusado` quando o token não vale (vencido, revogado ou de outra conta);
+ * `limite` quando a Meta pediu para ir mais devagar (quem chama espera e tenta depois, nunca
+ * insiste na hora).
+ */
 export class ErroInstagram extends Error {
   constructor(
     mensagem: string,
     readonly tokenRecusado = false,
+    readonly limite = false,
   ) {
     super(mensagem);
     this.name = 'ErroInstagram';
