@@ -10,7 +10,9 @@ import {
 } from '@pente-fino/shared';
 import {
   BellRing,
+  Calculator,
   HandCoins,
+  HeartPulse,
   Repeat,
   SlidersHorizontal,
   Building2,
@@ -27,10 +29,12 @@ import {
   Smartphone,
   Star,
   Store,
+  TrendingUp,
   UserCog,
   Users,
   Wallet,
   X,
+  Zap,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -147,7 +151,7 @@ const EXTRAS: {
     texto: 'A comanda reconhece o assinante.',
     recurso: 'clube',
   },
-  { icone: Wallet, titulo: 'Caixa do dia', texto: 'Divergência apontada no fechamento.' },
+  { icone: Wallet, titulo: 'Caixa do dia', texto: 'Dinheiro, Pix e cartão conferidos.' },
   {
     icone: Building2,
     titulo: 'Várias unidades',
@@ -168,6 +172,10 @@ const EXTRAS: {
     titulo: 'Preço livre',
     texto: 'Química com faixa de preço e comissão certa.',
   },
+  { icone: TrendingUp, titulo: 'Fluxo de caixa', texto: 'Três meses à frente, com a reserva.' },
+  { icone: HeartPulse, titulo: 'Saúde dos clientes', texto: 'Quem voltou, faltou ou sumiu.' },
+  { icone: Calculator, titulo: 'Quanto cobrar', texto: 'O preço que paga a sua hora.' },
+  { icone: Zap, titulo: 'Lançamento rápido', texto: 'Conte os cortes e feche tudo de uma vez.' },
 ];
 
 type Celula = boolean | 'parcial';
@@ -186,7 +194,7 @@ const COMPARATIVO: {
     planilha: false,
   },
   {
-    // P4: o bot vem incluso no Pro e no Premium; no Agenda e no Básico, com as Automações (selo).
+    // P4: o bot vem incluso no Pro e no Premium; no Básico, com as Automações (selo).
     recurso: 'Bot de WhatsApp que agenda, sem custo por mensagem',
     nos: true,
     plano: 'bot',

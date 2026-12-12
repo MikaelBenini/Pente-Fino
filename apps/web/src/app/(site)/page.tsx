@@ -91,7 +91,7 @@ const PRODUTOS: readonly Produto[] = [
     detalhePreco: 'por mês, por número de WhatsApp',
     itens: [
       'Responde na hora, de dia e de noite, com o menu que você monta',
-      'Mostra seus produtos e preços',
+      'Mostra seus produtos e preços, com foto ou PDF do catálogo',
       'Recebe pedidos e orçamentos e passa para a sua equipe',
       'Endereço, horário e mapa sem ninguém digitar',
       'Atendente assume a conversa quando precisa',
@@ -114,6 +114,7 @@ const PRODUTOS: readonly Produto[] = [
       'Site do negócio, sem pagar hospedagem',
       'O barbeiro lança no celular, a recepção fecha',
       'Comissão calculada sem planilha',
+      'Pix, cartão e dinheiro conferidos no caixa do dia',
       'Lucro real por serviço, barbeiro e unidade',
       'Bot que marca pela conversa do Pro em diante',
     ],

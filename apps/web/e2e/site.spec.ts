@@ -468,6 +468,16 @@ test('página de vendas: as dores com a solução e a página Recursos', async (
     page.getByRole('heading', { name: 'WhatsApp, Instagram e automações' }),
   ).toBeVisible();
   await expect(page.getByText(/^Direct do Instagram/)).toBeVisible();
+  // Pedido do dono em 12/12/2026: o que o sistema já faz aparece na página.
+  for (const nome of [
+    'Pix e cartão conferidos',
+    'Lançamento rápido',
+    'Fluxo de caixa',
+    'Saúde dos clientes',
+    'Quanto cobrar',
+    'Foto e PDF na resposta',
+  ])
+    await expect(page.getByText(new RegExp(`^${nome}`))).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ficha, fotos e termo' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sua conta' })).toBeVisible();
 });

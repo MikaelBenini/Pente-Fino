@@ -19,18 +19,15 @@ export function TelaInstagram() {
   const { papeis } = useApp();
   const ehDono = papeis.includes('dono');
   const gestao = ehDono || papeis.includes('gestor');
-  const conectado = useSituacaoConta().data?.instagram === true;
+  const situacao = useSituacaoConta().data;
+  const conectado = situacao?.instagram === true;
   const pedida = useSearchParams().get('aba');
-  // Sem conta conectada, o dono começa por conectar; com ela, pelo Direct.
-  const [aba, setAba] = useState(
-    pedida === 'postagens' && gestao
-      ? 'postagens'
-      : pedida === 'conta' && ehDono
-        ? 'conta'
-        : !conectado && ehDono
-          ? 'conta'
-          : 'direct',
+  const [escolhida, setAba] = useState(
+    pedida === 'postagens' && gestao ? 'postagens' : pedida === 'conta' && ehDono ? 'conta' : null,
   );
+  // Sem conta conectada, o dono começa por conectar; com ela, pelo Direct. Só decide depois de a
+  // situação chegar: decidir ao montar abria "Conta e bot" para quem recarregava a página.
+  const aba = escolhida ?? (situacao && !conectado && ehDono ? 'conta' : 'direct');
   return (
     <div className="flex flex-col gap-6">
       <CabecalhoPagina titulo="Instagram" pergunta="Quem escreveu no Direct e espera resposta?" />
@@ -42,7 +39,7 @@ export function TelaInstagram() {
           {
             id: 'direct',
             rotulo: 'Direct',
-            conteudo: conectado ? (
+            conteudo: !situacao ? null : conectado ? (
               <PainelConversas canal="instagram" />
             ) : (
               <EstadoVazio
