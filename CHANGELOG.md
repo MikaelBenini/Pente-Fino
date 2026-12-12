@@ -13,6 +13,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Raio-X da semana, para quem quiser receber:** às segundas, no WhatsApp, quanto entrou e sobrou, o serviço que mais deu lucro, onde vazou (faltas, descontos, extras) e o destaque da equipe. Vem desligado; precisa do Assistente no WhatsApp ligado.
 - **Unidades lado a lado no PDF e na planilha** do relatório do mês, com a melhor de cada indicador marcada (Premium, com a rede inteira).
 
+- **Uma página para cada ramo no site:** salão de beleza, clínica de estética, estúdio de tatuagem e Bot de WhatsApp, cada uma com a conversa e a rotina daquele negócio, o preço dele e o cadastro já no ramo certo.
+
 ### Melhorado (12/12/2026)
 
 - **E-mails do sistema nas palavras de cada ramo:** salão, clínica, estúdio e os outros não leem mais "barbearia" e "barbeiro", e quem assina só o Bot de WhatsApp recebe boas-vindas, convite e fim do teste sobre o bot. Na administração, "Ver como chega para" mostra o e-mail de cada ramo.
@@ -25,6 +27,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (12/12/2026)
 
+- Estúdio de tatuagem novo já começa com a ficha ligada: o termo de consentimento é assinado nela e, sem isso, o link não saía.
 - Aba Instagram: recarregar a página ou abrir pelo endereço leva ao Direct quando a conta já está conectada (abria em "Conta e bot").
 - A atualização do sistema no servidor insiste na conexão quando a rede falha (a do dia 12/12 parou por isso).
 

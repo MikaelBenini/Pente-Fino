@@ -47,6 +47,9 @@ describe('vocabulário por segmento (Fase 1a, 27/11/2026)', () => {
   it('funções: o padrão do segmento ou a escolha do dono', () => {
     expect(funcoesDaConta('estetica', null)).toEqual([...FUNCOES_DO_SEGMENTO.estetica]);
     expect(funcoesDaConta('barbearia', null)).toEqual([]);
+    // O termo é assinado na ficha: quem traz o termo de fábrica traz a ficha junto.
+    for (const f of Object.values(FUNCOES_DO_SEGMENTO))
+      if (f.includes('termo')) expect(f).toContain('anamnese');
     // Barbearia que vende pacotes liga a função sem trocar de segmento (ADR 0014).
     expect(funcoesDaConta('barbearia', ['pacotes', 'inexistente'])).toEqual(['pacotes']);
     expect(funcoesDaConta('academia', [])).toEqual([]);

@@ -77,7 +77,7 @@ interface Produto {
   extra?: string;
   /** O resto do link de cadastro (o cupom da oferta entra sozinho enquanto vale). */
   acao: { rotulo: string; extra: string };
-  saibaMais?: { rotulo: string; href: string };
+  saibaMais?: readonly { rotulo: string; href: string }[];
   destaque?: boolean;
 }
 
@@ -100,6 +100,7 @@ const PRODUTOS: readonly Produto[] = [
     ],
     extra: `Atende com horário marcado? Some a Agenda por mais ${PRECO_AGENDA}/mês: o cliente marca pela conversa e recebe lembrete.`,
     acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },
+    saibaMais: [{ rotulo: 'Ver como o bot atende', href: '/bot-de-whatsapp' }],
     destaque: true,
   },
   {
@@ -119,7 +120,7 @@ const PRODUTOS: readonly Produto[] = [
       'Bot que marca pela conversa do Pro em diante',
     ],
     acao: { rotulo: 'Testar grátis', extra: '' },
-    saibaMais: { rotulo: 'Ver tudo do sistema', href: '/recursos' },
+    saibaMais: [{ rotulo: 'Ver tudo do sistema', href: '/recursos' }],
   },
   {
     id: 'beleza',
@@ -135,7 +136,11 @@ const PRODUTOS: readonly Produto[] = [
       'Termo de consentimento assinado pelo link',
     ],
     acao: { rotulo: 'Testar grátis', extra: 'licenca=beleza' },
-    saibaMais: { rotulo: 'Ver os planos', href: '/planos' },
+    saibaMais: [
+      { rotulo: 'Salão e unhas', href: '/sistema-para-salao-de-beleza' },
+      { rotulo: 'Estética', href: '/sistema-para-clinica-de-estetica' },
+      { rotulo: 'Tatuagem', href: '/sistema-para-estudio-de-tatuagem' },
+    ],
   },
 ];
 
@@ -333,12 +338,17 @@ export default function Pagina() {
                   {p.acao.rotulo}
                 </LinkCadastro>
                 {p.saibaMais && (
-                  <Link
-                    href={p.saibaMais.href}
-                    className="inline-flex min-h-11 items-center justify-center rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
-                  >
-                    {p.saibaMais.rotulo}
-                  </Link>
+                  <div className="flex flex-wrap justify-center gap-x-5">
+                    {p.saibaMais.map((s) => (
+                      <Link
+                        key={s.href}
+                        href={s.href}
+                        className="inline-flex min-h-11 items-center justify-center rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
+                      >
+                        {s.rotulo}
+                      </Link>
+                    ))}
+                  </div>
                 )}
               </div>
             </li>

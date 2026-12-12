@@ -4,6 +4,7 @@ import { CALCULADORAS } from '@/componentes/site/pagina-calculadora';
 import { POSTS_PUBLICADOS } from '@/conteudo/blog';
 import { CONCORRENTES } from '@/conteudo/comparativos';
 import { PAGINAS_BUSCA } from '@/conteudo/paginas-busca';
+import { PAGINAS_RAMO } from '@/conteudo/paginas-ramo';
 import { paginasNoGoogle, sitesNoGoogle } from '@/lib/servidor/pagina-publica';
 import { URL_SITE } from '@/lib/site';
 
@@ -31,8 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // A página de barbearia de antes (04/12/2026: a inicial virou a vitrine dos produtos).
     { url: `${URL_SITE}/barbearia`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${URL_SITE}/cadastro`, changeFrequency: 'monthly', priority: 0.7 },
-    // Site N1: páginas por termo de busca.
-    ...PAGINAS_BUSCA.map((p) => ({
+    // Site N1: páginas por termo de busca; Fase 5: uma página por ramo.
+    ...[...PAGINAS_RAMO, ...PAGINAS_BUSCA].map((p) => ({
       url: `${URL_SITE}${p.caminho}`,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
