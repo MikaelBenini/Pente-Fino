@@ -57,7 +57,9 @@ test('planos: avisos, bot e Automações lado a lado', async ({ page }) => {
   await expect(quadro.getByText('Todos os planos')).toBeVisible();
   await expect(quadro.getByRole('heading', { name: 'Bot que marca pela conversa' })).toBeVisible();
   await expect(quadro.getByRole('heading', { name: 'Automações', exact: true })).toBeVisible();
-  await expect(quadro.getByRole('heading', { name: 'Instagram', exact: true })).toBeVisible();
+  await expect(
+    quadro.getByRole('heading', { name: 'Instagram', exact: false, level: 3 }),
+  ).toBeVisible();
   await expect(quadro).toContainText('Já vem no Pro e no Premium');
   // O site não cobra hospedagem, e a tabela mostra o que vem pagando à parte.
   await expect(page.getByText('Site do negócio, sem pagar hospedagem')).toBeVisible();

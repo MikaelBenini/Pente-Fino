@@ -288,12 +288,21 @@ para a recepção só com uma conta conectada.
 
 **Bot no Instagram** (ADR 0026, I3, `botRespondeNoInstagram`): desligado por padrão; o dono
 escolhe por conta conectada "Sim, sempre" ou "Só fora do horário" (fora do horário do bot; dentro
-dele, a equipe responde). É o mesmo menu do WhatsApp, só para quem escreveu e dentro das 24 horas,
+dele, a equipe responde). Usa o menu do WhatsApp ou o fluxo próprio (abaixo), só para quem escreveu e dentro das 24 horas,
 sem o convite de avisos e sem marcar horário pela conversa: o bot manda o link de agendamento.
 Foto e PDF do menu saem como link. O bot exige as Automações no plano, como no WhatsApp.
 
 > Exemplo: "Só fora do horário" com a unidade aberta das 9h às 19h. Mensagem às 20h: o bot
 > responde com o menu. Mensagem às 10h: fica "aguardando" a equipe em Conversas.
+
+**Fluxo do bot no Instagram** (`conta.instagram_fluxo`, `menuPublicado(tx, unidade, canal)`): o
+dono escolhe "Usar o do WhatsApp" (padrão) ou "Criar um diferente para o Instagram". O diferente
+começa publicado como cópia do padrão do WhatsApp, é um só para a conta e se edita na tela Bot;
+mudar um não muda o outro. Mensagens prontas, horário e IA são os mesmos. Sem fluxo próprio
+publicado, vale o do WhatsApp. Voltar ao do WhatsApp guarda o fluxo do Instagram.
+
+> Exemplo: a loja deixa no WhatsApp o menu completo e, no Instagram, só "Ver preços" e "Falar com
+> atendente". Depois muda o texto do WhatsApp: o Direct continua com as duas opções.
 
 > Exemplo: a cliente escreveu no Direct às 9h de segunda. Às 8h de terça a recepção responde e
 > sai. Às 10h de terça a caixa fica travada: "A última mensagem do cliente tem mais de 24

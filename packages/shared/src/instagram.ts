@@ -118,6 +118,10 @@ export interface EstadoInstagram {
   preco: { incluso: boolean; porConta: number };
   /** Onde as conversas do Direct aparecem (conta toda). */
   directEm: LugarDirect;
+  /** O bot no Direct usa o menu do WhatsApp ou um fluxo próprio (conta toda). */
+  fluxo: FluxoInstagram;
+  /** O fluxo próprio já foi publicado (sem ele, o Direct segue com o menu do WhatsApp). */
+  fluxoPublicado: boolean;
   unidades: ConexaoInstagram[];
 }
 
@@ -209,3 +213,31 @@ export const lerLugarDirect = (v: string | null | undefined): LugarDirect =>
 
 /** A tela Conversas mostra o Direct? (a aba Instagram mostra sempre). */
 export const directEmConversas = (lugar: LugarDirect) => lugar === 'conversas';
+
+/**
+ * Fluxo do bot no Direct (pedido do dono em 11/12/2026): "whatsapp" usa o mesmo menu do
+ * WhatsApp (padrão); "proprio" libera um menu só do Instagram, da conta toda, que começa como
+ * cópia do menu do WhatsApp. Sem o fluxo próprio publicado, o Direct segue com o do WhatsApp.
+ */
+export const FLUXOS_INSTAGRAM = ['whatsapp', 'proprio'] as const;
+export type FluxoInstagram = (typeof FLUXOS_INSTAGRAM)[number];
+
+export const ROTULO_FLUXO_INSTAGRAM: Record<FluxoInstagram, string> = {
+  whatsapp: 'Usar o do WhatsApp',
+  proprio: 'Criar um diferente para o Instagram',
+};
+
+export const fluxoInstagramSchema = z.object({
+  fluxo: z.enum(FLUXOS_INSTAGRAM, { error: 'Escolha o fluxo do bot no Instagram.' }),
+});
+export type FluxoInstagramEntrada = z.infer<typeof fluxoInstagramSchema>;
+
+export const lerFluxoInstagram = (v: string | null | undefined): FluxoInstagram =>
+  v === 'proprio' ? 'proprio' : 'whatsapp';
+
+/** De que canal sai o menu que o bot usa no Direct. */
+export const canalDoMenuNoDirect = (
+  fluxo: FluxoInstagram,
+  temFluxoPublicado: boolean,
+): 'whatsapp' | 'instagram' =>
+  fluxo === 'proprio' && temFluxoPublicado ? 'instagram' : 'whatsapp';

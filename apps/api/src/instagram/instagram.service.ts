@@ -1,8 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { chaveDaConta, cifrar } from '@pente-fino/db';
+import { chaveDaConta, cifrar, menuPublicado } from '@pente-fino/db';
 import { ErroInstagram, type ProvedorInstagram } from '@pente-fino/instagram';
 import {
   instagramIncluso,
+  type FluxoInstagram,
+  lerFluxoInstagram,
   lerLugarDirect,
   lerModoBotInstagram,
   PRECO_INSTAGRAM,
@@ -31,14 +33,22 @@ export class InstagramService {
 
   async estado(): Promise<EstadoInstagram> {
     const { appSecret, webhookToken, webhookUrl } = this.config.instagram;
-    const { unidades, conta } = await this.banco.daConta(async (tx) => ({
+    const { unidades, conta, fluxoPublicado } = await this.banco.daConta(async (tx) => ({
       unidades: await tx.unidade.findMany({
         orderBy: { criadoEm: 'asc' },
         select: { id: true, nome: true, instagramConexao: true },
       }),
       conta: await tx.conta.findFirstOrThrow({
-        select: { plano: true, licenca: true, ciclo: true, instagramDirectEm: true },
+        select: {
+          plano: true,
+          licenca: true,
+          ciclo: true,
+          instagramDirectEm: true,
+          instagramFluxo: true,
+        },
       }),
+      fluxoPublicado:
+        (await tx.botMenu.count({ where: { canal: 'instagram', status: 'publicado' } })) > 0,
     }));
     const incluso = instagramIncluso(conta.plano, conta.licenca);
     return {
@@ -48,6 +58,8 @@ export class InstagramService {
         porConta: incluso ? 0 : PRECO_INSTAGRAM[conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
       },
       directEm: lerLugarDirect(conta.instagramDirectEm),
+      fluxo: lerFluxoInstagram(conta.instagramFluxo),
+      fluxoPublicado,
       unidades: unidades.map((u) => {
         const c = u.instagramConexao;
         return {
@@ -79,6 +91,41 @@ export class InstagramService {
         acao: 'instagram_direct_em',
         antes: { instagramDirectEm: c.instagramDirectEm },
         depois: { instagramDirectEm: lugar },
+      });
+    });
+    return this.estado();
+  }
+
+  /**
+   * Fluxo do bot no Direct. "Criar um diferente" começa com uma cópia publicada do menu do
+   * WhatsApp (o bot segue respondendo igual até o dono mudar); voltar a "usar o do WhatsApp"
+   * guarda o fluxo do Instagram para quando quiser de novo.
+   */
+  async salvarFluxo(fluxo: FluxoInstagram): Promise<EstadoInstagram> {
+    await this.banco.daConta(async (tx) => {
+      const c = await tx.conta.findFirstOrThrow({ select: { id: true, instagramFluxo: true } });
+      await tx.conta.update({ where: { id: c.id }, data: { instagramFluxo: fluxo } });
+      if (
+        fluxo === 'proprio' &&
+        (await tx.botMenu.count({ where: { canal: 'instagram', status: 'publicado' } })) === 0
+      ) {
+        const base = await menuPublicado(tx);
+        await tx.botMenu.create({
+          data: {
+            canal: 'instagram',
+            status: 'publicado',
+            menu: base.menu as object,
+            publicadoEm: new Date(),
+            publicadoPorId: Contexto.usuario().id,
+          },
+        });
+      }
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: c.id,
+        acao: 'instagram_fluxo',
+        antes: { instagramFluxo: c.instagramFluxo },
+        depois: { instagramFluxo: fluxo },
       });
     });
     return this.estado();

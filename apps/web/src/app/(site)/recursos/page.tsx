@@ -2,6 +2,7 @@ import {
   DIAS_TESTE,
   formatarMoeda,
   type PlanoConta,
+  INSTAGRAM_LIBERADO,
   PRECO_INSTAGRAM,
   type Recurso,
 } from '@pente-fino/shared';
@@ -16,7 +17,7 @@ import { TELAS } from '@/componentes/site/vitrine';
 export const metadata: Metadata = {
   title: 'Recursos: tudo o que o Pente Fino faz',
   description:
-    'Agenda, link de agendamento, site sem pagar hospedagem, comanda, caixa, comissão, lucro por serviço, bot de WhatsApp, Direct do Instagram, clube de assinatura, pacotes e várias unidades. Veja tudo o que o Pente Fino faz.',
+    'Agenda, link de agendamento, site sem pagar hospedagem, comanda, caixa, comissão, lucro por serviço, bot de WhatsApp, clube de assinatura, pacotes e várias unidades. Veja tudo o que o Pente Fino faz.',
   alternates: { canonical: '/recursos' },
 };
 
@@ -189,7 +190,7 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
   {
     titulo: 'WhatsApp, Instagram e automações',
     frase:
-      'Com o WhatsApp do próprio negócio, sem custo por mensagem, e o Direct do Instagram no mesmo painel. O assistente com IA é opcional.',
+      'Com o WhatsApp do próprio negócio, sem custo por mensagem, e o Direct do Instagram no mesmo painel, em breve. O assistente com IA é opcional.',
     itens: [
       {
         nome: 'Bot que marca horário',
@@ -198,8 +199,8 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       },
       { nome: 'Conversas', texto: 'Quem pediu atendente aparece para a recepção responder.' },
       {
-        nome: 'Direct do Instagram',
-        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, e o mesmo bot, se você ligar. Nos outros planos, ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+        nome: `Direct do Instagram${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
+        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, com o bot respondendo, se você ligar, e um fluxo só dele, se quiser. Nos outros planos, só o Direct sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
         plano: 'pro',
       },
       {

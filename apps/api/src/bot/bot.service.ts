@@ -46,6 +46,7 @@ import {
   normalizar,
   voltaAoBotPeloCliente,
   motivoDaFalha,
+  lerFluxoInstagram,
   lerModoBotInstagram,
   textosDoDirect,
   type ModoBotInstagram,
@@ -60,6 +61,9 @@ import { exigirUnidade, filtroUnidade, GESTAO } from '../comum/escopo.js';
 import { umPorVez } from '../comum/sequencia.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import { PROVEDOR_WHATSAPP } from '../whatsapp/provedor.js';
+
+/** Canal do menu: o do WhatsApp (padrão e unidades) ou o fluxo próprio do Instagram. */
+type CanalMenu = 'whatsapp' | 'instagram';
 
 @Injectable()
 export class BotService {
@@ -87,8 +91,19 @@ export class BotService {
     return u;
   }
 
-  /** Unidade do escopo (nulo = padrão da barbearia), conferida e com o nome. */
-  private async escopo(tx: Transacao, unidadeId: string | null) {
+  /**
+   * Unidade do escopo (nulo = padrão da barbearia), conferida e com o nome. O fluxo próprio do
+   * Instagram é da conta toda (sem unidade).
+   */
+  private async escopo(tx: Transacao, unidadeId: string | null, canal: CanalMenu = 'whatsapp') {
+    if (canal === 'instagram') {
+      if (unidadeId)
+        throw Erros.requisicaoInvalida(
+          'instagram_da_conta',
+          'O fluxo do Instagram é um só para a conta toda.',
+        );
+      return { unidadeId: null, nome: 'Fluxo do Instagram' };
+    }
     if (!unidadeId) return { unidadeId: null, nome: 'Padrão da conta' };
     exigirUnidade(unidadeId, GESTAO);
     const u = await this.unidade(tx, unidadeId);
@@ -96,22 +111,30 @@ export class BotService {
   }
 
   /** O publicado exatamente deste escopo (sem cair no padrão). */
-  private publicadoDoEscopo(tx: Transacao, unidadeId: string | null) {
-    return unidadeId
-      ? tx.botMenu.findFirst({ where: { status: 'publicado', unidadeId } })
+  private publicadoDoEscopo(tx: Transacao, unidadeId: string | null, canal: CanalMenu) {
+    return unidadeId || canal === 'instagram'
+      ? tx.botMenu.findFirst({ where: { status: 'publicado', canal, unidadeId } })
       : menuPublicado(tx);
   }
 
-  async estado(unidadeId: string | null = null): Promise<EstadoBot> {
+  async estado(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp'): Promise<EstadoBot> {
     return this.banco.daConta(async (tx) => {
-      const escopo = await this.escopo(tx, unidadeId);
-      const publicado = await menuPublicado(tx, unidadeId);
-      const rascunho = await tx.botMenu.findFirst({ where: { status: 'rascunho', unidadeId } });
-      const anterior = await tx.botMenu.count({ where: { status: 'arquivado', unidadeId } });
+      const escopo = await this.escopo(tx, unidadeId, canal);
+      // No Instagram, sem fluxo publicado ainda, o que vale é o menu do WhatsApp (ponto de partida).
+      const publicado =
+        (canal === 'instagram' ? await this.publicadoDoEscopo(tx, null, canal) : null) ??
+        (await menuPublicado(tx, unidadeId));
+      const rascunho = await tx.botMenu.findFirst({
+        where: { status: 'rascunho', canal, unidadeId },
+      });
+      const anterior = await tx.botMenu.count({
+        where: { status: 'arquivado', canal, unidadeId },
+      });
       const menuProprio =
         !unidadeId ||
+        canal === 'instagram' ||
         (await tx.botMenu.count({
-          where: { unidadeId, status: { in: ['publicado', 'rascunho'] } },
+          where: { unidadeId, canal, status: { in: ['publicado', 'rascunho'] } },
         })) > 0;
       const mensagensProprias = unidadeId
         ? (
@@ -173,12 +196,18 @@ export class BotService {
         mensagens: await mensagensDoBot(tx, unidadeId),
         ...(await tx.conta
           .findFirst({
-            select: { pesquisaPosAtendimento: true, botFotos: true, botDevolverMin: true },
+            select: {
+              pesquisaPosAtendimento: true,
+              botFotos: true,
+              botDevolverMin: true,
+              instagramFluxo: true,
+            },
           })
           .then((c) => ({
             pesquisaAtiva: c?.pesquisaPosAtendimento ?? false,
             fotosAtivas: c?.botFotos ?? true,
             devolverMin: c?.botDevolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
+            fluxoInstagram: lerFluxoInstagram(c?.instagramFluxo),
           }))),
         unidades: situacoes.map(({ u, s, protecao }) => ({
           id: u.id,
@@ -206,43 +235,59 @@ export class BotService {
             : null,
         })),
         podeEditar: this.podeEditar(),
-        escopo: { ...escopo, menuProprio, mensagensProprias },
+        escopo: {
+          ...escopo,
+          menuProprio,
+          mensagensProprias,
+          ...(canal === 'instagram' ? { canal } : {}),
+        },
         avisos: unidadeId ? avisos.filter((a) => a.unidadeId === unidadeId) : avisos,
       };
     });
   }
 
-  async salvarRascunho(menu: MenuBot, unidadeId: string | null = null) {
+  async salvarRascunho(
+    menu: MenuBot,
+    unidadeId: string | null = null,
+    canal: CanalMenu = 'whatsapp',
+  ) {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
-      await this.escopo(tx, unidadeId);
-      const atual = await tx.botMenu.findFirst({ where: { status: 'rascunho', unidadeId } });
+      await this.escopo(tx, unidadeId, canal);
+      const atual = await tx.botMenu.findFirst({
+        where: { status: 'rascunho', canal, unidadeId },
+      });
       if (atual) await tx.botMenu.update({ where: { id: atual.id }, data: { menu: json(menu) } });
-      else await tx.botMenu.create({ data: { status: 'rascunho', menu: json(menu), unidadeId } });
+      else
+        await tx.botMenu.create({
+          data: { status: 'rascunho', menu: json(menu), unidadeId, canal },
+        });
       return { problemas: validarMenu(menu) };
     });
   }
 
-  async descartarRascunho(unidadeId: string | null = null) {
+  async descartarRascunho(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp') {
     this.exigirDono();
     await this.banco.daConta((tx) =>
-      tx.botMenu.deleteMany({ where: { status: 'rascunho', unidadeId } }),
+      tx.botMenu.deleteMany({ where: { status: 'rascunho', canal, unidadeId } }),
     );
   }
 
   /** Rascunho vira o menu do bot; o que estava publicado fica guardado para voltar. */
-  async publicar(unidadeId: string | null = null) {
+  async publicar(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp') {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
-      await this.escopo(tx, unidadeId);
-      const rascunho = await tx.botMenu.findFirst({ where: { status: 'rascunho', unidadeId } });
+      await this.escopo(tx, unidadeId, canal);
+      const rascunho = await tx.botMenu.findFirst({
+        where: { status: 'rascunho', canal, unidadeId },
+      });
       if (!rascunho)
         throw Erros.requisicaoInvalida('sem_rascunho', 'Não há alterações para publicar.');
       const menu = lerMenu(rascunho.menu);
       const problemas = validarMenu(menu);
       if (problemas.length)
         throw Erros.validacao(problemas.map((p) => ({ campo: p.onde, mensagem: p.mensagem })));
-      const antes = await this.publicadoDoEscopo(tx, unidadeId);
+      const antes = await this.publicadoDoEscopo(tx, unidadeId, canal);
       if (antes)
         await tx.botMenu.update({ where: { id: antes.id }, data: { status: 'arquivado' } });
       await tx.botMenu.update({
@@ -257,24 +302,24 @@ export class BotService {
         entidade: 'bot_menu',
         entidadeId: rascunho.id,
         acao: 'publicar',
-        antes: { versao: antes?.id ?? null, unidadeId },
-        depois: { versao: rascunho.id, unidadeId },
+        antes: { versao: antes?.id ?? null, unidadeId, canal },
+        depois: { versao: rascunho.id, unidadeId, canal },
       });
     });
   }
 
   /** Volta à última versão publicada antes desta (no mesmo escopo). */
-  async restaurarAnterior(unidadeId: string | null = null) {
+  async restaurarAnterior(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp') {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
-      await this.escopo(tx, unidadeId);
+      await this.escopo(tx, unidadeId, canal);
       const anterior = await tx.botMenu.findFirst({
-        where: { status: 'arquivado', unidadeId },
+        where: { status: 'arquivado', canal, unidadeId },
         orderBy: { publicadoEm: 'desc' },
       });
       if (!anterior)
         throw Erros.requisicaoInvalida('sem_anterior', 'Não há versão anterior para voltar.');
-      const atual = await this.publicadoDoEscopo(tx, unidadeId);
+      const atual = await this.publicadoDoEscopo(tx, unidadeId, canal);
       if (atual)
         await tx.botMenu.update({ where: { id: atual.id }, data: { status: 'arquivado' } });
       await tx.botMenu.update({
@@ -289,8 +334,8 @@ export class BotService {
         entidade: 'bot_menu',
         entidadeId: anterior.id,
         acao: 'restaurar',
-        antes: { versao: atual?.id ?? null, unidadeId },
-        depois: { versao: anterior.id, unidadeId },
+        antes: { versao: atual?.id ?? null, unidadeId, canal },
+        depois: { versao: anterior.id, unidadeId, canal },
       });
     });
   }
@@ -555,18 +600,28 @@ export class BotService {
     exigirUnidade(d.unidadeId, GESTAO);
     return this.banco.daConta(async (tx) => {
       const u = await this.unidade(tx, d.unidadeId);
-      // O rascunho da unidade; sem menu próprio, o rascunho do padrão da barbearia.
+      // O rascunho da unidade; sem menu próprio, o rascunho do padrão da barbearia. "Como no
+      // Instagram" com o fluxo próprio escolhido: o rascunho e o menu do Instagram.
+      const fluxoIg =
+        d.canal === 'instagram' &&
+        lerFluxoInstagram(
+          (await tx.conta.findFirst({ select: { instagramFluxo: true } }))?.instagramFluxo,
+        ) === 'proprio';
       const menuProprio =
         (await tx.botMenu.count({
-          where: { unidadeId: u.id, status: { in: ['publicado', 'rascunho'] } },
+          where: { unidadeId: u.id, canal: 'whatsapp', status: { in: ['publicado', 'rascunho'] } },
         })) > 0;
       const rascunho =
         d.versao === 'rascunho'
           ? await tx.botMenu.findFirst({
-              where: { status: 'rascunho', unidadeId: menuProprio ? u.id : null },
+              where: fluxoIg
+                ? { status: 'rascunho', canal: 'instagram' }
+                : { status: 'rascunho', canal: 'whatsapp', unidadeId: menuProprio ? u.id : null },
             })
           : null;
-      const linha = rascunho ?? (await menuPublicado(tx, u.id));
+      const linha =
+        rascunho ??
+        (await menuPublicado(tx, u.id, d.canal === 'instagram' ? 'instagram' : 'whatsapp'));
       const menu = lerMenu(linha.menu);
       // Lista do dono (16/11): o simulador diz de onde veio o menu e por que não há opções.
       const aviso =
@@ -577,7 +632,7 @@ export class BotService {
             : null;
       const diagnostico: DiagnosticoSimulacao = {
         versao: rascunho ? 'rascunho' : 'publicado',
-        deQuem: linha.unidadeId ? 'unidade' : 'padrao',
+        deQuem: linha.canal === 'instagram' ? 'instagram' : linha.unidadeId ? 'unidade' : 'padrao',
         opcoes: menu.menu.opcoes.map((o) => o.rotulo),
         aviso,
       };

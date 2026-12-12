@@ -254,6 +254,8 @@ com I2 e I3, porque não depende delas.
 - [x] Item Instagram no menu (`/instagram`): Direct, "Conta e bot" (só o dono) e "Como funciona"
       (regras da Meta). As postagens (I4) entram como mais uma aba.
 - [x] `conta.instagram_direct_em`: o Direct aparece também em Conversas (padrão) ou só na aba.
+- [x] `conta.instagram_fluxo`: o bot usa o fluxo do WhatsApp (padrão) ou um só do Instagram
+      (`bot_menu.canal`), editado na tela Bot.
 - [x] A conexão saiu de Configurações (`?aba=instagram` redireciona).
 
 ### I4 · Postagens

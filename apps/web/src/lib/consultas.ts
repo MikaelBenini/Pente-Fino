@@ -365,8 +365,16 @@ export const chaveBot = ['bot'] as const;
 export const useBot = (ativo = true, unidadeId: string | null = null) =>
   useQuery({
     // Padrão da barbearia ou uma unidade (decisão do dono em 16/11/2026).
+    // "instagram": o fluxo próprio do Direct (pedido do dono em 11/12/2026).
     queryKey: unidadeId ? [...chaveBot, 'escopo', unidadeId] : chaveBot,
-    queryFn: () => api<EstadoBot>(unidadeId ? `bot?unidadeId=${unidadeId}` : 'bot'),
+    queryFn: () =>
+      api<EstadoBot>(
+        unidadeId === 'instagram'
+          ? 'bot?canal=instagram'
+          : unidadeId
+            ? `bot?unidadeId=${unidadeId}`
+            : 'bot',
+      ),
     enabled: ativo,
   });
 

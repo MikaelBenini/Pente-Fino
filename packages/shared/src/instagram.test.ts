@@ -11,6 +11,8 @@ import {
   lerModoBotInstagram,
   NOME_ARQUIVO_PDF_MENU,
   textosDoDirect,
+  canalDoMenuNoDirect,
+  lerFluxoInstagram,
 } from './instagram.js';
 
 describe('Instagram adicional (ADR 0026)', () => {
@@ -109,5 +111,17 @@ describe('Bot no Instagram (ADR 0026, I3)', () => {
     ]);
     expect(NOME_ARQUIVO_PDF_MENU.test(`${pdf}.pdf`)).toBe(true);
     expect(NOME_ARQUIVO_PDF_MENU.test(`../${pdf}.pdf`)).toBe(false);
+  });
+});
+
+describe('fluxo do bot no Instagram', () => {
+  it('usa o do WhatsApp até o fluxo próprio ser escolhido e publicado', () => {
+    expect(lerFluxoInstagram(null)).toBe('whatsapp');
+    expect(lerFluxoInstagram('qualquer')).toBe('whatsapp');
+    expect(lerFluxoInstagram('proprio')).toBe('proprio');
+    expect(canalDoMenuNoDirect('whatsapp', true)).toBe('whatsapp');
+    // Escolheu "criar um diferente" e ainda não publicou: o bot não fica mudo.
+    expect(canalDoMenuNoDirect('proprio', false)).toBe('whatsapp');
+    expect(canalDoMenuNoDirect('proprio', true)).toBe('instagram');
   });
 });

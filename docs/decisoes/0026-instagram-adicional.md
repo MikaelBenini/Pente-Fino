@@ -67,3 +67,7 @@ painel da tela Conversas filtrado pelo canal (`PainelConversas canal="instagram"
 (`conta.instagram_direct_em`): em Conversas também (padrão, como era) ou só na aba Instagram;
 nesse caso a tela Conversas, a contagem de "esperando" e o menu sem o bot ficam só com o WhatsApp.
 A conexão saiu de Configurações e a escolha do bot no Direct saiu da tela Bot.
+
+O bot no Direct também pode ter um fluxo próprio (`conta.instagram_fluxo`, `bot_menu.canal`): o
+padrão é usar o do WhatsApp; "Criar um diferente" copia o menu e libera a edição na tela Bot. É um
+fluxo por conta, não por unidade, e só o menu muda: mensagens prontas, horário e IA são os mesmos.

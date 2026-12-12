@@ -153,14 +153,17 @@ export async function contextoDaIa(
       select: { direcao: true, texto: true },
     });
     const hoje = dataLocal(d.agora);
-    const menu = conhecimentoDoMenuIa(lerMenu((await menuPublicado(tx, d.unidadeId)).menu), {
-      barbearia: ctx.barbearia,
-      unidade: ctx.unidade,
-      endereco: ctx.endereco,
-      mapa: ctx.mapa,
-      horario: ctx.horario,
-      link: ctx.link,
-    });
+    const menu = conhecimentoDoMenuIa(
+      lerMenu((await menuPublicado(tx, d.unidadeId, instagram ? 'instagram' : 'whatsapp')).menu),
+      {
+        barbearia: ctx.barbearia,
+        unidade: ctx.unidade,
+        endereco: ctx.endereco,
+        mapa: ctx.mapa,
+        horario: ctx.horario,
+        link: ctx.link,
+      },
+    );
     const sistema = [
       `Você é o assistente de ${instagram ? 'Instagram' : 'WhatsApp'} da ${ctx.barbearia} (unidade ${ctx.unidade}). Responda em português do Brasil, curto e simpático, como numa conversa de ${instagram ? 'Direct' : 'WhatsApp'} (1 a 3 frases, sem markdown).`,
       `Hoje é ${rotuloDoDia(hoje, hoje)}, ${hoje}. Endereço: ${ctx.endereco ?? 'não informado'}. Funcionamento: ${ctx.horario}.`,

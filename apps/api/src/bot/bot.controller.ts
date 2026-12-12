@@ -22,6 +22,8 @@ import {
   type EnvioAnexoMenu,
   dataLocal,
   escopoBotSchema,
+  escopoMenuSchema,
+  type EscopoMenuEntrada,
   fluxoAnuncioSchema,
   type EscopoBotEntrada,
   type FluxoAnuncio,
@@ -80,8 +82,8 @@ export class BotController {
   @ApiOperation({
     summary: 'Menu publicado e rascunho, mensagens prontas e horário de cada unidade',
   })
-  estado(@Consulta(escopoBotSchema) e: EscopoBotEntrada): Promise<EstadoBot> {
-    return this.servico.estado(e.unidadeId ?? null);
+  estado(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada): Promise<EstadoBot> {
+    return this.servico.estado(e.unidadeId ?? null, e.canal ?? 'whatsapp');
   }
 
   @Put('menu')
@@ -89,8 +91,8 @@ export class BotController {
   @ApiOperation({
     summary: 'Salvar o rascunho do menu (pode estar incompleto; volta os problemas)',
   })
-  salvar(@Corpo(menuBotSchema) menu: MenuBot, @Consulta(escopoBotSchema) e: EscopoBotEntrada) {
-    return this.servico.salvarRascunho(menu, e.unidadeId ?? null);
+  salvar(@Corpo(menuBotSchema) menu: MenuBot, @Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
+    return this.servico.salvarRascunho(menu, e.unidadeId ?? null, e.canal ?? 'whatsapp');
   }
 
   @Post('anexos')
@@ -124,8 +126,8 @@ export class BotController {
   @Papeis('dono')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Descartar o rascunho' })
-  descartar(@Consulta(escopoBotSchema) e: EscopoBotEntrada) {
-    return this.servico.descartarRascunho(e.unidadeId ?? null);
+  descartar(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
+    return this.servico.descartarRascunho(e.unidadeId ?? null, e.canal ?? 'whatsapp');
   }
 
   @Post('menu/publicar')
@@ -133,8 +135,8 @@ export class BotController {
   @Auditada()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Publicar o rascunho (só sem problemas); o anterior fica guardado' })
-  publicar(@Consulta(escopoBotSchema) e: EscopoBotEntrada) {
-    return this.servico.publicar(e.unidadeId ?? null);
+  publicar(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
+    return this.servico.publicar(e.unidadeId ?? null, e.canal ?? 'whatsapp');
   }
 
   @Post('menu/restaurar')
@@ -142,8 +144,8 @@ export class BotController {
   @Auditada()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Voltar à versão publicada antes desta' })
-  restaurar(@Consulta(escopoBotSchema) e: EscopoBotEntrada) {
-    return this.servico.restaurarAnterior(e.unidadeId ?? null);
+  restaurar(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
+    return this.servico.restaurarAnterior(e.unidadeId ?? null, e.canal ?? 'whatsapp');
   }
 
   @Delete('unidade/:unidadeId/personalizacao')

@@ -12,6 +12,8 @@ import {
   prepararEnvioDirect,
   registrarEnvioDirect,
   type PrismaClient,
+  lerMenu,
+  menuPublicado,
 } from '../src/index.js';
 
 const envDaRaiz = new URL('../../../.env', import.meta.url);
@@ -237,6 +239,43 @@ describe('bot no Instagram (I3)', () => {
     const r = await chega(mensagem('603', 'Oi'));
     expect(r.saidas).toEqual([]);
     expect((await sessao('603')).atendenteDesde).toEqual(agora);
+  });
+
+  it('fluxo próprio: o Direct usa o menu do Instagram; o WhatsApp não muda', async () => {
+    await modo('sempre');
+    const doWhats = await naMinhaConta((tx) => menuPublicado(tx, unidadeId));
+    const menu = structuredClone(lerMenu(doWhats.menu));
+    menu.menu.texto = 'Oi! Este é o menu do Direct.';
+    const fluxo = (instagramFluxo: string) =>
+      naMinhaConta((tx) => tx.conta.update({ where: { id: conta }, data: { instagramFluxo } }));
+    const textos = async (contato: string) =>
+      (await saidasDe(contato)).map((m) => m.texto).join('\n');
+    // Escolheu criar e ainda não publicou: segue com o do WhatsApp, nunca mudo.
+    await fluxo('proprio');
+    const semPublicar = await naMinhaConta((tx) => menuPublicado(tx, unidadeId, 'instagram'));
+    expect(semPublicar.id).toBe(doWhats.id);
+    await naMinhaConta((tx) =>
+      tx.botMenu.create({
+        data: { canal: 'instagram', status: 'publicado', menu: menu as object },
+      }),
+    );
+    await chega(mensagem('605', 'Oi'));
+    expect(await textos('605')).toContain('menu do Direct');
+    expect((await naMinhaConta((tx) => menuPublicado(tx, unidadeId))).id).toBe(doWhats.id);
+    // Voltou a usar o do WhatsApp: o fluxo do Instagram fica guardado, sem uso.
+    await fluxo('whatsapp');
+    await chega(mensagem('606', 'Oi'));
+    expect(await textos('606')).not.toContain('menu do Direct');
+  });
+
+  it('o fluxo do Instagram é da conta: o banco recusa um por unidade', async () => {
+    await expect(
+      naMinhaConta((tx) =>
+        tx.botMenu.create({
+          data: { canal: 'instagram', status: 'rascunho', menu: {}, unidadeId },
+        }),
+      ),
+    ).rejects.toThrow();
   });
 
   it('desligado (padrão): volta a esperar a equipe', async () => {

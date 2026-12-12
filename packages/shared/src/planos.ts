@@ -461,6 +461,12 @@ const doRecurso = (recurso: Recurso, nome?: string): RecursoPlano => ({
   ...(RECURSOS_DAS_AUTOMACOES.includes(recurso) ? { adicionalEm: ['basico'] as const } : {}),
 });
 
+/**
+ * O Instagram já funciona para qualquer conta? Até a revisão da Meta (etapa I5), só as contas
+ * testadoras conectam: as páginas de venda mostram "Em breve". Aprovou, troque para true.
+ */
+export const INSTAGRAM_LIBERADO: boolean = false;
+
 /** O que cada plano destrava, na ordem da página de vendas. */
 export const RECURSOS_PLANO: readonly RecursoPlano[] = [
   {
@@ -510,9 +516,9 @@ export const RECURSOS_PLANO: readonly RecursoPlano[] = [
     adicionalEm: ['basico'],
   },
   {
-    nome: 'Instagram: o Direct no painel, com o mesmo bot',
+    nome: 'Instagram: o Direct no painel',
     desde: 'pro',
-    disponivel: true,
+    disponivel: INSTAGRAM_LIBERADO,
     adicionalEm: ['agenda', 'basico'],
   },
   { nome: 'Sinal adiantado no agendamento', desde: 'basico', disponivel: true },

@@ -8,7 +8,7 @@
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 45 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 46 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 29 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -39,7 +39,7 @@
 | [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
 | [Mensagem](#mensagem) | `mensagem` | 19 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
-| [BotMenu](#botmenu) | `bot_menu` | 9 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
+| [BotMenu](#botmenu) | `bot_menu` | 10 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
 | [FaturaAssinatura](#faturaassinatura) | `fatura_assinatura` | 19 | sim | Faturas da assinatura do Pente Fino pela barbearia. A conta só lê; quem grava é o sistema (cobrança automática ou a administração). |
@@ -301,6 +301,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | agendaContratada | Boolean | sim | Licença Atendimento (ADR 0021): a Agenda é adicional do bot. Cortesia = quem já tinha antes de 30/11/2026 (não paga).; padrão false; coluna `agenda_contratada` |
 | agendaCortesia | Boolean | sim | padrão false; coluna `agenda_cortesia` |
 | instagramDirectEm | String | sim | Onde as conversas do Direct aparecem (ADR 0026): "conversas" (junto com o WhatsApp) ou só na aba Instagram.; padrão "conversas"; coluna `instagram_direct_em` |
+| instagramFluxo | String | sim | Fluxo do bot no Direct: "whatsapp" (o mesmo menu) ou "proprio" (bot_menu com canal instagram).; padrão "whatsapp"; coluna `instagram_fluxo` |
 | botFotos | Boolean | sim | O bot manda a foto do item quando o cliente pergunta dele (tela do Bot; ligado por padrão).; padrão true; coluna `bot_fotos` |
 | botDevolverMin | Int | sim | Minutos para a conversa parada com a equipe voltar ao bot (30, 60, 120 ou 240; pedido de 08/12/2026).; padrão 120; coluna `bot_devolver_min` |
 | experimentaBasicoAte | DateTime | não | "Experimentar 7 dias" no Agenda: os recursos do Básico até esta data (uma vez por conta).; coluna `experimenta_basico_ate` |
@@ -1250,6 +1251,7 @@ Tabela `bot_menu`. Versões do menu do bot (sem IA). Uma em rascunho e uma publi
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | unidadeId | String | não | Menu próprio da unidade (decisão do dono em 16/11/2026); nulo = o padrão da barbearia.; coluna `unidade_id` |
+| canal | String | sim | "whatsapp" ou "instagram" (o fluxo próprio do Direct, só da conta, sem unidade).; padrão "whatsapp" |
 | status | StatusMenuBot | sim | enum StatusMenuBot |
 | menu | Json | sim |  |
 | publicadoEm | DateTime | não | coluna `publicado_em` |

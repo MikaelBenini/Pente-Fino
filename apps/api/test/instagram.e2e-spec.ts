@@ -414,3 +414,54 @@ describe('aba Instagram: onde o Direct aparece', () => {
     }
   });
 });
+
+describe('fluxo do bot no Instagram: o do WhatsApp ou um próprio', () => {
+  const fluxo = (f: string) => dono.put('/instagram/fluxo').send({ fluxo: f });
+  const bot = async (q = '') => (await dono.get(`/bot${q}`).expect(200)).body as EstadoBot;
+
+  it('padrão: usa o do WhatsApp; só o dono muda; opção inválida: 400', async () => {
+    const r = await dono.get('/instagram').expect(200);
+    expect(r.body).toMatchObject({ fluxo: 'whatsapp', fluxoPublicado: false });
+    await gestor.put('/instagram/fluxo').send({ fluxo: 'proprio' }).expect(403);
+    await fluxo('outro').expect(400);
+  });
+
+  it('"criar um diferente" começa como cópia e se edita sem mexer no do WhatsApp', async () => {
+    const whats = await bot();
+    const r = await fluxo('proprio').expect(200);
+    expect(r.body).toMatchObject({ fluxo: 'proprio', fluxoPublicado: true });
+    const copia = await bot('?canal=instagram');
+    expect(copia.publicado.menu).toEqual(whats.publicado.menu);
+    expect(copia).toMatchObject({ fluxoInstagram: 'proprio', escopo: { canal: 'instagram' } });
+
+    const menu = structuredClone(copia.publicado.menu);
+    menu.menu.texto = 'Menu só do Direct';
+    await dono.put('/bot/menu?canal=instagram').send(menu).expect(200);
+    expect((await bot()).rascunho).toBeNull();
+    await dono.post('/bot/menu/publicar?canal=instagram').expect(204);
+    expect((await bot('?canal=instagram')).publicado.menu.menu.texto).toBe('Menu só do Direct');
+    expect((await bot()).publicado.menu).toEqual(whats.publicado.menu);
+
+    // O simulador "como no Instagram" usa o fluxo do Instagram.
+    const corpo = { unidadeId: a.unidadeA, entrada: 'oi', sessao: null, cliente: null };
+    const teste = (canal: string) =>
+      dono
+        .post('/bot/simular')
+        .send({ ...corpo, canal })
+        .expect(200)
+        .then((x) => x.body as RespostaSimulacao);
+    expect((await teste('instagram')).diagnostico.deQuem).toBe('instagram');
+    expect((await teste('whatsapp')).diagnostico.deQuem).not.toBe('instagram');
+  });
+
+  it('é um fluxo só para a conta: com unidade, 400', async () => {
+    await dono.get(`/bot?canal=instagram&unidadeId=${a.unidadeA}`).expect(400);
+  });
+
+  it('voltar ao do WhatsApp guarda o fluxo do Instagram', async () => {
+    await fluxo('whatsapp').expect(200);
+    await fluxo('proprio').expect(200);
+    expect((await bot('?canal=instagram')).publicado.menu.menu.texto).toBe('Menu só do Direct');
+    await fluxo('whatsapp').expect(200);
+  });
+});
