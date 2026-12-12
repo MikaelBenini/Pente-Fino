@@ -1295,7 +1295,9 @@ function useEsperandoAtendente(): { total: number; conversas: number; instagram:
   const atende = menu.some((i) => i.id === 'conversas');
   const soNaAba = situacao?.directEm === 'instagram' && menu.some((i) => i.id === 'instagram');
   const conversas = useConversas(unidadeAtiva, atende).data?.aguardando ?? 0;
-  const instagram = useConversas(unidadeAtiva, soNaAba, 'instagram').data?.aguardando ?? 0;
+  // A aba Instagram guarda a mesma lista: sem conferir soNaAba, a conversa contaria duas vezes.
+  const doInstagram = useConversas(unidadeAtiva, soNaAba, 'instagram').data?.aguardando ?? 0;
+  const instagram = soNaAba ? doInstagram : 0;
   return { total: conversas + instagram, conversas, instagram };
 }
 

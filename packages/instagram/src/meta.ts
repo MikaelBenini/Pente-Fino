@@ -221,16 +221,20 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
   }
 
   async usuarioDoContato(igsid: string, token: string): Promise<string | null> {
-    try {
-      const r = contato.safeParse(
-        await this.pedir(
-          `https://graph.instagram.com/${VERSAO_API_META}/${encodeURIComponent(igsid)}?fields=username&access_token=${encodeURIComponent(token)}`,
-        ),
-      );
-      return r.success ? r.data.username : null;
-    } catch {
-      return null;
+    // Token do login do Instagram de antes ou, recusado ali, do login unificado (facebook.com).
+    for (const host of ['graph.instagram.com', 'graph.facebook.com']) {
+      try {
+        const r = contato.safeParse(
+          await this.pedir(
+            `https://${host}/${VERSAO_API_META}/${encodeURIComponent(igsid)}?fields=username&access_token=${encodeURIComponent(token)}`,
+          ),
+        );
+        return r.success ? r.data.username : null;
+      } catch (e) {
+        if (!(e instanceof ErroInstagram) || e.limite || !e.tokenRecusado) return null;
+      }
     }
+    return null;
   }
 
   async assinarWebhook(contaId: string, token: string): Promise<void> {
