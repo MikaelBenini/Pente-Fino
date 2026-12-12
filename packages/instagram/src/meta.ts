@@ -147,6 +147,11 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
       config_id: this.aplicativo.configId,
       redirect_uri: d.retorno,
       response_type: 'code',
+      // Como na "URL de login" que o painel da Meta gera para a configuração (12/12/2026): o
+      // primeiro faz valer o response_type=code; o segundo mostra sempre as opções de entrar com o
+      // Instagram e com o Facebook (sem ele, quem já está no Facebook segue direto com essa conta).
+      override_default_response_type: 'true',
+      prompt: 'login',
       state: d.estado,
     });
     return `https://www.facebook.com/dialog/oauth?${q}`;
