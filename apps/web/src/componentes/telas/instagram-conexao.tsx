@@ -1,7 +1,8 @@
 'use client';
 
-// Instagram adicional (ADR 0026): o dono cola o token gerado no painel do aplicativo na
-// Meta e vê a conta conectada de cada unidade. O token nunca volta para a tela.
+// Instagram adicional (ADR 0026): o dono conecta a conta de cada unidade pelo login da Meta.
+// Enquanto o login não está configurado no servidor, a tela mostra o campo do token (só para
+// teste); com ele, o token não aparece para o cliente. O token nunca volta para a tela.
 import {
   conectarInstagramSchema,
   formatarDataHora,
@@ -145,13 +146,8 @@ function UnidadeInstagram({
         onChange={(e) => setToken(e.target.value)}
         erro={erro ?? undefined}
       />
-      <Botao
-        type="submit"
-        variante={loginPronto ? 'secundario' : 'acao'}
-        className="self-start"
-        carregando={enviando}
-      >
-        {loginPronto ? 'Conectar pelo token' : 'Conectar o Instagram'}
+      <Botao type="submit" className="self-start" carregando={enviando}>
+        Conectar o Instagram
       </Botao>
     </form>
   );
@@ -164,7 +160,7 @@ function UnidadeInstagram({
             <AtSign aria-hidden className="size-5" />
             <span>
               Conectado como <strong>@{c.usuario}</strong>
-              {c.status === 'desconectado' && ' (a Meta recusou o token: conecte de novo)'}
+              {c.status === 'desconectado' && ' (a Meta encerrou o acesso: conecte de novo)'}
             </span>
           </p>
           {c.status === 'desconectado' && loginPronto && (
@@ -179,7 +175,7 @@ function UnidadeInstagram({
             {c.ultimoWebhookEm
               ? `Último aviso da Meta: ${formatarDataHora(c.ultimoWebhookEm)}.`
               : 'Nenhum aviso da Meta ainda. Mande uma mensagem para o Direct da conta para testar.'}
-            {c.tokenExpiraEm && ` O token vence em ${formatarDataHora(c.tokenExpiraEm)}.`}
+            {c.tokenExpiraEm && ` O acesso vale até ${formatarDataHora(c.tokenExpiraEm)}.`}
           </p>
           <Botao
             variante="secundario"
@@ -197,22 +193,7 @@ function UnidadeInstagram({
               ? 'O Instagram já vem no seu plano, sem custo a mais.'
               : `Cada conta conectada soma ${formatarMoeda(preco.porConta)} por mês na sua assinatura. Desconectou, sai da cobrança.`}
           </p>
-          {loginPronto ? (
-            <>
-              <EntrarComInstagram unidadeId={u.unidadeId} />
-              <details className="text-sm">
-                <summary className="min-h-11 cursor-pointer py-2.5 text-tinta-suave">
-                  Prefiro colar um token
-                </summary>
-                <div className="flex flex-col gap-4 pt-2">
-                  {formulario}
-                  <ComoGerarToken />
-                </div>
-              </details>
-            </>
-          ) : (
-            formulario
-          )}
+          {loginPronto ? <EntrarComInstagram unidadeId={u.unidadeId} /> : formulario}
         </>
       )}
       {c && erro && <Aviso tom="erro">{erro}</Aviso>}

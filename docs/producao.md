@@ -84,8 +84,8 @@ nunca sai do servidor). Os arquivos vêm de `infra/` no repositório.
 2. Endereço de retorno da configuração: `https://seudominio/instagram/retorno`, igual, sem barra no
    fim.
 3. No `.env` do servidor: `INSTAGRAM_APP_ID` (id do aplicativo, o da Meta e não o "do Instagram") e
-   `INSTAGRAM_LOGIN_CONFIG_ID` (id da configuração). Suba a API de novo. Sem os dois, a tela segue só
-   com o campo do token.
+   `INSTAGRAM_LOGIN_CONFIG_ID` (id da configuração). Suba a API de novo. Sem os dois, a tela mostra o
+   campo do token (só para teste); com os dois, mostra só o botão.
 4. Teste com uma conta testadora antes da revisão: a troca do código e a validade do token só se
    confirmam com a Meta de verdade.
 

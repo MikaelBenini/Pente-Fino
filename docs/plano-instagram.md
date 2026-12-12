@@ -21,7 +21,7 @@ M vai de 1 a 2, G vai de 2 a 4.
 
 | Função | O que o dono vê | Observação |
 | --- | --- | --- |
-| Conectar | Aba Instagram, "Conta e bot": colar o token, ver a conta conectada (@usuario, foto) e quando o token vence | O token é renovado sozinho; o dono só refaz se a Meta derrubar |
+| Conectar | Aba Instagram, "Conta e bot": entrar pelo login da Meta, ver a conta conectada (@usuario) e até quando o acesso vale | O token é renovado sozinho; o dono só refaz se a Meta derrubar |
 | Mensagens | A tela Conversas mostra WhatsApp e Instagram juntos, com o ícone do canal e um filtro | Responder pelo painel, assumir e devolver ao bot como no WhatsApp |
 | Bot | Na tela Bot: "Responder também no Instagram" (desligado, sempre ou só fora do horário) | O mesmo menu, as mesmas mensagens e o mesmo fluxo do WhatsApp |
 | Postagens | Tela Instagram: nova postagem (uma foto ou um carrossel de até 10, com legenda), publicar agora ou agendar, ver as agendadas e as publicadas | Vídeo e Reels ficam para depois (I6) |
@@ -65,8 +65,8 @@ API, Content Publishing), conferida em 11/12/2026.
      testadora no aplicativo, e o dono gera o token pelo link que o sistema mostra e cola em
      Configurações. Serve para o piloto e para as primeiras contas.
   2. **Botão "Conectar com o Instagram" (I5):** depois da revisão da Meta, o dono entra com a
-     conta do Instagram e o sistema guarda o token sozinho. O campo do token continua como
-     alternativa.
+     conta do Instagram e o sistema guarda o token sozinho. Com o
+     login configurado no servidor, o campo do token some da tela (pedido do dono, 12/12/2026).
 - **Permissões:** `instagram_business_basic`, `instagram_business_manage_messages` e
   `instagram_business_content_publish`. Para responder depois de 24 horas, a permissão Human
   Agent também precisa de pedido à Meta.

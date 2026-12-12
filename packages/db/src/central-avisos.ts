@@ -485,7 +485,7 @@ export async function avisarInstagramCaiu(
     tipo: 'instagram_caiu',
     titulo: `Instagram @${c.usuario} desconectado`,
     texto:
-      'A Meta não aceita mais o token: as mensagens do Direct pararam de chegar. Gere um token novo e conecte de novo em Configurações.',
+      'A Meta encerrou o acesso: as mensagens do Direct pararam de chegar. Conecte de novo na aba Instagram, em Conta e bot.',
     link: '/instagram?aba=conta',
     chave: `instagram_caiu:${c.unidadeId}:${c.tokenDesde.toISOString()}`,
   });

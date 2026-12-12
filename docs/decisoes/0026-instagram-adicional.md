@@ -28,7 +28,8 @@ Na Meta:
   dono contrata em Configurações → Assinatura.
 - **Token do aplicativo do Pente Fino:** até a revisão da Meta, a administração cadastra a conta
   como testadora e o dono cola o token gerado no aplicativo do Pente Fino. Depois da revisão, entra
-  o botão "Conectar com o Instagram", e colar o token continua como alternativa. O token:
+  o botão "Conectar com o Instagram", e o campo do token some da tela (12/12/2026: só confundia o
+  cliente); ele aparece só em servidor sem o login configurado, para teste. O token:
   - é cifrado com `chaveDaConta(..., 'instagram')`;
   - nunca é devolvido nem gravado em log;
   - é renovado sozinho aos 45 dias, com aviso ao dono se falhar.
