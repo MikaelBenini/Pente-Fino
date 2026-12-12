@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (12/12/2026)
 
+- **Assistente no painel, para dono e gestor:** pergunte "como está o mês?" ou "quem está com a agenda vazia?" e ele responde com os números que você já pode ver. Também prepara mudanças de preço, despesa, folga, bloqueio e meta, com o antes e o depois: nada muda sem você confirmar, e dá para desfazer. Vem desligado; o dono liga em Bot → Assistente com IA, com a mesma chave ou créditos e o mesmo limite do mês.
 - **Relatório do mês no dia 1º, para quem quiser receber:** em Perfil → Avisos, o dono escolhe receber pelo WhatsApp ou por e-mail o PDF do mês que acabou, com até três frases do que melhorou e piorou. Vem desligado.
 - **Raio-X da semana, para quem quiser receber:** às segundas, no WhatsApp, quanto entrou e sobrou, o serviço que mais deu lucro, onde vazou (faltas, descontos, extras) e o destaque da equipe. Vem desligado; precisa do Assistente no WhatsApp ligado.
 - **Unidades lado a lado no PDF e na planilha** do relatório do mês, com a melhor de cada indicador marcada (Premium, com a rede inteira).

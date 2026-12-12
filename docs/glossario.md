@@ -26,6 +26,7 @@ Os termos do produto e o nome deles no código (que é em português).
 | Lista de espera | `ListaEspera` | Quem quer um horário num dia; recebe a vaga quando abre. |
 | Bot | `BotMenu`, `BotSessao`, `Mensagem` | Atendimento automático no WhatsApp por menu e palavras-chave; a IA é opcional, desligada por padrão (ADR 0020). |
 | Sessão do bot / conversa | `BotSessao` | O estado da conversa de um número com uma unidade. |
+| Assistente do painel | `AssistenteAlteracao` | IA opcional para dono e gestor: responde sobre os números e propõe mudanças, que só valem com confirmação (ADR 0027). |
 | Assistente da equipe | `AssistenteEquipe` | Avisos pelo WhatsApp para a própria equipe (próximo cliente, agenda do dia). |
 | Central de avisos | `Aviso` | Avisos por pessoa no painel e no celular (push). |
 | Minha página / site | `unidade.siteRascunho`, `sitePublicado` | O site da barbearia, montado em blocos. |

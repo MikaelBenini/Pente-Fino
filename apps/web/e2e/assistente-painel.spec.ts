@@ -26,7 +26,7 @@ async function entrar(page: Page, usuario: string) {
 const botao = (page: Page) =>
   page.getByRole('button', { name: 'Perguntar ao assistente' }).filter({ visible: true });
 
-test('pergunta, confere o antes e depois, confirma e desfaz', async ({ page }) => {
+test('pergunta, confere o antes e depois, confirma e desfaz', async ({ page }, info) => {
   const acoes: { acao: string; conferido: unknown }[] = [];
   await page.route('**/api/assistente-painel', (r) =>
     r.fulfill({ json: { disponivel: true, motivo: null, alteracoes: [] } }),
@@ -48,6 +48,19 @@ test('pergunta, confere o antes e depois, confirma e desfaz', async ({ page }) =
     });
   });
   await entrar(page, 'dono');
+  // No celular, a logo não fica embaixo da busca (cinco ícones não cabiam).
+  if (info.project.name === 'celular') {
+    const logo = (await page
+      .locator('header a[href="/app"]')
+      .filter({ visible: true })
+      .boundingBox())!;
+    const busca = (await page
+      .getByRole('button', { name: 'Procurar' })
+      .filter({ visible: true })
+      .boundingBox())!;
+    expect(logo.width).toBeGreaterThanOrEqual(40);
+    expect(logo.x + logo.width).toBeLessThanOrEqual(busca.x);
+  }
   await botao(page).click();
   const painel = page.getByRole('dialog', { name: 'Assistente' });
   await expect(painel).toBeVisible();

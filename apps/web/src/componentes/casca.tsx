@@ -18,7 +18,7 @@ import {
   NOME_PRODUTO,
   produtoDaConta,
 } from '@pente-fino/shared';
-import { BotaoAssistente, PainelAssistente } from './assistente-painel';
+import { BotaoAssistente, PainelAssistente, useAssistenteLigado } from './assistente-painel';
 import { BotaoSuporte, PainelSuporte } from './chat-flutuante';
 import { ConviteInstalar } from './instalar-app';
 import { FaixaImplantacao, useImplantacao } from './implantacao';
@@ -845,7 +845,7 @@ function BarraTopo() {
   const c = useApp();
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-borda bg-fundo/95 pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur lg:hidden">
-      <Link href="/app" className="flex min-w-0 flex-1 py-2">
+      <Link href="/app" className="flex min-w-10 flex-1 py-2">
         <MarcaDoNegocio nome={c.usuario.nomeConta} logoUrl={c.usuario.logoConta} compacta />
       </Link>
       <div className="flex min-w-0 items-center gap-1">
@@ -1426,6 +1426,8 @@ const CLASSE_BOTAO_TOPO =
 
 /** O botão do chat ao lado do sino, fora do modo suporte (lá, a equipe já está na conta). */
 function BotaoSuporteDoPainel() {
+  const assistente = useAssistenteLigado();
   if (useUsuario().data?.modoSuporte) return null;
-  return <BotaoSuporte className={CLASSE_BOTAO_TOPO} />;
+  // No celular cabem quatro ícones: com o assistente ligado, o chat fica só na tela Ajuda.
+  return <BotaoSuporte className={cn(CLASSE_BOTAO_TOPO, assistente && 'max-sm:hidden')} />;
 }

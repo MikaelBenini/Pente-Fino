@@ -22,6 +22,7 @@ papéis em uma unidade ou em todas (`papel_usuario.unidade_id` vazio = todas). A
 | Bot e configurações | sim | bot da unidade | conversas | não |
 | Postagens do Instagram | sim | a unidade dele | não | não |
 | Convidar pessoas | dono, gestor, recepção, profissional | recepção, profissional | não | não |
+| Assistente do painel (ligado pelo dono) | pergunta e muda | pergunta e muda na unidade dele | não | não |
 | Assinatura, importação, acesso do suporte | sim | não | não | não |
 | Exportar dados | sim | a unidade dele | não | não |
 

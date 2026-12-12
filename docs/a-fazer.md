@@ -59,7 +59,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [ ] Cotação do dólar (`COTACAO_DOLAR_PADRAO`, hoje R$ 5,50): revisar de tempos em tempos
   - [x] Pôr a `ANTHROPIC_API_KEY_CREDITOS` no `.env` da VPS para os créditos funcionarem em produção (feito pelo dono em 12/12/2026, na administração)
   - [ ] Aviso de privacidade ao cliente final sobre a IA (texto jurídico)
-  - [ ] IA5: assistente do painel
+  - [x] IA5: assistente do painel (12/12/2026, ADR 0027): desligado por padrão, o dono liga em Bot → Assistente com IA
 - [ ] **Fase 5 · Landing page e marca**
   - [x] L2 e L3: uma página por ramo, com a rotina, o preço da licença e o cadastro no ramo certo (12/12/2026)
   - [ ] L1: nome para os outros ramos (decisão do dono; enquanto isso, "Pente Fino" para tudo)

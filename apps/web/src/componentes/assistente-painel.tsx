@@ -33,9 +33,11 @@ function useSituacao() {
   });
 }
 
+export const useAssistenteLigado = () => useSituacao().data?.disponivel ?? false;
+
 /** Ao lado do sino, só para quem pode usar e com o assistente ligado. */
 export function BotaoAssistente({ className }: { className: string }) {
-  if (!useSituacao().data?.disponivel) return null;
+  if (!useAssistenteLigado()) return null;
   return (
     <button
       type="button"

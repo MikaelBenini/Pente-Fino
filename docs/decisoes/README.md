@@ -30,3 +30,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0024 | [Foto do item no bot, só quando o cliente pede](0024-foto-do-item-no-bot.md) | Aceita | 2026-12-07 |
 | 0025 | [Respostas do bot vistas como fluxo](0025-respostas-do-bot-como-fluxo.md) | Aceita | 2026-12-08 |
 | 0026 | [Instagram como adicional: mensagens, bot e postagens](0026-instagram-adicional.md) | Aceita | 2026-12-11 |
+| 0027 | [Assistente do painel: pergunta e mudança com confirmação](0027-assistente-do-painel.md) | Aceita | 2026-12-12 |
