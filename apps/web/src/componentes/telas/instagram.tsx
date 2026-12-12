@@ -2,7 +2,7 @@
 
 // Aba Instagram (ADR 0026): tudo do Instagram num lugar só. O Direct (o mesmo painel da tela
 // Conversas, só com o Instagram), a conta e o bot de cada unidade (só o dono) e as regras da Meta.
-// As postagens (I4) entram aqui também.
+// As postagens (I4) ficam na própria aba, para dono e gestor.
 import { Abas, EstadoVazio } from '@pente-fino/ui';
 import { AtSign } from 'lucide-react';
 import Link from 'next/link';
@@ -13,15 +13,23 @@ import { useApp } from '../contexto-app';
 import { CabecalhoPagina } from '../pagina';
 import { PainelConversas } from './conversas';
 import { InstagramConexao } from './instagram-conexao';
+import { PostagensInstagram } from './instagram-postagens';
 
 export function TelaInstagram() {
   const { papeis } = useApp();
   const ehDono = papeis.includes('dono');
+  const gestao = ehDono || papeis.includes('gestor');
   const conectado = useSituacaoConta().data?.instagram === true;
   const pedida = useSearchParams().get('aba');
   // Sem conta conectada, o dono começa por conectar; com ela, pelo Direct.
   const [aba, setAba] = useState(
-    pedida === 'conta' && ehDono ? 'conta' : !conectado && ehDono ? 'conta' : 'direct',
+    pedida === 'postagens' && gestao
+      ? 'postagens'
+      : pedida === 'conta' && ehDono
+        ? 'conta'
+        : !conectado && ehDono
+          ? 'conta'
+          : 'direct',
   );
   return (
     <div className="flex flex-col gap-6">
@@ -48,13 +56,16 @@ export function TelaInstagram() {
               />
             ),
           },
+          ...(gestao
+            ? [{ id: 'postagens', rotulo: 'Postagens', conteudo: <PostagensInstagram /> }]
+            : []),
           ...(ehDono
             ? [{ id: 'conta', rotulo: 'Conta e bot', conteudo: <InstagramConexao /> }]
             : []),
           {
             id: 'regras',
             rotulo: 'Como funciona',
-            conteudo: <ComoFunciona gestao={ehDono || papeis.includes('gestor')} />,
+            conteudo: <ComoFunciona gestao={gestao} />,
           },
         ]}
       />
@@ -67,7 +78,7 @@ function ComoFunciona({ gestao }: { gestao: boolean }) {
   return (
     <section aria-labelledby="titulo-regras-instagram" className="flex max-w-2xl flex-col gap-4">
       <h2 id="titulo-regras-instagram" className="text-xl font-semibold">
-        Regras do Instagram para mensagens
+        Regras do Instagram
       </h2>
       <p className="text-tinta-suave">
         A Meta só deixa empresas responderem quem escreveu primeiro. O Pente Fino segue essas regras
@@ -96,6 +107,32 @@ function ComoFunciona({ gestao }: { gestao: boolean }) {
           &quot;Vincular a um cliente&quot; na conversa para ver o histórico na ficha dele.
         </li>
       </ul>
+      {gestao && (
+        <>
+          <h3 className="text-lg font-semibold">Regras para postagens</h3>
+          <ul className="flex list-disc flex-col gap-2 pl-5">
+            <li>
+              <strong>Só fotos, de 1 a 10.</strong> Vídeo, Reels e Stories continuam no aplicativo
+              do Instagram.
+            </li>
+            <li>
+              <strong>A foto fica entre 4:5 e 1,91:1.</strong> A que passa disso é cortada no meio.
+              No carrossel, todas saem na proporção da primeira.
+            </li>
+            <li>
+              <strong>Legenda até 2.200 letras.</strong> Com até 30 hashtags e 20 menções.
+            </li>
+            <li>
+              <strong>Limite por dia.</strong> O Instagram limita as postagens em 24 horas. Se
+              encher, a postagem espera e sai assim que ele liberar.
+            </li>
+            <li>
+              <strong>Publicou, está no Instagram.</strong> Para editar ou apagar o que já saiu, use
+              o aplicativo do Instagram.
+            </li>
+          </ul>
+        </>
+      )}
       {gestao && (
         <p className="text-sm text-tinta-suave">
           O menu que o bot usa fica na tela{' '}

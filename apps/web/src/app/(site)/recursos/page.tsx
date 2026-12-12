@@ -200,7 +200,13 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       { nome: 'Conversas', texto: 'Quem pediu atendente aparece para a recepção responder.' },
       {
         nome: `Direct do Instagram${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
-        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, com o bot respondendo, se você ligar, e um fluxo só dele, se quiser. Nos outros planos, só o Direct sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, com o bot respondendo, se você ligar, e um fluxo só dele, se quiser. Nos outros planos, o Instagram sem o bot sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+        plano: 'pro',
+      },
+      {
+        nome: `Postagens no Instagram${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
+        texto:
+          'Foto ou carrossel com legenda, vendo antes como fica no feed. Publique na hora ou escolha dia e hora, e a postagem sai sozinha. Vem junto com o Instagram, sem outro adicional.',
         plano: 'pro',
       },
       {

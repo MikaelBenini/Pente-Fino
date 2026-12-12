@@ -220,6 +220,16 @@ export class InstagramService {
       });
       if (!c) throw Erros.naoEncontrado('Essa unidade não tem Instagram conectado.');
       await tx.instagramConexao.delete({ where: { id: c.id } });
+      // Sem a conta, as agendadas viram rascunho: nada sai sozinho se conectar outra depois.
+      await tx.instagramPostagem.updateMany({
+        where: { unidadeId, status: 'agendada' },
+        data: {
+          status: 'rascunho',
+          agendadaPara: null,
+          proximaEm: null,
+          erro: 'O Instagram foi desconectado. Conecte e agende de novo.',
+        },
+      });
       await auditar(tx, {
         entidade: 'instagram_conexao',
         entidadeId: unidadeId,

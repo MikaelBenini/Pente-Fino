@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // ADR 0026, parte 1: o dono conecta o Instagram da unidade colando o token e desconecta.
@@ -48,6 +49,45 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
   await fluxo.getByLabel('Usar o do WhatsApp').click();
   await expect(editar).toHaveCount(0);
 
+  // Postagens (I4): agendar vendo a prévia, mudar e apagar.
+  await page.goto('/instagram?aba=postagens');
+  const painel = page.getByRole('tabpanel', { name: 'Postagens' });
+  const legenda = `Corte de teste ${id} #degrade`;
+  await painel.getByRole('button', { name: 'Publicar agora' }).click();
+  await expect(painel.getByText('Escolha pelo menos uma foto.')).toBeVisible();
+  await painel
+    .getByLabel('Fotos da postagem')
+    .setInputFiles(['public/site/celular-desempenho.webp', 'public/site/agenda.webp']);
+  await expect(painel.getByText('Fotos (2 de 10)')).toBeVisible();
+  await painel.getByRole('textbox', { name: 'Legenda' }).fill(legenda);
+  await expect(painel.getByText('1 de 30 hashtags')).toBeVisible();
+  await expect(painel.getByRole('figure').getByAltText('Foto 1 de 2')).toBeVisible();
+  await painel.getByLabel('Escolher dia e hora').check();
+  await painel.getByRole('button', { name: 'Agendar postagem' }).click();
+  await expect(painel.getByText('Escolha o dia e a hora.')).toBeVisible();
+  const amanha = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await painel.getByLabel('Dia e hora', { exact: true }).fill(`${amanha}T10:30`);
+  await painel.getByRole('button', { name: 'Agendar postagem' }).click();
+  await expect(painel.getByText('Postagem agendada para')).toBeVisible();
+  const agendadas = painel.getByRole('region', { name: 'Agendadas' });
+  const linha = agendadas.getByRole('listitem').filter({ hasText: legenda });
+  await expect(linha).toContainText('Sai em');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
+    [],
+  );
+  await linha.getByRole('button', { name: 'Mudar' }).click();
+  await expect(painel.getByRole('textbox', { name: 'Legenda' })).toHaveValue(legenda);
+  await painel.getByRole('button', { name: 'Guardar rascunho' }).click();
+  const rascunho = painel
+    .getByRole('region', { name: 'Rascunhos' })
+    .getByRole('listitem')
+    .filter({ hasText: legenda });
+  await rascunho.getByRole('button', { name: 'Apagar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
+  await expect(rascunho).toHaveCount(0);
+
+  await page.goto('/instagram?aba=conta');
   await secao.getByRole('button', { name: 'Desconectar' }).first().click();
   await expect(secao.getByRole('button', { name: 'Conectar o Instagram' }).first()).toBeVisible();
 });

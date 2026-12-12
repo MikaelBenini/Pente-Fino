@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-79 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+81 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -87,6 +87,8 @@
 | [UsoIa](#usoia) | `uso_ia` | 13 | sim | Cada resposta da IA do bot (Fase 4, ADR 0020): tokens e custo, para o limite do mês e o extrato. |
 | [CreditoIa](#creditoia) | `credito_ia` | 8 | sim | Extrato dos créditos de IA (Fase 4): compra soma, consumo subtrai. O saldo é a soma, nunca um contador. |
 | [InstagramConexao](#instagramconexao) | `instagram_conexao` | 13 | sim | Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e nunca volta para a tela. |
+| [InstagramPostagem](#instagrampostagem) | `instagram_postagem` | 17 | sim | Postagem no Instagram (ADR 0026, I4): rascunho, agendada, publicando, publicada ou falhou. "Publicar agora" é uma agendada para este minuto. O worker pega a que chegou em `proximaEm`. |
+| [InstagramFoto](#instagramfoto) | `instagram_foto` | 7 | sim | Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg), já na proporção que o Instagram aceita. Sem postagem = enviada e ainda não usada (apagada depois de um dia). |
 
 ## Relações
 
@@ -280,6 +282,10 @@ erDiagram
   Conta ||--o{ CreditoIa : "conta"
   Conta ||--o{ InstagramConexao : "conta"
   Unidade ||--o{ InstagramConexao : "unidade"
+  Conta ||--o{ InstagramPostagem : "conta"
+  Unidade ||--o{ InstagramPostagem : "unidade"
+  Conta ||--o{ InstagramFoto : "conta"
+  InstagramPostagem |o--o{ InstagramFoto : "postagem"
 ```
 
 ## Campos por entidade
@@ -394,6 +400,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | creditosIa | CreditoIa[] | não | lista de CreditoIa |
 | turmas | Turma[] | não | lista de Turma |
 | instagramConexoes | InstagramConexao[] | não | lista de InstagramConexao |
+| instagramPostagens | InstagramPostagem[] | não | lista de InstagramPostagem |
+| instagramFotos | InstagramFoto[] | não | lista de InstagramFoto |
 | reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
 | fichaModelos | FichaModelo[] | não | lista de FichaModelo |
 | fichasClientes | FichaCliente[] | não | lista de FichaCliente |
@@ -466,6 +474,7 @@ Tabela `unidade`.
 | checkins | CheckIn[] | não | lista de CheckIn |
 | turmas | Turma[] | não | lista de Turma |
 | instagramConexao | InstagramConexao | não | relação com InstagramConexao |
+| instagramPostagens | InstagramPostagem[] | não | lista de InstagramPostagem |
 
 Restrições: índice (contaId).
 
@@ -2265,6 +2274,53 @@ Tabela `instagram_conexao`. Conta do Instagram da unidade (ADR 0026). O webhook 
 | unidade | Unidade | sim | relação com Unidade |
 
 Restrições: índice (contaId).
+
+### InstagramPostagem
+
+Tabela `instagram_postagem`. Postagem no Instagram (ADR 0026, I4): rascunho, agendada, publicando, publicada ou falhou. "Publicar agora" é uma agendada para este minuto. O worker pega a que chegou em `proximaEm`.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | coluna `unidade_id` |
+| legenda | String | sim | padrão "" |
+| status | String | sim | padrão "rascunho" |
+| agendadaPara | DateTime | não | Horário que a pessoa escolheu.; coluna `agendada_para` |
+| proximaEm | DateTime | não | Quando o worker mexe nela (o horário escolhido, a espera da Meta ou a reserva em andamento).; coluna `proxima_em` |
+| tentativas | Int | sim | padrão 0 |
+| midiaId | String | não | Contêiner já criado na Meta: guardado antes de publicar, para nunca publicar duas vezes.; coluna `midia_id` |
+| midiaEm | DateTime | não | coluna `midia_em` |
+| publicacaoId | String | não | Id da postagem publicada e o endereço dela no Instagram.; coluna `publicacao_id` |
+| link | String | não |  |
+| erro | String | não | O que a Meta respondeu, em palavras de quem usa. |
+| publicadaEm | DateTime | não | coluna `publicada_em` |
+| criadoPorId | String | não | coluna `criado_por_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+| fotos | InstagramFoto[] | não | lista de InstagramFoto |
+
+Restrições: índice (contaId, unidadeId, status) · índice (status, proximaEm).
+
+### InstagramFoto
+
+Tabela `instagram_foto`. Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg), já na proporção que o Instagram aceita. Sem postagem = enviada e ainda não usada (apagada depois de um dia).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| postagemId | String | não | coluna `postagem_id` |
+| ordem | Int | sim | padrão 0 |
+| largura | Int | sim |  |
+| altura | Int | sim |  |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| postagem | InstagramPostagem | não | relação com InstagramPostagem |
+
+Restrições: índice (contaId) · índice (postagemId).
 
 ## Enums
 

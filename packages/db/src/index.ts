@@ -74,3 +74,4 @@ export * from './cifra.js';
 export * from './ficha-link.js';
 export * from './mentoria.js';
 export * from './instagram.js';
+export * from './instagram-postagens.js';

@@ -6,12 +6,14 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   configuracaoDoSistema,
+  fotoInstagramAssinada,
   clienteDoToken,
   criarLinkDoHorario,
   linkDaFichaDoAgendamento,
@@ -32,6 +34,7 @@ import {
 } from '@pente-fino/db';
 import {
   lerRegrasAgendamento,
+  NOME_ARQUIVO_FOTO_INSTAGRAM,
   agendamentoPublicoSchema,
   deveOferecerAntecipar,
   esperaPublicaSchema,
@@ -84,6 +87,7 @@ import {
   licencaDaContaNova,
   temAgenda,
 } from '@pente-fino/shared';
+import { lerFotoPostagem } from '../instagram/fotos-postagem.js';
 import { IndicacaoService } from '../indicacao/indicacao.controller.js';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -530,6 +534,38 @@ export class PublicoController {
         'content-type': 'image/webp',
         'cache-control': 'public, max-age=31536000, immutable',
       })
+      .send(dados);
+  }
+
+  @Get('instagram/:arquivo')
+  @Publico()
+  @ApiOperation({
+    summary: 'Foto de postagem do Instagram (ig-<id>.jpg), só com o endereço assinado',
+  })
+  async fotoInstagram(
+    @Param('arquivo') arquivo: string,
+    @Query('ate') ate: string,
+    @Query('a') a: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const fotoId = NOME_ARQUIVO_FOTO_INSTAGRAM.exec(arquivo)?.[1];
+    const vale =
+      fotoId &&
+      fotoInstagramAssinada(this.config.plataforma.chave, {
+        fotoId,
+        ate: String(ate),
+        a: String(a),
+      });
+    const dados = vale ? await lerFotoPostagem(this.config.fotosDir, fotoId) : null;
+    if (!dados) {
+      res
+        .status(404)
+        .json({ erro: { codigo: 'nao_encontrado', mensagem: 'Foto não encontrada.' } });
+      return;
+    }
+    res
+      .status(200)
+      .set({ 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=3600' })
       .send(dados);
   }
 

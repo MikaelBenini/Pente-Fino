@@ -28,6 +28,8 @@ export const TIPOS_AVISO = [
   'ia_limite',
   // Instagram adicional (ADR 0026): a Meta recusou o token (vencido ou revogado).
   'instagram_caiu',
+  // Postagem do Instagram que a Meta não aceitou (I4).
+  'instagram_postagem_falhou',
 ] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 
@@ -44,6 +46,7 @@ export const NOME_TIPO_AVISO: Readonly<Record<TipoAviso, string>> = {
   mensalidade_vencida: 'Alunos com a mensalidade vencida',
   ia_limite: 'Gasto do assistente com IA perto do limite do mês',
   instagram_caiu: 'Instagram da unidade desconectado (a Meta recusou o token)',
+  instagram_postagem_falhou: 'Postagem do Instagram que não saiu',
   cliente_esperando: 'Cliente esperando resposta no WhatsApp',
   contato_anuncio: 'Contato novo que veio de anúncio',
   nota_baixa: 'Avaliação baixa (nota 1 ou 2)',
@@ -63,6 +66,7 @@ export const ASSUNTO_AVISO: Readonly<Record<TipoAviso, string>> = {
   mensalidade_vencida: 'Clube',
   ia_limite: 'Assistente',
   instagram_caiu: 'Instagram',
+  instagram_postagem_falhou: 'Instagram',
   cliente_esperando: 'WhatsApp',
   contato_anuncio: 'Anúncio',
   nota_baixa: 'Avaliação',
@@ -87,6 +91,7 @@ export const QUEM_RECEBE: Readonly<Record<TipoAviso, readonly (readonly Papel[])
   ia_limite: [['dono', 'gestor']],
   // Só o dono conecta o Instagram (Configurações).
   instagram_caiu: [['dono']],
+  instagram_postagem_falhou: [['dono', 'gestor']],
   // Quem responde as conversas: a recepção; sem ela, o gestor; sem ele, o dono.
   cliente_esperando: [['recepcao'], ['gestor'], ['dono']],
   contato_anuncio: [['recepcao', 'gestor', 'dono']],

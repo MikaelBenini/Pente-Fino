@@ -432,14 +432,16 @@ model Conta {
   enderecosAntigos     EnderecoAntigo[]
   passkeys             Passkey[]
 
-  pacotes           Pacote[]
-  pacotesClientes   PacoteCliente[]
-  checkins          CheckIn[]
-  usosIa            UsoIa[]
-  creditosIa        CreditoIa[]
-  turmas            Turma[]
-  instagramConexoes InstagramConexao[]
-  reservasTurma     ReservaTurma[]
+  pacotes            Pacote[]
+  pacotesClientes    PacoteCliente[]
+  checkins           CheckIn[]
+  usosIa             UsoIa[]
+  creditosIa         CreditoIa[]
+  turmas             Turma[]
+  instagramConexoes  InstagramConexao[]
+  instagramPostagens InstagramPostagem[]
+  instagramFotos     InstagramFoto[]
+  reservasTurma      ReservaTurma[]
 
   fichaModelos   FichaModelo[]
   fichasClientes FichaCliente[]
@@ -533,11 +535,12 @@ model Unidade {
   fotosSite        FotoSite[]
   enderecosAntigos EnderecoAntigo[]
 
-  pacotes          Pacote[]
-  pacotesClientes  PacoteCliente[]
-  checkins         CheckIn[]
-  turmas           Turma[]
-  instagramConexao InstagramConexao?
+  pacotes            Pacote[]
+  pacotesClientes    PacoteCliente[]
+  checkins           CheckIn[]
+  turmas             Turma[]
+  instagramConexao   InstagramConexao?
+  instagramPostagens InstagramPostagem[]
 
   @@index([contaId])
   @@map("unidade")
@@ -2622,4 +2625,58 @@ model InstagramConexao {
 
   @@index([contaId])
   @@map("instagram_conexao")
+}
+
+/// Postagem no Instagram (ADR 0026, I4): rascunho, agendada, publicando, publicada ou falhou.
+/// "Publicar agora" é uma agendada para este minuto. O worker pega a que chegou em `proximaEm`.
+model InstagramPostagem {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId      String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId    String    @map("unidade_id") @db.Uuid
+  legenda      String    @default("")
+  status       String    @default("rascunho")
+  /// Horário que a pessoa escolheu.
+  agendadaPara DateTime? @map("agendada_para") @db.Timestamptz(3)
+  /// Quando o worker mexe nela (o horário escolhido, a espera da Meta ou a reserva em andamento).
+  proximaEm    DateTime? @map("proxima_em") @db.Timestamptz(3)
+  tentativas   Int       @default(0)
+  /// Contêiner já criado na Meta: guardado antes de publicar, para nunca publicar duas vezes.
+  midiaId      String?   @map("midia_id")
+  midiaEm      DateTime? @map("midia_em") @db.Timestamptz(3)
+  /// Id da postagem publicada e o endereço dela no Instagram.
+  publicacaoId String?   @map("publicacao_id")
+  link         String?
+  /// O que a Meta respondeu, em palavras de quem usa.
+  erro         String?
+  publicadaEm  DateTime? @map("publicada_em") @db.Timestamptz(3)
+  criadoPorId  String?   @map("criado_por_id") @db.Uuid
+  criadoEm     DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  conta   Conta           @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade Unidade         @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  fotos   InstagramFoto[]
+
+  @@index([contaId, unidadeId, status])
+  @@index([status, proximaEm])
+  @@map("instagram_postagem")
+}
+
+/// Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg), já na proporção que o Instagram aceita.
+/// Sem postagem = enviada e ainda não usada (apagada depois de um dia).
+model InstagramFoto {
+  id         String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId    String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  postagemId String?  @map("postagem_id") @db.Uuid
+  ordem      Int      @default(0)
+  largura    Int
+  altura     Int
+  criadoEm   DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta    Conta              @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  postagem InstagramPostagem? @relation(fields: [postagemId], references: [id], onDelete: SetNull)
+
+  @@index([contaId])
+  @@index([postagemId])
+  @@map("instagram_foto")
 }

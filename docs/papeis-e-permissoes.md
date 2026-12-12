@@ -20,6 +20,7 @@ papéis em uma unidade ou em todas (`papel_usuario.unidade_id` vazio = todas). A
 | Comissões | todas | a unidade dele | não | só a própria |
 | Metas | definir | ver | ver | ver a própria |
 | Bot e configurações | sim | bot da unidade | conversas | não |
+| Postagens do Instagram | sim | a unidade dele | não | não |
 | Convidar pessoas | dono, gestor, recepção, profissional | recepção, profissional | não | não |
 | Assinatura, importação, acesso do suporte | sim | não | não | não |
 | Exportar dados | sim | a unidade dele | não | não |

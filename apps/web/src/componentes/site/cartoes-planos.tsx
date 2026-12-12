@@ -55,7 +55,7 @@ const DESTAQUES: Record<PlanoConta, readonly string[]> = {
     'Metas com ritmo e projeção',
     'Ficha e ranking dos barbeiros',
     'Clube de assinatura e bot de WhatsApp',
-    `Instagram: o Direct no painel, com o bot${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
+    `Instagram: o Direct com o bot e postagens agendadas${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
   ],
   premium: [
     'Tudo do Pro',
@@ -370,7 +370,7 @@ function AvisosEAutomacoes({ preco, precoInstagram }: { preco: number; precoInst
       titulo: INSTAGRAM_LIBERADO ? 'Instagram' : 'Instagram (em breve)',
       quem: `Já vem no Pro e no Premium; nos outros, ${formatarMoeda(precoInstagram)} por mês por conta`,
       texto:
-        'O Direct do Instagram no painel, numa aba própria ou junto com o WhatsApp, e o bot respondendo onde ele já vem no plano, com o fluxo do WhatsApp ou um só do Instagram.',
+        'O Direct do Instagram no painel, numa aba própria ou junto com o WhatsApp, e o bot respondendo onde ele já vem no plano, com o fluxo do WhatsApp ou um só do Instagram. Também dá para publicar e agendar fotos.',
     },
   ];
   return (

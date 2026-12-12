@@ -98,6 +98,34 @@ export function lerQrCheckin(
   };
 }
 
+const assinaturaFoto = (chave: Buffer, fotoId: string, ate: number) =>
+  createHmac('sha256', chaveDaConta(chave, 'plataforma', 'foto-instagram'))
+    .update(`${fotoId}.${ate}`)
+    .digest()
+    .subarray(0, 16);
+
+/**
+ * Endereço assinado da foto de postagem (ADR 0026, I4): a Meta busca a foto por ele e a tela mostra
+ * a miniatura. Vale pelo menos 24 horas (a validade de um contêiner na Meta); rascunho não fica em
+ * endereço público. `ate` sobe de hora em hora, para o navegador reaproveitar a miniatura.
+ */
+export function caminhoDaFotoInstagram(chave: Buffer, fotoId: string, agora = new Date()): string {
+  const hora = 3_600_000;
+  const ate = (Math.floor(agora.getTime() / hora) + 25) * hora;
+  return `/f/ig-${fotoId}.jpg?ate=${ate}&a=${assinaturaFoto(chave, fotoId, ate).toString('base64url')}`;
+}
+
+export function fotoInstagramAssinada(
+  chave: Buffer,
+  d: { fotoId: string; ate: string; a: string },
+  agora = new Date(),
+): boolean {
+  const ate = Number(d.ate);
+  if (!Number.isSafeInteger(ate) || ate <= agora.getTime()) return false;
+  const a = Buffer.from(d.a, 'base64url');
+  return a.length === 16 && timingSafeEqual(a, assinaturaFoto(chave, d.fotoId, ate));
+}
+
 /** Cifra de arquivo (foto do cliente, E3): AES-256-GCM, iv(12) + tag(16) + conteúdo, em bytes. */
 export function cifrarBytes(dados: Buffer, chave: Buffer): Buffer {
   const iv = randomBytes(12);

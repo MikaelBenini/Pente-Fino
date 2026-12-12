@@ -201,7 +201,7 @@ const COMPARATIVO: {
   },
   {
     // ADR 0026: incluso no Pro e no Premium (selo); nos outros, adicional por conta.
-    recurso: `Direct do Instagram no mesmo painel do WhatsApp${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
+    recurso: `Direct e postagens do Instagram no mesmo painel do WhatsApp${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
     nos: true,
     plano: 'bot',
     agenda: 'parcial',
@@ -299,7 +299,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Tem site e Instagram junto?',
-    resposta: `Todo plano traz o site da barbearia, com serviços, preços, equipe, fotos e o botão de agendar, sem pagar hospedagem; com domínio próprio, se quiser. ${INSTAGRAM_LIBERADO ? 'E o' : 'Em breve, em liberação pela Meta, o'} Direct do Instagram no mesmo painel: já vem no Pro e no Premium, com o bot respondendo se você ligar, e nos outros planos sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+    resposta: `Todo plano traz o site da barbearia, com serviços, preços, equipe, fotos e o botão de agendar, sem pagar hospedagem; com domínio próprio, se quiser. ${INSTAGRAM_LIBERADO ? 'E o' : 'Em breve, em liberação pela Meta, o'} Direct do Instagram no mesmo painel, com postagens agendadas: já vem no Pro e no Premium, com o bot respondendo se você ligar, e nos outros planos sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
   },
   {
     pergunta: 'Cobram por barbeiro?',

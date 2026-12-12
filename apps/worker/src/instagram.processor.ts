@@ -27,15 +27,25 @@ import {
 } from '@pente-fino/instagram';
 import {
   FILA_INSTAGRAM_ENTRADA,
+  FILA_INSTAGRAM_POSTAGENS,
   FILA_INSTAGRAM_SAIDA,
+  FILA_NOTIFICACOES,
   FILA_WHATSAPP_IA,
   TENTATIVAS_SAIDA_INSTAGRAM,
   type TrabalhoIa,
   type TrabalhoInstagramEntrada,
+  type TrabalhoInstagramPostagem,
   type TrabalhoInstagramSaida,
+  type TrabalhoNotificacao,
 } from '@pente-fino/shared';
 import { Queue, Worker, type Job } from 'bullmq';
 import { Banco } from './banco.js';
+import { Batimento } from './batimento.js';
+import {
+  publicarAgendadas,
+  publicarPostagem,
+  type DependenciasPostagens,
+} from './instagram-postagens.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
 export interface DependenciasInstagram {
@@ -125,10 +135,14 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
   private saida?: Worker<TrabalhoInstagramSaida>;
   private filaSaida?: Queue<TrabalhoInstagramSaida>;
   private filaIa?: Queue<TrabalhoIa>;
+  private postagens?: Worker<TrabalhoInstagramPostagem>;
+  private filaPostagens?: Queue<TrabalhoInstagramPostagem>;
+  private notificacoes?: Queue<TrabalhoNotificacao>;
 
   constructor(
     @Inject(CONFIGURACAO_WORKER) private readonly config: ConfiguracaoWorker,
     @Inject(Banco) private readonly banco: Banco,
+    @Inject(Batimento) private readonly batimento: Batimento,
   ) {}
 
   onModuleInit(): void {
@@ -177,13 +191,57 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
       // Uma de cada vez: o Direct da mesma conta sai em ordem e sem rajada.
       { connection, concurrency: 1 },
     );
+    this.prepararPostagens(d, connection);
     for (const w of [this.entrada, this.saida])
       w.on('failed', (_job, erro) => this.logger.error(`Instagram: ${erro.message}`));
+  }
+
+  /** Postagens (I4): "publicar agora" na hora e as agendadas de minuto em minuto, uma por vez. */
+  private prepararPostagens(d: DependenciasInstagram, connection: { url: string }): void {
+    if (!this.config.PLATAFORMA_CHAVE) return;
+    const notificacoes = new Queue<TrabalhoNotificacao>(FILA_NOTIFICACOES, {
+      connection,
+      defaultJobOptions: { removeOnComplete: { count: 1_000 }, removeOnFail: { count: 1_000 } },
+    });
+    this.notificacoes = notificacoes;
+    this.filaPostagens = new Queue<TrabalhoInstagramPostagem>(FILA_INSTAGRAM_POSTAGENS, {
+      connection,
+      defaultJobOptions: { removeOnComplete: { count: 200 }, removeOnFail: { count: 1_000 } },
+    });
+    void this.filaPostagens
+      .upsertJobScheduler('instagram-postagens-minuto', { every: 60_000 }, { name: 'agendadas' })
+      .catch((e: Error) => this.logger.error(`Agendar as postagens: ${e.message}`));
+    const p: DependenciasPostagens = {
+      prisma: d.prisma,
+      provedor: d.provedor,
+      chavePlataforma: d.chavePlataforma,
+      appUrl: d.appUrl,
+      avisar: (n) => notificacoes.addBulk(n.map((data) => ({ name: 'push', data }))),
+      log: d.log,
+    };
+    this.postagens = new Worker<TrabalhoInstagramPostagem>(
+      FILA_INSTAGRAM_POSTAGENS,
+      async (job) => {
+        const { contaId, postagemId } = job.data ?? {};
+        if (contaId && postagemId)
+          return `instagram: postagem ${await publicarPostagem(p, contaId, postagemId)}`;
+        const r = await publicarAgendadas(p);
+        void this.batimento.registrarRotina('instagram_postagens', r);
+        return r;
+      },
+      { connection, concurrency: 1 },
+    );
+    this.postagens.on('failed', (_job, erro) =>
+      this.logger.error(`Postagem do Instagram: ${erro.message}`),
+    );
   }
 
   async onApplicationShutdown(): Promise<void> {
     await this.entrada?.close();
     await this.saida?.close();
+    await this.postagens?.close();
+    await this.filaPostagens?.close();
+    await this.notificacoes?.close();
     await this.filaSaida?.close();
     await this.filaIa?.close();
   }

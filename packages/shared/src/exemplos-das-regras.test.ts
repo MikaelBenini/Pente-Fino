@@ -1,5 +1,6 @@
 // Os exemplos numéricos de docs/regras-de-negocio.md, rodando as funções de verdade. Se uma regra
 // mudar, este teste quebra e lembra de atualizar o documento (Fase 0, 27/11/2026).
+import { corteParaInstagram, desistiuDaPostagem } from './postagem-instagram.js';
 import { describe, expect, it } from 'vitest';
 import { precoMinimoDoCorte, sobraDoCorte } from './calculadoras.js';
 import { agendaCobrada } from './licencas.js';
@@ -326,6 +327,16 @@ describe('regras-de-negocio.md: bot de WhatsApp com a Agenda adicional (ADR 0021
       );
     expect(preco({ agendaContratada: true, agendaCortesia: false })).toBe(8980);
     expect(preco({ agendaContratada: true, agendaCortesia: true })).toBe(7980);
+  });
+});
+
+describe('regras-de-negocio.md: postagens no Instagram (ADR 0026, I4)', () => {
+  it('foto 900 × 1600 sai 900 × 1125; com a cota cheia, desiste um dia depois', () => {
+    expect(corteParaInstagram(900, 1600)).toMatchObject({ largura: 900, altura: 1125 });
+    const dezHoras = new Date('2026-12-14T13:00:00Z');
+    const depois = (h: number) => new Date(dezHoras.getTime() + h * 3_600_000);
+    expect(desistiuDaPostagem(dezHoras, depois(24))).toBe(false);
+    expect(desistiuDaPostagem(dezHoras, depois(24.5))).toBe(true);
   });
 });
 

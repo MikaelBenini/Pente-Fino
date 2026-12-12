@@ -47,20 +47,11 @@ import { NotaFiscalAdmin, NotasNaSaude } from './nota-fiscal-admin';
 import { useTabelasAdmin } from './precos-admin';
 import { RespostasChatAdmin } from './respostas-chat-admin';
 import { ResultadoCupons } from './resultado-cupons';
+import { deCampoSeguro, paraCampo } from '@/lib/campo-data-hora';
 import { CampoTelefone } from '../campos';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível salvar.';
-/** datetime-local incompleto ou inválido → null (em vez de lançar erro na edição). */
-const deCampoSeguro = (v: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return null;
-  const d = new Date(`${v}:00-03:00`);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-};
-/** ISO → datetime-local (horário de São Paulo). */
-const paraCampo = (iso: string) =>
-  new Date(new Date(iso).getTime() - 3 * 3_600_000).toISOString().slice(0, 16);
-
 function Salvar({
   rotulo,
   enviar,

@@ -102,6 +102,8 @@ import { provedorWhatsApp } from './whatsapp/provedor.js';
 import { WebhooksController } from './whatsapp/webhooks.controller.js';
 import { WebhookInstagramController } from './instagram/webhook-instagram.controller.js';
 import { InstagramController } from './instagram/instagram.controller.js';
+import { PostagensInstagramController } from './instagram/postagens.controller.js';
+import { PostagensInstagramService } from './instagram/postagens.service.js';
 import { InstagramService } from './instagram/instagram.service.js';
 import { provedorInstagram } from './instagram/provedor.js';
 import { AlertaConexaoService } from './whatsapp/alerta-conexao.service.js';
@@ -230,6 +232,7 @@ export class ComumModule {}
     WebhooksController,
     WebhookInstagramController,
     InstagramController,
+    PostagensInstagramController,
     WebhookAsaasController,
     MeController,
     AssistenteController,
@@ -293,6 +296,7 @@ export class ComumModule {}
     provedorWhatsApp,
     provedorInstagram,
     InstagramService,
+    PostagensInstagramService,
     // Ordem das guardas: limite de requisições → login → papel e unidade.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AutenticacaoGuard },

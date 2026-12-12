@@ -96,7 +96,7 @@ const PRODUTOS: readonly Produto[] = [
       'Endereço, horário e mapa sem ninguém digitar',
       'Atendente assume a conversa quando precisa',
       'Assistente com IA opcional para o que o menu não entende',
-      `${INSTAGRAM_LIBERADO ? 'O' : 'Em breve: o'} Direct do Instagram no mesmo painel, por mais ${formatarMoeda(PRECO_INSTAGRAM.mensal)}/mês`,
+      `${INSTAGRAM_LIBERADO ? 'O' : 'Em breve: o'} Direct e as postagens do Instagram no mesmo painel, por mais ${formatarMoeda(PRECO_INSTAGRAM.mensal)}/mês`,
     ],
     extra: `Atende com horário marcado? Some a Agenda por mais ${PRECO_AGENDA}/mês: o cliente marca pela conversa e recebe lembrete.`,
     acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },

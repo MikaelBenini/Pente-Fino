@@ -114,10 +114,16 @@ const SECOES: readonly SecaoLegal[] = [
           mensagens promocionais nem escrevemos primeiro para ninguém.
         </p>
         <p>
+          O negócio também pode publicar fotos com legenda pelo painel, na hora ou em horário
+          marcado. As fotos ficam guardadas no Pente Fino, sem os dados da câmera, e a Meta as busca
+          num endereço assinado com prazo de cerca de um dia. Só publicamos o que o negócio mandou
+          publicar.
+        </p>
+        <p>
           O token de acesso que a Meta gera fica guardado cifrado, nunca é mostrado de novo e serve
-          só para receber e responder as mensagens daquela conta. Não vendemos nem usamos esses
-          dados para anúncios. As mensagens seguem o mesmo prazo de guarda das conversas do WhatsApp
-          (veja &quot;Por quanto tempo guardamos&quot;).
+          só para receber e responder as mensagens e publicar as fotos daquela conta. Não vendemos
+          nem usamos esses dados para anúncios. As mensagens seguem o mesmo prazo de guarda das
+          conversas do WhatsApp (veja &quot;Por quanto tempo guardamos&quot;).
         </p>
         <p>
           <strong>Como excluir os dados do Instagram:</strong> o negócio desconecta a conta na aba
