@@ -42,6 +42,7 @@ import {
 import { ProvedorInstagramFalso, ProvedorInstagramMeta } from '@pente-fino/instagram';
 import { Queue, Worker } from 'bullmq';
 import { Banco } from './banco.js';
+import { concluirExclusoes } from './instagram.processor.js';
 import { Batimento } from './batimento.js';
 import { renovarTokensDoInstagram } from './instagram-tokens.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
@@ -235,14 +236,19 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
         }
         if (job.name === 'instagram_tokens') {
           if (!this.config.PLATAFORMA_CHAVE) return 'instagram_tokens: sem PLATAFORMA_CHAVE';
+          const chavePlataforma = Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64');
+          const avisar = (n: TrabalhoNotificacao[]) =>
+            notificacoes.addBulk(n.map((data) => ({ name: 'push', data })));
+          // Pedido de exclusão que o webhook não conseguiu pôr na fila não fica para trás.
+          await concluirExclusoes({ prisma: this.banco.prisma, chavePlataforma, avisar });
           const r = await renovarTokensDoInstagram(this.banco.prisma, {
             provedor:
               this.config.INSTAGRAM_PROVEDOR === 'falso'
                 ? new ProvedorInstagramFalso()
                 : new ProvedorInstagramMeta(),
-            chavePlataforma: Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64'),
+            chavePlataforma,
             agora: new Date(),
-            avisar: (n) => notificacoes.addBulk(n.map((data) => ({ name: 'push', data }))),
+            avisar,
             log: (t) => this.logger.warn(`Instagram ${t}`),
           });
           return `instagram_tokens: ${r.renovados} renovado(s), ${r.recusados} recusado(s)${r.limite ? ', parou no limite da Meta' : ''}`;

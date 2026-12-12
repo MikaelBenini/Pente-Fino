@@ -1,6 +1,7 @@
 import {
   ErroInstagram,
   type ContaInstagram,
+  type TokenDoLogin,
   type CotaPostagens,
   type NovaPostagem,
   type SituacaoMidia,
@@ -22,9 +23,25 @@ export class ProvedorInstagramFalso implements ProvedorInstagram {
   private seq = 0;
 
   async conta(token: string): Promise<ContaInstagram> {
-    const m = /^token-(\w+)-(\w[\w.]*)$/.exec(token);
+    const m = /^token-(\w+)-(\w[\w.]*)(?:\+.*)?$/.exec(token);
     if (!m) throw new ErroInstagram('A Meta recusou o token.', true);
     return { id: m[1]!, usuario: m[2]! };
+  }
+
+  /** "token-<id>-<usuario>+token-<id>-<usuario>" abre as duas contas. */
+  async contas(token: string): Promise<ContaInstagram[]> {
+    return Promise.all(token.split('+').map((t) => this.conta(t)));
+  }
+
+  /** O login de mentira volta na hora, com um código que o trocarCodigo entende. */
+  urlDoLogin(d: { retorno: string; estado: string }): string {
+    const codigo = `token-${Date.now()}-demo.login`;
+    return `${d.retorno}?${new URLSearchParams({ code: codigo, state: d.estado })}`;
+  }
+
+  async trocarCodigo(d: { codigo: string }): Promise<TokenDoLogin> {
+    await this.contas(d.codigo);
+    return { token: d.codigo, expiraEm: null };
   }
 
   async assinarWebhook(contaId: string): Promise<void> {

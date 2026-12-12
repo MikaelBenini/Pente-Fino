@@ -9,6 +9,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo
 
+- Conectar o Instagram com um botão: o dono entra na página da Meta, escolhe a conta e volta para o painel, sem copiar token (que continua como alternativa). O botão aparece quando o aplicativo estiver configurado no servidor.
+- Exclusão de dados do Instagram: o pedido que chega pela Meta apaga as conversas da pessoa e dá um código para acompanhar em `/exclusao-instagram`.
 - Postagens no Instagram: na aba Instagram, dono e gestor montam a postagem (de 1 a 10 fotos e legenda) vendo como fica no feed, publicam na hora, escolhem dia e hora ou guardam o rascunho. A foto fora do formato do Instagram é cortada no meio. Se não sair, dono e gestor recebem o aviso com o motivo; se o limite diário do Instagram estiver cheio, a postagem espera e sai depois.
 - Fluxo do bot separado para o Instagram: na aba Instagram, o dono escolhe "Usar o do WhatsApp" ou "Criar um diferente para o Instagram". O diferente começa como cópia, é editado na tela Bot e não muda nada no WhatsApp.
 - Planos e páginas de venda com tudo o que o sistema faz: o Instagram (já vem no Pro e no Premium; nos outros, adicional por conta; marcado "em breve" até a Meta aprovar o aplicativo), o site sem pagar hospedagem (com domínio próprio, se quiser), o assistente com IA, sinal, preço por profissional, pacotes, ficha, termo e fotos. A tabela dos planos mostra "Adicional" no que vem pagando à parte (Automações no Básico, Instagram), e a página Recursos ganhou os setores Ficha, fotos e termo e Sua conta.

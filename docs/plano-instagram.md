@@ -282,14 +282,19 @@ com I2 e I3, porque não depende delas.
 
 ### I5 · Revisão da Meta e botão de conectar
 
-- [ ] Gravar o vídeo de cada permissão funcionando, escrever o uso de cada uma e mandar a
-      revisão. Isso é feito pelo dono, com o roteiro pronto em `producao.md`.
-- [ ] Botão "Conectar com o Instagram" (login da Meta → troca do código pelo token longo no
-      servidor), com o campo do token como alternativa.
-- [ ] Pedir a permissão Human Agent para responder até 7 dias.
-- [ ] Exclusão de dados pedida pela Meta (callback de exclusão do aplicativo): apaga as conversas
-      do Instagram e o vínculo da pessoa, com a página de acompanhamento do pedido; e o endereço da
-      política de privacidade no aplicativo.
+- [ ] Gravar o vídeo de cada permissão, escrever o uso e mandar a revisão (dono; roteiro em
+      [producao.md](producao.md)).
+- [x] Botão "Conectar com o Instagram": login unificado da Meta, código trocado pelo token no
+      servidor, estado cifrado que só vale 15 minutos e para quem começou; o login com mais de uma
+      conta pergunta qual fica na unidade. O token colado continua como alternativa.
+- [ ] Conferir o login com uma conta testadora de verdade (a resposta da troca do código não está
+      na documentação).
+- [x] Human Agent pronta, desligada até a Meta aprovar (`INSTAGRAM_HUMANO_LIBERADO`).
+- [x] Exclusão de dados (`POST /webhooks/instagram/exclusao`, `signed_request`): apaga as conversas
+      da pessoa em todas as contas, desconecta se o id for de uma conta conectada, e
+      `/exclusao-instagram?codigo=...` mostra o andamento. O id da pessoa sai do pedido no fim. A
+      Meta manda o id da pessoa no aplicativo, que pode não ser o do Direct: sem achar nada, a página
+      diz isso e dá o e-mail de privacidade.
 
 ## Riscos
 

@@ -69,11 +69,12 @@ export function InstagramConexao() {
                     u={u}
                     variasUnidades={q.data!.unidades.length > 1}
                     preco={q.data!.preco}
+                    loginPronto={q.data!.loginPronto}
                   />
                 </li>
               ))}
             </ul>
-            <ComoGerarToken />
+            {!q.data!.loginPronto && <ComoGerarToken />}
           </>
         )}
       </Estado>
@@ -85,10 +86,12 @@ function UnidadeInstagram({
   u,
   variasUnidades,
   preco,
+  loginPronto,
 }: {
   u: ConexaoInstagram;
   variasUnidades: boolean;
   preco: EstadoInstagram['preco'];
+  loginPronto: boolean;
 }) {
   const cliente = useQueryClient();
   const [token, setToken] = useState('');
@@ -123,6 +126,35 @@ function UnidadeInstagram({
   }
 
   const c = u.conectada;
+  const formulario = (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void enviar('PUT');
+      }}
+    >
+      <Campo
+        id={id}
+        rotulo="Token de acesso"
+        dica="O token gerado no painel do aplicativo na Meta. Ele fica guardado com segurança e não aparece de novo."
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+        erro={erro ?? undefined}
+      />
+      <Botao
+        type="submit"
+        variante={loginPronto ? 'secundario' : 'acao'}
+        className="self-start"
+        carregando={enviando}
+      >
+        {loginPronto ? 'Conectar pelo token' : 'Conectar o Instagram'}
+      </Botao>
+    </form>
+  );
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
       {variasUnidades && <p className="font-semibold">{u.unidade}</p>}
@@ -135,6 +167,9 @@ function UnidadeInstagram({
               {c.status === 'desconectado' && ' (a Meta recusou o token: conecte de novo)'}
             </span>
           </p>
+          {c.status === 'desconectado' && loginPronto && (
+            <EntrarComInstagram unidadeId={u.unidadeId} rotulo="Conectar de novo" />
+          )}
           {c.status === 'conectado' && (
             <SoNoPlano recurso="bot" compacto>
               <ModoDoBot unidadeId={u.unidadeId} atual={c.botModo} />
@@ -156,35 +191,66 @@ function UnidadeInstagram({
           </Botao>
         </>
       ) : (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void enviar('PUT');
-          }}
-        >
-          <Campo
-            id={id}
-            rotulo="Token de acesso"
-            dica="O token gerado no painel do aplicativo na Meta. Ele fica guardado com segurança e não aparece de novo."
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            erro={erro ?? undefined}
-          />
+        <>
           <p className="text-sm text-tinta-suave">
             {preco.incluso
               ? 'O Instagram já vem no seu plano, sem custo a mais.'
               : `Cada conta conectada soma ${formatarMoeda(preco.porConta)} por mês na sua assinatura. Desconectou, sai da cobrança.`}
           </p>
-          <Botao type="submit" className="self-start" carregando={enviando}>
-            Conectar o Instagram
-          </Botao>
-        </form>
+          {loginPronto ? (
+            <>
+              <EntrarComInstagram unidadeId={u.unidadeId} />
+              <details className="text-sm">
+                <summary className="min-h-11 cursor-pointer py-2.5 text-tinta-suave">
+                  Prefiro colar um token
+                </summary>
+                <div className="flex flex-col gap-4 pt-2">
+                  {formulario}
+                  <ComoGerarToken />
+                </div>
+              </details>
+            </>
+          ) : (
+            formulario
+          )}
+        </>
       )}
       {c && erro && <Aviso tom="erro">{erro}</Aviso>}
+    </div>
+  );
+}
+
+/** Leva ao login da Meta; a volta é em /instagram/retorno. */
+function EntrarComInstagram({ unidadeId, rotulo }: { unidadeId: string; rotulo?: string }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [abrindo, setAbrindo] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <Botao
+        className="self-start"
+        carregando={abrindo}
+        onClick={async () => {
+          setErro(null);
+          setAbrindo(true);
+          try {
+            const { url } = await api<{ url: string }>(`instagram/${unidadeId}/entrar`, {
+              metodo: 'POST',
+            });
+            window.location.assign(url);
+          } catch (e) {
+            setErro(e instanceof Error ? e.message : 'Não deu para abrir o login. Tente de novo.');
+            setAbrindo(false);
+          }
+        }}
+      >
+        <AtSign aria-hidden className="size-5" />
+        {rotulo ?? 'Conectar com o Instagram'}
+      </Botao>
+      <p className="text-sm text-tinta-suave">
+        Você entra na página da Meta, escolhe a conta e volta para cá. A senha não passa pelo Pente
+        Fino.
+      </p>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
     </div>
   );
 }

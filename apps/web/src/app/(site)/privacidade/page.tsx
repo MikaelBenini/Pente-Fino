@@ -135,7 +135,8 @@ const SECOES: readonly SecaoLegal[] = [
           </a>{' '}
           com o seu nome de usuário no Instagram. Apagamos em até 15 dias e confirmamos por e-mail.
           Você também pode remover o acesso do Pente Fino no próprio Instagram, em Configurações →
-          Apps e sites.
+          Apps e sites. Se o pedido de exclusão for feito pela Meta, ela mostra um código para
+          acompanhar o andamento numa página nossa.
         </p>
       </>
     ),

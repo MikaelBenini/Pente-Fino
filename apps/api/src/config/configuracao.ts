@@ -83,6 +83,9 @@ const esquema = z
       (v) => (v === '' ? undefined : v),
       z.string().min(16).optional(),
     ),
+    /** Id do aplicativo e da configuração do login: ligam o botão "Conectar com o Instagram". */
+    INSTAGRAM_APP_ID: z.string().trim().default(''),
+    INSTAGRAM_LOGIN_CONFIG_ID: z.string().trim().default(''),
     /** Token de verificação cadastrado na Meta junto com a URL do webhook. */
     INSTAGRAM_WEBHOOK_TOKEN: z.preprocess(
       (v) => (v === '' ? undefined : v),
@@ -180,6 +183,9 @@ export interface Configuracao {
     provedor: 'meta' | 'falso';
     appSecret: string | undefined;
     webhookToken: string | undefined;
+    /** Vazios: sem o botão "Conectar com o Instagram", só o token. */
+    appId: string;
+    loginConfigId: string;
     /** URL de callback para cadastrar no aplicativo da Meta. */
     webhookUrl: string;
   };
@@ -258,6 +264,8 @@ export function carregarConfiguracao(env: NodeJS.ProcessEnv = process.env): Conf
       provedor: e.INSTAGRAM_PROVEDOR,
       appSecret: e.INSTAGRAM_APP_SECRET,
       webhookToken: e.INSTAGRAM_WEBHOOK_TOKEN,
+      appId: e.INSTAGRAM_APP_ID,
+      loginConfigId: e.INSTAGRAM_LOGIN_CONFIG_ID,
       webhookUrl: `${e.API_URL.replace(/\/$/, '')}/webhooks/instagram`,
     },
     whatsapp: {

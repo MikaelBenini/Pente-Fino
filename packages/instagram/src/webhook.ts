@@ -117,3 +117,24 @@ export function contasDoWebhook(corpo: unknown): string[] {
   const ids = lista(c.entry).map((e) => id(objeto(e)?.id));
   return [...new Set(ids.filter((x): x is string => !!x))];
 }
+
+/**
+ * Pedido assinado da Meta (signed_request: exclusão de dados): "<assinatura>.<conteúdo>" em
+ * base64url, com HMAC-SHA256 do conteúdo ainda codificado. Devolve o id da pessoa na Meta, ou null
+ * se a assinatura não confere.
+ */
+export function lerPedidoAssinado(segredo: string | undefined, pedido: unknown): string | null {
+  if (!segredo || typeof pedido !== 'string' || pedido.length > 10_000) return null;
+  const [assinatura, conteudo, ...resto] = pedido.split('.');
+  if (!assinatura || !conteudo || resto.length) return null;
+  const esperada = createHmac('sha256', segredo).update(conteudo).digest();
+  const veio = Buffer.from(assinatura, 'base64url');
+  if (veio.length !== esperada.length || !timingSafeEqual(veio, esperada)) return null;
+  try {
+    const d = objeto(JSON.parse(Buffer.from(conteudo, 'base64url').toString('utf8')));
+    if (d?.algorithm && String(d.algorithm).toUpperCase() !== 'HMAC-SHA256') return null;
+    return id(d?.user_id);
+  } catch {
+    return null;
+  }
+}

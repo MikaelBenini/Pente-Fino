@@ -78,7 +78,11 @@ incluído no Pro e no Premium.
 - [x] I2: Direct em Conversas
 - [x] I3: bot no Instagram
 - [x] I4: postagens (publicar agora e agendar)
-- [ ] I5: revisão da Meta e o botão "Conectar com o Instagram"
+- [x] I5, código: botão "Conectar com o Instagram", exclusão de dados e a chave da Human Agent
+- [ ] I5, dono: configuração do login e chaves no `.env`, vídeos e revisão da Meta (roteiro em
+      [producao.md](producao.md))
+- [ ] Human Agent aprovada: trocar `INSTAGRAM_HUMANO_LIBERADO` para `true`
+      (`packages/shared/src/regras-instagram.ts`)
 
 ## Pendências do dono (dados e produção)
 
