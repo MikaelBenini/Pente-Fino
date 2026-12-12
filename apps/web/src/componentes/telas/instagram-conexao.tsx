@@ -5,22 +5,26 @@
 import {
   conectarInstagramSchema,
   formatarDataHora,
+  FLUXOS_INSTAGRAM,
   formatarMoeda,
   LUGARES_DIRECT,
   MODOS_BOT_INSTAGRAM,
+  ROTULO_FLUXO_INSTAGRAM,
   ROTULO_LUGAR_DIRECT,
   ROTULO_MODO_BOT_INSTAGRAM,
   type ConexaoInstagram,
   type EstadoInstagram,
+  type FluxoInstagram,
   type LugarDirect,
   type ModoBotInstagram,
 } from '@pente-fino/shared';
 import { Botao, Campo, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AtSign } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { chaveAssinatura } from '@/lib/consultas';
+import { chaveAssinatura, chaveBot } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { SoNoPlano } from '../convite-plano';
 import { Estado } from '../pagina';
@@ -51,7 +55,12 @@ export function InstagramConexao() {
               </Aviso>
             )}
             {q.data!.unidades.some((u) => u.conectada) && (
-              <LugarDoDirect atual={q.data!.directEm} />
+              <>
+                <LugarDoDirect atual={q.data!.directEm} />
+                <SoNoPlano recurso="bot" compacto>
+                  <FluxoDoBot atual={q.data!.fluxo} />
+                </SoNoPlano>
+              </>
             )}
             <ul className="flex flex-col gap-4">
               {q.data!.unidades.map((u) => (
@@ -221,6 +230,68 @@ function LugarDoDirect({ atual }: { atual: LugarDirect }) {
   );
 }
 
+/**
+ * Fluxo do bot no Direct (pedido do dono em 11/12/2026): o do WhatsApp ou um só do Instagram,
+ * que começa como cópia e se edita na tela Bot.
+ */
+function FluxoDoBot({ atual }: { atual: FluxoInstagram }) {
+  const cliente = useQueryClient();
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  async function escolher(fluxo: FluxoInstagram) {
+    setErro(null);
+    setSalvando(true);
+    try {
+      const r = await api<EstadoInstagram>('instagram/fluxo', { metodo: 'PUT', corpo: { fluxo } });
+      cliente.setQueryData(CHAVE, r);
+      await cliente.invalidateQueries({ queryKey: chaveBot });
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Não deu para salvar. Tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
+      <fieldset className="flex flex-col gap-1" disabled={salvando}>
+        <legend className="mb-1 font-semibold">Fluxo do bot no Instagram</legend>
+        {FLUXOS_INSTAGRAM.map((f) => (
+          <label key={f} className="flex min-h-11 items-center gap-3">
+            <input
+              type="radio"
+              name="fluxo-instagram"
+              value={f}
+              checked={atual === f}
+              onChange={() => void escolher(f)}
+              className="size-5 accent-[var(--modulo)]"
+            />
+            {ROTULO_FLUXO_INSTAGRAM[f]}
+          </label>
+        ))}
+      </fieldset>
+      {atual === 'proprio' ? (
+        <>
+          <p className="text-sm text-tinta-suave">
+            O fluxo do Instagram começa igual ao do WhatsApp. O que você mudar nele vale só no
+            Direct. Se voltar para o do WhatsApp, este fica guardado.
+          </p>
+          <Link
+            href="/bot?escopo=instagram"
+            className="inline-flex min-h-11 items-center self-start font-semibold text-acao-texto underline underline-offset-4"
+          >
+            Editar o fluxo do Instagram
+          </Link>
+        </>
+      ) : (
+        <p className="text-sm text-tinta-suave">
+          O Direct responde com o mesmo menu do WhatsApp. Mudou lá, mudou aqui.
+        </p>
+      )}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </div>
+  );
+}
+
 /** "Responder também no Instagram" (ADR 0026, I3): desligado por padrão. */
 function ModoDoBot({ unidadeId, atual }: { unidadeId: string; atual: ModoBotInstagram }) {
   const cliente = useQueryClient();
@@ -254,8 +325,8 @@ function ModoDoBot({ unidadeId, atual }: { unidadeId: string; atual: ModoBotInst
         }))}
       />
       <p className="text-sm text-tinta-suave">
-        O mesmo menu do WhatsApp (tela Bot), só para quem escreveu e até 24 horas depois. Pelo
-        Instagram o bot não marca horário: manda o link de agendamento. Foto e PDF vão como link.
+        Só para quem escreveu, e até 24 horas depois. Pelo Instagram o bot não marca horário: manda
+        o link de agendamento. Foto e PDF vão como link.
       </p>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
     </div>

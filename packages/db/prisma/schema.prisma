@@ -313,6 +313,8 @@ model Conta {
   /// Onde as conversas do Direct aparecem (ADR 0026): "conversas" (junto com o WhatsApp) ou só
   /// na aba Instagram.
   instagramDirectEm       String        @default("conversas") @map("instagram_direct_em")
+  /// Fluxo do bot no Direct: "whatsapp" (o mesmo menu) ou "proprio" (bot_menu com canal instagram).
+  instagramFluxo          String        @default("whatsapp") @map("instagram_fluxo")
   /// O bot manda a foto do item quando o cliente pergunta dele (tela do Bot; ligado por padrão).
   botFotos                Boolean       @default(true) @map("bot_fotos")
   /// Minutos para a conversa parada com a equipe voltar ao bot (30, 60, 120 ou 240; pedido de 08/12/2026).
@@ -1421,6 +1423,8 @@ model BotMenu {
   contaId        String        @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   /// Menu próprio da unidade (decisão do dono em 16/11/2026); nulo = o padrão da barbearia.
   unidadeId      String?       @map("unidade_id") @db.Uuid
+  /// "whatsapp" ou "instagram" (o fluxo próprio do Direct, só da conta, sem unidade).
+  canal          String        @default("whatsapp")
   status         StatusMenuBot
   menu           Json
   publicadoEm    DateTime?     @map("publicado_em") @db.Timestamptz(3)

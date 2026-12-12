@@ -24,7 +24,7 @@ import {
   type TurnoBot,
 } from './bot.js';
 import type { HistoricoNaConversa } from './cliente-na-conversa.js';
-import type { ModoBotInstagram } from './instagram.js';
+import type { FluxoInstagram, ModoBotInstagram } from './instagram.js';
 
 const acao = z.enum(ACOES_BOT).nullable();
 const id = z.string().trim().min(1).max(40);
@@ -415,6 +415,8 @@ export interface EstadoBot {
    * (unidadeId nulo) ou uma unidade, que usa o padrão até personalizar.
    */
   escopo: EscopoBot;
+  /** "proprio": o Direct tem um fluxo só dele, editado com o escopo do Instagram. */
+  fluxoInstagram: FluxoInstagram;
   /** O que impede o bot de funcionar bem em cada unidade (aparece antes de publicar). */
   avisos: AvisoDoBot[];
 }
@@ -426,6 +428,8 @@ export interface EscopoBot {
   menuProprio: boolean;
   /** Mensagens que a unidade personalizou; as outras vêm do padrão. */
   mensagensProprias: TipoMensagemBot[];
+  /** Editando o fluxo próprio do Instagram (só o menu; mensagens e horário são os do padrão). */
+  canal?: 'instagram';
 }
 
 export interface AvisoDoBot {
@@ -439,6 +443,12 @@ export const escopoBotSchema = z.object({
   unidadeId: z.uuid({ error: 'Unidade inválida.' }).optional(),
 });
 export type EscopoBotEntrada = z.infer<typeof escopoBotSchema>;
+
+/** Rotas do menu: além da unidade, "instagram" é o fluxo próprio do Direct (da conta toda). */
+export const escopoMenuSchema = escopoBotSchema.extend({
+  canal: z.enum(['instagram']).optional(),
+});
+export type EscopoMenuEntrada = z.infer<typeof escopoMenuSchema>;
 
 export interface RespostaSimulacao {
   respostas: string[];
@@ -457,7 +467,7 @@ export interface RespostaSimulacao {
 export interface DiagnosticoSimulacao {
   versao: 'rascunho' | 'publicado';
   /** Menu da própria unidade ou o padrão da barbearia. */
-  deQuem: 'unidade' | 'padrao';
+  deQuem: 'unidade' | 'padrao' | 'instagram';
   /** As opções do menu principal carregado, na ordem. */
   opcoes: string[];
   /** Pediu o rascunho e não havia (usou o publicado), ou o menu está sem opções. */

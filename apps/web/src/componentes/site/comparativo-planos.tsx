@@ -1,4 +1,10 @@
-import { incluiRecurso, NOME_PLANO, PLANOS, RECURSOS_PLANO } from '@pente-fino/shared';
+import {
+  incluiRecurso,
+  NOME_PLANO,
+  PLANOS,
+  RECURSOS_PLANO,
+  recursoAdicional,
+} from '@pente-fino/shared';
 import { Check, Minus } from 'lucide-react';
 
 const LIMITES = [
@@ -8,7 +14,10 @@ const LIMITES = [
 
 const NA_TABELA = PLANOS;
 
-/** Tabela de recursos por plano. O que ainda está em construção aparece como "em breve". */
+/**
+ * Tabela de recursos por plano. O que ainda está em construção aparece como "em breve"; o que
+ * vem pagando à parte, como "Adicional".
+ */
 export function ComparativoPlanos() {
   return (
     <div
@@ -66,6 +75,9 @@ export function ComparativoPlanos() {
                       aria-label={r.disponivel ? 'Incluído' : 'Incluído quando lançar'}
                       className="mx-auto size-5 text-acao-texto"
                     />
+                  ) : recursoAdicional(p, r) ? (
+                    // Automações e Instagram: vêm pagando à parte (o preço está nos cartões).
+                    <span className="text-sm font-medium text-tinta-suave">Adicional</span>
                   ) : (
                     <Minus
                       role="img"

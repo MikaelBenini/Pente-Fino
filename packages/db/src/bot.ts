@@ -86,6 +86,7 @@ import {
   linkDeAgendamento,
   falhaDeConexao,
   botRespondeNoInstagram,
+  lerFluxoInstagram,
   textosDoDirect,
   type ModoBotInstagram,
 } from '@pente-fino/shared';
@@ -152,13 +153,32 @@ export function lerMenu(valor: unknown): MenuBot {
 /**
  * Menu publicado. Com a unidade (decisão do dono em 16/11/2026): o dela, se ela personalizou;
  * senão, o padrão da barbearia. Conta antiga sem menu recebe o padrão publicado na hora.
+ * No Direct (`canal` instagram): o fluxo próprio do Instagram, se o dono escolheu criar um e já
+ * publicou (`canalDoMenuNoDirect`); senão, o mesmo menu do WhatsApp.
  */
-export async function menuPublicado(tx: Tx, unidadeId: string | null = null) {
+export async function menuPublicado(
+  tx: Tx,
+  unidadeId: string | null = null,
+  canal: 'whatsapp' | 'instagram' = 'whatsapp',
+) {
+  if (canal === 'instagram') {
+    const conta = await tx.conta.findFirst({ select: { instagramFluxo: true } });
+    if (lerFluxoInstagram(conta?.instagramFluxo) === 'proprio') {
+      const proprio = await tx.botMenu.findFirst({
+        where: { status: 'publicado', canal: 'instagram' },
+      });
+      if (proprio) return proprio;
+    }
+  }
   if (unidadeId) {
-    const daUnidade = await tx.botMenu.findFirst({ where: { status: 'publicado', unidadeId } });
+    const daUnidade = await tx.botMenu.findFirst({
+      where: { status: 'publicado', canal: 'whatsapp', unidadeId },
+    });
     if (daUnidade) return daUnidade;
   }
-  const atual = await tx.botMenu.findFirst({ where: { status: 'publicado', unidadeId: null } });
+  const atual = await tx.botMenu.findFirst({
+    where: { status: 'publicado', canal: 'whatsapp', unidadeId: null },
+  });
   if (atual) return atual;
   return tx.botMenu.create({
     data: {
@@ -1423,7 +1443,7 @@ export async function responderNoDirectPeloBot(
   const disp = await iaDisponivel(tx, agora);
   const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
   if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
-  const publicado = lerMenu((await menuPublicado(tx, unidadeId)).menu);
+  const publicado = lerMenu((await menuPublicado(tx, unidadeId, 'instagram')).menu);
   const menu = agenda ? publicado : menuSemAgenda(publicado);
   const voltouPeloCliente = voltaAoBotPeloCliente(
     salvaSessao,

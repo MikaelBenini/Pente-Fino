@@ -2,6 +2,8 @@ import {
   DIAS_TESTE,
   formatarMoeda,
   PRECO_AGENDA_ATENDIMENTO,
+  INSTAGRAM_LIBERADO,
+  PRECO_INSTAGRAM,
   PRECOS_LICENCA,
   precoPorMes,
   textoEconomiaAnual,
@@ -45,6 +47,15 @@ const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
     resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, com as Automações (mais R$ 10 por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês por número.`,
+  },
+  {
+    pergunta: 'Preciso pagar hospedagem ou domínio para ter o site?',
+    resposta:
+      'Hospedagem, não: todo plano traz o site do negócio, com serviços, preços, equipe, fotos e o botão de agendar, em seupentefino.com.br/s/seu-negocio. Quer um endereço só seu (seunegocio.com.br)? Você paga só o registro do domínio e aponta para nós; o cadeado de segurança (HTTPS) fica por nossa conta. E não tem site para manter: mudou o preço no sistema, o site já mostra o novo.',
+  },
+  {
+    pergunta: 'Dá para atender o Instagram pelo sistema?',
+    resposta: `${INSTAGRAM_LIBERADO ? 'Dá.' : 'Em breve: está em liberação pela Meta.'} O Direct do Instagram aparece no painel, numa aba própria ou junto com o WhatsApp, como você preferir. Nos planos com o bot, ele também responde no Direct, com o fluxo do WhatsApp ou um só do Instagram. Já vem no Pro e no Premium; no Agenda, no Básico e no Bot de WhatsApp, ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês por conta. Segue as regras da Meta: quem escreve primeiro é sempre o cliente.`,
   },
   {
     pergunta: 'E os meus dados se eu sair?',

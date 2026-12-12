@@ -30,6 +30,24 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
   await secao.getByRole('button', { name: 'Conectar o Instagram' }).first().click();
   await expect(secao.getByText('@demo.instagram').first()).toBeVisible();
   await expect(secao).not.toContainText(`token-${id}`);
+
+  // Fluxo do bot: "criar um diferente" libera o editor do Instagram (pedido do dono, 11/12/2026).
+  const fluxo = secao.getByRole('group', { name: 'Fluxo do bot no Instagram' });
+  const editar = secao.getByRole('link', { name: 'Editar o fluxo do Instagram' });
+  await fluxo.getByLabel('Usar o do WhatsApp').click();
+  await expect(fluxo.getByLabel('Usar o do WhatsApp')).toBeChecked();
+  await expect(editar).toHaveCount(0);
+  await fluxo.getByLabel('Criar um diferente para o Instagram').click();
+  await editar.click();
+  await expect(page).toHaveURL(/\/bot\?escopo=instagram/);
+  await expect(page.getByLabel('Editando')).toHaveValue('instagram');
+  await expect(page.getByText('Este fluxo responde só no Direct do Instagram')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Menu e palavras-chave' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Automáticas/ })).toHaveCount(0);
+  await page.goto('/instagram?aba=conta');
+  await fluxo.getByLabel('Usar o do WhatsApp').click();
+  await expect(editar).toHaveCount(0);
+
   await secao.getByRole('button', { name: 'Desconectar' }).first().click();
   await expect(secao.getByRole('button', { name: 'Conectar o Instagram' }).first()).toBeVisible();
 });

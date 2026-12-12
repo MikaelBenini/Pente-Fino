@@ -51,12 +51,22 @@ test('falha passageira na conferência não apaga o cupom do link nem dos botõe
 test('planos: avisos, bot e Automações lado a lado', async ({ page }) => {
   await page.goto('/planos');
   const quadro = page.getByRole('region', {
-    name: 'Avisos, bot e Automações: o que vem em cada um',
+    name: 'Avisos, bot, Automações e Instagram: o que vem em cada um',
   });
   await expect(quadro.getByRole('heading', { name: 'Avisos no WhatsApp' })).toBeVisible();
   await expect(quadro.getByText('Todos os planos')).toBeVisible();
   await expect(quadro.getByRole('heading', { name: 'Bot que marca pela conversa' })).toBeVisible();
   await expect(quadro.getByRole('heading', { name: 'Automações', exact: true })).toBeVisible();
+  await expect(
+    quadro.getByRole('heading', { name: 'Instagram', exact: false, level: 3 }),
+  ).toBeVisible();
+  await expect(quadro).toContainText('Já vem no Pro e no Premium');
+  // O site não cobra hospedagem, e a tabela mostra o que vem pagando à parte.
+  await expect(page.getByText('Site do negócio, sem pagar hospedagem')).toBeVisible();
+  const tabela = page.getByRole('region', { name: 'Recursos de cada plano, role para o lado' });
+  await expect(
+    tabela.getByRole('row', { name: /Instagram: o Direct no painel/ }).getByText('Adicional'),
+  ).toHaveCount(2);
 });
 
 test('login: mostrar senha e o envio vazio pede o e-mail e a senha', async ({ page }) => {

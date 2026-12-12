@@ -83,8 +83,9 @@ function ComoFunciona({ gestao }: { gestao: boolean }) {
           cliente, a caixa de resposta trava até ele escrever de novo.
         </li>
         <li>
-          <strong>O bot só responde quem acabou de escrever.</strong> Ele usa o mesmo menu do
-          WhatsApp e manda o link de agendamento para marcar horário.
+          <strong>O bot só responde quem acabou de escrever.</strong> Ele usa o menu do WhatsApp ou
+          um fluxo só do Instagram, como você escolher, e manda o link de agendamento para marcar
+          horário.
         </li>
         <li>
           <strong>Resposta pelo celular aparece aqui.</strong> O que você responde pelo aplicativo

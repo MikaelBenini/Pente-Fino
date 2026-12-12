@@ -445,6 +445,11 @@ export interface RecursoPlano {
   disponivel: boolean;
   /** Recurso que a API confere (os demais vêm em todos os planos). */
   recurso?: Recurso;
+  /**
+   * Abaixo de `desde`, vem pagando à parte nestes planos (Automações no Básico, Instagram no
+   * Agenda e no Básico). A tabela mostra "Adicional" no lugar do traço.
+   */
+  adicionalEm?: readonly PlanoConta[];
 }
 
 const doRecurso = (recurso: Recurso, nome?: string): RecursoPlano => ({
@@ -452,7 +457,15 @@ const doRecurso = (recurso: Recurso, nome?: string): RecursoPlano => ({
   desde: RECURSOS[recurso].desde,
   disponivel: true,
   recurso,
+  // Com as Automações contratadas à parte (só o Básico ainda contrata, `podeContratarAutomacoes`).
+  ...(RECURSOS_DAS_AUTOMACOES.includes(recurso) ? { adicionalEm: ['basico'] as const } : {}),
 });
+
+/**
+ * O Instagram já funciona para qualquer conta? Até a revisão da Meta (etapa I5), só as contas
+ * testadoras conectam: as páginas de venda mostram "Em breve". Aprovou, troque para true.
+ */
+export const INSTAGRAM_LIBERADO: boolean = false;
 
 /** O que cada plano destrava, na ordem da página de vendas. */
 export const RECURSOS_PLANO: readonly RecursoPlano[] = [
@@ -461,7 +474,11 @@ export const RECURSOS_PLANO: readonly RecursoPlano[] = [
     desde: 'agenda',
     disponivel: true,
   },
-  { nome: 'Site próprio, com o seu endereço', desde: 'agenda', disponivel: true },
+  {
+    nome: 'Site próprio com o seu endereço, sem pagar hospedagem',
+    desde: 'agenda',
+    disponivel: true,
+  },
   {
     nome: 'Avisos no WhatsApp: confirmação, lembrete e remarcar',
     desde: 'agenda',
@@ -492,10 +509,34 @@ export const RECURSOS_PLANO: readonly RecursoPlano[] = [
   { nome: 'Preço por unidade', desde: 'premium', disponivel: true },
   doRecurso('lucroReal'),
   doRecurso('automacoes'),
+  {
+    nome: 'Assistente com IA no bot, opcional (créditos à parte)',
+    desde: 'pro',
+    disponivel: true,
+    adicionalEm: ['basico'],
+  },
+  {
+    nome: 'Instagram: o Direct no painel',
+    desde: 'pro',
+    disponivel: INSTAGRAM_LIBERADO,
+    adicionalEm: ['agenda', 'basico'],
+  },
+  { nome: 'Sinal adiantado no agendamento', desde: 'basico', disponivel: true },
+  { nome: 'Preço próprio de cada profissional', desde: 'agenda', disponivel: true },
+  { nome: 'Pacotes de sessões com saldo', desde: 'basico', disponivel: true },
+  {
+    nome: 'Ficha e anamnese, termo assinado pelo link, fotos de antes e depois',
+    desde: 'agenda',
+    disponivel: true,
+  },
   { nome: 'Campeonato da equipe', desde: 'premium', disponivel: false },
 ];
 
 export const incluiRecurso = (plano: PlanoConta, r: RecursoPlano) => ORDEM[plano] >= ORDEM[r.desde];
+
+/** O recurso vem no plano só pagando à parte (Automações, Instagram)? */
+export const recursoAdicional = (plano: PlanoConta, r: RecursoPlano) =>
+  !incluiRecurso(plano, r) && (r.adicionalEm?.includes(plano) ?? false);
 
 // ─── Troca de plano pelo dono ─────────────────────────────────────────────
 

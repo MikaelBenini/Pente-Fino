@@ -2,6 +2,8 @@ import { Controller, Delete, Get, Inject, Param, ParseUUIDPipe, Put } from '@nes
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   conectarInstagramSchema,
+  fluxoInstagramSchema,
+  type FluxoInstagramEntrada,
   lugarDirectSchema,
   type ConectarInstagramEntrada,
   type LugarDirectEntrada,
@@ -32,6 +34,16 @@ export class InstagramController {
   })
   directEm(@Corpo(lugarDirectSchema) d: LugarDirectEntrada) {
     return this.servico.salvarDirectEm(d.lugar);
+  }
+
+  @Put('fluxo')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({
+    summary: 'Fluxo do bot no Direct: o mesmo menu do WhatsApp ou um fluxo próprio do Instagram',
+  })
+  fluxo(@Corpo(fluxoInstagramSchema) d: FluxoInstagramEntrada) {
+    return this.servico.salvarFluxo(d.fluxo);
   }
 
   @Put(':unidadeId')

@@ -1,5 +1,8 @@
 import {
   DIAS_TESTE,
+  formatarMoeda,
+  INSTAGRAM_LIBERADO,
+  PRECO_INSTAGRAM,
   LUCRO_POR_SERVICO_NO_PRO,
   textoEconomiaAnual,
   type PlanoConta,
@@ -191,6 +194,20 @@ const COMPARATIVO: {
     planilha: false,
   },
   {
+    recurso: 'Site da barbearia, sem pagar hospedagem',
+    nos: true,
+    agenda: 'parcial',
+    planilha: false,
+  },
+  {
+    // ADR 0026: incluso no Pro e no Premium (selo); nos outros, adicional por conta.
+    recurso: `Direct do Instagram no mesmo painel do WhatsApp${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
+    nos: true,
+    plano: 'bot',
+    agenda: 'parcial',
+    planilha: false,
+  },
+  {
     recurso: 'Comanda criada pelo agendamento (lança uma vez)',
     nos: true,
     agenda: false,
@@ -279,6 +296,10 @@ const PERGUNTAS: readonly Pergunta[] = [
     pergunta: 'O bot de WhatsApp usa inteligência artificial?',
     resposta:
       'Só se você ligar. Ele responde com o menu e as palavras-chave que você escreve, agenda, remarca e cancela pela conversa e chama alguém da equipe quando o cliente pede, sem custo por mensagem. O assistente com IA é opcional: entra só no que o menu não entende, com limite de gasto que você define.',
+  },
+  {
+    pergunta: 'Tem site e Instagram junto?',
+    resposta: `Todo plano traz o site da barbearia, com serviços, preços, equipe, fotos e o botão de agendar, sem pagar hospedagem; com domínio próprio, se quiser. ${INSTAGRAM_LIBERADO ? 'E o' : 'Em breve, em liberação pela Meta, o'} Direct do Instagram no mesmo painel: já vem no Pro e no Premium, com o bot respondendo se você ligar, e nos outros planos sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
   },
   {
     pergunta: 'Cobram por barbeiro?',

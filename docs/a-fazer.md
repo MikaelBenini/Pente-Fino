@@ -71,6 +71,8 @@ incluído no Pro e no Premium.
 - [x] Respostas do dono (11/12/2026): por conta conectada, incluído no Pro e no Premium, bot
       começa desligado
 - [ ] I0: aplicativo do Pente Fino na Meta, verificação da empresa e as chaves no `.env` da VPS (dono)
+- [ ] Meta aprovou o aplicativo (I5): trocar `INSTAGRAM_LIBERADO` para `true`
+      (`packages/shared/src/planos.ts`) e o "em breve" da frase em `/recursos`
 - [x] I1, parte 1: conexão por token e webhook (Configurações → Instagram)
 - [x] I1, parte 2: adicional na assinatura (cobrança) e renovação do token
 - [x] I2: Direct em Conversas

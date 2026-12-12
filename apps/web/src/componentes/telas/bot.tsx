@@ -114,12 +114,20 @@ const iguais = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 const EscopoCtx = createContext('');
 const useEscopo = () => useContext(EscopoCtx);
 
+/** Escopo do fluxo próprio do Instagram (pedido do dono em 11/12/2026). */
+const ESCOPO_INSTAGRAM = 'instagram';
+
 export function TelaBot() {
-  // Padrão da barbearia (null) ou uma unidade (decisão do dono em 16/11/2026).
-  const [escopo, setEscopo] = useState<string | null>(null);
+  const params = useSearchParams();
+  // Padrão da barbearia (null), uma unidade (decisão do dono em 16/11/2026) ou o fluxo do
+  // Instagram ("Editar o fluxo do Instagram" na aba Instagram chega com ?escopo=instagram).
+  const [escopo, setEscopo] = useState<string | null>(
+    params.get('escopo') === ESCOPO_INSTAGRAM ? ESCOPO_INSTAGRAM : null,
+  );
   const bot = useBot(true, escopo);
+  const noInstagram = escopo === ESCOPO_INSTAGRAM;
   // O aviso de queda no topo do painel abre direto na aba Conexão.
-  const abaInicial = useSearchParams().get('aba') === 'conexao' ? 'conexao' : 'respostas';
+  const abaInicial = params.get('aba') === 'conexao' && !noInstagram ? 'conexao' : 'respostas';
   const [aba, setAba] = useState(abaInicial);
   // Fora do editor: o editor é recriado quando a versão publicada muda e a confirmação continua.
   const [retorno, setRetorno] = useState<Retorno | null>(null);
@@ -128,27 +136,45 @@ export function TelaBot() {
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina
-        titulo="Bot do WhatsApp"
-        pergunta="O que o bot responde, e quando? O menu que você escreve e, se quiser, um assistente com IA."
+        titulo={noInstagram ? 'Bot do Instagram' : 'Bot do WhatsApp'}
+        pergunta={
+          noInstagram
+            ? 'O que o bot responde no Direct? O menu que você escreve só para o Instagram.'
+            : 'O que o bot responde, e quando? O menu que você escreve e, se quiser, um assistente com IA.'
+        }
       />
       <ConviteSeFaltar recurso="bot" />
       <Estado consulta={bot}>
         {() => {
           const e = bot.data!;
           return (
-            <EscopoCtx.Provider value={escopo ? `?unidadeId=${escopo}` : ''}>
+            <EscopoCtx.Provider
+              value={noInstagram ? '?canal=instagram' : escopo ? `?unidadeId=${escopo}` : ''}
+            >
               <div className="flex flex-col gap-6">
-                <EscolhaDoEscopo e={e} escopo={escopo} onEscopo={setEscopo} />
+                <EscolhaDoEscopo
+                  e={e}
+                  escopo={escopo}
+                  onEscopo={(novo) => {
+                    setEscopo(novo);
+                    setRoteiro(null);
+                    // O fluxo do Instagram só tem Respostas e Testar.
+                    if (novo === ESCOPO_INSTAGRAM && aba !== 'testar') setAba('respostas');
+                  }}
+                />
                 {/* Reorganizado em 16/11/2026 (pedido do dono): 4 abas na ordem de uso. */}
                 <Abas
                   rotulo="Bot"
                   atual={aba}
                   onTrocar={setAba}
                   abas={[
-                    { id: 'conexao', rotulo: '1. Conexão', conteudo: <Conexao e={e} /> },
+                    // A conexão do Instagram fica na aba Instagram.
+                    ...(noInstagram
+                      ? []
+                      : [{ id: 'conexao', rotulo: '1. Conexão', conteudo: <Conexao e={e} /> }]),
                     {
                       id: 'respostas',
-                      rotulo: '2. Respostas',
+                      rotulo: noInstagram ? '1. Respostas' : '2. Respostas',
                       conteudo: (
                         <SubAbas
                           rotulo="Respostas do bot"
@@ -170,66 +196,83 @@ export function TelaBot() {
                                 />
                               ),
                             },
-                            {
-                              id: 'mensagens',
-                              rotulo: 'Mensagens prontas',
-                              conteudo: <Mensagens key={escopo ?? 'padrao'} e={e} />,
-                            },
-                            {
-                              id: 'horario',
-                              rotulo: 'Horário do bot',
-                              conteudo: <Horarios e={e} />,
-                            },
-                            {
-                              id: 'ia',
-                              rotulo: 'Assistente com IA',
-                              conteudo: (
-                                <SoNoPlano recurso="automacoes">
-                                  <AssistenteIa />
-                                </SoNoPlano>
-                              ),
-                            },
+                            // No fluxo do Instagram só o menu muda; o resto é o do WhatsApp.
+                            ...(noInstagram
+                              ? []
+                              : [
+                                  {
+                                    id: 'mensagens',
+                                    rotulo: 'Mensagens prontas',
+                                    conteudo: <Mensagens key={escopo ?? 'padrao'} e={e} />,
+                                  },
+                                  {
+                                    id: 'horario',
+                                    rotulo: 'Horário do bot',
+                                    conteudo: <Horarios e={e} />,
+                                  },
+                                  {
+                                    id: 'ia',
+                                    rotulo: 'Assistente com IA',
+                                    conteudo: (
+                                      <SoNoPlano recurso="automacoes">
+                                        <AssistenteIa />
+                                      </SoNoPlano>
+                                    ),
+                                  },
+                                ]),
                           ]}
                         />
                       ),
                     },
-                    {
-                      id: 'automaticas',
-                      rotulo: '3. Automáticas',
-                      conteudo: (
-                        <SubAbas
-                          rotulo="Mensagens automáticas"
-                          abas={[
-                            {
-                              id: 'anuncio',
-                              rotulo: 'Quem vem de anúncio',
-                              conteudo: (
-                                <MensagensDeAnuncio
-                                  key={escopo ?? 'padrao'}
-                                  podeEditar={e.podeEditar}
-                                  unidadeId={escopo}
-                                  nome={e.escopo.nome}
-                                />
-                              ),
-                            },
-                            {
-                              id: 'retorno',
-                              rotulo: 'Retorno, aniversário e clube',
-                              conteudo: (
-                                <SoNoPlano recurso="automacoes">
-                                  <Automacoes podeEditar={e.podeEditar} />
-                                </SoNoPlano>
-                              ),
-                            },
-                          ]}
-                        />
-                      ),
-                    },
+                    // O Instagram não aceita mensagem que o cliente não pediu (regras da Meta).
+                    ...(noInstagram
+                      ? []
+                      : [
+                          {
+                            id: 'automaticas',
+                            rotulo: '3. Automáticas',
+                            conteudo: (
+                              <SubAbas
+                                rotulo="Mensagens automáticas"
+                                abas={[
+                                  {
+                                    id: 'anuncio',
+                                    rotulo: 'Quem vem de anúncio',
+                                    conteudo: (
+                                      <MensagensDeAnuncio
+                                        key={escopo ?? 'padrao'}
+                                        podeEditar={e.podeEditar}
+                                        unidadeId={escopo}
+                                        nome={e.escopo.nome}
+                                      />
+                                    ),
+                                  },
+                                  {
+                                    id: 'retorno',
+                                    rotulo: 'Retorno, aniversário e clube',
+                                    conteudo: (
+                                      <SoNoPlano recurso="automacoes">
+                                        <Automacoes podeEditar={e.podeEditar} />
+                                      </SoNoPlano>
+                                    ),
+                                  },
+                                ]}
+                              />
+                            ),
+                          },
+                        ]),
                     {
                       id: 'testar',
-                      rotulo: '4. Testar',
+                      rotulo: noInstagram ? '2. Testar' : '4. Testar',
                       // Um roteiro novo do "Testar daqui" recomeça a conversa do zero.
-                      conteudo: <Simulador key={roteiro?.id ?? 'teste'} e={e} roteiro={roteiro} />,
+                      conteudo: (
+                        <Simulador
+                          key={`${noInstagram}:${roteiro?.id ?? 'teste'}`}
+                          e={e}
+                          roteiro={roteiro}
+                          noInstagram={noInstagram}
+                        />
+                      ),
                     },
                   ]}
                 />
@@ -277,10 +320,14 @@ function EscolhaDoEscopo({
     () => api(`bot/unidade/${escopo}/personalizacao`, { metodo: 'DELETE' }),
     [chaveBot],
   );
-  const personalizada = !!escopo && (e.escopo.menuProprio || e.escopo.mensagensProprias.length > 0);
+  const noInstagram = escopo === ESCOPO_INSTAGRAM;
+  const daUnidade = !!escopo && !noInstagram;
+  const fluxoProprio = e.fluxoInstagram === 'proprio';
+  const personalizada =
+    daUnidade && (e.escopo.menuProprio || e.escopo.mensagensProprias.length > 0);
   return (
     <div className="flex flex-col gap-3">
-      {e.unidades.length > 1 && (
+      {(e.unidades.length > 1 || fluxoProprio || noInstagram) && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-xs">
             <Selecao
@@ -289,8 +336,19 @@ function EscolhaDoEscopo({
               value={escopo ?? ''}
               onChange={(ev) => onEscopo(ev.target.value || null)}
               opcoes={[
-                { valor: '', rotulo: `Padrão ${v.doEstabelecimento} (todas as unidades)` },
-                ...e.unidades.map((u) => ({ valor: u.id, rotulo: `Só a ${u.nome}` })),
+                {
+                  valor: '',
+                  rotulo:
+                    e.unidades.length > 1
+                      ? `Padrão ${v.doEstabelecimento} (todas as unidades)`
+                      : 'Fluxo do WhatsApp',
+                },
+                ...(e.unidades.length > 1
+                  ? e.unidades.map((u) => ({ valor: u.id, rotulo: `Só a ${u.nome}` }))
+                  : []),
+                ...(fluxoProprio || noInstagram
+                  ? [{ valor: ESCOPO_INSTAGRAM, rotulo: 'Fluxo do Instagram' }]
+                  : []),
               ]}
             />
           </div>
@@ -301,13 +359,23 @@ function EscolhaDoEscopo({
           )}
         </div>
       )}
-      {escopo && !personalizada && (
+      {noInstagram && (
+        <Aviso tom="info">
+          {fluxoProprio
+            ? 'Este fluxo responde só no Direct do Instagram; o WhatsApp não muda. As mensagens prontas e o horário são os mesmos do WhatsApp, e para marcar o bot manda o link de agendamento. '
+            : 'O Direct está usando o fluxo do WhatsApp: o que você publicar aqui só vale depois de escolher um fluxo diferente. '}
+          <Link href="/instagram?aba=conta" className="font-semibold underline underline-offset-4">
+            Escolher o fluxo na aba Instagram
+          </Link>
+        </Aviso>
+      )}
+      {daUnidade && !personalizada && (
         <Aviso tom="info">
           A {e.escopo.nome} usa o menu e as mensagens do padrão da conta. O que você salvar aqui
           vale só para ela; as outras unidades continuam com o padrão.
         </Aviso>
       )}
-      {escopo && personalizada && (
+      {personalizada && (
         <Aviso tom="info">
           A {e.escopo.nome} tem {e.escopo.menuProprio ? 'menu próprio' : 'o menu do padrão'}
           {e.escopo.mensagensProprias.length
@@ -316,7 +384,8 @@ function EscolhaDoEscopo({
           ; o resto vem do padrão da barbearia.
         </Aviso>
       )}
-      {e.avisos.length > 0 && (
+      {/* Os avisos são do número do WhatsApp. */}
+      {!noInstagram && e.avisos.length > 0 && (
         <Aviso tom="aviso">
           <p className="font-semibold">O que pode fazer o bot falhar:</p>
           <ul className="mt-1 list-disc pl-5">
@@ -1461,7 +1530,16 @@ const NOTA_ACAO: Partial<Record<string, string>> = {
   agendar: 'O cliente abriria o link de agendamento.',
 };
 
-function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
+function Simulador({
+  e,
+  roteiro,
+  noInstagram = false,
+}: {
+  e: EstadoBot;
+  roteiro?: Roteiro | null;
+  /** Editando o fluxo do Instagram: o teste já abre como no Direct. */
+  noInstagram?: boolean;
+}) {
   const v = useVocabulario();
   const [unidadeId, setUnidadeId] = useState(e.unidades[0]?.id ?? '');
   // Auditoria de 04/12/2026: abre no que os clientes recebem (o publicado); o rascunho é escolha.
@@ -1470,7 +1548,7 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
   const [fechado, setFechado] = useState(false);
   const [doAnuncio, setDoAnuncio] = useState(false);
   // "Como no Instagram" (ADR 0026, I3): sem convite de avisos, foto e PDF como link.
-  const [instagram, setInstagram] = useState(false);
+  const [instagram, setInstagram] = useState(noInstagram);
   // Só dá para simular a chegada por anúncio com as mensagens de anúncio ligadas na unidade.
   const anuncio = useQuery({
     queryKey: [...chaveBot, 'anuncio', unidadeId || 'padrao'],
@@ -1634,7 +1712,7 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
           />
           Simular fora do horário
         </label>
-        {e.unidades.some((u) => u.instagram) && (
+        {(noInstagram || e.unidades.some((u) => u.instagram)) && (
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
@@ -1674,7 +1752,11 @@ function Simulador({ e, roteiro }: { e: EstadoBot; roteiro?: Roteiro | null }) {
           <div className="flex flex-col gap-2 text-sm" aria-live="polite">
             <p className="text-tinta-suave">
               Menu usado: {diagnostico.versao === 'rascunho' ? 'rascunho' : 'publicado'}{' '}
-              {diagnostico.deQuem === 'unidade' ? 'da unidade' : `do padrão ${v.doEstabelecimento}`}
+              {diagnostico.deQuem === 'unidade'
+                ? 'da unidade'
+                : diagnostico.deQuem === 'instagram'
+                  ? 'do fluxo do Instagram'
+                  : `do padrão ${v.doEstabelecimento}`}
               {diagnostico.opcoes.length
                 ? `, com ${diagnostico.opcoes.length} ${diagnostico.opcoes.length === 1 ? 'opção' : 'opções'}: ${diagnostico.opcoes.join(', ')}.`
                 : ', sem opções.'}

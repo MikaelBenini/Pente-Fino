@@ -105,12 +105,13 @@ const SECOES: readonly SecaoLegal[] = [
     conteudo: (
       <>
         <p>
-          O negócio pode conectar a conta profissional do Instagram dele em Configurações →
-          Instagram. Conectada, o Pente Fino recebe da Meta as mensagens do Direct enviadas para
-          essa conta (o texto, o identificador do contato no Instagram e o nome de usuário) e mostra
-          tudo na tela Conversas, para a equipe do negócio responder. As respostas saem pela mesma
-          conta, sempre dentro das regras da Meta: só para quem escreveu antes e só no prazo que a
-          Meta permite. Não enviamos mensagens promocionais nem escrevemos primeiro para ninguém.
+          O negócio pode conectar a conta profissional do Instagram dele na aba Instagram do painel.
+          Conectada, o Pente Fino recebe da Meta as mensagens do Direct enviadas para essa conta (o
+          texto, o identificador do contato no Instagram e o nome de usuário) e mostra tudo no
+          painel do negócio, para a equipe responder; se o negócio ligar, o bot de respostas
+          programadas por ele também responde. As respostas saem pela mesma conta, sempre dentro das
+          regras da Meta: só para quem escreveu antes e só no prazo que a Meta permite. Não enviamos
+          mensagens promocionais nem escrevemos primeiro para ninguém.
         </p>
         <p>
           O token de acesso que a Meta gera fica guardado cifrado, nunca é mostrado de novo e serve
@@ -119,8 +120,8 @@ const SECOES: readonly SecaoLegal[] = [
           (veja &quot;Por quanto tempo guardamos&quot;).
         </p>
         <p>
-          <strong>Como excluir os dados do Instagram:</strong> o negócio desconecta a conta em
-          Configurações → Instagram, e o token é apagado na hora. Para apagar também as mensagens já
+          <strong>Como excluir os dados do Instagram:</strong> o negócio desconecta a conta na aba
+          Instagram do painel, e o token é apagado na hora. Para apagar também as mensagens já
           recebidas, ou se você escreveu para um negócio pelo Instagram e quer que suas mensagens
           sejam apagadas, mande um e-mail para{' '}
           <a href={`mailto:${EMAIL_PRIVACIDADE}`} className="underline">

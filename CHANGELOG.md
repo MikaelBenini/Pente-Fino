@@ -9,6 +9,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo
 
+- Fluxo do bot separado para o Instagram: na aba Instagram, o dono escolhe "Usar o do WhatsApp" ou "Criar um diferente para o Instagram". O diferente começa como cópia, é editado na tela Bot e não muda nada no WhatsApp.
+- Planos e páginas de venda com tudo o que o sistema faz: o Instagram (já vem no Pro e no Premium; nos outros, adicional por conta; marcado "em breve" até a Meta aprovar o aplicativo), o site sem pagar hospedagem (com domínio próprio, se quiser), o assistente com IA, sinal, preço por profissional, pacotes, ficha, termo e fotos. A tabela dos planos mostra "Adicional" no que vem pagando à parte (Automações no Básico, Instagram), e a página Recursos ganhou os setores Ficha, fotos e termo e Sua conta.
 - Aba Instagram no menu: o Direct, a conta conectada e quando o bot responde (antes em Configurações e na tela Bot) e as regras da Meta explicadas. O dono escolhe se as conversas do Direct aparecem também em Conversas ou só na aba Instagram, para não misturar com o WhatsApp.
 - Configurações separadas por setores (O negócio, Agendamento online, Sua conta), cada opção com uma linha dizendo o que tem dentro; no celular, uma lista de escolha.
 - Bot no Instagram: na tela Bot, aba Conexão, o dono escolhe se o bot responde também no Direct (não, sempre ou só fora do horário; começa desligado). É o mesmo menu do WhatsApp, só para quem escreveu e até 24 horas depois; pelo Instagram o bot manda o link de agendamento em vez de marcar pela conversa, e foto e PDF do menu vão como link. O assistente com IA, se ligado, responde preços e chama a equipe. O simulador ganhou "Como no Instagram".

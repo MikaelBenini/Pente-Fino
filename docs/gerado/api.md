@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-411 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+412 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -503,6 +503,7 @@
 | --- | --- | --- | --- |
 | GET | `/instagram` | dono | URL do webhook e a conta do Instagram de cada unidade |
 | PUT | `/instagram/direct` | dono | Onde as conversas do Direct aparecem (Conversas ou só a aba Instagram) |
+| PUT | `/instagram/fluxo` | dono | Fluxo do bot no Direct: o mesmo menu do WhatsApp ou um fluxo próprio do Instagram |
 | PUT | `/instagram/:unidadeId` | dono | Conectar o Instagram da unidade com o token gerado na Meta |
 | DELETE | `/instagram/:unidadeId` | dono | Desconectar o Instagram da unidade (apaga o token) |
 
