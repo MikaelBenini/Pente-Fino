@@ -18,6 +18,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Melhorado (12/12/2026)
 
+- **Telas mais diretas no celular:** os primeiros passos ocupam uma linha só, Serviços mostra o preço logo depois do nome, Conversas abre direto nas conversas e, quando uma função está desligada (pacotes, fichas, check-in, turmas), a tela diz onde ligar.
 - **E-mails do sistema nas palavras de cada ramo:** salão, clínica, estúdio e os outros não leem mais "barbearia" e "barbeiro", e quem assina só o Bot de WhatsApp recebe boas-vindas, convite e fim do teste sobre o bot. Na administração, "Ver como chega para" mostra o e-mail de cada ramo.
 - **Convite de retorno pela unidade que o cliente mais frequenta**, e não mais pela da última visita.
 

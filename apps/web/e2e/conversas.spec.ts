@@ -96,11 +96,14 @@ test('recepção assume uma conversa do bot e devolve; avisos ligam e desligam n
   await page.waitForURL(/agenda/);
   await page.goto('/conversas');
 
+  const abrirAvisos = () => page.locator('summary', { hasText: 'Avisos neste aparelho' }).click();
+  await abrirAvisos();
   const avisos = page.getByRole('group', { name: 'Avisos neste aparelho' });
   const som = avisos.getByLabel('Tocar som');
   await expect(som).toBeChecked();
   await som.uncheck();
   await page.reload();
+  await abrirAvisos();
   await expect(
     page.getByRole('group', { name: 'Avisos neste aparelho' }).getByLabel('Tocar som'),
   ).not.toBeChecked();

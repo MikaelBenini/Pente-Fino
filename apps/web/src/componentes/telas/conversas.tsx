@@ -714,37 +714,41 @@ function AvisosDesteAparelho() {
   const [p, mudar] = usePreferenciasAvisos();
   const [negada, setNegada] = useState(false);
   return (
-    <fieldset className="flex flex-col gap-1 rounded-lg border border-borda bg-superficie px-4 py-3">
-      <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+    // Fechado: quem abre a tela veio pelas conversas, não pelo ajuste do som (I2).
+    <details className="rounded-lg border border-borda bg-superficie px-4">
+      <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-tinta-suave hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco">
         Avisos neste aparelho
-      </legend>
-      <Marcador
-        id="aviso-som"
-        rotulo="Tocar som"
-        checked={p.som}
-        onChange={(e) => {
-          mudar({ ...p, som: e.target.checked });
-          if (e.target.checked) tocarAviso();
-        }}
-      />
-      <Marcador
-        id="aviso-notificacao"
-        rotulo="Notificação do navegador"
-        checked={p.notificacao}
-        disabled={!notificacoesSuportadas()}
-        onChange={async (e) => {
-          setNegada(false);
-          if (!e.target.checked) return mudar({ ...p, notificacao: false });
-          const permissao = await pedirPermissaoNotificacao();
-          if (permissao === 'granted') mudar({ ...p, notificacao: true });
-          else setNegada(true);
-        }}
-      />
-      {negada && (
-        <p className="max-w-64 text-xs text-aviso-texto">
-          O navegador bloqueou as notificações. Libere no cadeado ao lado do endereço do site.
-        </p>
-      )}
-    </fieldset>
+      </summary>
+      <fieldset className="flex flex-col gap-1 pb-3">
+        <legend className="sr-only">Avisos neste aparelho</legend>
+        <Marcador
+          id="aviso-som"
+          rotulo="Tocar som"
+          checked={p.som}
+          onChange={(e) => {
+            mudar({ ...p, som: e.target.checked });
+            if (e.target.checked) tocarAviso();
+          }}
+        />
+        <Marcador
+          id="aviso-notificacao"
+          rotulo="Notificação do navegador"
+          checked={p.notificacao}
+          disabled={!notificacoesSuportadas()}
+          onChange={async (e) => {
+            setNegada(false);
+            if (!e.target.checked) return mudar({ ...p, notificacao: false });
+            const permissao = await pedirPermissaoNotificacao();
+            if (permissao === 'granted') mudar({ ...p, notificacao: true });
+            else setNegada(true);
+          }}
+        />
+        {negada && (
+          <p className="max-w-64 text-xs text-aviso-texto">
+            O navegador bloqueou as notificações. Libere no cadeado ao lado do endereço do site.
+          </p>
+        )}
+      </fieldset>
+    </details>
   );
 }

@@ -63,3 +63,20 @@ test('implantação: próximo passo em toda tela, o que fazer na tela e o roteir
   // Etapa 2 não persegue: fora da tela do passo, sem faixa.
   await expect(faixa).toBeHidden();
 });
+
+test('função desligada: a tela diz ao dono onde ligar (I2)', async ({ page }) => {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
+  await page.getByLabel('Senha').fill('pentefino123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.waitForURL(/inicio/);
+  // As funções da demonstração mudam nos outros testes: aqui, todas desligadas.
+  await page.route('**/api/auth/eu', async (r) => {
+    const resposta = await r.fetch();
+    await r.fulfill({ response: resposta, json: { ...(await resposta.json()), funcoes: [] } });
+  });
+  await page.goto('/pacotes');
+  await expect(page.getByRole('heading', { name: 'Esta função está desligada' })).toBeVisible();
+  await page.getByRole('link', { name: 'Abrir Configurações' }).click();
+  await expect(page).toHaveURL(/\/configuracoes/);
+});

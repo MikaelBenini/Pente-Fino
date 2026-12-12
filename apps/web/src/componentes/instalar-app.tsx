@@ -106,7 +106,7 @@ export function ConviteInstalar() {
   return (
     <section
       aria-labelledby="titulo-convite-instalar"
-      className="relative mx-4 mt-4 flex flex-col gap-3 rounded-lg border border-borda-forte bg-superficie p-4 pr-14 md:hidden"
+      className="relative mx-4 my-4 flex flex-col gap-3 rounded-lg border border-borda-forte bg-superficie p-4 pr-14 md:hidden"
     >
       <div className="flex items-start gap-3">
         <Smartphone aria-hidden className="mt-0.5 size-5 shrink-0 text-acao-texto" />

@@ -13,7 +13,6 @@ import {
   type EstadoPrimeirosPassos,
   type PassoInicial,
 } from '@pente-fino/shared';
-import { Botao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import Link from 'next/link';
@@ -143,30 +142,33 @@ export function FaixaImplantacao() {
           <Check aria-hidden className="size-4" /> Feito: {d[feito].titulo}.
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-sm text-tinta-suave">{rotuloEtapa}</p>
           <p className="font-semibold">{passo.titulo}</p>
         </div>
         {!naTelaDoPasso ? (
-          <div className="flex flex-wrap items-center gap-2">
+          // Uma linha e sem o verde: a ação principal é a da tela aberta (I2).
+          <div className="flex shrink-0 items-center gap-1">
+            <Link
+              href={passo.rota}
+              className="inline-flex min-h-11 items-center rounded-md border border-borda-forte px-4 font-semibold whitespace-nowrap hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
+            >
+              Fazer agora
+            </Link>
             {imp.etapa === 1 && (
-              <Botao
-                variante="fantasma"
+              <button
+                type="button"
+                aria-label="Fazer depois"
                 onClick={() => {
                   gravar('sessao', CHAVE_DEPOIS);
                   setDepois(true);
                 }}
+                className="grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco"
               >
-                Fazer depois
-              </Botao>
+                <X aria-hidden className="size-5" />
+              </button>
             )}
-            <Link
-              href={passo.rota}
-              className="inline-flex min-h-11 items-center rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-foco"
-            >
-              Fazer agora
-            </Link>
           </div>
         ) : (
           <Link
