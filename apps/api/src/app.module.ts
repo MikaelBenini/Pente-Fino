@@ -2,6 +2,12 @@ import { Global, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { responderComIa } from '@pente-fino/ia';
+import { AssistentePainelController } from './assistente-painel/assistente-painel.controller.js';
+import {
+  AssistentePainelService,
+  RESPONDER_IA,
+} from './assistente-painel/assistente-painel.service.js';
 import { AuditoriaInterceptor } from './auditoria/auditoria.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
@@ -237,6 +243,7 @@ export class ComumModule {}
     WebhookAsaasController,
     MeController,
     AssistenteController,
+    AssistentePainelController,
     PushController,
     ClubeOnlineController,
     ClubePublicoController,
@@ -294,6 +301,8 @@ export class ComumModule {}
     ConversasService,
     CobrancaService,
     CreditosIaService,
+    AssistentePainelService,
+    { provide: RESPONDER_IA, useValue: responderComIa },
     provedorCobranca,
     provedorWhatsApp,
     provedorInstagram,

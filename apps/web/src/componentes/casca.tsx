@@ -18,6 +18,7 @@ import {
   NOME_PRODUTO,
   produtoDaConta,
 } from '@pente-fino/shared';
+import { BotaoAssistente, PainelAssistente } from './assistente-painel';
 import { BotaoSuporte, PainelSuporte } from './chat-flutuante';
 import { ConviteInstalar } from './instalar-app';
 import { FaixaImplantacao, useImplantacao } from './implantacao';
@@ -269,6 +270,8 @@ export function Casca({ children }: { children: ReactNode }) {
       <BuscaGlobal />
       {/* Admin F6: o painel do chat com o suporte (no modo suporte, a equipe já está na conta). */}
       {!usuario.data?.modoSuporte && <PainelSuporte />}
+      {/* IA5: perguntar sobre os números; só existe com o assistente do painel ligado. */}
+      <PainelAssistente />
       <PainelAvisos />
     </Contexto>
   );
@@ -382,6 +385,7 @@ function TopoComputador() {
           </kbd>
         </button>
         <div className="flex shrink-0 items-center">
+          <BotaoAssistente className={CLASSE_BOTAO_TOPO} />
           <BotaoSuporteDoPainel />
           <BotaoAvisos className="relative grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
           <MenuDaConta fixos={fixos} />
@@ -853,6 +857,7 @@ function BarraTopo() {
         >
           <Search aria-hidden className="size-5" />
         </button>
+        <BotaoAssistente className={CLASSE_BOTAO_TOPO} />
         <BotaoSuporteDoPainel />
         <BotaoAvisos className="relative grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
         <SeletorUnidade compacto />
@@ -1416,10 +1421,11 @@ function AvisoConexao() {
   );
 }
 
+const CLASSE_BOTAO_TOPO =
+  'grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco';
+
 /** O botão do chat ao lado do sino, fora do modo suporte (lá, a equipe já está na conta). */
 function BotaoSuporteDoPainel() {
   if (useUsuario().data?.modoSuporte) return null;
-  return (
-    <BotaoSuporte className="grid size-11 shrink-0 place-items-center rounded-md text-tinta-suave hover:bg-superficie-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco" />
-  );
+  return <BotaoSuporte className={CLASSE_BOTAO_TOPO} />;
 }

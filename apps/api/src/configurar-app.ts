@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { normalizarIp } from '@pente-fino/shared';
+import { CABECALHO_ASSISTENTE, SEGREDO_ASSISTENTE } from './assistente-painel/rota-interna.js';
 import { Contexto } from './comum/contexto.js';
 import { CONFIGURACAO, type Configuracao } from './config/configuracao.js';
 
@@ -25,6 +26,7 @@ function contextoDaRequisicao(req: Request, res: Response, next: NextFunction): 
       ip: normalizarIp(req.ip) ?? undefined,
       userAgent: req.get('user-agent')?.slice(0, 300),
       auditorias: 0,
+      origem: req.get(CABECALHO_ASSISTENTE) === SEGREDO_ASSISTENTE ? 'assistente' : undefined,
     },
     next,
   );

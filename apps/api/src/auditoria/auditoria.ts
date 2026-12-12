@@ -56,6 +56,7 @@ export async function auditar(
       antes: (limparSensiveis(r.antes) ?? undefined) as Prisma.InputJsonValue | undefined,
       depois: (limparSensiveis(r.depois) ?? undefined) as Prisma.InputJsonValue | undefined,
       motivo: r.motivo ?? null,
+      origem: contexto?.origem ?? 'usuario',
     },
   });
   if (contexto) contexto.auditorias += 1;

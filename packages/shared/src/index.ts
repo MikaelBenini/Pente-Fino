@@ -104,6 +104,7 @@ export * from './checkin.js';
 export * from './turmas.js';
 export * from './ia.js';
 export * from './ficha-ia.js';
+export * from './assistente-painel.js';
 export * from './horarios-ia.js';
 export * from './ficha-clinica.js';
 export * from './mentoria.js';

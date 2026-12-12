@@ -11,6 +11,11 @@ export interface FerramentaIa<T extends z.ZodType = z.ZodType> {
   nome: string;
   descricao: string;
   entrada: T;
+  /**
+   * `false` = a API não força o formato (a entrada continua conferida no zod). Um pedido aceita no
+   * máximo `LIMITES_MODO_ESTRITO`: com muitas ferramentas, só as que mudam algo ficam estritas.
+   */
+  estrita?: boolean;
   executar: (entrada: z.infer<T>) => Promise<unknown>;
 }
 
@@ -188,11 +193,33 @@ export function schemaParaApi(valor: unknown, nomesDeCampos = false): unknown {
   );
 }
 
+/** O que a API aceita por pedido no modo estrito; acima disso, o pedido inteiro volta com 400. */
+export const LIMITES_MODO_ESTRITO = { ferramentas: 20, opcionais: 24, unioes: 16 } as const;
+
+/** Quanto um conjunto de ferramentas gasta dos `LIMITES_MODO_ESTRITO`. */
+export function usoDoModoEstrito(ferramentas: readonly FerramentaIa[]) {
+  const uso = { ferramentas: 0, opcionais: 0, unioes: 0 };
+  const contar = (v: unknown): void => {
+    if (!v || typeof v !== 'object') return;
+    const s = v as { properties?: Record<string, unknown>; required?: string[]; type?: unknown };
+    if ('anyOf' in s || Array.isArray(s.type)) uso.unioes++;
+    if (s.properties && !Array.isArray(s.properties))
+      uso.opcionais += Object.keys(s.properties).filter((k) => !s.required?.includes(k)).length;
+    Object.values(v).forEach(contar);
+  };
+  for (const f of ferramentas) {
+    if (f.estrita === false) continue;
+    uso.ferramentas++;
+    contar(definicao(f).input_schema);
+  }
+  return uso;
+}
+
 const definicao = (f: FerramentaIa): Anthropic.Tool => ({
   name: f.nome,
   description: f.descricao,
   input_schema: schemaParaApi(z.toJSONSchema(f.entrada)) as Anthropic.Tool.InputSchema,
-  strict: true,
+  ...(f.estrita === false ? {} : { strict: true }),
 });
 
 /**

@@ -18,6 +18,8 @@ export interface DadosContexto {
   usuario?: UsuarioAutenticado;
   /** Quantos registros de auditoria esta requisição gravou (conferido pelo interceptor). */
   auditorias: number;
+  /** Mudança feita pelo assistente do painel, com a confirmação da pessoa (ADR 0027). */
+  origem?: 'assistente';
 }
 
 const armazenamento = new AsyncLocalStorage<DadosContexto>();

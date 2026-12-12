@@ -8,6 +8,7 @@ import {
   type ConfigIa,
 } from '@pente-fino/shared';
 import { contaParada } from './assinatura.js';
+import { chaveDaConta, decifrar } from './cifra.js';
 import type { Prisma } from './generated/prisma/client.js';
 
 type Tx = Prisma.TransactionClient;
@@ -51,4 +52,29 @@ export async function iaDisponivel(tx: Tx, agora: Date): Promise<IaDisponivel> {
   if (gastoMesCentavos >= config.limiteMensalCentavos)
     return { pode: false, motivo: 'limite_do_mes' };
   return { pode: true, config };
+}
+
+/** Com o que a conta chama o provedor: a chave própria decifrada ou a nossa (créditos). */
+export type AcessoIa =
+  | { pode: true; config: ConfigIa; modo: 'chave_propria' | 'creditos'; chave: string }
+  | { pode: false; motivo: Extract<IaDisponivel, { pode: false }>['motivo'] };
+
+export async function acessoDaIa(
+  tx: Tx,
+  d: { contaId: string; agora: Date; chavePlataforma?: Buffer; chaveCreditos?: string },
+): Promise<AcessoIa> {
+  const disp = await iaDisponivel(tx, d.agora);
+  if (!disp.pode) return disp;
+  const modo = disp.config.modo as 'chave_propria' | 'creditos';
+  let chave = modo === 'creditos' ? d.chaveCreditos : undefined;
+  if (modo === 'chave_propria' && d.chavePlataforma) {
+    const { iaChaveCifrada } = await tx.conta.findFirstOrThrow({
+      select: { iaChaveCifrada: true },
+    });
+    if (iaChaveCifrada)
+      chave = decifrar(iaChaveCifrada, chaveDaConta(d.chavePlataforma, d.contaId, 'ia'));
+  }
+  return chave
+    ? { pode: true, config: disp.config, modo, chave }
+    : { pode: false, motivo: 'sem_chave' };
 }
