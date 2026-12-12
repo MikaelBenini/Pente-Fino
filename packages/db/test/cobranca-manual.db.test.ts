@@ -80,7 +80,7 @@ describe('cobrança manual', () => {
     expect(avisos).toEqual([
       expect.objectContaining({
         para: `dora-${conta.slice(0, 8)}@teste.dev`,
-        assunto: 'Lembrete: a mensalidade da Barbearia Manual vence em 05/12/2026',
+        assunto: 'Lembrete: sua mensalidade vence em 05/12/2026 (Barbearia Manual)',
       }),
     ]);
     expect(await rotinaAvisosDaAssinatura(app, conta, { agora, modelos: {} })).toEqual([]);
@@ -163,7 +163,7 @@ describe('avisos da assinatura', () => {
       agora: new Date('2026-12-05T12:00:00Z'),
     });
     expect(avisos.map((a) => a.assunto)).toEqual([
-      'A Barbearia Testando está só para consulta: o bot do WhatsApp parou',
+      'Barbearia Testando está só para consulta: o bot do WhatsApp parou',
     ]);
     expect(avisos[0]!.texto).toContain('O teste grátis terminou ontem');
     expect(
@@ -196,7 +196,7 @@ describe('avisos da assinatura', () => {
       agora: new Date('2026-12-11T15:00:00Z'),
     });
     expect(avisos.map((a) => a.assunto)).toEqual([
-      'Mensalidade da Barbearia Asaas em aberto desde 10/12/2026',
+      'Mensalidade em aberto desde 10/12/2026 (Barbearia Asaas)',
     ]);
   });
 
@@ -209,7 +209,7 @@ describe('avisos da assinatura', () => {
       agora: new Date('2026-12-16T15:00:00Z'),
     });
     expect(avisos.map((a) => a.assunto)).toEqual([
-      'A Barbearia Asaas está só para consulta: o bot do WhatsApp parou',
+      'Barbearia Asaas está só para consulta: o bot do WhatsApp parou',
     ]);
     expect(avisos[0]!.texto).toContain('venceu em 10/12/2026');
     expect(
