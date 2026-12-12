@@ -241,6 +241,8 @@ R$ 5.000 previstos) fecha em −R$ 800.
   ordem fixa do id (`ordemSemPreferencia`). Ao gravar, se quem foi mostrado acabou de ser ocupado
   e outro está livre na mesma hora, o horário fica com o outro. **(E17)** Às 14h, Bia tem 3
   atendimentos no dia e Carla tem 1: o horário vai para **Carla**.
+- **Unidade do convite de retorno:** sai pelo WhatsApp da unidade que o cliente mais frequentou no
+  último ano (`unidadeMaisFrequentada`); no empate, a da última visita.
 - **Retorno por serviço:** se a última visita teve serviço com "convidar a voltar depois de"
   (`servico.retorno_dias`, 7 a 365), o convite de retorno e o "Para recuperar" usam o menor
   desses prazos; sem ele, o tempo de costume do cliente (`intervaloDeRetorno`). **(E18)** Manutenção

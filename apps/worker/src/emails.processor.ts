@@ -18,6 +18,7 @@ type Enviar = (mensagem: {
   subject: string;
   text: string;
   html?: string;
+  attachments?: { filename: string; contentType: string; content: string; encoding: 'base64' }[];
 }) => Promise<unknown>;
 
 /** Quem envia agora: remetente e a função de envio (SMTP da administração ou do .env). */
@@ -30,8 +31,24 @@ export interface Envio {
 export function processadorDeEmail(envio: () => Promise<Envio> | Envio) {
   return async (job: Job<TrabalhoEmail>): Promise<void> => {
     const { remetente, enviar } = await envio();
-    const { para, assunto, texto, html } = job.data;
-    await enviar({ from: remetente, to: para, subject: assunto, text: texto, html });
+    const { para, assunto, texto, html, anexos } = job.data;
+    await enviar({
+      from: remetente,
+      to: para,
+      subject: assunto,
+      text: texto,
+      html,
+      ...(anexos?.length
+        ? {
+            attachments: anexos.map((a) => ({
+              filename: a.nome,
+              contentType: a.tipo,
+              content: a.base64,
+              encoding: 'base64' as const,
+            })),
+          }
+        : {}),
+    });
   };
 }
 

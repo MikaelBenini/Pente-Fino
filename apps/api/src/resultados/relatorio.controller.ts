@@ -356,18 +356,26 @@ export class RelatorioService {
     formato: 'csv' | 'pdf',
   ): Promise<{ nome: string; tipo: string; conteudo: Buffer }> {
     const r = await this.mes(unidadeId, mes);
-    const { barbearia, unidade, vocab } = await this.banco.daConta(async (tx) => ({
-      vocab: await vocabularioDaConta(tx),
-      barbearia: (await tx.conta.findUniqueOrThrow({ where: { id: Contexto.usuario().contaId } }))
-        .nome,
-      unidade: unidadeId
-        ? ((await tx.unidade.findUnique({ where: { id: unidadeId } }))?.nome ?? null)
-        : null,
-    }));
+    const { barbearia, unidade, vocab, verRede } = await this.banco.daConta(async (tx) => {
+      const conta = await tx.conta.findUniqueOrThrow({ where: { id: Contexto.usuario().contaId } });
+      return {
+        vocab: await vocabularioDaConta(tx),
+        barbearia: conta.nome,
+        verRede: !unidadeId && temRecurso(conta.plano, 'rede', conta.automacoesContratadas),
+        unidade: unidadeId
+          ? ((await tx.unidade.findUnique({ where: { id: unidadeId } }))?.nome ?? null)
+          : null,
+      };
+    });
+    // Unidades lado a lado, como na tela: só com a rede inteira (a tabela sai com 2 ou mais).
+    const rede = verRede
+      ? await this.desempenho.painelDaRede(`${mes}-01`, ultimoDiaDoMes(mes))
+      : null;
     const conteudo = relatorioEmArquivo(r, {
       barbearia,
       unidade,
       vocabulario: vocab,
+      rede,
       parcial: mes === dataLocal(new Date()).slice(0, 7),
     });
     const nome = `relatorio-${mes}`;

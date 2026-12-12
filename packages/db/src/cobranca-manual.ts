@@ -77,7 +77,7 @@ export async function rotinaAvisosDaAssinatura(
           modelos,
           { nome: d.nome.split(' ')[0] ?? d.nome, conta: conta.nome, ...vars },
           link,
-          { site: opcoes.appUrl },
+          { site: opcoes.appUrl, segmento: conta.segmento, licenca: conta.licenca },
         ),
       );
     const saida: TrabalhoEmail[] = [];

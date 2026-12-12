@@ -438,6 +438,14 @@ export const preferenciasAvisosSchema = z.object({
   resumoPorEmail: z.boolean().default(false),
   /** Segunda de manhã: a semana do número de WhatsApp (dono e gestor; padrão ligado). */
   semanaWhatsappPorEmail: z.boolean().default(true),
+  /**
+   * Dia 1º: o relatório do mês em PDF (só o dono). Desligado até o dono escolher como receber
+   * (pedido do dono em 12/12/2026: o cliente decide se recebe ou não). Por WhatsApp, vai pelo assistente da equipe; sem
+   * ele ligado, ou com o número fora do ar, vai por e-mail.
+   */
+  relatorioMensal: z.enum(['whatsapp', 'email', 'nao']).default('nao'),
+  /** Segunda: o raio-X da semana no WhatsApp (só o dono, com o assistente ligado). Desligado até ele ligar. */
+  raioXSemanal: z.boolean().default(false),
   /** Horário novo, remarcado ou cancelado na minha agenda (quem atende). */
   agendaNoCelular: z.boolean().default(true),
 });
@@ -446,9 +454,7 @@ export type PreferenciasAvisos = z.infer<typeof preferenciasAvisosSchema>;
 /** Lê o JSON do banco sem quebrar com lixo antigo: o que não vale vira o padrão. */
 export function lerPreferenciasAvisos(json: unknown): PreferenciasAvisos {
   const r = preferenciasAvisosSchema.safeParse(json ?? {});
-  return r.success
-    ? r.data
-    : { celular: {}, resumoPorEmail: false, agendaNoCelular: true, semanaWhatsappPorEmail: true };
+  return r.success ? r.data : preferenciasAvisosSchema.parse({});
 }
 
 export const vaiParaOCelular = (p: PreferenciasAvisos, tipo: TipoAviso) =>

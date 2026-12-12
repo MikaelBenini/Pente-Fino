@@ -130,6 +130,8 @@ describe('preferências de avisos', () => {
       resumoPorEmail: false,
       agendaNoCelular: true,
       semanaWhatsappPorEmail: true,
+      relatorioMensal: 'nao',
+      raioXSemanal: false,
     });
     expect(vaiParaOCelular(p, 'comandas_pendentes')).toBe(true);
     expect(lerPreferenciasAvisos({ celular: 'x' })).toEqual({
@@ -137,6 +139,8 @@ describe('preferências de avisos', () => {
       resumoPorEmail: false,
       agendaNoCelular: true,
       semanaWhatsappPorEmail: true,
+      relatorioMensal: 'nao',
+      raioXSemanal: false,
     });
     const desligado = lerPreferenciasAvisos({
       celular: { resumo_dia: false },

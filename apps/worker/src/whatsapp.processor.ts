@@ -54,6 +54,10 @@ import {
   INTERVALO_PENDENTES_MIN,
   lerConfiguracaoPublica,
   FILA_EMAILS,
+  FILA_RELATORIOS,
+  PASTA_RELATORIOS,
+  dataLocal,
+  type TrabalhoRelatorio,
   type TrabalhoEmail,
   NOTA_BAIXA_ESPERA_MIN,
   TENTATIVAS_REPETIVEIS,
@@ -69,6 +73,7 @@ import { DelayedError, type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { Banco } from './banco.js';
 import { processadorDaIa } from './ia.processor.js';
+import { dispararRelatorios, trabalhosDeRelatorio } from './relatorios.js';
 import { Batimento, rotinaDoTrabalho } from './batimento.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
@@ -215,14 +220,17 @@ export function processadorDeSaida(
   };
 }
 
-/** O PDF da opção do menu (gravado pela API). Id fora do formato: nada. */
+/**
+ * O PDF da opção do menu ou o relatório do mês (em `relatorios/`, pasta que nenhuma rota pública
+ * lê), gravados pela API. Id fora do formato: nada.
+ */
 export async function lerPdfDoMenu(pasta: string, id: string): Promise<Buffer | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
-  try {
-    return await readFile(join(resolve(pasta), `${id}.pdf`));
-  } catch {
-    return null;
+  for (const onde of ['', PASTA_RELATORIOS]) {
+    const pdf = await readFile(join(resolve(pasta), onde, `${id}.pdf`)).catch(() => null);
+    if (pdf) return pdf;
   }
+  return null;
 }
 
 /** O JPEG da foto do item (gravado pela API ao lado do WebP). Id fora do formato: nada. */
@@ -273,6 +281,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
   private entrada?: Worker<TrabalhoWhatsappEntrada>;
   private rotinas?: Worker<TrabalhoWhatsappEntrada>;
   private filaRotinas?: Queue<TrabalhoWhatsappEntrada>;
+  private filaRelatorios?: Queue<TrabalhoRelatorio>;
   private saida?: Worker<TrabalhoWhatsappSaida>;
   private filaSaida?: Queue<TrabalhoWhatsappSaida>;
   private filaEntrada?: Queue<TrabalhoWhatsappEntrada>;
@@ -383,6 +392,16 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
         { name: 'cobranca_manual', data: { tipo: 'cobranca_manual' } },
       )
       .catch((e: Error) => this.logger.error(`Agendar a cobrança manual: ${e.message}`));
+    // Relatório do mês (dia 1º) e raio-X da semana (segunda) para o dono: confere todo dia às 8h30.
+    const filaRelatorios = new Queue<TrabalhoRelatorio>(FILA_RELATORIOS, { connection });
+    this.filaRelatorios = filaRelatorios;
+    void filaRotinas
+      .upsertJobScheduler(
+        'relatorios-diarios',
+        { pattern: '30 8 * * *', tz: 'America/Sao_Paulo' },
+        { name: 'relatorios', data: { tipo: 'relatorios' } },
+      )
+      .catch((e: Error) => this.logger.error(`Agendar os relatórios: ${e.message}`));
     const redis = new Redis(this.config.REDIS_URL, { maxRetriesPerRequest: 3 });
     this.redis = redis;
     const chave = (instancia: string) => `whatsapp:proximo-envio:${instancia}`;
@@ -519,6 +538,13 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
           }
         }
         return `cobranca_manual: ${total} avisos${falhas.resumo()}`;
+      }
+      if (job.data.tipo === 'relatorios') {
+        const n = await dispararRelatorios(
+          filaRelatorios,
+          trabalhosDeRelatorio(dataLocal(new Date()), await contasParaAvisos(this.banco.prisma)),
+        );
+        return `relatorios: ${n} na fila`;
       }
       if (job.data.tipo === 'avisos') {
         let total = 0;
@@ -809,6 +835,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
     await this.filaIa?.close();
     await this.filaInstagramSaida?.close();
     await this.filaRotinas?.close();
+    await this.filaRelatorios?.close();
     await this.filaSaida?.close();
     await this.filaEntrada?.close();
     await this.filaNotificacoes?.close();

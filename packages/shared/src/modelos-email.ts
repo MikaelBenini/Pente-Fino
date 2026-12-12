@@ -2,6 +2,7 @@
 // administração. Variáveis entre chaves duplas ({{nome}}); parágrafos separados por linha em branco.
 import { z } from 'zod';
 import type { TrabalhoEmail } from './filas.js';
+import { comVocabulario, vocabulario } from './vocabulario.js';
 
 export const CHAVES_MODELO_EMAIL = [
   'boas_vindas',
@@ -19,6 +20,7 @@ export const CHAVES_MODELO_EMAIL = [
   'conta_sera_apagada',
   'whatsapp_caiu',
   'etapa_parada',
+  'relatorio_mensal',
 ] as const;
 export type ChaveModeloEmail = (typeof CHAVES_MODELO_EMAIL)[number];
 
@@ -33,19 +35,37 @@ export interface DefinicaoModeloEmail {
   nome: string;
   quando: string;
   variaveis: readonly string[];
+  /**
+   * Texto padrão. As palavras do ramo vão entre colchetes ([[profissionais]], [[da estabelecimento]])
+   * e saem conforme o tipo de negócio da conta (vocabulario.ts).
+   */
   padrao: TextoModeloEmail;
+  /** Texto padrão do Bot de WhatsApp (Licença Atendimento): sem comanda, comissão nem lucro. */
+  padraoBot?: TextoModeloEmail;
+}
+
+/** De quem é o e-mail: muda as palavras do texto e, no Bot de WhatsApp, o texto padrão. */
+export interface RamoDoEmail {
+  segmento?: string | null | undefined;
+  licenca?: string | null | undefined;
 }
 
 // Corpo: parágrafos separados por linha em branco; linhas começando com "- " viram lista.
 export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEmail>> = {
   boas_vindas: {
     nome: 'Boas-vindas do cadastro',
-    quando: 'Logo depois que a barbearia se cadastra pelo site.',
+    quando: 'Logo depois que o negócio se cadastra pelo site.',
     variaveis: ['nome', 'conta', 'dias', 'data'],
     padrao: {
       assunto: 'Bem-vindo ao Pente Fino, {{nome}}! Seu teste grátis começou',
       corpo:
-        'Olá, {{nome}}!\n\nA conta da {{conta}} está criada e o teste grátis já começou: são {{dias}} dias com tudo liberado, até {{data}}, sem cartão de crédito.\n\nPrimeiro, confirme o seu e-mail pelo botão abaixo: é o que libera a agenda, os convites da equipe e o WhatsApp.\n\nPara ver resultado já na primeira semana, comece por aqui:\n- Cadastre seus serviços e preços (a configuração guiada leva uns 5 minutos)\n- Convide os barbeiros: cada um lança os próprios atendimentos pelo celular\n- Ligue o link de agendamento para os clientes marcarem sozinhos\n\nNo fim do dia, o painel mostra quanto entrou e, principalmente, quanto sobrou: o lucro real por serviço, por barbeiro e por unidade.\n\nBons atendimentos!',
+        'Olá, {{nome}}!\n\nA conta {{conta}} está criada e o teste grátis já começou: são {{dias}} dias com tudo liberado, até {{data}}, sem cartão de crédito.\n\nPrimeiro, confirme o seu e-mail pelo botão abaixo: é o que libera a agenda, os convites da equipe e o WhatsApp.\n\nPara ver resultado já na primeira semana, comece por aqui:\n- Cadastre seus serviços e preços (a configuração guiada leva uns 5 minutos)\n- Convide a equipe: cada [[profissional]] lança o próprio trabalho pelo celular\n- Ligue o link de agendamento: [[os clientes]] marcam sem ligar para você\n\nNo fim do dia, o painel mostra quanto entrou e, principalmente, quanto sobrou: o lucro real por serviço, por [[profissional]] e por unidade.\n\nBom trabalho!',
+      botao: 'Confirmar e-mail e começar',
+    },
+    padraoBot: {
+      assunto: 'Bem-vindo ao Pente Fino, {{nome}}! Seu teste grátis começou',
+      corpo:
+        'Olá, {{nome}}!\n\nA conta {{conta}} está criada e o teste grátis do bot de WhatsApp já começou: são {{dias}} dias, até {{data}}, sem cartão de crédito.\n\nPrimeiro, confirme o seu e-mail pelo botão abaixo: é o que libera a conexão com o WhatsApp.\n\nPara o bot começar a atender ainda hoje:\n- Conecte o número lendo o QR Code com o celular do negócio\n- Confira o menu: produtos e preços, pedido ou orçamento, endereço e atendente\n- Mande uma mensagem de outro celular e veja a resposta chegar\n\nQuando o cliente pedir uma pessoa, a conversa aparece em Conversas para você assumir.\n\nBom trabalho!',
       botao: 'Confirmar e-mail e começar',
     },
   },
@@ -56,7 +76,13 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     padrao: {
       assunto: 'Confirme seu e-mail no Pente Fino',
       corpo:
-        'Olá, {{nome}}!\n\nFalta só confirmar o seu e-mail para liberar a agenda, os convites da equipe e o WhatsApp da barbearia.\n\nÉ só tocar no botão abaixo. O link vale até {{validade}}.\n\nNão criou uma conta no Pente Fino? Pode ignorar este e-mail.',
+        'Olá, {{nome}}!\n\nFalta só confirmar o seu e-mail para liberar a agenda, os convites da equipe e o WhatsApp [[da estabelecimento]].\n\nÉ só tocar no botão abaixo. O link vale até {{validade}}.\n\nNão criou uma conta no Pente Fino? Pode ignorar este e-mail.',
+      botao: 'Confirmar meu e-mail',
+    },
+    padraoBot: {
+      assunto: 'Confirme seu e-mail no Pente Fino',
+      corpo:
+        'Olá, {{nome}}!\n\nFalta só confirmar o seu e-mail para conectar o WhatsApp e ligar o bot.\n\nÉ só tocar no botão abaixo. O link vale até {{validade}}.\n\nNão criou uma conta no Pente Fino? Pode ignorar este e-mail.',
       botao: 'Confirmar meu e-mail',
     },
   },
@@ -65,9 +91,15 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Na venda presencial: o dono cria a senha.',
     variaveis: ['nome', 'conta', 'vendedor', 'validade'],
     padrao: {
-      assunto: 'A {{conta}} já está no Pente Fino: crie sua senha',
+      assunto: '{{conta}} já está no Pente Fino: crie sua senha',
       corpo:
-        'Olá, {{nome}}!\n\nQue bom ter a {{conta}} com a gente. {{vendedor}} já deixou sua conta pronta no Pente Fino, o sistema que mostra quanto sobra de verdade em cada atendimento.\n\nFalta só um passo: crie sua senha pelo botão abaixo. Em seguida, a configuração guiada ajuda a cadastrar serviços, preços e equipe em poucos minutos.\n\nEste link é pessoal e vale até {{validade}}.',
+        'Olá, {{nome}}!\n\nQue bom ter você e {{conta}} com a gente. {{vendedor}} já deixou sua conta pronta no Pente Fino, o sistema que mostra quanto sobra de verdade em cada atendimento.\n\nFalta só um passo: crie sua senha pelo botão abaixo. Em seguida, a configuração guiada ajuda a cadastrar serviços, preços e equipe em poucos minutos.\n\nEste link é pessoal e vale até {{validade}}.',
+      botao: 'Criar minha senha',
+    },
+    padraoBot: {
+      assunto: '{{conta}} já está no Pente Fino: crie sua senha',
+      corpo:
+        'Olá, {{nome}}!\n\nQue bom ter você e {{conta}} com a gente. {{vendedor}} já deixou sua conta pronta no Pente Fino, o bot que atende os seus clientes no WhatsApp.\n\nFalta só um passo: crie sua senha pelo botão abaixo. Depois é conectar o número pelo QR Code e conferir o menu do bot.\n\nEste link é pessoal e vale até {{validade}}.',
       botao: 'Criar minha senha',
     },
   },
@@ -76,9 +108,15 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Quando o dono ou o gestor convida alguém para a equipe.',
     variaveis: ['nome', 'conta', 'convidadoPor', 'validade'],
     padrao: {
-      assunto: '{{convidadoPor}} convidou você para a equipe da {{conta}}',
+      assunto: '{{convidadoPor}} convidou você para a equipe: {{conta}}',
       corpo:
-        'Olá, {{nome}}!\n\n{{convidadoPor}} convidou você para fazer parte da equipe da {{conta}} no Pente Fino.\n\nCom ele, você:\n- Vê a agenda do dia direto no celular\n- Lança os atendimentos em poucos toques\n- Acompanha suas comissões em tempo real, sem fazer conta no fim do mês\n\nCrie sua senha pelo botão abaixo para começar. O convite vale até {{validade}}.',
+        'Olá, {{nome}}!\n\n{{convidadoPor}} convidou você para usar o Pente Fino com a equipe ({{conta}}).\n\nCom ele, você:\n- Vê a agenda do dia direto no celular\n- Lança [[os atendimentos]] em poucos toques\n- Acompanha suas comissões em tempo real, sem fazer conta no fim do mês\n\nCrie sua senha pelo botão abaixo para começar. O convite vale até {{validade}}.',
+      botao: 'Aceitar convite',
+    },
+    padraoBot: {
+      assunto: '{{convidadoPor}} convidou você para a equipe: {{conta}}',
+      corpo:
+        'Olá, {{nome}}!\n\n{{convidadoPor}} convidou você para usar o Pente Fino com a equipe ({{conta}}).\n\nCom ele, você:\n- Vê as conversas do WhatsApp num lugar só\n- Assume o atendimento quando o cliente pede uma pessoa\n- Responde pelo computador ou pelo celular\n\nCrie sua senha pelo botão abaixo para começar. O convite vale até {{validade}}.',
       botao: 'Aceitar convite',
     },
   },
@@ -100,7 +138,7 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     padrao: {
       assunto: 'Sua senha do Pente Fino foi alterada',
       corpo:
-        'Olá, {{nome}}!\n\nA senha da sua conta foi alterada em {{data}}. Por segurança, encerramos as outras sessões abertas.\n\nSe foi você, está tudo certo e não precisa fazer nada.\n\nNão reconhece essa alteração? Use "Esqueci minha senha" na tela de entrada para criar uma nova agora e avise o dono da barbearia.',
+        'Olá, {{nome}}!\n\nA senha da sua conta foi alterada em {{data}}. Por segurança, encerramos as outras sessões abertas.\n\nSe foi você, está tudo certo e não precisa fazer nada.\n\nNão reconhece essa alteração? Use "Esqueci minha senha" na tela de entrada para criar uma nova agora e avise quem cuida da conta [[na estabelecimento]].',
       botao: null,
     },
   },
@@ -109,10 +147,16 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: '3 dias antes de o teste grátis acabar.',
     variaveis: ['nome', 'conta', 'dias', 'data'],
     padrao: {
-      assunto: 'Faltam {{dias}} dias do seu teste: continue com a {{conta}} sem parar',
+      assunto: 'Faltam {{dias}} dias do seu teste: continue sem parar',
       corpo:
-        'Olá, {{nome}}!\n\nO teste grátis da {{conta}} termina em {{data}}. Para a agenda, as comandas, as comissões e o relatório de lucro seguirem funcionando normalmente, escolha um plano antes dessa data.\n\nAssinando agora, você mantém:\n- Tudo o que já foi lançado: clientes, atendimentos, caixa e histórico\n- A agenda e o link de agendamento funcionando para os seus clientes\n- O lucro real por serviço, barbeiro e unidade, todos os dias\n\nSe preferir esperar, nada se perde: depois do teste o sistema fica disponível para consulta até você escolher um plano.',
+        'Olá, {{nome}}!\n\nO teste grátis da conta {{conta}} termina em {{data}}. Para a agenda, as comandas, as comissões e o relatório de lucro seguirem funcionando normalmente, escolha um plano antes dessa data.\n\nAssinando agora, você mantém:\n- Tudo o que já foi lançado: [[clientes]], [[atendimentos]], caixa e histórico\n- A agenda e o link de agendamento funcionando para [[os clientes]]\n- O lucro real por serviço, [[profissional]] e unidade, todos os dias\n\nSe preferir esperar, nada se perde: depois do teste o sistema fica disponível para consulta até você escolher um plano.',
       botao: 'Escolher meu plano',
+    },
+    padraoBot: {
+      assunto: 'Faltam {{dias}} dias do seu teste: continue sem parar',
+      corpo:
+        'Olá, {{nome}}!\n\nO teste grátis da conta {{conta}} termina em {{data}}. Para o bot continuar respondendo os seus clientes no WhatsApp, assine antes dessa data.\n\nAssinando agora, você mantém:\n- O número conectado e o menu do jeito que você deixou\n- As conversas e os contatos guardados\n- As respostas automáticas e os avisos saindo sozinhos\n\nSe preferir esperar, nada se perde: depois do teste o bot para de responder e o sistema fica disponível para consulta até você assinar.',
+      botao: 'Assinar',
     },
   },
   cobranca_aviso: {
@@ -120,9 +164,9 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Cobrança manual: 7 dias antes do vencimento.',
     variaveis: ['nome', 'conta', 'vencimento', 'valor'],
     padrao: {
-      assunto: 'Lembrete: a mensalidade da {{conta}} vence em {{vencimento}}',
+      assunto: 'Lembrete: sua mensalidade vence em {{vencimento}} ({{conta}})',
       corpo:
-        'Olá, {{nome}}!\n\nPassando para lembrar que a próxima mensalidade da {{conta}} no Pente Fino vence em {{vencimento}}, no valor de {{valor}}.\n\nO pagamento pode ser feito com quem fez a sua venda, por Pix, dinheiro ou cartão. Assim que ele for registrado, você recebe a confirmação por e-mail.\n\nCom 5 dias de atraso, o sistema passa a funcionar só para consulta até a regularização.',
+        'Olá, {{nome}}!\n\nPassando para lembrar que a próxima mensalidade da conta {{conta}} no Pente Fino vence em {{vencimento}}, no valor de {{valor}}.\n\nO pagamento pode ser feito com quem fez a sua venda, por Pix, dinheiro ou cartão. Assim que ele for registrado, você recebe a confirmação por e-mail.\n\nCom 5 dias de atraso, o sistema passa a funcionar só para consulta até a regularização.',
       botao: null,
     },
   },
@@ -131,9 +175,9 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'No dia seguinte ao vencimento sem pagamento.',
     variaveis: ['nome', 'conta', 'vencimento', 'valor'],
     padrao: {
-      assunto: 'Mensalidade da {{conta}} em aberto desde {{vencimento}}',
+      assunto: 'Mensalidade em aberto desde {{vencimento}} ({{conta}})',
       corpo:
-        'Olá, {{nome}}!\n\nNão identificamos o pagamento da mensalidade da {{conta}}, no valor de {{valor}}, que venceu em {{vencimento}}. Se você já pagou, pode desconsiderar este aviso.\n\nPara não interromper a agenda e os lançamentos da equipe, regularize em até 5 dias após o vencimento. Depois disso, o sistema fica disponível só para consulta até o pagamento.\n\nSeus dados continuam guardados com segurança.',
+        'Olá, {{nome}}!\n\nNão identificamos o pagamento da mensalidade da conta {{conta}}, no valor de {{valor}}, que venceu em {{vencimento}}. Se você já pagou, pode desconsiderar este aviso.\n\nPara o sistema não parar, regularize em até 5 dias após o vencimento. Depois disso, o sistema fica disponível só para consulta até o pagamento.\n\nSeus dados continuam guardados com segurança.',
       botao: 'Ver minha assinatura',
     },
   },
@@ -142,9 +186,9 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Quando uma mensalidade é paga (Asaas ou registrada pela administração).',
     variaveis: ['nome', 'conta', 'valor', 'periodo'],
     padrao: {
-      assunto: 'Pagamento confirmado: a {{conta}} está em dia',
+      assunto: 'Pagamento confirmado: {{conta}} está em dia',
       corpo:
-        'Olá, {{nome}}!\n\nConfirmamos o recebimento de {{valor}} referente à mensalidade da {{conta}}, período de {{periodo}}.\n\nSua assinatura está em dia. Obrigado pela confiança, e bons atendimentos!',
+        'Olá, {{nome}}!\n\nConfirmamos o recebimento de {{valor}} referente à mensalidade da conta {{conta}}, período de {{periodo}}.\n\nSua assinatura está em dia. Obrigado pela confiança, e bom trabalho!',
       botao: null,
     },
   },
@@ -154,9 +198,9 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
       'No dia seguinte ao fim do teste sem pagamento e no dia em que a fatura vencida passa da tolerância (o bot e as mensagens automáticas param).',
     variaveis: ['nome', 'conta', 'motivo'],
     padrao: {
-      assunto: 'A {{conta}} está só para consulta: o bot do WhatsApp parou',
+      assunto: '{{conta}} está só para consulta: o bot do WhatsApp parou',
       corpo:
-        'Olá, {{nome}}!\n\n{{motivo}} Por isso a {{conta}} ficou só para consulta no Pente Fino.\n\nEnquanto isso:\n- O bot do WhatsApp não responde os seus clientes\n- Lembretes, retorno, aniversário e avisos automáticos não saem\n- A equipe consegue consultar, mas não lançar\n\nAssim que o pagamento for feito, tudo volta a funcionar na hora. Seus dados continuam guardados.',
+        'Olá, {{nome}}!\n\n{{motivo}} Por isso a conta {{conta}} ficou só para consulta no Pente Fino.\n\nEnquanto isso:\n- O bot do WhatsApp não responde [[os clientes]]\n- Lembretes, retorno, aniversário e avisos automáticos não saem\n- A equipe consegue consultar, mas não lançar\n\nAssim que o pagamento for feito, tudo volta a funcionar na hora. Seus dados continuam guardados.',
       botao: 'Ver minha assinatura',
     },
   },
@@ -165,9 +209,9 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Cadastro pelo site sem confirmar o e-mail: 2 dias antes de a conta ser apagada.',
     variaveis: ['nome', 'conta', 'data'],
     padrao: {
-      assunto: 'Confirme seu e-mail para não perder a {{conta}}',
+      assunto: 'Confirme seu e-mail para não perder a conta {{conta}}',
       corpo:
-        'Olá, {{nome}}!\n\nVocê criou a conta da {{conta}} no Pente Fino, mas o e-mail ainda não foi confirmado. Contas sem confirmação são apagadas em {{data}}, para proteger o sistema de cadastros falsos.\n\nPara manter a conta, entre no Pente Fino e toque em "Reenviar e-mail" no aviso do topo; depois é só abrir o link que chega na sua caixa de entrada.\n\nNão criou essa conta? Pode ignorar: ela sai sozinha.',
+        'Olá, {{nome}}!\n\nVocê criou a conta {{conta}} no Pente Fino, mas o e-mail ainda não foi confirmado. Contas sem confirmação são apagadas em {{data}}, para proteger o sistema de cadastros falsos.\n\nPara manter a conta, entre no Pente Fino e toque em "Reenviar e-mail" no aviso do topo; depois é só abrir o link que chega na sua caixa de entrada.\n\nNão criou essa conta? Pode ignorar: ela sai sozinha.',
       botao: 'Entrar e confirmar',
     },
   },
@@ -176,9 +220,9 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Conta cancelada ou com o teste vencido sem pagamento: 15 e 3 dias antes de apagar.',
     variaveis: ['nome', 'conta', 'dias', 'data'],
     padrao: {
-      assunto: 'Os dados da {{conta}} serão apagados em {{dias}} dias',
+      assunto: 'Os dados da conta {{conta}} serão apagados em {{dias}} dias',
       corpo:
-        'Olá, {{nome}}!\n\nA conta da {{conta}} no Pente Fino está parada, e pela nossa política de privacidade os dados de contas paradas são apagados 90 dias depois. A exclusão está marcada para {{data}}.\n\nO que sai: clientes, agenda, comandas, caixa, equipe e conversas do WhatsApp. Depois disso não dá para recuperar.\n\nQuer continuar usando? Entre e escolha um plano, ou responda este e-mail. Se quiser guardar alguma informação, baixe os relatórios antes da data.',
+        'Olá, {{nome}}!\n\nA conta {{conta}} no Pente Fino está parada, e pela nossa política de privacidade os dados de contas paradas são apagados 90 dias depois. A exclusão está marcada para {{data}}.\n\nO que sai: [[clientes]], agenda, comandas, caixa, equipe e conversas do WhatsApp. Depois disso não dá para recuperar.\n\nQuer continuar usando? Entre e escolha um plano, ou responda este e-mail. Se quiser guardar alguma informação, baixe os relatórios antes da data.',
       botao: 'Entrar no Pente Fino',
     },
   },
@@ -187,22 +231,33 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     quando: 'Quando o WhatsApp de uma unidade cai sozinho (o bot para de responder).',
     variaveis: ['nome', 'conta', 'unidade', 'data'],
     padrao: {
-      assunto: 'O WhatsApp da {{unidade}} desconectou: o bot parou de responder',
+      assunto: 'O WhatsApp desconectou ({{unidade}}): o bot parou de responder',
       corpo:
-        'Olá, {{nome}}!\n\nO WhatsApp da unidade {{unidade}} ({{conta}}) desconectou em {{data}}. Enquanto ele estiver fora, o bot não responde os clientes, os lembretes de horário não saem e a pesquisa de avaliação fica parada.\n\nPara voltar, abra a tela Bot no Pente Fino e leia o QR Code com o celular da barbearia (WhatsApp → Aparelhos conectados → Conectar um aparelho).\n\nIsso costuma acontecer quando o celular fica muito tempo sem internet, sem bateria ou quando o aparelho é desconectado no próprio WhatsApp.',
+        'Olá, {{nome}}!\n\nO WhatsApp da unidade {{unidade}} ({{conta}}) desconectou em {{data}}. Enquanto ele estiver fora, o bot não responde [[os clientes]] e nenhuma mensagem automática sai.\n\nPara voltar, abra a tela Bot no Pente Fino e leia o QR Code com o celular [[da estabelecimento]] (WhatsApp → Aparelhos conectados → Conectar um aparelho).\n\nIsso costuma acontecer quando o celular fica muito tempo sem internet, sem bateria ou quando o aparelho é desconectado no próprio WhatsApp.',
       botao: 'Reconectar o WhatsApp',
     },
   },
   etapa_parada: {
     nome: 'Ajuda com o próximo passo',
-    quando:
-      'Quando a barbearia fica 3 dias parada na mesma etapa da configuração (uma vez por etapa).',
+    quando: 'Quando a conta fica 3 dias parada na mesma etapa da configuração (uma vez por etapa).',
     variaveis: ['nome', 'conta', 'passo', 'porque'],
     padrao: {
       assunto: '{{nome}}, falta pouco: {{passo}}',
       corpo:
-        'Olá, {{nome}}!\n\nVimos que a {{conta}} ainda não fez este passo no Pente Fino: {{passo}}.\n\n{{porque}}\n\nLeva poucos minutos e o botão abaixo leva direto para a tela certa. Se travou em alguma coisa, é só responder este e-mail que a gente ajuda.',
+        'Olá, {{nome}}!\n\nVimos que falta este passo na conta {{conta}}: {{passo}}.\n\n{{porque}}\n\nLeva poucos minutos e o botão abaixo leva direto para a tela certa. Se travou em alguma coisa, é só responder este e-mail que a gente ajuda.',
       botao: 'Fazer agora',
+    },
+  },
+  relatorio_mensal: {
+    nome: 'Relatório do mês',
+    quando:
+      'No dia 1º, com o PDF do mês anterior, para o dono que prefere e-mail ou está sem o assistente no WhatsApp.',
+    variaveis: ['nome', 'conta', 'mes', 'frases'],
+    padrao: {
+      assunto: 'Relatório de {{mes}} · {{conta}}',
+      corpo:
+        'Olá, {{nome}}!\n\n{{mes}} fechou em {{conta}}. O que mais mudou contra o mês anterior:\n{{frases}}\n\nO relatório completo está no PDF em anexo.\n\nPara receber pelo WhatsApp ou parar de receber, vá em Perfil → Avisos.',
+      botao: 'Ver no painel',
     },
   },
 };
@@ -223,6 +278,8 @@ export const EXEMPLO_VARIAVEIS: Readonly<Record<string, string>> = {
   passo: 'Cadastrar os serviços com preço',
   porque: 'Sem preço não tem agenda nem lucro.',
   motivo: 'O teste grátis terminou ontem sem um plano escolhido.',
+  mes: 'Novembro de 2026',
+  frases: '- Faturamento subiu 12%\n- Faltas caíram 3 p.p.',
 };
 
 const textoModeloSchema = z.object({
@@ -266,13 +323,22 @@ export function lerModelosEmail(
 const preencher = (t: string, vars: Readonly<Record<string, string>>) =>
   t.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, v: string) => vars[v] ?? '');
 
-/** Assunto, parágrafos e botão do e-mail, com o texto personalizado ou o padrão. */
+/** Assunto, parágrafos e botão, com o texto personalizado ou o padrão, nas palavras do ramo. */
 export function emailDoModelo(
   chave: ChaveModeloEmail,
   personalizado: TextoModeloEmail | undefined,
   vars: Readonly<Record<string, string>>,
+  ramo: RamoDoEmail = {},
 ): { assunto: string; paragrafos: string[]; botao: string | null } {
-  const t = personalizado ?? MODELOS_EMAIL[chave].padrao;
+  const { padrao, padraoBot } = MODELOS_EMAIL[chave];
+  const bruto = personalizado ?? (ramo.licenca === 'atendimento' && padraoBot ? padraoBot : padrao);
+  // O vocabulário entra antes das variáveis: nome de pessoa ou de negócio nunca é trocado.
+  const v = vocabulario(ramo.segmento);
+  const t = {
+    assunto: comVocabulario(bruto.assunto, v),
+    corpo: comVocabulario(bruto.corpo, v),
+    botao: bruto.botao === null ? null : comVocabulario(bruto.botao, v),
+  };
   return {
     assunto: preencher(t.assunto, vars),
     paragrafos: preencher(t.corpo, vars)
@@ -311,7 +377,7 @@ function blocoHtml(p: string): string {
     .join('')}</table>`;
 }
 
-export interface OpcoesEmail {
+export interface OpcoesEmail extends RamoDoEmail {
   /** Endereço do site (logo e rodapé). Sem ele, o e-mail sai sem a imagem da logo. */
   site?: string | undefined;
 }
@@ -355,7 +421,7 @@ ${
 <p style="font-size:16px;line-height:1.6;margin:8px 0 20px">Equipe Pente Fino</p>
 </td></tr>
 <tr><td style="background:#ffffff;border-top:1px solid #e4e4e7;border-radius:0 0 10px 10px;padding:16px 28px 22px">
-<p style="font-size:12px;line-height:1.5;color:${COR.suave};margin:0">Pente Fino · Gestão de barbearia que mostra o lucro real${site ? `<br><a href="${escapar(site)}" style="color:${COR.suave}">${escapar(site.replace(/^https?:\/\//, ''))}</a>` : ''}</p>
+<p style="font-size:12px;line-height:1.5;color:${COR.suave};margin:0">Pente Fino · Gestão e atendimento no WhatsApp para o seu negócio${site ? `<br><a href="${escapar(site)}" style="color:${COR.suave}">${escapar(site.replace(/^https?:\/\//, ''))}</a>` : ''}</p>
 <p style="font-size:12px;line-height:1.5;color:${COR.suave};margin:8px 0 0">Você recebeu este e-mail porque tem uma conta no Pente Fino.</p>
 </td></tr>
 </table></td></tr></table></body></html>`;
@@ -371,7 +437,7 @@ export function emailPronto(
   link?: string,
   opcoes: OpcoesEmail = {},
 ): TrabalhoEmail {
-  const e = emailDoModelo(chave, personalizados[chave], vars);
+  const e = emailDoModelo(chave, personalizados[chave], vars, opcoes);
   return {
     ...montarEmail(
       para,
@@ -405,7 +471,7 @@ export function emailDeTeste(
   return { ...e, assunto: `[Teste] ${e.assunto}` };
 }
 
-/** E-mails que, se não saem, travam a conversão (a barbearia não confirma o cadastro). */
+/** E-mails que, se não saem, travam a conversão (o negócio não confirma o cadastro). */
 export const EMAILS_CRITICOS: readonly ChaveModeloEmail[] = ['boas_vindas', 'confirmar_email'];
 
 /** Como a administração vê um modelo. */

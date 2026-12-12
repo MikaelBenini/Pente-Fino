@@ -7,6 +7,17 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (12/12/2026)
+
+- **Relatório do mês no dia 1º, para quem quiser receber:** em Perfil → Avisos, o dono escolhe receber pelo WhatsApp ou por e-mail o PDF do mês que acabou, com até três frases do que melhorou e piorou. Vem desligado.
+- **Raio-X da semana, para quem quiser receber:** às segundas, no WhatsApp, quanto entrou e sobrou, o serviço que mais deu lucro, onde vazou (faltas, descontos, extras) e o destaque da equipe. Vem desligado; precisa do Assistente no WhatsApp ligado.
+- **Unidades lado a lado no PDF e na planilha** do relatório do mês, com a melhor de cada indicador marcada (Premium, com a rede inteira).
+
+### Melhorado (12/12/2026)
+
+- **E-mails do sistema nas palavras de cada ramo:** salão, clínica, estúdio e os outros não leem mais "barbearia" e "barbeiro", e quem assina só o Bot de WhatsApp recebe boas-vindas, convite e fim do teste sobre o bot. Na administração, "Ver como chega para" mostra o e-mail de cada ramo.
+- **Convite de retorno pela unidade que o cliente mais frequenta**, e não mais pela da última visita.
+
 ### Melhorado (site, 12/12/2026)
 
 - **Recursos com tudo o que o sistema já faz:** Pix e cartão conferidos, lançamento rápido, fluxo de caixa de três meses, saúde dos clientes, quanto cobrar, arquivo para o contador, menu do bot desenhado como conversa, foto e PDF na resposta, perguntar e guardar, aviso de atraso, avisos no celular, entrar com a digital e busca rápida. Os principais também na página da barbearia, na inicial e nas páginas de busca.

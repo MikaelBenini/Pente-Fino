@@ -11,6 +11,11 @@ export const FILA_WHATSAPP_ENTRADA = 'whatsapp-entrada';
  */
 export const FILA_WHATSAPP_ROTINAS = 'whatsapp-rotinas';
 /**
+ * Relatório do mês (dia 1º) e raio-X da semana (segunda) para o dono. Única fila que a API consome:
+ * o cálculo e o PDF do relatório moram lá; o worker só dispara, uma vez por conta.
+ */
+export const FILA_RELATORIOS = 'relatorios';
+/**
  * Fase 4 (ADR 0020): respostas da IA do bot. Fila própria: a chamada ao provedor leva segundos e não
  * pode segurar as mensagens das outras barbearias.
  */
@@ -77,6 +82,7 @@ export const ROTINAS_WORKER = [
   { rotina: 'avisos', nome: 'Central de avisos e lembretes perdidos', prazoMin: 45 },
   { rotina: 'automacoes', nome: 'Automações (retorno e aniversário)', prazoMin: 24 * 60 + 30 },
   { rotina: 'cobranca_manual', nome: 'Avisos da assinatura', prazoMin: 24 * 60 + 30 },
+  { rotina: 'relatorios', nome: 'Relatório do mês e raio-X da semana', prazoMin: 24 * 60 + 30 },
   { rotina: 'limpeza', nome: 'Limpeza de dados', prazoMin: 24 * 60 + 30 },
   { rotina: 'despesas_fixas', nome: 'Despesas que repetem todo mês', prazoMin: 24 * 60 + 30 },
   { rotina: 'instagram_tokens', nome: 'Renovação dos tokens do Instagram', prazoMin: 24 * 60 + 30 },
@@ -256,6 +262,19 @@ export interface RotinaCobrancaManual {
   tipo: 'cobranca_manual';
 }
 
+/** Rotina diária que dispara o relatório do mês (dia 1º) e o raio-X da semana (segunda). */
+export interface RotinaDosRelatorios {
+  tipo: 'relatorios';
+}
+
+/** Um relatório de uma conta para os donos dela (fila `relatorios`). */
+export interface TrabalhoRelatorio {
+  tipo: 'mensal' | 'semanal';
+  contaId: string;
+  /** Dia do disparo (AAAA-MM-DD, São Paulo): dele saem o mês ou a semana. */
+  dia: string;
+}
+
 export type TrabalhoWhatsappEntrada =
   | EventoWhatsapp
   | EnvioDoPainel
@@ -271,7 +290,8 @@ export type TrabalhoWhatsappEntrada =
   | HorarioMudou
   | HorarioCancelado
   | RotinaDosAvisos
-  | RotinaCobrancaManual;
+  | RotinaCobrancaManual
+  | RotinaDosRelatorios;
 
 /** Uma mensagem já gravada (tabela mensagem) esperando a vez de sair. */
 export interface TrabalhoWhatsappSaida {
@@ -289,6 +309,8 @@ export interface TrabalhoEmail {
   html?: string;
   /** Modelo que gerou o e-mail (chave de modelos-email.ts): a Saúde do sistema mostra o nome. */
   modelo?: string;
+  /** Arquivos pequenos anexados (o PDF do relatório do mês), em base64. */
+  anexos?: { nome: string; tipo: string; base64: string }[];
 }
 
 /** Eventos de domínio (docs/documentacao-do-produto.md, seção 5). */

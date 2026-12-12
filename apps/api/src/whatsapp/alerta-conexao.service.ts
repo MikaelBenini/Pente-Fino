@@ -31,6 +31,7 @@ export class AlertaConexaoService {
       for (const n of r.notificacoes) await this.filas.notificacoes.add('aviso', n);
       for (const d of r.donos)
         await this.emails.whatsappCaiu({
+          contaId,
           para: d.email,
           nome: d.nome,
           conta: r.conta,

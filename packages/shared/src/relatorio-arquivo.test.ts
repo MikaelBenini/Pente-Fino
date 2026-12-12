@@ -7,6 +7,7 @@ import {
   textoDaVariacao,
 } from './relatorio-arquivo.js';
 import type { BarbeiroDoMes, NumerosDoMes, RelatorioDoMes } from './relatorio.js';
+import { destaquesDaRede, totalDaRede } from './rede.js';
 
 const numeros = (x: Partial<NumerosDoMes> = {}): NumerosDoMes => ({
   faturamento: 1_000_000,
@@ -133,6 +134,46 @@ describe('relatório do mês em arquivo', () => {
     expect(ana[col('Pontos fortes')]).toContain('Ticket');
     expect(t.linhas[1]![col('vs. mês anterior')]).toBe('novo');
     expect(t.linhas[1]![col('Lucro que gera (R$)')]).toBe('1.300,00'); // 4.000 − 300 − 2.400
+  });
+
+  it('rede inteira com 2 unidades: a tabela lado a lado, a melhor marcada e o total', () => {
+    const unidade = (
+      unidadeId: string,
+      nome: string,
+      faturamento: number,
+      nota: number | null,
+    ) => ({
+      unidadeId,
+      unidade: nome,
+      faturamento,
+      lucro: faturamento / 2,
+      clientes: 100,
+      ticketMedio: faturamento / 100,
+      ocupacao: { disponivelMin: 1000, agendadoMin: 500, fracao: 0.5 },
+      nota: { media: nota, respostas: nota === null ? 0 : 10 },
+      retorno: { atendidos: 10, voltaramNoPrazo: 5, taxa: 0.5 },
+    });
+    const unidades = [unidade('a', 'Centro', 800_000, 4.8), unidade('b', 'Norte', 400_000, null)];
+    const rede = {
+      de: '2026-10-01',
+      ate: '2026-10-31',
+      unidades,
+      rede: totalDaRede(unidades),
+      destaques: destaquesDaRede(unidades),
+    };
+    const achar = (verLucro: boolean, r: typeof rede | null = rede) =>
+      relatorioEmArquivo(relatorio({ verLucro }), {
+        ...contexto,
+        unidade: null,
+        rede: r,
+      }).tabelas.find((t) => t.titulo === 'Unidades lado a lado');
+    const t = achar(true)!;
+    expect(t.linhas[0]!.slice(0, 2)).toEqual(['Centro', '8.000,00 (melhor)']);
+    expect(t.linhas[1]).toContain('—'); // sem nota
+    expect(t.linhas[2]!.slice(0, 3)).toEqual(['Total da rede', '12.000,00', '6.000,00']);
+    expect(achar(false)!.colunas.map((c) => c.titulo)).not.toContain('Lucro (R$)');
+    expect(achar(true, null)).toBeUndefined();
+    expect(achar(true, { ...rede, unidades: [unidades[0]!] })).toBeUndefined();
   });
 
   it('sem lucro real no plano, nenhuma coluna de lucro', () => {

@@ -5,6 +5,7 @@ import {
   DIAS_GUARDA,
   decidirLimpezaDaConta,
   emailPronto,
+  type RamoDoEmail,
   formatarData,
   LOTE_LIMPEZA,
   type ChaveModeloEmail,
@@ -133,6 +134,8 @@ export interface ContaNaLimpeza {
   donos: { nome: string; email: string }[];
   /** Admin U9: quando sairia pela regra (null = fica). */
   prevista: { motivo: MotivoApagarConta; apagaEm: string } | null;
+  /** Tipo de negócio e licença: o e-mail sai nas palavras do ramo. */
+  ramo: RamoDoEmail;
 }
 
 /** Lê a conta e decide (avisar, apagar ou manter) com a regra de `decidirLimpezaDaConta`. */
@@ -170,7 +173,13 @@ export async function situacaoDaContaNaLimpeza(
       : clubeOnline > 0
         ? `${clubeOnline} assinatura(s) do clube online ativa(s) no Asaas: cancele antes.`
         : null;
-    return { decisao, retencao, donos, prevista: dataDeApagarConta(dados, agora) };
+    return {
+      decisao,
+      retencao,
+      donos,
+      prevista: dataDeApagarConta(dados, agora),
+      ramo: { segmento: conta.segmento, licenca: conta.licenca },
+    };
   });
 }
 
@@ -196,7 +205,7 @@ export function avisosDeExclusao(
       opcoes.modelos ?? {},
       { nome: d.nome.split(' ')[0] ?? d.nome, conta, dias: String(dias), data },
       link,
-      { site: opcoes.appUrl },
+      { site: opcoes.appUrl, ...c.ramo },
     ),
   );
 }

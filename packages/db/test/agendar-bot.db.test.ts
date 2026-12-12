@@ -1282,6 +1282,46 @@ describe('automações: retorno e aniversário', () => {
     });
   });
 
+  it('convite de retorno sai pela unidade que o cliente mais frequenta, não pela da última visita', async () => {
+    const tel7 = '5511988880007';
+    const id = await cliente(tel7);
+    await visita(id, '2026-10-20', '13:00'); // a última, na unidade de sempre do teste
+    const outra = await naMinhaConta(async (tx) => {
+      const u = await tx.unidade.create({ data: { nome: 'Bairro Novo' } });
+      await tx.botConexao.create({
+        data: { unidadeId: u.id, instancia: `retorno-${u.id}`, status: 'conectado' },
+      });
+      await tx.mensagem.create({
+        data: {
+          unidadeId: u.id,
+          telefone: tel7,
+          direcao: 'entrada',
+          texto: 'oi',
+          status: 'recebida',
+          criadoEm: new Date('2026-08-01T13:00:00Z'),
+        },
+      });
+      for (const dia of ['2026-08-10', '2026-09-10'])
+        await tx.comanda.create({
+          data: {
+            unidadeId: u.id,
+            profissionalId,
+            clienteId: id,
+            status: 'fechada',
+            fechadaEm: new Date(`${dia}T15:00:00Z`),
+          },
+        });
+      return u.id;
+    });
+    await rodarAutomacoes(prisma, conta, rotina, 'http://app.teste', () => 0);
+    const [m] = await textosPara(tel7);
+    expect(m).toMatchObject({ automacao: 'retorno', unidadeId: outra });
+    await naMinhaConta(async (tx) => {
+      await tx.comanda.deleteMany({ where: { unidadeId: outra } });
+      await tx.unidade.delete({ where: { id: outra } });
+    });
+  });
+
   it('retorno por serviço: o serviço da última visita manda no intervalo (21 dias < costume de 30)', async () => {
     const tel5 = '5511988880005';
     const e = await cliente(tel5);

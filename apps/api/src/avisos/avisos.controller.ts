@@ -14,6 +14,7 @@ import {
   lerPreferenciasAvisos,
   PAPEIS,
   preferenciasAvisosSchema,
+  temRecurso,
   tiposDoPapel,
   funcoesDaConta,
   type CaixaDeAvisos,
@@ -68,20 +69,34 @@ export class AvisosController {
   @Get('preferencias')
   @Papeis(...PAPEIS)
   @ApiOperation({ summary: 'Quais avisos vão para o celular e se o resumo vai por e-mail' })
-  preferencias(): Promise<PreferenciasAvisos & { tipos: TipoAviso[]; profissional: boolean }> {
+  preferencias(): Promise<
+    PreferenciasAvisos & { tipos: TipoAviso[]; profissional: boolean; relatorios: boolean }
+  > {
     const u = Contexto.usuario();
     return this.banco.daConta(async (tx) => {
       const usuario = await tx.usuario.findUniqueOrThrow({ where: { id: u.id } });
       const profissional =
         (await tx.profissional.count({ where: { usuarioId: u.id, ativo: true } })) > 0;
       // O aviso de mensalidade vencida só existe para quem usa o check-in (Fase 1c, A5).
-      const conta = await tx.conta.findFirstOrThrow({ select: { segmento: true, funcoes: true } });
+      const conta = await tx.conta.findFirstOrThrow({
+        select: {
+          segmento: true,
+          funcoes: true,
+          plano: true,
+          licenca: true,
+          automacoesContratadas: true,
+        },
+      });
       const checkin = funcoesDaConta(
         conta.segmento,
         Array.isArray(conta.funcoes) ? (conta.funcoes as string[]) : null,
       ).includes('checkin');
       return {
         profissional,
+        relatorios:
+          conta.licenca !== 'atendimento' &&
+          temRecurso(conta.plano, 'operacao', conta.automacoesContratadas) &&
+          u.papeis.some((p) => p.papel === 'dono'),
         ...lerPreferenciasAvisos(usuario.preferenciasAvisos),
         tipos: tiposDoPapel(u.papeis.map((p) => p.papel)).filter(
           (t) => checkin || t !== 'mensalidade_vencida',

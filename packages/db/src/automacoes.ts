@@ -12,6 +12,7 @@ import {
   deveConvidarRetorno,
   ehAniversario,
   intervaloDeRetorno,
+  unidadeMaisFrequentada,
   lerAutomacoes,
   LIMITE_AUTOMACOES_DIA,
   preencher,
@@ -113,17 +114,25 @@ export async function rodarAutomacoes(
       orderBy: { fechadaEm: 'desc' },
     });
     // retornos: o retorno próprio dos serviços da última visita (ex.: unhas em 21 dias).
+    // porUnidade: visitas em cada unidade, para o convite sair da que o cliente mais frequenta.
     const visitas = new Map<
       string,
-      { unidadeId: string; datas: Date[]; retornos: (number | null)[] }
+      {
+        unidadeId: string;
+        datas: Date[];
+        retornos: (number | null)[];
+        porUnidade: Map<string, number>;
+      }
     >();
     for (const c of fechadas) {
       const v = visitas.get(c.clienteId!) ?? {
         unidadeId: c.unidadeId,
         datas: [],
         retornos: c.itens.map((i) => i.servico?.retornoDias ?? null),
+        porUnidade: new Map<string, number>(),
       };
       v.datas.push(c.fechadaEm!);
+      v.porUnidade.set(c.unidadeId, (v.porUnidade.get(c.unidadeId) ?? 0) + 1);
       visitas.set(c.clienteId!, v);
     }
 
@@ -265,6 +274,16 @@ export async function rodarAutomacoes(
           continue; // no dia do parabéns, não manda o convite de retorno também
         }
       }
+      // Convite pela unidade que o cliente mais frequenta; se o WhatsApp dela não pode mandar
+      // (caiu, ou ele nunca escreveu lá), pela da última visita.
+      const convidar = async (visita: NonNullable<typeof v>) => {
+        const preferida = unidadeMaisFrequentada(visita.porUnidade) ?? visita.unidadeId;
+        if (await enviar(preferida, cliente, 'retorno', 'convite_retorno')) return true;
+        return (
+          preferida !== visita.unidadeId &&
+          (await enviar(visita.unidadeId, cliente, 'retorno', 'convite_retorno'))
+        );
+      };
       if (
         config.retorno &&
         v &&
@@ -275,7 +294,7 @@ export async function rodarAutomacoes(
           temHorarioMarcado: comHorario.has(c.id),
           agora,
         }) &&
-        (await enviar(v.unidadeId, cliente, 'retorno', 'convite_retorno'))
+        (await convidar(v))
       )
         await tx.cliente.update({ where: { id: c.id }, data: { retornoConvidadoEm: agora } });
     }

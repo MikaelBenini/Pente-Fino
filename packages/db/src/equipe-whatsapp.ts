@@ -285,7 +285,17 @@ async function podeMandar(
   aviso: keyof ReturnType<typeof lerAvisosEquipe>,
   agora: Date,
 ) {
-  if (!a.ativo || !a.telefone || !lerAvisosEquipe(a.avisos)[aviso]) return null;
+  if (!lerAvisosEquipe(a.avisos)[aviso]) return null;
+  return instanciaDoAssistente(tx, a, agora);
+}
+
+/** O assistente ligado, com o WhatsApp da unidade conectado e dentro do limite do dia. */
+async function instanciaDoAssistente(
+  tx: Tx,
+  a: { unidadeId: string; telefone: string | null; ativo: boolean },
+  agora: Date,
+) {
+  if (!a.ativo || !a.telefone) return null;
   const conexao = await tx.botConexao.findUnique({ where: { unidadeId: a.unidadeId } });
   if (conexao?.status !== 'conectado') return null;
   const enviadasHoje = await tx.mensagem.count({
@@ -311,6 +321,18 @@ async function gravarAviso(tx: Tx, a: { unidadeId: string; telefone: string }, t
     select: { id: true },
   });
   return m.id;
+}
+
+/** Por onde mandar ao WhatsApp desta pessoa (relatório do mês, raio-X); null = não dá agora. */
+export async function canalDoAssistente(
+  tx: Tx,
+  usuarioId: string,
+  agora = new Date(),
+): Promise<{ unidadeId: string; telefone: string; instancia: string } | null> {
+  const a = await tx.assistenteEquipe.findUnique({ where: { usuarioId } });
+  if (!a?.confirmadoEm || !a.telefone) return null;
+  const instancia = await instanciaDoAssistente(tx, a, agora);
+  return instancia ? { unidadeId: a.unidadeId, telefone: a.telefone, instancia } : null;
 }
 
 /** Na hora do "próximo cliente": o horário é o mesmo, segue marcado e o profissional quer o aviso. */

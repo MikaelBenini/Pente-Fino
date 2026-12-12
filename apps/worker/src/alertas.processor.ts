@@ -190,7 +190,7 @@ export async function executarAvisosDeEtapa(
             modelos,
             { nome: dono.nome.split(' ')[0] ?? dono.nome, conta: c.nome, ...vars },
             link,
-            { site: d.appUrl },
+            { site: d.appUrl, segmento: c.segmento, licenca: c.licenca },
           ),
         );
       }

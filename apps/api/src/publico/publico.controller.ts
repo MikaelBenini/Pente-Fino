@@ -321,6 +321,7 @@ export class PublicoController {
     // A conta já existe: falha no e-mail não desfaz o cadastro.
     await this.emails
       .boasVindas({
+        contaId,
         para: d.email,
         nome: d.nome,
         conta: d.barbearia,

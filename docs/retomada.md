@@ -1,4 +1,4 @@
-# Retomada do trabalho (atualizado em 27/11/2026)
+# Retomada do trabalho (atualizado em 12/12/2026)
 
 Leia este arquivo primeiro ao abrir uma conversa nova. O que falta fazer, e onde parou, está em
 [a-fazer.md](a-fazer.md): o primeiro item sem `[x]` é o próximo passo.
@@ -23,7 +23,7 @@ plano em andamento: [plano-multissegmento.md](plano-multissegmento.md).
 - O merge é sempre do dono. Não mergear sem uma autorização dele para aquele PR.
 - Nunca fazer commit do `.env.example`: a mudança nele é do dono. Nunca mostrar segredos do `.env`.
 - Não apagar o banco local de desenvolvimento.
-- Toda entrega termina com 2 a 5 sugestões. Só implementar sugestão aprovada; a aprovada entra no
+- Toda entrega termina com no máximo 1 ou 2 sugestões (pedido do dono em 28/11/2026). Só implementar sugestão aprovada; a aprovada entra no
   [a-fazer.md](a-fazer.md).
 - Item concluído vira documentação definitiva (CHANGELOG, linha de desenvolvimento e, se mudar
   regra, documentação do produto e CLAUDE.md) e é marcado como feito no [a-fazer.md](a-fazer.md).

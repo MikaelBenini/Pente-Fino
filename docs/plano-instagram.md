@@ -185,13 +185,13 @@ com I2 e I3, porque não depende delas.
 
 ### I0 · Aplicativo na Meta
 
-- [ ] Criar o aplicativo "Pente Fino" (tipo Empresa) com o produto "API do Instagram com login do
+- [x] Criar o aplicativo "Pente Fino" (tipo Empresa) com o produto "API do Instagram com login do
       Instagram".
 - [ ] Verificar a empresa no Gerenciador de Negócios (CNPJ e documento). Isso é feito pelo dono.
-- [ ] Webhook do aplicativo em `https://<domínio>/api/webhooks/instagram`, com o campo `messages`.
-- [ ] Pôr `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` e `INSTAGRAM_WEBHOOK_TOKEN` no `.env` da VPS.
+- [x] Webhook do aplicativo em `https://<domínio>/api/webhooks/instagram`, com o campo `messages`.
+- [x] Pôr `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` e `INSTAGRAM_WEBHOOK_TOKEN` no `.env` da VPS.
       Isso é feito pelo dono, nunca no chat nem no git.
-- [ ] Passo a passo em `producao.md`: cadastrar uma conta testadora e gerar o token.
+- [x] Passo a passo em `producao.md`: cadastrar uma conta testadora e gerar o token.
 
 ### I1 · Adicional e conexão
 
@@ -287,7 +287,7 @@ com I2 e I3, porque não depende delas.
 - [x] Botão "Conectar com o Instagram": login unificado da Meta, código trocado pelo token no
       servidor, estado cifrado que só vale 15 minutos e para quem começou; o login com mais de uma
       conta pergunta qual fica na unidade. O token colado continua como alternativa.
-- [ ] Conferir o login com uma conta testadora de verdade (a resposta da troca do código não está
+- [x] Conferir o login com uma conta testadora de verdade (a resposta da troca do código não está (feito em 12/12/2026)
       na documentação).
 - [x] Human Agent pronta, desligada até a Meta aprovar (`INSTAGRAM_HUMANO_LIBERADO`).
 - [x] Exclusão de dados (`POST /webhooks/instagram/exclusao`, `signed_request`): apaga as conversas

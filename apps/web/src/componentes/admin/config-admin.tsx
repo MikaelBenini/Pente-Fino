@@ -14,6 +14,8 @@ import {
   montarEmail,
   variaveisDesconhecidas,
   EXEMPLO_VARIAVEIS,
+  SEGMENTOS,
+  vocabulario,
   type ChaveModeloEmail,
   type ModeloEmailNaTela,
   formatarData,
@@ -1411,6 +1413,7 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
   const [assunto, setAssunto] = useState(base.assunto);
   const [corpo, setCorpo] = useState(base.corpo);
   const [botao, setBotao] = useState(base.botao ?? '');
+  const [verComo, setVerComo] = useState('barbearia');
   const atualizar = () => cliente.invalidateQueries({ queryKey: ['admin', 'modelos-email'] });
   const texto = { assunto, corpo, botao: m.padrao.botao === null ? null : botao || m.padrao.botao };
   const mudou =
@@ -1431,10 +1434,18 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
     });
   };
   // Na prévia, a variável desconhecida aparece como está, em vez de sumir.
-  const previa = emailDoModelo(m.chave, texto, {
-    ...Object.fromEntries(desconhecidas.map((v) => [v, `{{${v}}}`])),
-    ...EXEMPLO_VARIAVEIS,
-  });
+  // "Ver como": as palavras entre colchetes mudam com o ramo, e o Bot tem texto padrão próprio.
+  const ramoDaPrevia =
+    verComo === 'bot' ? { segmento: 'outro', licenca: 'atendimento' } : { segmento: verComo };
+  const previa = emailDoModelo(
+    m.chave,
+    m.personalizado || mudou ? texto : undefined,
+    {
+      ...Object.fromEntries(desconhecidas.map((v) => [v, `{{${v}}}`])),
+      ...EXEMPLO_VARIAVEIS,
+    },
+    ramoDaPrevia,
+  );
   // O mesmo HTML que chega na caixa de entrada.
   const html = montarEmail(
     'exemplo@pentefino.dev',
@@ -1476,7 +1487,7 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
         <CampoTexto
           id="modelo-corpo"
           rotulo="Texto"
-          dica='Uma linha em branco separa os parágrafos; linhas que começam com "- " viram lista.'
+          dica='Uma linha em branco separa os parágrafos; linhas que começam com "- " viram lista. O que está entre colchetes, como [[profissional]], sai na palavra de cada ramo.'
           rows={12}
           ref={corpoRef}
           value={corpo}
@@ -1521,6 +1532,22 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
         <TesteDoModelo chave={m.chave} mudou={mudou} />
       </div>
       <figure aria-label="Pré-visualização" className="flex flex-col gap-2">
+        <Selecao
+          id="modelo-ver-como"
+          rotulo="Ver como chega para"
+          value={verComo}
+          onChange={(e) => setVerComo(e.target.value)}
+          opcoes={[
+            ...SEGMENTOS.map((s) => ({ valor: s, rotulo: vocabulario(s).nomeSegmento })),
+            { valor: 'bot', rotulo: 'Bot de WhatsApp' },
+          ]}
+        />
+        {verComo === 'bot' && m.padraoBot && (m.personalizado || mudou) && (
+          <p className="text-sm text-tinta-suave">
+            O texto personalizado vale para todos. Sem personalizar, o Bot de WhatsApp recebe um
+            texto próprio.
+          </p>
+        )}
         <figcaption className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
           Pré-visualização da edição atual (com dados de exemplo). Assunto: {previa.assunto}
         </figcaption>
