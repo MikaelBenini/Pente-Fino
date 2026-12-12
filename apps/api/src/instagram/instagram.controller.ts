@@ -1,6 +1,11 @@
 import { Controller, Delete, Get, Inject, Param, ParseUUIDPipe, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { conectarInstagramSchema, type ConectarInstagramEntrada } from '@pente-fino/shared';
+import {
+  conectarInstagramSchema,
+  lugarDirectSchema,
+  type ConectarInstagramEntrada,
+  type LugarDirectEntrada,
+} from '@pente-fino/shared';
 import { Auditada } from '../auditoria/auditoria.js';
 import { Papeis } from '../auth/decoradores.js';
 import { Corpo } from '../comum/validacao.js';
@@ -17,6 +22,16 @@ export class InstagramController {
   @ApiOperation({ summary: 'URL do webhook e a conta do Instagram de cada unidade' })
   estado() {
     return this.servico.estado();
+  }
+
+  @Put('direct')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({
+    summary: 'Onde as conversas do Direct aparecem (Conversas ou só a aba Instagram)',
+  })
+  directEm(@Corpo(lugarDirectSchema) d: LugarDirectEntrada) {
+    return this.servico.salvarDirectEm(d.lugar);
   }
 
   @Put(':unidadeId')

@@ -1,7 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { chaveDaConta, cifrar } from '@pente-fino/db';
 import { ErroInstagram, type ProvedorInstagram } from '@pente-fino/instagram';
-import { instagramIncluso, PRECO_INSTAGRAM, type EstadoInstagram } from '@pente-fino/shared';
+import {
+  instagramIncluso,
+  lerLugarDirect,
+  lerModoBotInstagram,
+  PRECO_INSTAGRAM,
+  type EstadoInstagram,
+  type LugarDirect,
+} from '@pente-fino/shared';
 import { auditar } from '../auditoria/auditoria.js';
 import { CobrancaService } from '../cobranca/cobranca.service.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -30,7 +37,7 @@ export class InstagramService {
         select: { id: true, nome: true, instagramConexao: true },
       }),
       conta: await tx.conta.findFirstOrThrow({
-        select: { plano: true, licenca: true, ciclo: true },
+        select: { plano: true, licenca: true, ciclo: true, instagramDirectEm: true },
       }),
     }));
     const incluso = instagramIncluso(conta.plano, conta.licenca);
@@ -40,6 +47,7 @@ export class InstagramService {
         incluso,
         porConta: incluso ? 0 : PRECO_INSTAGRAM[conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
       },
+      directEm: lerLugarDirect(conta.instagramDirectEm),
       unidades: unidades.map((u) => {
         const c = u.instagramConexao;
         return {
@@ -49,6 +57,7 @@ export class InstagramService {
             ? {
                 usuario: c.usuario,
                 status: c.status === 'desconectado' ? 'desconectado' : 'conectado',
+                botModo: lerModoBotInstagram(c.botModo),
                 tokenExpiraEm: c.tokenExpiraEm?.toISOString() ?? null,
                 ultimoWebhookEm: c.ultimoWebhookEm?.toISOString() ?? null,
                 conectadaEm: c.atualizadoEm.toISOString(),
@@ -57,6 +66,22 @@ export class InstagramService {
         };
       }),
     };
+  }
+
+  /** Onde as conversas do Direct aparecem: em Conversas também ou só na aba Instagram. */
+  async salvarDirectEm(lugar: LugarDirect): Promise<EstadoInstagram> {
+    await this.banco.daConta(async (tx) => {
+      const c = await tx.conta.findFirstOrThrow({ select: { id: true, instagramDirectEm: true } });
+      await tx.conta.update({ where: { id: c.id }, data: { instagramDirectEm: lugar } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: c.id,
+        acao: 'instagram_direct_em',
+        antes: { instagramDirectEm: c.instagramDirectEm },
+        depois: { instagramDirectEm: lugar },
+      });
+    });
+    return this.estado();
   }
 
   async conectar(unidadeId: string, token: string): Promise<EstadoInstagram> {

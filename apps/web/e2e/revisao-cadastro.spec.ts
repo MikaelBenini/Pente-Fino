@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirSecao } from './secao';
 
 // Revisão do dono em 16/11/2026: cupom que sumia do cadastro, total do anual, unidade em uso,
 // avisos × bot × Automações e o login.
@@ -111,7 +112,7 @@ test('Configurações → Unidades: copiar de outra unidade, escolhendo o que ve
   await page.waitForURL(/inicio|agenda|hoje/);
 
   await page.goto('/configuracoes');
-  await page.getByRole('tab', { name: 'Unidades' }).click();
+  await abrirSecao(page, 'Unidades');
   await page.getByRole('button', { name: 'Copiar de outra unidade' }).first().click();
   const dialogo = page.getByRole('dialog', { name: /^Copiar para / });
   await expect(dialogo.getByLabel('Copiar da unidade')).toBeVisible();

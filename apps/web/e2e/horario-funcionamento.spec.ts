@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirSecao } from './secao';
 
 // Pedido do dono em 13/11: horário de funcionamento da unidade, em Configurações, Unidades.
 async function entrar(page: Page) {
@@ -14,7 +15,7 @@ test('horário de funcionamento: definir, conferir e voltar ao expediente da equ
 }) => {
   await entrar(page);
   await page.goto('/configuracoes');
-  await page.getByRole('tab', { name: 'Unidades' }).filter({ visible: true }).click();
+  await abrirSecao(page, 'Unidades');
   const jardins = page
     .getByRole('listitem')
     .filter({ hasText: 'Jardins' })

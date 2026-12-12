@@ -30,6 +30,7 @@ Fonte: `packages/shared/src/menu.ts` (`ITENS_MENU`, `menuPara`). A tela só apar
 | Minha página | `/pagina` | Atendimento | sim | sim |  |  |  |
 | Bot | `/bot` | Atendimento | sim | sim |  |  | bot |
 | Conversas do bot | `/conversas` | Atendimento | sim | sim | sim |  | bot |
+| Instagram | `/instagram` | Atendimento | sim | sim | sim |  |  |
 | Configurações | `/configuracoes` | Configurações | sim | sim |  |  |  |
 | Perfil | `/perfil` | Conta |  |  |  | sim |  |
 | Ajuda | `/ajuda` | Conta | sim | sim | sim | sim |  |
@@ -47,5 +48,6 @@ Fonte: `menuDaLicenca` (`packages/shared/src/licencas.ts`), visto pelo dono numa
 | Serviços | `/servicos` |  | sim | sim |
 | Bot | `/bot` | sim | sim | sim |
 | Conversas do bot | `/conversas` | sim | sim | sim |
+| Instagram | `/instagram` | sim | sim | sim |
 | Configurações | `/configuracoes` | sim | sim | sim |
 | Ajuda | `/ajuda` | sim | sim | sim |

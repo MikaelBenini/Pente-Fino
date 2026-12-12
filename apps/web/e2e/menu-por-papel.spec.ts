@@ -77,7 +77,10 @@ for (const { email, papel, inicial, proibida } of PAPEIS) {
     await expect(page).toHaveURL(new RegExp(`${inicial}$`));
 
     // A demonstração é uma barbearia: funções como Pacotes ficam desligadas.
-    const esperado = menuDasFuncoes(menuPara([papel]), []).map((i) => i.id);
+    // Sem Instagram conectado, a aba Instagram só aparece para quem conecta (dono e gestor).
+    const esperado = menuDasFuncoes(menuPara([papel]), [])
+      .map((i) => i.id)
+      .filter((id) => id !== 'instagram' || papel === 'dono' || papel === 'gestor');
     // As bolinhas agrupam as telas em outra ordem: o que importa é ter todas, uma vez cada.
     expect((await itensDoMenu(page, celular)).sort()).toEqual([...esperado].sort());
 

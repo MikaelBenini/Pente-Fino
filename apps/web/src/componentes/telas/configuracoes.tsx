@@ -24,20 +24,21 @@ import {
 } from '@pente-fino/shared';
 import { mascararTelefone } from '@pente-fino/shared';
 import {
-  Abas,
   Botao,
   Campo,
   CampoQuantidade,
   Dialogo,
   EstadoVazio,
   Marcador,
+  SecoesAgrupadas,
   Selecao,
+  type GrupoDeSecoes,
 } from '@pente-fino/ui';
 import { CalendarOff, MapPin, Phone, Plus, Store } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AcessoSuporte } from './acesso-suporte';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ProntaParaAtender } from '../pronta-para-atender';
 import { z } from 'zod';
@@ -51,7 +52,6 @@ import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 import { Assinatura } from './assinatura';
-import { InstagramConexao } from './instagram-conexao';
 import { IndiqueConta } from './indique-conta';
 import { RegrasDeAgendamento } from './regras-agendamento';
 import { ImportarPlanilha, LinkAgendamento } from './link-e-importacao';
@@ -61,44 +61,100 @@ import { CopiarConfiguracoes } from '../copiar-configuracoes';
 export function TelaConfiguracoes() {
   const { papeis } = useApp();
   const v = useVocabulario();
-  // Avisos do painel e a busca abrem direto na aba (?aba=assinatura, ?aba=link, ?aba=unidades...).
-  // "agendamento" (as regras) agora fica junto do link, numa aba só (pedido do dono em 20/11/2026).
+  const router = useRouter();
+  // Avisos do painel e a busca abrem direto na seção (?aba=assinatura, ?aba=link, ?aba=unidades...).
+  // "agendamento" (as regras) agora fica junto do link, numa seção só (pedido do dono em 20/11/2026).
   const abaDoLink = useSearchParams().get('aba');
   const ehDono = papeis.includes('dono');
+  // O Instagram ganhou aba própria no menu (ADR 0026): links antigos vão para lá.
+  useEffect(() => {
+    if (abaDoLink === 'instagram') router.replace('/instagram?aba=conta');
+  }, [abaDoLink, router]);
   const [aba, setAba] = useState(() => {
     const pedida = abaDoLink === 'agendamento' ? 'link' : abaDoLink;
     if (pedida && ABAS_DO_DONO.includes(pedida)) return ehDono ? pedida : 'barbearia';
     return pedida && ABAS_DE_TODOS.includes(pedida) ? pedida : 'barbearia';
   });
+  // Separado por setores (pedido do dono em 11/12/2026: as abas lado a lado confundiam).
+  const grupos: GrupoDeSecoes[] = [
+    {
+      titulo: 'O negócio',
+      secoes: [
+        {
+          id: 'barbearia',
+          rotulo: v.Estabelecimento,
+          descricao: 'Nome, logotipo, plano e as funções extras que você liga.',
+          conteudo: <Barbearia />,
+        },
+        {
+          id: 'unidades',
+          rotulo: 'Unidades',
+          descricao: 'Endereço, telefone e horário de funcionamento de cada unidade.',
+          conteudo: <Unidades />,
+        },
+        {
+          id: 'calendario',
+          rotulo: 'Folgas e feriados',
+          descricao: 'Dias em que a agenda fecha, para ninguém marcar.',
+          conteudo: <Calendario />,
+        },
+      ],
+    },
+    {
+      titulo: 'Agendamento online',
+      secoes: [
+        {
+          id: 'link',
+          rotulo: 'Link e regras',
+          descricao: 'O link para o cliente marcar sozinho, como a página aparece e as regras.',
+          conteudo: <LinkEAgendamento />,
+        },
+      ],
+    },
+    ...(ehDono
+      ? [
+          {
+            titulo: 'Sua conta',
+            secoes: [
+              {
+                id: 'assinatura',
+                rotulo: 'Assinatura',
+                descricao: 'Plano, valor, adicionais, forma de pagamento e faturas.',
+                conteudo: <Assinatura />,
+              },
+              {
+                id: 'importar',
+                rotulo: 'Importar planilha',
+                descricao: 'Traga clientes e serviços de uma planilha ou de outro sistema.',
+                conteudo: <ImportarPlanilha />,
+              },
+              {
+                id: 'indique',
+                rotulo: 'Indique e ganhe',
+                descricao: 'Indique outro negócio e ganhe em dinheiro ou em mensalidades.',
+                conteudo: <IndiqueConta />,
+              },
+              {
+                id: 'suporte',
+                rotulo: 'Acesso do suporte',
+                descricao: 'Libere o suporte para ver o seu painel, sem passar a senha.',
+                conteudo: <AcessoSuporte />,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina titulo="Configurações" pergunta={`Como ${v.oEstabelecimento} funciona?`} />
-      <Abas
-        rotulo="Configurações"
-        atual={aba}
-        onTrocar={setAba}
-        abas={[
-          { id: 'barbearia', rotulo: v.Estabelecimento, conteudo: <Barbearia /> },
-          { id: 'unidades', rotulo: 'Unidades', conteudo: <Unidades /> },
-          { id: 'calendario', rotulo: 'Folgas e feriados', conteudo: <Calendario /> },
-          { id: 'link', rotulo: 'Link e agendamento', conteudo: <LinkEAgendamento /> },
-          ...(ehDono
-            ? [
-                { id: 'importar', rotulo: 'Importar planilha', conteudo: <ImportarPlanilha /> },
-                { id: 'assinatura', rotulo: 'Assinatura', conteudo: <Assinatura /> },
-                { id: 'instagram', rotulo: 'Instagram', conteudo: <InstagramConexao /> },
-                { id: 'indique', rotulo: 'Indique e ganhe', conteudo: <IndiqueConta /> },
-                { id: 'suporte', rotulo: 'Acesso do suporte', conteudo: <AcessoSuporte /> },
-              ]
-            : []),
-        ]}
-      />
+      <SecoesAgrupadas rotulo="Configurações" atual={aba} onTrocar={setAba} grupos={grupos} />
     </div>
   );
 }
 
 const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario', 'link'];
-const ABAS_DO_DONO = ['importar', 'assinatura', 'instagram', 'indique', 'suporte'];
+const ABAS_DO_DONO = ['importar', 'assinatura', 'indique', 'suporte'];
 
 /**
  * Tudo do agendamento pelo cliente num lugar só (pedido do dono em 20/11/2026: o link ficava

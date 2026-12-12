@@ -208,19 +208,6 @@ function HistoricoEstados({ id }: { id: string }) {
  * aparece primeiro; a equipe responde por aqui (o bot fica quieto) e devolve ao bot quando termina.
  */
 export function TelaConversas() {
-  const { unidadeAtiva, unidades, papeis } = useApp();
-  // Filtro da própria tela (pedido do dono em 16/11/2026): com "Todas as unidades" no alto,
-  // escolher uma unidade aqui; e ver só quem veio de anúncio.
-  const [filtroUnidade, setFiltroUnidade] = useState('todas');
-  const [soAnuncio, setSoAnuncio] = useState(false);
-  const [canal, setCanal] = useState<FiltroCanal>('todos');
-  const escolhida = unidadeAtiva === 'todas' ? filtroUnidade : unidadeAtiva;
-  const lista = useConversas(escolhida);
-  const ativas = unidades.filter((u) => u.ativa);
-  const [aberta, setAberta] = useState<string | null>(null);
-  const gestao = papeis.includes('dono') || papeis.includes('gestor');
-  const nomeUnidade = (id: string) => unidades.find((u) => u.id === id)?.nome ?? '';
-
   return (
     <div className="flex flex-col gap-6">
       <CabecalhoPagina
@@ -228,10 +215,36 @@ export function TelaConversas() {
         pergunta="Quem está esperando resposta?"
         acao={<AvisosDesteAparelho />}
       />
+      <PainelConversas />
+    </div>
+  );
+}
+
+/**
+ * A lista e a conversa aberta. Na aba Instagram (`canal="instagram"`) é o mesmo painel só com o
+ * Direct: não é uma segunda tela de conversas, é esta filtrada.
+ */
+export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}) {
+  const { unidadeAtiva, unidades, papeis } = useApp();
+  // Filtro da própria tela (pedido do dono em 16/11/2026): com "Todas as unidades" no alto,
+  // escolher uma unidade aqui; e ver só quem veio de anúncio.
+  const [filtroUnidade, setFiltroUnidade] = useState('todas');
+  const [soAnuncio, setSoAnuncio] = useState(false);
+  const [canal, setCanal] = useState<FiltroCanal>('todos');
+  const escolhida = unidadeAtiva === 'todas' ? filtroUnidade : unidadeAtiva;
+  const lista = useConversas(escolhida, true, soCanal);
+  const ativas = unidades.filter((u) => u.ativa);
+  const [aberta, setAberta] = useState<string | null>(null);
+  const gestao = papeis.includes('dono') || papeis.includes('gestor');
+  const nomeUnidade = (id: string) => unidades.find((u) => u.id === id)?.nome ?? '';
+
+  return (
+    <div className="flex flex-col gap-6">
       <Estado consulta={lista}>
         {() => {
           const { conectado, instagram } = lista.data!;
-          const comDirect = instagram || lista.data!.conversas.some((c) => c.canal === 'instagram');
+          const comDirect =
+            !soCanal && (instagram || lista.data!.conversas.some((c) => c.canal === 'instagram'));
           const conversas = lista.data!.conversas.filter(
             (c) => (!soAnuncio || c.anuncio) && (canal === 'todos' || c.canal === canal),
           );
@@ -287,6 +300,7 @@ export function TelaConversas() {
                 </label>
               </div>
               {!conectado &&
+                !soCanal &&
                 canal !== 'instagram' &&
                 !(instagram && !lista.data!.conversas.some((c) => c.canal === 'whatsapp')) && (
                   <Aviso tom="aviso">
@@ -306,9 +320,11 @@ export function TelaConversas() {
                   texto={
                     soAnuncio
                       ? 'Quem chegar por um anúncio do Facebook ou do Instagram aparece aqui, marcado "Veio de anúncio".'
-                      : comDirect
-                        ? 'Quando um cliente mandar mensagem no WhatsApp ou no Direct do Instagram da unidade, a conversa aparece aqui. Quem espera resposta fica no topo.'
-                        : 'Quando um cliente mandar mensagem no WhatsApp da unidade, a conversa aparece aqui. Quem pedir atendente fica no topo.'
+                      : soCanal
+                        ? 'Quando alguém mandar mensagem no Direct do Instagram da unidade, a conversa aparece aqui. Quem espera resposta fica no topo.'
+                        : comDirect
+                          ? 'Quando um cliente mandar mensagem no WhatsApp ou no Direct do Instagram da unidade, a conversa aparece aqui. Quem espera resposta fica no topo.'
+                          : 'Quando um cliente mandar mensagem no WhatsApp da unidade, a conversa aparece aqui. Quem pedir atendente fica no topo.'
                   }
                 />
               ) : (
@@ -551,7 +567,7 @@ function Conversa({
           {c.anuncio && <FichaAnuncio c={c} />}
           {!conectado && gestao && (
             <Link
-              href={instagram ? '/configuracoes?aba=instagram' : '/bot?aba=conexao'}
+              href={instagram ? '/instagram' : '/bot?aba=conexao'}
               className="text-sm font-semibold underline"
             >
               Conectar

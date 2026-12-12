@@ -1,5 +1,6 @@
 import type { IdBolinha, IdMenu } from '@pente-fino/shared';
 import {
+  AtSign,
   Layers,
   ListPlus,
   Lightbulb,
@@ -57,6 +58,7 @@ export const ICONES_MENU: Record<IdMenu, LucideIcon> = {
   comissoes: Coins,
   bot: MessagesSquare,
   conversas: MessageCircle,
+  instagram: AtSign,
   configuracoes: Settings,
   perfil: CircleUserRound,
 };

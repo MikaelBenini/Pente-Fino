@@ -369,3 +369,48 @@ describe('bot no Instagram (I3)', () => {
       .expect(404);
   });
 });
+
+describe('aba Instagram: onde o Direct aparece', () => {
+  const contato = String(randomInt(1e9, 9e9));
+  beforeAll(async () => {
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.botSessao.create({
+        data: {
+          unidadeId: a.unidadeA,
+          telefone: `ig:${contato}`,
+          canal: 'instagram',
+          sessao: {},
+          atendenteDesde: new Date(),
+        },
+      }),
+    );
+  });
+  const temDirect = (l: ListaConversas) => l.conversas.some((c) => c.canal === 'instagram');
+
+  it('padrão: o Direct aparece em Conversas e na aba Instagram', async () => {
+    const conversas = (await dono.get('/conversas').expect(200)).body as ListaConversas;
+    expect(temDirect(conversas)).toBe(true);
+    const aba = (await dono.get('/conversas?canal=instagram').expect(200)).body as ListaConversas;
+    expect(aba.conversas.every((c) => c.canal === 'instagram')).toBe(true);
+    expect(temDirect(aba)).toBe(true);
+  });
+
+  it('só o dono escolhe; "só na aba Instagram" tira o Direct de Conversas e da contagem', async () => {
+    await gestor.put('/instagram/direct').send({ lugar: 'instagram' }).expect(403);
+    await dono.put('/instagram/direct').send({ lugar: 'em_todo_lugar' }).expect(400);
+    const r = await dono.put('/instagram/direct').send({ lugar: 'instagram' }).expect(200);
+    expect((r.body as EstadoInstagram).directEm).toBe('instagram');
+    try {
+      const conversas = (await dono.get('/conversas').expect(200)).body as ListaConversas;
+      expect(temDirect(conversas)).toBe(false);
+      expect(conversas.instagram).toBe(false);
+      const aba = (await dono.get('/conversas?canal=instagram').expect(200)).body as ListaConversas;
+      expect(temDirect(aba)).toBe(true);
+      expect(aba.aguardando).toBeGreaterThan(0);
+      const s = await dono.get('/conta/situacao').expect(200);
+      expect(s.body).toMatchObject({ instagram: true, directEm: 'instagram' });
+    } finally {
+      await dono.put('/instagram/direct').send({ lugar: 'conversas' }).expect(200);
+    }
+  });
+});

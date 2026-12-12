@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirSecao } from './secao';
 
 // Etapa 6A nas telas: serviços e preços, equipe e calendário.
 const SENHA = 'pentefino123';
@@ -176,7 +177,7 @@ test('gestor vê os preços sem editar e marca feriado na unidade dele', async (
   await expect(page.getByRole('button', { name: /Gravar/ })).toHaveCount(0);
 
   await page.goto('/configuracoes');
-  await page.getByRole('tab', { name: 'Folgas e feriados' }).click();
+  await abrirSecao(page, 'Folgas e feriados');
   await page.getByLabel('Data').fill('2026-12-24');
   await page.getByLabel('Motivo').fill(`Véspera de Natal ${sufixo}`);
   await page.getByRole('button', { name: 'Marcar' }).click();

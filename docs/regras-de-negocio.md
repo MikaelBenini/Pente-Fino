@@ -276,6 +276,16 @@ aparece como "pelo celular". O contato do Direct não tem telefone: "Vincular a 
 conversa e as mensagens na ficha dele. Com o Instagram conectado, Conversas abre mesmo em plano
 sem o bot (só o Direct; mandar no WhatsApp continua do bot).
 
+**Aba Instagram e onde o Direct aparece** (ADR 0026, `directEmConversas`): a aba Instagram
+mostra sempre o Direct. O dono escolhe se ele aparece também em Conversas (padrão) ou só na aba;
+só na aba, a tela Conversas e a contagem de "esperando" ficam só com o WhatsApp, e sem o bot no
+plano a tela Conversas sai do menu. A aba aparece para dono e gestor sempre (é onde se conecta) e
+para a recepção só com uma conta conectada.
+
+> Exemplo: estúdio que atende pelo WhatsApp no celular e só usa o painel para o Instagram escolhe
+> "Só aqui na aba Instagram": a cliente que escreve no Direct conta 1 "esperando" na aba
+> Instagram, e Conversas continua vazia.
+
 **Bot no Instagram** (ADR 0026, I3, `botRespondeNoInstagram`): desligado por padrão; o dono
 escolhe por conta conectada "Sim, sempre" ou "Só fora do horário" (fora do horário do bot; dentro
 dele, a equipe responde). É o mesmo menu do WhatsApp, só para quem escreveu e dentro das 24 horas,

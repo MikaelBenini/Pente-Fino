@@ -35,6 +35,7 @@ describe('menu por papel', () => {
       'Minha página',
       'Bot',
       'Conversas do bot',
+      'Instagram',
       'Configurações',
       'Ajuda',
     ]);
@@ -59,6 +60,7 @@ describe('menu por papel', () => {
       'Caixa do dia',
       'Clientes',
       'Conversas do bot',
+      'Instagram',
       'Ajuda',
     ]);
   });
@@ -108,8 +110,8 @@ describe('menuDoPlano (Plano Agenda)', () => {
 
   it('do Pro em diante o menu é o inteiro', () => {
     const dono = menuPara(['dono']);
-    expect(menuDoPlano(dono, 'pro')).toEqual(dono);
-    expect(menuDoPlano(dono, 'premium')).toEqual(dono);
+    expect(menuDoPlano(dono, 'pro', false, { gestao: true })).toEqual(dono);
+    expect(menuDoPlano(dono, 'premium', false, { gestao: true })).toEqual(dono);
   });
 
   // Relatório de testes em produção (30/11/2026): Bot, Conversas e Clube abriam em qualquer plano.
@@ -126,9 +128,29 @@ describe('menuDoPlano (Plano Agenda)', () => {
   });
 
   it('Instagram conectado (ADR 0026): Conversas abre para o Direct, o Bot continua fora', () => {
-    const ids = menuDoPlano(menuPara(['dono']), 'basico', false, true).map((i) => i.id);
+    const ids = menuDoPlano(menuPara(['dono']), 'basico', false, { conectado: true }).map(
+      (i) => i.id,
+    );
     expect(ids).toContain('conversas');
+    expect(ids).toContain('instagram');
     expect(ids).not.toContain('bot');
+  });
+
+  it('Direct só na aba Instagram: sem o bot, Conversas sai do menu', () => {
+    const ids = menuDoPlano(menuPara(['recepcao']), 'basico', false, {
+      conectado: true,
+      directEm: 'instagram',
+    }).map((i) => i.id);
+    expect(ids).toContain('instagram');
+    expect(ids).not.toContain('conversas');
+  });
+
+  it('aba Instagram: dono e gestor sempre (para conectar); recepção só com conta conectada', () => {
+    const ids = (papel: 'dono' | 'recepcao', gestao: boolean, conectado: boolean) =>
+      menuDoPlano(menuPara([papel]), 'pro', false, { gestao, conectado }).map((i) => i.id);
+    expect(ids('dono', true, false)).toContain('instagram');
+    expect(ids('recepcao', false, false)).not.toContain('instagram');
+    expect(ids('recepcao', false, true)).toContain('instagram');
   });
 });
 

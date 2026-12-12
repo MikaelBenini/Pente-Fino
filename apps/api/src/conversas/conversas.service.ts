@@ -22,6 +22,8 @@ import {
   type VincularConversaEntrada,
   recursoDaConta,
   textoRecursoBloqueado,
+  directEmConversas,
+  lerLugarDirect,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
@@ -59,13 +61,27 @@ export class ConversasService {
     @Inject(PlanoGuard) private readonly planos: PlanoGuard,
   ) {}
 
-  async listar(unidadeId: string | undefined): Promise<ListaConversas> {
+  /**
+   * Conversas da tela Conversas ou, com `canal: 'instagram'`, só o Direct (aba Instagram). Na
+   * tela Conversas o Direct entra só se o dono não escolheu vê-lo apenas na aba Instagram.
+   */
+  async listar(unidadeId: string | undefined, canal?: 'instagram'): Promise<ListaConversas> {
     if (unidadeId) exigirUnidade(unidadeId, QUEM_CONVERSA);
-    const escopo = unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA);
     return this.banco.daConta(async (tx) => {
+      const conta = await tx.conta.findFirst({ select: { instagramDirectEm: true } });
+      const doCanal =
+        canal === 'instagram'
+          ? { canal: 'instagram' }
+          : directEmConversas(lerLugarDirect(conta?.instagramDirectEm))
+            ? {}
+            : { canal: 'whatsapp' };
+      const escopo = {
+        ...(unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA)),
+        ...doCanal,
+      };
       const [aguardando, primeiro, recentes, conexoes] = await Promise.all([
         tx.botSessao.count({
-          where: { ...filtroUnidade(QUEM_CONVERSA), atendenteDesde: { not: null } },
+          where: { ...filtroUnidade(QUEM_CONVERSA), ...doCanal, atendenteDesde: { not: null } },
         }),
         tx.botSessao.findMany({
           where: { ...escopo, atendenteDesde: { not: null } },
@@ -78,10 +94,16 @@ export class ConversasService {
           take: LIMITE_LISTA,
           include: { cliente: { select: { nome: true } } },
         }),
-        tx.botConexao.findMany({ where: escopo, select: { unidadeId: true, status: true } }),
+        tx.botConexao.findMany({
+          where: unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA),
+          select: { unidadeId: true, status: true },
+        }),
       ]);
       const instagrams = await tx.instagramConexao.findMany({
-        where: { ...escopo, status: 'conectado' },
+        where: {
+          ...(unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA)),
+          status: 'conectado',
+        },
         select: { unidadeId: true },
       });
       const comInstagram = new Set(instagrams.map((c) => c.unidadeId));
@@ -341,7 +363,8 @@ export class ConversasService {
         conversas,
         aguardando,
         conectado: conectadas.size > 0,
-        instagram: comInstagram.size > 0,
+        // Direct só na aba Instagram: a tela Conversas fica só com o WhatsApp.
+        instagram: comInstagram.size > 0 && doCanal.canal !== 'whatsapp',
       };
     });
   }

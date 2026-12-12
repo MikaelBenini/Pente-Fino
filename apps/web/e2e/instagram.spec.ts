@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 
 // ADR 0026, parte 1: o dono conecta o Instagram da unidade colando o token e desconecta.
-test('dono conecta e desconecta o Instagram nas Configurações', async ({ page }, info) => {
+test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, info) => {
   test.skip(info.project.name === 'celular', 'a mesma conta nos dois aparelhos: um só basta');
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
   await page.getByLabel('Senha').fill('pentefino123');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/inicio/);
+  // O link antigo de Configurações leva para a aba própria.
   await page.goto('/configuracoes?aba=instagram');
-  const secao = page.getByRole('region', { name: 'Instagram' });
+  await page.waitForURL(/\/instagram\?aba=conta/);
+  const secao = page.getByRole('region', { name: 'Conta e bot' });
   await expect(secao.getByText('Como gerar o token')).toBeVisible();
   // Volta ao começo se uma rodada anterior deixou contas conectadas.
   const desconectar = secao.getByRole('button', { name: 'Desconectar' });
