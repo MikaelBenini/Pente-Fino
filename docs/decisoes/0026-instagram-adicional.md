@@ -82,3 +82,11 @@ fluxo por conta, não por unidade, e só o menu muda: mensagens prontas, horári
   numa página e 100 em outra). Cheio, a postagem espera em vez de falhar.
 - Preferimos "não confirmou, confira no perfil" a publicar de novo: postagem repetida no perfil do
   cliente é pior que uma falha avisada.
+
+## Atualização de 12/12/2026: login da Meta e exclusão de dados (I5)
+
+- O botão usa o login unificado (o recomendado pela Meta e o que o aplicativo já tem). O token nunca
+  passa pelo navegador: com mais de uma conta liberada, ele espera a escolha no Redis, cifrado, por 15
+  minutos.
+- O pedido de exclusão não tem conta: fica numa tabela própria, com o código e as datas. Apagamos o
+  Direct da pessoa em todas as contas; a ficha do cliente continua sendo do negócio.

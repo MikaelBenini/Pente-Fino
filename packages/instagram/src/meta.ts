@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import {
   ErroInstagram,
+  type AplicativoMeta,
   type ContaInstagram,
+  type TokenDoLogin,
   type CotaPostagens,
   type NovaPostagem,
   type SituacaoMidia,
@@ -30,6 +32,10 @@ const contasAtribuidas = z.object({
 const tokenNovo = z.object({
   access_token: z.string().min(1),
   expires_in: z.coerce.number().int().positive(),
+});
+const tokenDoLogin = z.object({
+  access_token: z.string().min(1),
+  expires_in: z.coerce.number().int().nonnegative().optional(),
 });
 const enviada = z.object({ message_id: z.string().min(1) });
 const contato = z.object({ username: z.string().min(1) });
@@ -77,6 +83,7 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
   constructor(
     private readonly busca: Busca = fetch,
     private readonly tempoMs = 10_000,
+    private readonly aplicativo?: AplicativoMeta,
   ) {}
 
   private async pedir(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -104,6 +111,10 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
   }
 
   async conta(token: string): Promise<ContaInstagram> {
+    return (await this.contas(token))[0]!;
+  }
+
+  async contas(token: string): Promise<ContaInstagram[]> {
     const t = encodeURIComponent(token);
     try {
       const r = contasAtribuidas.safeParse(
@@ -111,8 +122,8 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
           `https://graph.facebook.com/${VERSAO_API_META}/me/assigned_instagram_accounts?fields=id,username&access_token=${t}`,
         ),
       );
-      const primeira = r.success ? r.data.data[0] : undefined;
-      if (primeira) return { id: primeira.id, usuario: primeira.username };
+      if (r.success && r.data.data.length)
+        return r.data.data.map((c) => ({ id: c.id, usuario: c.username }));
     } catch (e) {
       // Limite da Meta: para aqui (tentar o outro caminho seria insistir).
       if (!(e instanceof ErroInstagram) || e.limite) throw e;
@@ -125,7 +136,42 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
     const id = r.success ? String(r.data.user_id ?? r.data.id ?? '') : '';
     if (!r.success || !id)
       throw new ErroInstagram('O token não abre uma conta do Instagram.', true);
-    return { id, usuario: r.data.username };
+    return [{ id, usuario: r.data.username }];
+  }
+
+  /** Login unificado da Meta (documentação lida em 12/12/2026): o dono entra e escolhe a conta. */
+  urlDoLogin(d: { retorno: string; estado: string }): string | null {
+    if (!this.aplicativo) return null;
+    const q = new URLSearchParams({
+      client_id: this.aplicativo.id,
+      config_id: this.aplicativo.configId,
+      redirect_uri: d.retorno,
+      response_type: 'code',
+      state: d.estado,
+    });
+    return `https://www.facebook.com/dialog/oauth?${q}`;
+  }
+
+  async trocarCodigo(
+    d: { codigo: string; retorno: string },
+    agora = new Date(),
+  ): Promise<TokenDoLogin> {
+    if (!this.aplicativo) throw new ErroInstagram('O login da Meta não está configurado.');
+    const q = new URLSearchParams({
+      client_id: this.aplicativo.id,
+      client_secret: this.aplicativo.segredo,
+      redirect_uri: d.retorno,
+      code: d.codigo,
+    });
+    const r = tokenDoLogin.safeParse(
+      await this.pedir(`https://graph.facebook.com/${VERSAO_API_META}/oauth/access_token?${q}`),
+    );
+    if (!r.success) throw new ErroInstagram('A Meta não devolveu o acesso.');
+    const s = r.data.expires_in;
+    return {
+      token: r.data.access_token,
+      expiraEm: s ? new Date(agora.getTime() + s * 1000) : null,
+    };
   }
 
   async renovarToken(token: string, agora = new Date()): Promise<TokenRenovado> {

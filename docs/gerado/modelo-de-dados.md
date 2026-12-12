@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-81 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+82 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -89,6 +89,7 @@
 | [InstagramConexao](#instagramconexao) | `instagram_conexao` | 13 | sim | Conta do Instagram da unidade (ADR 0026). O webhook do aplicativo do Pente Fino na Meta chega em /webhooks/instagram com o id da conta do Instagram (`igUsuarioId`); o token fica cifrado e nunca volta para a tela. |
 | [InstagramPostagem](#instagrampostagem) | `instagram_postagem` | 17 | sim | Postagem no Instagram (ADR 0026, I4): rascunho, agendada, publicando, publicada ou falhou. "Publicar agora" é uma agendada para este minuto. O worker pega a que chegou em `proximaEm`. |
 | [InstagramFoto](#instagramfoto) | `instagram_foto` | 7 | sim | Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg), já na proporção que o Instagram aceita. Sem postagem = enviada e ainda não usada (apagada depois de um dia). |
+| [PedidoExclusaoInstagram](#pedidoexclusaoinstagram) | `pedido_exclusao_instagram` | 6 | não | Pedido de exclusão de dados mandado pela Meta (ADR 0026, I5). Sem conta: vem com o id da pessoa na Meta, apagado quando o pedido termina. O código abre a página de acompanhamento. |
 
 ## Relações
 
@@ -2321,6 +2322,19 @@ Tabela `instagram_foto`. Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg)
 | postagem | InstagramPostagem | não | relação com InstagramPostagem |
 
 Restrições: índice (contaId) · índice (postagemId).
+
+### PedidoExclusaoInstagram
+
+Tabela `pedido_exclusao_instagram`. Pedido de exclusão de dados mandado pela Meta (ADR 0026, I5). Sem conta: vem com o id da pessoa na Meta, apagado quando o pedido termina. O código abre a página de acompanhamento.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| codigo | String | sim | único |
+| metaId | String | não | único; coluna `meta_id` |
+| encontrou | Boolean | sim | Havia conversa ou conexão com esse id.; padrão false |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| concluidoEm | DateTime | não | coluna `concluido_em` |
 
 ## Enums
 

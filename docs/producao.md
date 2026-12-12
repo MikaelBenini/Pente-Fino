@@ -75,6 +75,46 @@ nunca sai do servidor). Os arquivos vêm de `infra/` no repositório.
   do Instagram, convide a conta; o dono aceita no Instagram (Configurações → Apps e sites →
   Convites de testador), gera o token no painel e cola na aba Instagram, "Conta e bot".
 
+### Botão "Conectar com o Instagram" (I5)
+
+1. No aplicativo da Meta, em **API do Instagram com login unificado**, crie uma configuração de
+   login com as permissões `instagram_basic`, `instagram_manage_messages` e
+   `instagram_content_publish`. Se a Meta deixar escolher a validade do token, escolha **sem
+   validade** (com validade, o dono reconecta quando vencer).
+2. Endereço de retorno da configuração: `https://seudominio/instagram/retorno`, igual, sem barra no
+   fim.
+3. No `.env` do servidor: `INSTAGRAM_APP_ID` (id do aplicativo, o da Meta e não o "do Instagram") e
+   `INSTAGRAM_LOGIN_CONFIG_ID` (id da configuração). Suba a API de novo. Sem os dois, a tela segue só
+   com o campo do token.
+4. Teste com uma conta testadora antes da revisão: a troca do código e a validade do token só se
+   confirmam com a Meta de verdade.
+
+### Revisão da Meta: roteiro do dono (I5)
+
+Antes de mandar:
+
+- empresa verificada no portfólio empresarial;
+- **URL da política de privacidade:** `https://seudominio/privacidade`;
+- **URL de solicitação de exclusão de dados:**
+  `https://api.seudominio/webhooks/instagram/exclusao` (a pessoa acompanha em
+  `/exclusao-instagram?codigo=...`);
+- ícone, categoria e e-mail de contato do aplicativo preenchidos.
+
+Um vídeo da tela por permissão, começando no login e com a conta testadora:
+
+| Permissão | O que mostrar | Para que usamos |
+| --- | --- | --- |
+| `instagram_basic` | Conta e bot → Conectar com o Instagram → o @ da conta aparece conectado | Mostrar ao negócio qual conta ele conectou |
+| `instagram_manage_messages` | Outra conta manda mensagem no Direct → ela chega no painel → a equipe responde → a resposta aparece no Instagram | O negócio responder os próprios clientes pelo painel, só quem escreveu primeiro |
+| `instagram_content_publish` | Postagens → escolher foto e legenda → Publicar agora → abrir a postagem no Instagram | O negócio publicar e agendar as próprias fotos |
+| Human Agent | Conversa com mais de 24 horas respondida por uma pessoa da equipe | Responder dúvida que chegou fora do expediente, até 7 dias, sempre por uma pessoa |
+
+Human Agent: o vídeo precisa da função ligada. Grave num ambiente de teste com
+`INSTAGRAM_HUMANO_LIBERADO` em `true`.
+
+Depois da aprovação, no código: `INSTAGRAM_LIBERADO` para `true` (`planos.ts`) e, se a Human Agent
+for aprovada, `INSTAGRAM_HUMANO_LIBERADO` para `true` (`regras-instagram.ts`).
+
 ## Segurança dos webhooks
 
 - **Asaas:** do corpo recebido o sistema só usa o evento e o id. A cobrança e a nota são
@@ -83,7 +123,8 @@ nunca sai do servidor). Os arquivos vêm de `infra/` no repositório.
 - **WhatsApp:** `/webhooks/whatsapp` responde 404 para fora (Caddy). A Evolution chama a API por
   dentro (`http://api:3001`, `WHATSAPP_WEBHOOK_URL` no `docker-compose.prod.yml`).
 - **Instagram:** `/webhooks/instagram` é público (a Meta chama de fora), mas todo aviso precisa da
-  assinatura com `INSTAGRAM_APP_SECRET`; o recusado entra em Saúde do sistema → "Webhooks
+  assinatura com `INSTAGRAM_APP_SECRET` (o pedido de exclusão traz a dele dentro do
+  `signed_request`); o recusado entra em Saúde do sistema → "Webhooks
   recusados".
 - **Segredos:** `ASAAS_WEBHOOK_TOKEN` e `WHATSAPP_WEBHOOK_SEGREDO` com 32 caracteres ou mais
   (`openssl rand -hex 32`). Mais curto, a Saúde do sistema avisa. O token de produção existe só no

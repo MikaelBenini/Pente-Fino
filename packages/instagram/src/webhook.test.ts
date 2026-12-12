@@ -4,6 +4,7 @@ import {
   assinaturaMetaValida,
   contasDoWebhook,
   desafioDaVerificacao,
+  lerPedidoAssinado,
   lerWebhookInstagram,
 } from './webhook.js';
 import { ProvedorInstagramFalso } from './falso.js';
@@ -169,5 +170,23 @@ describe('provedores', () => {
     await expect(new ProvedorInstagramMeta(busca).conta('x')).rejects.toMatchObject({
       tokenRecusado: true,
     });
+  });
+});
+
+describe('pedido assinado da Meta (exclusão de dados)', () => {
+  const SEGREDO = 'segredo-do-app-de-teste';
+  const pedir = (dados: object, segredo = SEGREDO) => {
+    const conteudo = Buffer.from(JSON.stringify(dados)).toString('base64url');
+    return `${createHmac('sha256', segredo).update(conteudo).digest('base64url')}.${conteudo}`;
+  };
+  it('devolve o id só quando a assinatura confere', () => {
+    const bom = pedir({ algorithm: 'HMAC-SHA256', user_id: '900' });
+    expect(lerPedidoAssinado(SEGREDO, bom)).toBe('900');
+    expect(lerPedidoAssinado(SEGREDO, pedir({ user_id: '900' }, 'outro-segredo'))).toBeNull();
+    expect(lerPedidoAssinado(SEGREDO, `${bom}x`)).toBeNull();
+    expect(lerPedidoAssinado(undefined, bom)).toBeNull();
+    for (const x of [undefined, '', 'a.b', 'a', 1])
+      expect(lerPedidoAssinado(SEGREDO, x)).toBeNull();
+    expect(lerPedidoAssinado(SEGREDO, pedir({ algorithm: 'none', user_id: '900' }))).toBeNull();
   });
 });

@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   chaveDaConta,
+  cifrar,
+  concluirPedidosDeExclusao,
   decifrar,
   gravarDirectRecebido,
   guardarNomeDoContato,
@@ -32,6 +34,7 @@ import {
   FILA_NOTIFICACOES,
   FILA_WHATSAPP_IA,
   TENTATIVAS_SAIDA_INSTAGRAM,
+  TRABALHO_EXCLUSAO_INSTAGRAM,
   type TrabalhoIa,
   type TrabalhoInstagramEntrada,
   type TrabalhoInstagramPostagem,
@@ -128,6 +131,16 @@ export async function processarSaidaInstagram(
   return `instagram: enviada em ${p.partes.length} parte(s)`;
 }
 
+/** Conclui os pedidos de exclusão abertos (no webhook e, por garantia, na rotina diária). */
+export const concluirExclusoes = (
+  d: Pick<DependenciasPostagens, 'prisma' | 'chavePlataforma' | 'avisar'>,
+) =>
+  concluirPedidosDeExclusao(d.prisma, {
+    tokenVazio: (contaId) =>
+      cifrar('apagado', chaveDaConta(d.chavePlataforma, contaId, 'instagram')),
+    avisar: d.avisar,
+  });
+
 @Injectable()
 export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger('Instagram');
@@ -222,6 +235,9 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
     this.postagens = new Worker<TrabalhoInstagramPostagem>(
       FILA_INSTAGRAM_POSTAGENS,
       async (job) => {
+        // Pedido de exclusão de dados da Meta (I5): chegou agora pelo webhook.
+        if (job.name === TRABALHO_EXCLUSAO_INSTAGRAM)
+          return `instagram: ${await concluirExclusoes(p)} pedido(s) de exclusão`;
         const { contaId, postagemId } = job.data ?? {};
         if (contaId && postagemId)
           return `instagram: postagem ${await publicarPostagem(p, contaId, postagemId)}`;

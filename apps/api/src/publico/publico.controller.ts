@@ -14,6 +14,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   configuracaoDoSistema,
   fotoInstagramAssinada,
+  pedidoDeExclusao,
   clienteDoToken,
   criarLinkDoHorario,
   linkDaFichaDoAgendamento,
@@ -35,6 +36,8 @@ import {
 import {
   lerRegrasAgendamento,
   NOME_ARQUIVO_FOTO_INSTAGRAM,
+  CODIGO_EXCLUSAO_INSTAGRAM,
+  type PedidoExclusaoPublico,
   agendamentoPublicoSchema,
   deveOferecerAntecipar,
   esperaPublicaSchema,
@@ -535,6 +538,17 @@ export class PublicoController {
         'cache-control': 'public, max-age=31536000, immutable',
       })
       .send(dados);
+  }
+
+  @Get('exclusao-instagram/:codigo')
+  @Publico()
+  @ApiOperation({ summary: 'Andamento do pedido de exclusão de dados do Instagram, pelo código' })
+  async exclusaoInstagram(@Param('codigo') codigo: string): Promise<PedidoExclusaoPublico> {
+    const p = CODIGO_EXCLUSAO_INSTAGRAM.test(codigo)
+      ? await pedidoDeExclusao(this.banco.prisma, codigo)
+      : null;
+    if (!p) throw Erros.naoEncontrado('Pedido não encontrado. Confira o código.');
+    return p;
   }
 
   @Get('instagram/:arquivo')

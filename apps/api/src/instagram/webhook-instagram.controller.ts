@@ -14,11 +14,13 @@ import {
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import { conexaoDoInstagram } from '@pente-fino/db';
+import { TRABALHO_EXCLUSAO_INSTAGRAM } from '@pente-fino/shared';
+import { abrirPedidoDeExclusao, conexaoDoInstagram } from '@pente-fino/db';
 import {
   assinaturaMetaValida,
   CABECALHO_ASSINATURA_META,
   contasDoWebhook,
+  lerPedidoAssinado,
   lerWebhookInstagram,
 } from '@pente-fino/instagram';
 import type { Request, Response } from 'express';
@@ -56,6 +58,31 @@ export class WebhookInstagramController {
       return;
     }
     res.status(HttpStatus.OK).type('text/plain').send(desafio);
+  }
+
+  /**
+   * Exclusão de dados (I5): a Meta chama quando a pessoa pede, com o signed_request. Responde na
+   * hora com o código e a página de acompanhamento; o worker apaga em seguida.
+   */
+  @Post('instagram/exclusao')
+  @Publico()
+  @SkipThrottle({ padrao: true })
+  @HttpCode(HttpStatus.OK)
+  async exclusao(
+    @Body() corpo: { signed_request?: unknown } | undefined,
+    @Ip() ip: string | undefined,
+  ): Promise<{ url: string; confirmation_code: string }> {
+    await this.recusas.conferirIp(ip);
+    const metaId = lerPedidoAssinado(this.config.instagram.appSecret, corpo?.signed_request);
+    if (!metaId) {
+      await this.recusas.registrar('instagram', ip);
+      throw Erros.naoAutenticado('Pedido sem assinatura válida.');
+    }
+    const codigo = await abrirPedidoDeExclusao(this.banco.prisma, metaId);
+    // Sem a fila, a rotina diária conclui do mesmo jeito.
+    await this.filas.instagramPostagens.add(TRABALHO_EXCLUSAO_INSTAGRAM, {}).catch(() => undefined);
+    const base = this.config.appUrl.replace(/\/+$/, '');
+    return { url: `${base}/exclusao-instagram?codigo=${codigo}`, confirmation_code: codigo };
   }
 
   @Post('instagram')

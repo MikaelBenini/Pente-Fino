@@ -2,7 +2,7 @@
 
 # Telas
 
-88 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+90 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -32,6 +32,7 @@
 | `/hoje` | TelaHoje (`componentes/telas/barbeiro.tsx`) | `apps/web/src/app/(app)/hoje/page.tsx` |
 | `/inicio` | TelaInicio (`componentes/telas/inicio.tsx`) | `apps/web/src/app/(app)/inicio/page.tsx` |
 | `/instagram` | TelaInstagram (`componentes/telas/instagram.tsx`) | `apps/web/src/app/(app)/instagram/page.tsx` |
+| `/instagram/retorno` | RetornoInstagram (`componentes/telas/instagram-retorno.tsx`) | `apps/web/src/app/(app)/instagram/retorno/page.tsx` |
 | `/lancamento` | TelaLancamento (`componentes/telas/lancamento.tsx`) | `apps/web/src/app/(app)/lancamento/page.tsx` |
 | `/mentoria` | TelaMentoria (`componentes/telas/mentoria.tsx`) | `apps/web/src/app/(app)/mentoria/page.tsx` |
 | `/metas` | na própria página | `apps/web/src/app/(app)/metas/page.tsx` |
@@ -63,6 +64,7 @@
 | `/entrada` | TelaEntradaPublica (`componentes/telas/entrada-publica.tsx`) | `apps/web/src/app/entrada/page.tsx` |
 | `/entrar` | FormularioEntrar (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/entrar/page.tsx` |
 | `/esqueci-senha` | FormularioEsqueciSenha (`componentes/formularios-publicos.tsx`) | `apps/web/src/app/(publico)/esqueci-senha/page.tsx` |
+| `/exclusao-instagram` | na própria página | `apps/web/src/app/(publico)/exclusao-instagram/page.tsx` |
 | `/ficha` | TelaFichaPublica (`componentes/telas/ficha-publica.tsx`) | `apps/web/src/app/ficha/page.tsx` |
 | `/horario` | TelaHorario (`componentes/telas/horario.tsx`) | `apps/web/src/app/horario/page.tsx` |
 | `/offline` | Marca (`componentes/marca.tsx`) | `apps/web/src/app/offline/page.tsx` |

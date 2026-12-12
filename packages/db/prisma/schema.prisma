@@ -2680,3 +2680,17 @@ model InstagramFoto {
   @@index([postagemId])
   @@map("instagram_foto")
 }
+
+/// Pedido de exclusão de dados mandado pela Meta (ADR 0026, I5). Sem conta: vem com o id da pessoa
+/// na Meta, apagado quando o pedido termina. O código abre a página de acompanhamento.
+model PedidoExclusaoInstagram {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  codigo      String    @unique
+  metaId      String?   @unique @map("meta_id")
+  /// Havia conversa ou conexão com esse id.
+  encontrou   Boolean   @default(false)
+  criadoEm    DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  concluidoEm DateTime? @map("concluido_em") @db.Timestamptz(3)
+
+  @@map("pedido_exclusao_instagram")
+}

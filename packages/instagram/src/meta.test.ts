@@ -120,3 +120,51 @@ describe('postagens (I4)', () => {
     expect(await p.linkDaPostagem('m1', 'tok')).toBe('https://www.instagram.com/p/abc/');
   });
 });
+
+describe('login da Meta (I5)', () => {
+  const aplicativo = { id: '123', segredo: 'segredo-do-app', configId: '456' };
+  const retorno = 'https://x.com/instagram/retorno';
+
+  it('monta o endereço do login; sem o aplicativo, não há botão', () => {
+    const u = new URL(
+      new ProvedorInstagramMeta(fetch, 1, aplicativo).urlDoLogin({ retorno, estado: 'a+b' })!,
+    );
+    expect(u.origin + u.pathname).toBe('https://www.facebook.com/dialog/oauth');
+    expect(Object.fromEntries(u.searchParams)).toEqual({
+      client_id: '123',
+      config_id: '456',
+      redirect_uri: retorno,
+      response_type: 'code',
+      state: 'a+b',
+    });
+    expect(u.href).not.toContain('segredo');
+    expect(new ProvedorInstagramMeta().urlDoLogin({ retorno, estado: 'x' })).toBeNull();
+  });
+
+  it('troca o código pelo token, com e sem validade, e lista as contas', async () => {
+    const { f, pedidos } = busca([
+      { status: 200, corpo: { access_token: 'tok', expires_in: 60 } },
+      { status: 200, corpo: { access_token: 'tok' } },
+      {
+        status: 200,
+        corpo: {
+          data: [
+            { id: '1', username: 'um' },
+            { id: '2', username: 'dois' },
+          ],
+        },
+      },
+    ]);
+    const p = new ProvedorInstagramMeta(f, 1000, aplicativo);
+    expect(await p.trocarCodigo({ codigo: 'c', retorno }, agora)).toEqual({
+      token: 'tok',
+      expiraEm: new Date(agora.getTime() + 60_000),
+    });
+    expect(pedidos[0]!.url).toContain('https://graph.facebook.com/v27.0/oauth/access_token?');
+    expect((await p.trocarCodigo({ codigo: 'c', retorno })).expiraEm).toBeNull();
+    expect(await p.contas('tok')).toEqual([
+      { id: '1', usuario: 'um' },
+      { id: '2', usuario: 'dois' },
+    ]);
+  });
+});

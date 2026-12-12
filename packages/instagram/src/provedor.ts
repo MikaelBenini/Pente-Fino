@@ -32,6 +32,12 @@ export class ErroInstagram extends Error {
 export interface ProvedorInstagram {
   /** Quem é a conta do token. Recusa com `ErroInstagram(tokenRecusado)` se o token não vale. */
   conta(token: string): Promise<ContaInstagram>;
+  /** Todas as contas do Instagram que o token abre (o login pode liberar mais de uma). */
+  contas(token: string): Promise<ContaInstagram[]>;
+  /** Endereço do login da Meta para o botão "Conectar com o Instagram"; null sem o aplicativo. */
+  urlDoLogin(d: { retorno: string; estado: string }): string | null;
+  /** Troca o código que voltou do login pelo token de acesso (uma vez só, no servidor). */
+  trocarCodigo(d: { codigo: string; retorno: string }, agora?: Date): Promise<TokenDoLogin>;
   /** Liga o webhook do aplicativo a esta conta (campo messages). Falha não impede conectar. */
   assinarWebhook(contaId: string, token: string): Promise<void>;
   /**
@@ -90,6 +96,19 @@ export interface EnvioInstagram {
   contato: string;
   texto: string;
   token: string;
+}
+
+export interface TokenDoLogin {
+  token: string;
+  /** null quando a configuração do login dá token sem validade. */
+  expiraEm: Date | null;
+}
+
+/** Aplicativo do Pente Fino na Meta, com a configuração do login unificado. */
+export interface AplicativoMeta {
+  id: string;
+  segredo: string;
+  configId: string;
 }
 
 export interface TokenRenovado {

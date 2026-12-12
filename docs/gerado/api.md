@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-418 rotas em 61 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+423 rotas em 61 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -504,6 +504,9 @@
 | GET | `/instagram` | dono | URL do webhook e a conta do Instagram de cada unidade |
 | PUT | `/instagram/direct` | dono | Onde as conversas do Direct aparecem (Conversas ou só a aba Instagram) |
 | PUT | `/instagram/fluxo` | dono | Fluxo do bot no Direct: o mesmo menu do WhatsApp ou um fluxo próprio do Instagram |
+| POST | `/instagram/retorno` | dono | Volta do login da Meta: troca o código pelo token e conecta (ou pede a conta) |
+| POST | `/instagram/retorno/escolha` | dono | O login liberou mais de uma conta: conecta a escolhida |
+| POST | `/instagram/:unidadeId/entrar` | dono | Endereço do login da Meta para conectar o Instagram da unidade |
 | PUT | `/instagram/:unidadeId` | dono | Conectar o Instagram da unidade com o token gerado na Meta |
 | DELETE | `/instagram/:unidadeId` | dono | Desconectar o Instagram da unidade (apaga o token) |
 
@@ -522,6 +525,7 @@
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
 | GET | `/webhooks/instagram` | público |  |
+| POST | `/webhooks/instagram/exclusao` | público |  |
 | POST | `/webhooks/instagram` | público |  |
 
 ## me
@@ -632,6 +636,7 @@
 | GET | `/publico/dominio-liberado` | público | Pergunta do Caddy antes de emitir o certificado: o domínio é de uma barbearia? |
 | GET | `/publico/endereco-antigo/:tipo/:slug` | público | Endereço que a unidade deixou de usar: devolve o atual (link ou site) para redirecionar |
 | GET | `/publico/fotos/:arquivo` | público | Foto do site da barbearia (<id>-640.webp ou <id>-1600.webp) |
+| GET | `/publico/exclusao-instagram/:codigo` | público | Andamento do pedido de exclusão de dados do Instagram, pelo código |
 | GET | `/publico/instagram/:arquivo` | público | Foto de postagem do Instagram (ig-<id>.jpg), só com o endereço assinado |
 | GET | `/publico/arquivos/:arquivo` | público | PDF do menu do bot (<id>.pdf), mandado como link no Instagram |
 | GET | `/publico/paginas` | público | Páginas de barbearia que aparecem no Google (para o sitemap): endereço e data |

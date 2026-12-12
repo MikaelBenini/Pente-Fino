@@ -13,7 +13,7 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
   await page.goto('/configuracoes?aba=instagram');
   await page.waitForURL(/\/instagram\?aba=conta/);
   const secao = page.getByRole('region', { name: 'Conta e bot' });
-  await expect(secao.getByText('Como gerar o token')).toBeVisible();
+  await expect(secao.getByRole('heading', { name: 'Conta e bot' })).toBeVisible();
   // Volta ao começo se uma rodada anterior deixou contas conectadas.
   const desconectar = secao.getByRole('button', { name: 'Desconectar' });
   while ((await desconectar.count()) > 0) {
@@ -21,14 +21,24 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
     await desconectar.first().click();
     await expect(desconectar).toHaveCount(antes - 1);
   }
+  // Login da Meta (I5): o provedor falso volta na hora com o código.
+  await secao.getByRole('button', { name: 'Conectar com o Instagram' }).first().click();
+  await expect(secao.getByText('@demo.login').first()).toBeVisible();
+  await desconectar.first().click();
+  await expect(desconectar).toHaveCount(0);
+  // Saiu do login sem liberar: diz o que houve e volta.
+  await page.goto('/instagram/retorno?error=access_denied');
+  await expect(page.getByText('Você saiu do login da Meta sem liberar a conta.')).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar para Conta e bot' }).click();
+  await secao.getByText('Prefiro colar um token').first().click();
   const campo = secao.getByLabel('Token de acesso').first();
   await campo.fill('curto');
-  await secao.getByRole('button', { name: 'Conectar o Instagram' }).first().click();
+  await secao.getByRole('button', { name: 'Conectar pelo token' }).first().click();
   await expect(secao).toContainText('Cole o token inteiro');
   // Provedor falso: token-<id>-<usuario> abre a conta.
   const id = String(Date.now());
   await campo.fill(`token-${id}-demo.instagram`);
-  await secao.getByRole('button', { name: 'Conectar o Instagram' }).first().click();
+  await secao.getByRole('button', { name: 'Conectar pelo token' }).first().click();
   await expect(secao.getByText('@demo.instagram').first()).toBeVisible();
   await expect(secao).not.toContainText(`token-${id}`);
 
@@ -89,5 +99,7 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
 
   await page.goto('/instagram?aba=conta');
   await secao.getByRole('button', { name: 'Desconectar' }).first().click();
-  await expect(secao.getByRole('button', { name: 'Conectar o Instagram' }).first()).toBeVisible();
+  await expect(
+    secao.getByRole('button', { name: 'Conectar com o Instagram' }).first(),
+  ).toBeVisible();
 });

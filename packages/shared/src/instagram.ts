@@ -55,6 +55,9 @@ export interface TrabalhoInstagramEntrada {
   mensagens: MensagemInstagramNaFila[];
 }
 
+/** Fila instagram-postagens, trabalho "exclusao": apaga o que os pedidos da Meta mandam (I5). */
+export const TRABALHO_EXCLUSAO_INSTAGRAM = 'exclusao';
+
 export interface TrabalhoInstagramSaida {
   contaId: string;
   mensagemId: string;
@@ -114,6 +117,8 @@ export interface ConexaoInstagram {
 export interface EstadoInstagram {
   /** URL de callback e se o servidor já tem a chave e o token de verificação no .env. */
   webhook: { url: string; pronto: boolean };
+  /** O botão "Conectar com o Instagram" funciona (aplicativo e configuração de login no .env). */
+  loginPronto: boolean;
   /** Quanto cada conta soma por mês (centavos, no ciclo da conta); 0 quando o plano já o traz. */
   preco: { incluso: boolean; porConta: number };
   /** Onde as conversas do Direct aparecem (conta toda). */
@@ -241,3 +246,32 @@ export const canalDoMenuNoDirect = (
   temFluxoPublicado: boolean,
 ): 'whatsapp' | 'instagram' =>
   fluxo === 'proprio' && temFluxoPublicado ? 'instagram' : 'whatsapp';
+
+// ─── Conectar com o Instagram (ADR 0026, I5) ───────────────────────────────
+
+/** O que volta da Meta para a tela /instagram/retorno, conferido no servidor. */
+export const retornoInstagramSchema = z.object({
+  codigo: z.string().trim().min(1).max(4000),
+  estado: z.string().trim().min(1).max(2000),
+});
+export type RetornoInstagramEntrada = z.infer<typeof retornoInstagramSchema>;
+
+/** O login liberou mais de uma conta: a que fica nesta unidade. */
+export const escolhaInstagramSchema = z.object({ contaIg: z.string().trim().min(1).max(100) });
+export type EscolhaInstagramEntrada = z.infer<typeof escolhaInstagramSchema>;
+
+export type ResultadoLoginInstagram =
+  | { tipo: 'conectado'; usuario: string }
+  | { tipo: 'escolher'; contas: { id: string; usuario: string }[] };
+
+/** Minutos para terminar o login na Meta e, se precisar, escolher a conta. */
+export const VALIDADE_LOGIN_INSTAGRAM_MIN = 15;
+
+/** Acompanhamento do pedido de exclusão (página pública, pelo código). */
+export interface PedidoExclusaoPublico {
+  codigo: string;
+  recebidoEm: string;
+  concluidoEm: string | null;
+  encontrou: boolean;
+}
+export const CODIGO_EXCLUSAO_INSTAGRAM = /^[A-Z0-9]{20}$/;

@@ -14,7 +14,14 @@ export function criarProvedorInstagram(c: Configuracao): ProvedorInstagram {
       new Logger('Instagram').warn('INSTAGRAM_PROVEDOR=falso: nada vai para a Meta de verdade.');
     return new ProvedorInstagramFalso();
   }
-  return new ProvedorInstagramMeta();
+  const { appId, loginConfigId, appSecret } = c.instagram;
+  return new ProvedorInstagramMeta(
+    fetch,
+    undefined,
+    appId && loginConfigId && appSecret
+      ? { id: appId, segredo: appSecret, configId: loginConfigId }
+      : undefined,
+  );
 }
 
 export const provedorInstagram = {

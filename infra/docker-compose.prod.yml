@@ -48,6 +48,8 @@ x-ambiente-app: &ambiente-app
   # verificação do webhook (o mesmo cadastrado na Meta). Vazios, o webhook responde 403.
   INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
   INSTAGRAM_WEBHOOK_TOKEN: ${INSTAGRAM_WEBHOOK_TOKEN:-}
+  INSTAGRAM_APP_ID: ${INSTAGRAM_APP_ID:-}
+  INSTAGRAM_LOGIN_CONFIG_ID: ${INSTAGRAM_LOGIN_CONFIG_ID:-}
   VAPID_CHAVE_PUBLICA: ${VAPID_CHAVE_PUBLICA:-}
   VAPID_CHAVE_PRIVADA: ${VAPID_CHAVE_PRIVADA:-}
   VAPID_CONTATO: ${VAPID_CONTATO:-mailto:suporte@pentefino.dev}

@@ -57,6 +57,12 @@ const autorizar = (tag: AutorizacaoInstagram['tag']): ResultadoEnvioInstagram =>
 });
 
 /**
+ * A Meta liberou a permissão Human Agent (etapa I5)? Até lá, a equipe responde só em 24 horas.
+ * Liberou, troque para true: a tela e o worker passam a aceitar a resposta da equipe até 7 dias.
+ */
+export const INSTAGRAM_HUMANO_LIBERADO: boolean = false;
+
+/**
  * Pode mandar esta mensagem no Direct agora? `ultimaDoCliente` = a última mensagem que o cliente
  * mandou (não a da equipe nem a do bot). `quem`: o bot (automática) ou uma pessoa da equipe.
  */
@@ -64,7 +70,7 @@ export function podeEnviarNoInstagram(d: {
   ultimaDoCliente: Date | null;
   agora: Date;
   quem: 'bot' | 'equipe';
-  /** A Meta liberou a permissão Human Agent para o aplicativo. */
+  /** A Meta liberou a permissão Human Agent para o aplicativo (padrão: INSTAGRAM_HUMANO_LIBERADO). */
   humanoLiberado?: boolean;
 }): ResultadoEnvioInstagram {
   if (!d.ultimaDoCliente) return { pode: false, motivo: 'sem_mensagem_do_cliente' };
@@ -72,7 +78,8 @@ export function podeEnviarNoInstagram(d: {
   // Relógio do cliente adiantado: conta como agora (nunca abre a janela por mais tempo).
   if (passou <= JANELA_INSTAGRAM_HORAS * 3_600_000) return autorizar(null);
   if (d.quem === 'bot') return { pode: false, motivo: 'janela_fechada' };
-  if (!d.humanoLiberado) return { pode: false, motivo: 'sem_permissao_humano' };
+  if (!(d.humanoLiberado ?? INSTAGRAM_HUMANO_LIBERADO))
+    return { pode: false, motivo: 'sem_permissao_humano' };
   if (passou <= JANELA_HUMANO_INSTAGRAM_DIAS * 86_400_000) return autorizar('HUMAN_AGENT');
   return { pode: false, motivo: 'janela_humano_fechada' };
 }
