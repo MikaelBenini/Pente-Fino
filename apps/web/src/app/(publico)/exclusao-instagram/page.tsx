@@ -7,6 +7,7 @@ import {
 } from '@pente-fino/shared';
 import type { Metadata } from 'next';
 import { EMAIL_PRIVACIDADE } from '@/lib/site';
+import { Suspense } from 'react';
 import { urlDaApi } from '@/lib/servidor/sessao';
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ async function buscar(codigo: string): Promise<PedidoExclusaoPublico | 'fora' | 
   return r?.ok ? ((await r.json()) as PedidoExclusaoPublico) : 'fora';
 }
 
-export default async function Pagina({
+async function Andamento({
   searchParams,
 }: {
   searchParams: Promise<{ codigo?: string | string[] }>;
@@ -31,8 +32,7 @@ export default async function Pagina({
   const { codigo } = await searchParams;
   const p = await buscar(typeof codigo === 'string' ? codigo.trim().toUpperCase() : '');
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-3xl font-semibold">Exclusão de dados do Instagram</h1>
+    <>
       {p === 'fora' ? (
         <p>Não deu para consultar agora. Tente de novo em alguns minutos.</p>
       ) : !p ? (
@@ -60,6 +60,22 @@ export default async function Pagina({
           )}
         </>
       )}
+    </>
+  );
+}
+
+export default function Pagina({
+  searchParams,
+}: {
+  searchParams: Promise<{ codigo?: string | string[] }>;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-3xl font-semibold">Exclusão de dados do Instagram</h1>
+      {/* O código vem no endereço: o resto da página sai pronto, só o andamento espera. */}
+      <Suspense fallback={<p role="status">Consultando o pedido...</p>}>
+        <Andamento searchParams={searchParams} />
+      </Suspense>
       <p className="text-sm text-tinta-suave">
         Conversou com um negócio pelo Instagram e quer apagar as mensagens? Escreva para{' '}
         <a href={`mailto:${EMAIL_PRIVACIDADE}`} className="underline underline-offset-4">

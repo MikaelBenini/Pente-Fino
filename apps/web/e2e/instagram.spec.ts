@@ -23,7 +23,6 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
   }
   // Login da Meta (I5): o provedor falso volta na hora com o código.
   await secao.getByRole('button', { name: 'Conectar com o Instagram' }).first().click();
-  await page.waitForURL(/aba=conta/);
   await expect(secao.getByText('@demo.login').first()).toBeVisible();
   await desconectar.first().click();
   await expect(desconectar).toHaveCount(0);

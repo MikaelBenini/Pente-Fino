@@ -48,6 +48,8 @@ export default defineConfig({
       env: {
         LOG_LEVEL: 'warn',
         API_PORT: String(PORTA_API),
+        // A volta do login do Instagram usa o endereço do sistema.
+        APP_URL: `http://localhost:${PORTA_WEB}`,
         LIMITE_AUTH_POR_MINUTO: '60',
         // Cadastro pelo site: o teste preenche em menos de 2,5 s e cria várias contas pelo mesmo IP.
         CADASTRO_TEMPO_MINIMO_MS: '0',
