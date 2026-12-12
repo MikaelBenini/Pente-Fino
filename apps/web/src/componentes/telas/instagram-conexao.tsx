@@ -228,8 +228,8 @@ function EntrarComInstagram({ unidadeId, rotulo }: { unidadeId: string; rotulo?:
         {rotulo ?? 'Conectar com o Instagram'}
       </Botao>
       <p className="text-sm text-tinta-suave">
-        Você entra na página da Meta, escolhe a conta e volta para cá. A senha não passa pelo Pente
-        Fino.
+        Abre uma página do Facebook, que é da Meta, a dona do Instagram. Lá você escolhe entrar com
+        o Instagram ou com o Facebook e volta para cá. A senha não passa pelo Pente Fino.
       </p>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
     </div>
