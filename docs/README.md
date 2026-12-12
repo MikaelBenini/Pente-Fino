@@ -46,6 +46,7 @@ Refeito com `pnpm docs:gerar`; o CI falha se ficar diferente do código. Não ed
 | Documento | Para que serve |
 | --- | --- |
 | [producao.md](producao.md) | VPS, deploy, DNS, Asaas, webhooks, monitoramento |
+| [revisao-meta.md](revisao-meta.md) | Revisão do aplicativo na Meta: permissões, textos em inglês e roteiro das gravações |
 | [restaurar.md](restaurar.md) | Backup, cópia externa e restauração |
 
 ## Histórico

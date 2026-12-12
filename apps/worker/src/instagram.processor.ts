@@ -122,7 +122,7 @@ export async function processarSaidaInstagram(
     if (!e.tokenRecusado && !ultimaTentativa) throw e;
     await registrarEnvioDirect(d.prisma, job.contaId, job.mensagemId, {
       erro: e.tokenRecusado
-        ? 'A Meta recusou o token. Conecte o Instagram de novo em Configurações.'
+        ? 'A Meta encerrou o acesso. Conecte de novo na aba Instagram, em Conta e bot.'
         : 'A Meta não aceitou a mensagem. Tente de novo em instantes.',
     });
     return `instagram: falhou (${e.message})`;

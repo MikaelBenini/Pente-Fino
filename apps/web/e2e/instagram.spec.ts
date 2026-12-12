@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-// ADR 0026, parte 1: o dono conecta o Instagram da unidade colando o token e desconecta.
+// ADR 0026, parte 1: o dono conecta o Instagram da unidade pelo login da Meta e desconecta.
 test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, info) => {
   test.skip(info.project.name === 'celular', 'a mesma conta nos dois aparelhos: um só basta');
+  test.setTimeout(60_000); // conexão, fluxo e postagens no mesmo teste
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
   await page.getByLabel('Senha').fill('pentefino123');
@@ -30,17 +31,33 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
   await page.goto('/instagram/retorno?error=access_denied');
   await expect(page.getByText('Você saiu do login da Meta sem liberar a conta.')).toBeVisible();
   await page.getByRole('link', { name: 'Voltar para Conta e bot' }).click();
-  await secao.getByText('Prefiro colar um token').first().click();
+  // Com o login pronto, o token não aparece para o cliente.
+  await expect(
+    secao.getByRole('button', { name: 'Conectar com o Instagram' }).first(),
+  ).toBeVisible();
+  await expect(secao.getByLabel('Token de acesso')).toHaveCount(0);
+  await expect(secao.getByText('Como gerar o token')).toHaveCount(0);
+  // Servidor sem o login configurado: só aí a tela mostra o campo do token.
+  await page.route('**/api/instagram', async (rota) => {
+    const resposta = await rota.fetch();
+    await rota.fulfill({
+      response: resposta,
+      json: { ...(await resposta.json()), loginPronto: false },
+    });
+  });
+  await page.reload();
+  await expect(secao.getByText('Como gerar o token')).toBeVisible();
   const campo = secao.getByLabel('Token de acesso').first();
   await campo.fill('curto');
-  await secao.getByRole('button', { name: 'Conectar pelo token' }).first().click();
+  await secao.getByRole('button', { name: 'Conectar o Instagram' }).first().click();
   await expect(secao).toContainText('Cole o token inteiro');
   // Provedor falso: token-<id>-<usuario> abre a conta.
   const id = String(Date.now());
   await campo.fill(`token-${id}-demo.instagram`);
-  await secao.getByRole('button', { name: 'Conectar pelo token' }).first().click();
+  await secao.getByRole('button', { name: 'Conectar o Instagram' }).first().click();
   await expect(secao.getByText('@demo.instagram').first()).toBeVisible();
   await expect(secao).not.toContainText(`token-${id}`);
+  await page.unroute('**/api/instagram');
 
   // Fluxo do bot: "criar um diferente" libera o editor do Instagram (pedido do dono, 11/12/2026).
   const fluxo = secao.getByRole('group', { name: 'Fluxo do bot no Instagram' });
