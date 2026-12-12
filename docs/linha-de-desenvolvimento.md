@@ -1154,7 +1154,8 @@ Cada fase só começa com a aprovação do dono.
 - [x] **Quem é o cliente nas conversas** (08/12/2026): `ConversaResumo.historico` (atendimentos = comandas fechadas com serviço, o último com os serviços, o próximo agendamento e a primeira mensagem do número) e `seloDoCliente` (novo, do anúncio, cliente, já conversou antes) no topo da conversa e a marca "Novo" na lista; "Ver cliente" abre a `FichaCliente` num diálogo por cima da conversa (`semConversa`)
 - [x] Fase 3 · Mentoria financeira (custo da hora, quanto cobrar, simulador do clube, "e se", alertas; concluída em 2026-11-29) (custo da hora, custo real e preço sugerido, simuladores de clube e "e se", alertas)
 - [ ] Fase 4 · IA opcional (packages/ia, modos de cobrança, bot com ferramentas limitadas, assistente do painel)
-- [ ] Fase 5 · Landing page por segmento e marca
+- [x] **Fase 5, L2 e L3: página por ramo** (12/12/2026): `conteudo/paginas-ramo.ts` (texto) e `componentes/site/pagina-ramo.tsx` (modelo), em `/sistema-para-salao-de-beleza`, `/sistema-para-clinica-de-estetica`, `/sistema-para-estudio-de-tatuagem` e `/bot-de-whatsapp`; `PlanosDoRamo` com o preço da licença, o plano mínimo de cada promessa vindo de `RECURSOS`, JSON-LD de perguntas, sitemap, rodapé e a página inicial; `FUNCOES_DO_SEGMENTO.tatuagem` passa a trazer `anamnese` (o termo é assinado na ficha); e2e em `site.spec.ts`
+- [ ] Fase 5, L1 · Nome e marca dos outros ramos (decisão do dono)
 
 ## Etapa 27 · Instagram adicional (pedido do dono em 2026-12-11)
 

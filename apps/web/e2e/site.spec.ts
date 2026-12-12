@@ -78,6 +78,51 @@ test('cadastro ignora plano inválido na URL', async ({ page }) => {
   );
 });
 
+// Fase 5: cada ramo tem a sua página, com o preço da licença dele e o cadastro já no ramo certo.
+for (const r of [
+  {
+    caminho: '/sistema-para-salao-de-beleza',
+    h1: /salão cheio/,
+    preco: 'R$ 79,90',
+    licenca: 'beleza',
+  },
+  {
+    caminho: '/sistema-para-clinica-de-estetica',
+    h1: /Cada sessão/,
+    preco: 'R$ 89,90',
+    licenca: 'estetica',
+  },
+  {
+    caminho: '/sistema-para-estudio-de-tatuagem',
+    h1: /Agenda de estúdio/,
+    preco: 'R$ 69,90',
+    licenca: 'tatuagem',
+  },
+  { caminho: '/bot-de-whatsapp', h1: /Bot de WhatsApp/, preco: 'R$ 49,90', licenca: 'atendimento' },
+])
+  test(`${r.caminho}: preço da licença, cadastro no ramo certo e sem rolar para o lado`, async ({
+    page,
+  }) => {
+    await page.goto(r.caminho);
+    await expect(page.getByRole('heading', { level: 1, name: r.h1 })).toBeVisible();
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      new RegExp(`${r.caminho}$`),
+    );
+    const planos = page.getByRole('region', { name: 'Quanto custa' });
+    await expect(planos.getByText(r.preco)).toBeVisible();
+    const sobra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sobra).toBeLessThanOrEqual(0);
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Testar 14 dias grátis' })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`licenca=${r.licenca}`));
+  });
+
 test('termos e privacidade abrem sem login', async ({ page }) => {
   await page.goto('/termos');
   await expect(page.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeVisible();
@@ -107,6 +152,7 @@ test('robots, sitemap e imagem de compartilhamento', async ({ request }) => {
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect(sitemap).toContain('/planos');
   expect(sitemap).toContain('/comissao-de-barbeiro');
+  expect(sitemap).toContain('/sistema-para-salao-de-beleza');
   const og = await request.get('/opengraph-image');
   expect(og.ok()).toBe(true);
   expect(og.headers()['content-type']).toContain('image/png');
@@ -311,7 +357,7 @@ test('N1: página por termo de busca tem H1, canonical, perguntas para o Google 
     'Pro e Premium',
   );
   await expect(page.getByRole('navigation', { name: 'Recursos' }).getByRole('link')).toHaveCount(
-    12,
+    16,
   );
 });
 

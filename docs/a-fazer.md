@@ -24,7 +24,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] PR 4: duas contas com um login só (menu "Seus outros negócios", "Abrir outro negócio") e 20% na segunda conta
   - [ ] Uma fatura só para quem tem dois negócios (as duas mensalidades numa cobrança do Asaas, com os 20%): desenhar com o dono antes (muda cobrança, webhooks e bloqueio de cada conta)
   - [x] A licença nas métricas e na lista de contas da administração
-  - [ ] Páginas de vendas por licença (Fase 5), cada uma com o link de cadastro da licença
+  - [x] Páginas de vendas por licença (Fase 5; feito em 12/12/2026), cada uma com o link de cadastro da licença
   - [x] IA com créditos pré-pagos como complemento de todas as licenças, inclusive Atendimento (Fase 4) (a chave dos créditos está na administração desde 12/12/2026)
 - [ ] **Fase 1 · Multissegmento** (aprovada em 27/11; ordem 1a → 1b → 1d estética)
   - [x] 1a, PR 1: papel `barbeiro` → `profissional` no banco e no código (S4)
@@ -60,7 +60,9 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] Pôr a `ANTHROPIC_API_KEY_CREDITOS` no `.env` da VPS para os créditos funcionarem em produção (feito pelo dono em 12/12/2026, na administração)
   - [ ] Aviso de privacidade ao cliente final sobre a IA (texto jurídico)
   - [ ] IA5: assistente do painel
-- [ ] **Fase 5 · Landing page e marca** (por último)
+- [ ] **Fase 5 · Landing page e marca**
+  - [x] L2 e L3: uma página por ramo, com a rotina, o preço da licença e o cadastro no ramo certo (12/12/2026)
+  - [ ] L1: nome para os outros ramos (decisão do dono; enquanto isso, "Pente Fino" para tudo)
 
 ## Instagram adicional (pedido do dono em 11/12/2026)
 

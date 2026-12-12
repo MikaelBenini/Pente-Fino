@@ -146,7 +146,8 @@ export const FUNCOES_DO_SEGMENTO: Readonly<Record<Segmento, readonly Funcao[]>> 
   salao: [],
   estetica: ['pacotes', 'anamnese', 'fotos', 'termo'],
   unhas: ['pacotes'],
-  tatuagem: ['fotos', 'termo'],
+  // O termo é assinado na ficha: sem 'anamnese', o link da ficha não sai.
+  tatuagem: ['anamnese', 'fotos', 'termo'],
   academia: ['checkin', 'turmas'],
   personal: ['checkin'],
   outro: [],

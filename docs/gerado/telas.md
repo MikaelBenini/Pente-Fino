@@ -2,7 +2,7 @@
 
 # Telas
 
-90 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+94 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -84,6 +84,7 @@
 | `/barbearia` | ComandaExemplo (`componentes/comanda-exemplo.tsx`) | `apps/web/src/app/(site)/barbearia/page.tsx` |
 | `/blog` | ListaDoBlog (`componentes/site/pagina-blog.tsx`) | `apps/web/src/app/(site)/blog/page.tsx` |
 | `/blog/faturamento-nao-e-lucro` | metadadosPost (`componentes/site/pagina-blog.tsx`) | `apps/web/src/app/(site)/blog/faturamento-nao-e-lucro/page.tsx` |
+| `/bot-de-whatsapp` | metadadosRamo (`componentes/site/pagina-ramo.tsx`) | `apps/web/src/app/(site)/bot-de-whatsapp/page.tsx` |
 | `/calculadora/comissao-de-barbeiro` | CalculadoraComissao (`componentes/site/calculadoras-extras.tsx`) | `apps/web/src/app/(site)/calculadora/comissao-de-barbeiro/page.tsx` |
 | `/calculadora/lucro-por-corte` | CalculadoraSobra (`componentes/site/calculadora-sobra.tsx`) | `apps/web/src/app/(site)/calculadora/lucro-por-corte/page.tsx` |
 | `/calculadora/preco-do-corte` | CalculadoraPreco (`componentes/site/calculadoras-extras.tsx`) | `apps/web/src/app/(site)/calculadora/preco-do-corte/page.tsx` |
@@ -105,6 +106,9 @@
 | `/privacidade` | TrilhaGoogle (`componentes/site/trilha-google.tsx`) | `apps/web/src/app/(site)/privacidade/page.tsx` |
 | `/recursos` | LinkCadastro (`componentes/site/oferta-lancamento.tsx`) | `apps/web/src/app/(site)/recursos/page.tsx` |
 | `/sistema-para-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/sistema-para-barbearia/page.tsx` |
+| `/sistema-para-clinica-de-estetica` | metadadosRamo (`componentes/site/pagina-ramo.tsx`) | `apps/web/src/app/(site)/sistema-para-clinica-de-estetica/page.tsx` |
+| `/sistema-para-estudio-de-tatuagem` | metadadosRamo (`componentes/site/pagina-ramo.tsx`) | `apps/web/src/app/(site)/sistema-para-estudio-de-tatuagem/page.tsx` |
+| `/sistema-para-salao-de-beleza` | metadadosRamo (`componentes/site/pagina-ramo.tsx`) | `apps/web/src/app/(site)/sistema-para-salao-de-beleza/page.tsx` |
 | `/termos` | TrilhaGoogle (`componentes/site/trilha-google.tsx`) | `apps/web/src/app/(site)/termos/page.tsx` |
 | `/whatsapp-para-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/whatsapp-para-barbearia/page.tsx` |
 

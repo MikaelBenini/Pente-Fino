@@ -1,6 +1,7 @@
 import { cacheLife } from 'next/cache';
 import Link from 'next/link';
 import { PAGINAS_BUSCA } from '@/conteudo/paginas-busca';
+import { PAGINAS_RAMO } from '@/conteudo/paginas-ramo';
 import { CALCULADORAS } from './pagina-calculadora';
 import { EMPRESA } from '@/lib/contato';
 import { LinkWhatsappRodape } from './whatsapp-site';
@@ -26,7 +27,7 @@ export function RodapeSite() {
         <div className="flex flex-col gap-3">
           <Marca compacta />
           <p className="max-w-sm text-sm text-tinta-suave">
-            Gestão de barbearia para quem quer saber quanto sobra, não só quanto entrou.
+            Atendimento e gestão para quem quer saber quanto sobra, não só quanto entrou.
           </p>
           <a
             href={`mailto:${EMAIL_CONTATO}`}
@@ -39,7 +40,7 @@ export function RodapeSite() {
         {/* Site N1: as páginas por termo de busca, para o Google e para quem procura. */}
         <nav aria-label="Recursos">
           <ul className="flex flex-col gap-y-1 text-sm">
-            {PAGINAS_BUSCA.map((p) => (
+            {[...PAGINAS_RAMO, ...PAGINAS_BUSCA].map((p) => (
               <li key={p.caminho}>
                 <Link
                   href={p.caminho}
