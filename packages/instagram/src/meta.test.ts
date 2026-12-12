@@ -135,6 +135,8 @@ describe('login da Meta (I5)', () => {
       config_id: '456',
       redirect_uri: retorno,
       response_type: 'code',
+      override_default_response_type: 'true',
+      prompt: 'login',
       state: 'a+b',
     });
     expect(u.href).not.toContain('segredo');
