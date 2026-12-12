@@ -516,7 +516,7 @@ export const RECURSOS_PLANO: readonly RecursoPlano[] = [
     adicionalEm: ['basico'],
   },
   {
-    nome: 'Instagram: o Direct no painel',
+    nome: 'Instagram: o Direct no painel e postagens agendadas',
     desde: 'pro',
     disponivel: INSTAGRAM_LIBERADO,
     adicionalEm: ['agenda', 'basico'],

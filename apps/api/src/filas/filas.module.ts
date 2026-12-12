@@ -3,6 +3,7 @@ import {
   FILA_EMAILS,
   FILA_EVENTOS,
   FILA_INSTAGRAM_ENTRADA,
+  FILA_INSTAGRAM_POSTAGENS,
   FILA_INSTAGRAM_SAIDA,
   TENTATIVAS_SAIDA_INSTAGRAM,
   FILA_NOTIFICACOES,
@@ -13,6 +14,7 @@ import {
   type TrabalhoPushEquipe,
   type TrabalhoWhatsappEntrada,
   type TrabalhoInstagramEntrada,
+  type TrabalhoInstagramPostagem,
   type TrabalhoInstagramSaida,
   type NomeEvento,
   type TrabalhoEmail,
@@ -42,6 +44,8 @@ export class Filas implements OnApplicationShutdown {
   /** Instagram (ADR 0026): o Direct que chega e as respostas da equipe que saem. */
   readonly instagramEntrada: Queue<TrabalhoInstagramEntrada>;
   readonly instagramSaida: Queue<TrabalhoInstagramSaida>;
+  /** "Publicar agora" (I4); as agendadas o worker busca de minuto em minuto. */
+  readonly instagramPostagens: Queue<TrabalhoInstagramPostagem>;
 
   constructor(@Inject(CONFIGURACAO) config: Configuracao) {
     const connection = { url: config.redisUrl };
@@ -79,6 +83,11 @@ export class Filas implements OnApplicationShutdown {
       connection,
       defaultJobOptions: { ...OPCOES_PADRAO, ...TENTATIVAS_SAIDA_INSTAGRAM },
     });
+    // Uma tentativa: quem tenta de novo é a rotina, pela situação guardada no banco.
+    this.instagramPostagens = new Queue<TrabalhoInstagramPostagem>(FILA_INSTAGRAM_POSTAGENS, {
+      connection,
+      defaultJobOptions: { ...OPCOES_PADRAO, attempts: 1 },
+    });
   }
 
   async onApplicationShutdown(): Promise<void> {
@@ -90,6 +99,7 @@ export class Filas implements OnApplicationShutdown {
       this.pushEquipe.close(),
       this.instagramEntrada.close(),
       this.instagramSaida.close(),
+      this.instagramPostagens.close(),
     ]);
   }
 }

@@ -34,6 +34,7 @@ Os termos do produto e o nome deles no código (que é em português).
 | Licença | `conta.licenca` (barbearia, beleza, estetica, tatuagem, fitness, atendimento) | O produto contratado: define preço, planos e recursos (ADR 0015). Só a administração troca. |
 | Produto | `PRODUTOS`, `produtoDaConta` | O nome que a tela mostra no lugar de licença + tipo de negócio, num campo só (ex.: "Salão de beleza", "Bot de WhatsApp"). |
 | Bot de WhatsApp | licença `atendimento` (plano interno `agenda`) | O bot para qualquer negócio, por número de WhatsApp; na tela, sempre "Bot de WhatsApp", nunca "Agenda" (`nomeDoPlano`). |
+| Postagem do Instagram | `instagram_postagem`, `instagram_foto` | Foto ou carrossel com legenda, feita no painel: rascunho, agendada, publicando, publicada ou falhou (ADR 0026, I4). |
 | Instagram adicional | `PRECO_INSTAGRAM`, `conta.instagramContratado`, `instagram_conexao` (planejado) | R$ 10,00 por conta do Instagram conectada (incluído no Pro e no Premium, `instagramIncluso`): Direct em Conversas, bot no Instagram e postagens (ADR 0026, [plano](plano-instagram.md)). |
 | Agenda adicional | `conta.agendaContratada`, `conta.agendaCortesia` | O que o Bot de WhatsApp soma para marcar horário (agenda, link público, marcar pela conversa); `temAgenda`, `agendaCobrada` (ADR 0021). |
 | Plano | `conta.plano` (`agenda`, `basico`, `pro`, `premium`) | A assinatura do Pente Fino que a conta paga, dentro da licença. |

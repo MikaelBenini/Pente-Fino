@@ -77,7 +77,7 @@ incluído no Pro e no Premium.
 - [x] I1, parte 2: adicional na assinatura (cobrança) e renovação do token
 - [x] I2: Direct em Conversas
 - [x] I3: bot no Instagram
-- [ ] I4: postagens (publicar agora e agendar)
+- [x] I4: postagens (publicar agora e agendar)
 - [ ] I5: revisão da Meta e o botão "Conectar com o Instagram"
 
 ## Pendências do dono (dados e produção)

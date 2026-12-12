@@ -55,7 +55,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Dá para atender o Instagram pelo sistema?',
-    resposta: `${INSTAGRAM_LIBERADO ? 'Dá.' : 'Em breve: está em liberação pela Meta.'} O Direct do Instagram aparece no painel, numa aba própria ou junto com o WhatsApp, como você preferir. Nos planos com o bot, ele também responde no Direct, com o fluxo do WhatsApp ou um só do Instagram. Já vem no Pro e no Premium; no Agenda, no Básico e no Bot de WhatsApp, ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês por conta. Segue as regras da Meta: quem escreve primeiro é sempre o cliente.`,
+    resposta: `${INSTAGRAM_LIBERADO ? 'Dá.' : 'Em breve: está em liberação pela Meta.'} O Direct do Instagram aparece no painel, numa aba própria ou junto com o WhatsApp, como você preferir. Nos planos com o bot, ele também responde no Direct, com o fluxo do WhatsApp ou um só do Instagram. Você também publica e agenda fotos por ali. Já vem no Pro e no Premium; no Agenda, no Básico e no Bot de WhatsApp, ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês por conta. Segue as regras da Meta: quem escreve primeiro é sempre o cliente.`,
   },
   {
     pergunta: 'E os meus dados se eu sair?',

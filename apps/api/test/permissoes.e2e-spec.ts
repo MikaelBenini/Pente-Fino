@@ -37,6 +37,7 @@ const PUBLICAS = new Set([
   'GET /publico/dominio-liberado', // o Caddy pergunta antes do certificado: só sim ou não
   'GET /publico/dominio/:host', // só os dois endereços da unidade do domínio conferido
   'GET /publico/endereco-antigo/:tipo/:slug', // só devolve o endereço atual
+  'GET /publico/instagram/:arquivo', // foto de postagem: só com o endereço assinado (24 horas)
   'GET /publico/fotos/:arquivo', // fotos do site: o nome é o id (uuid) e o tamanho
   'GET /publico/site/:slug', // só o site que o dono publicou
   'GET /publico/paginas', // só endereço e data das páginas que ligaram "Aparecer no Google"

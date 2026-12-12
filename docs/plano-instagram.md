@@ -252,7 +252,7 @@ com I2 e I3, porque não depende delas.
 ### Aba Instagram (pedido do dono em 11/12/2026)
 
 - [x] Item Instagram no menu (`/instagram`): Direct, "Conta e bot" (só o dono) e "Como funciona"
-      (regras da Meta). As postagens (I4) entram como mais uma aba.
+      (regras da Meta). As postagens (I4) são mais uma aba.
 - [x] `conta.instagram_direct_em`: o Direct aparece também em Conversas (padrão) ou só na aba.
 - [x] `conta.instagram_fluxo`: o bot usa o fluxo do WhatsApp (padrão) ou um só do Instagram
       (`bot_menu.canal`), editado na tela Bot.
@@ -260,24 +260,25 @@ com I2 e I3, porque não depende delas.
 
 ### I4 · Postagens
 
-- [ ] Tabela `instagram_postagem`, com as fotos guardadas como as do site.
-- [ ] API:
-  - `POST /instagram/postagens` (rascunho, publicar agora ou agendar);
-  - `GET` (lista por status);
-  - `DELETE` (só antes de publicar);
-  - `POST /instagram/postagens/:id/fotos`;
-  - endereço assinado `/instagram/midia/:id`.
-- [ ] Shared: validação da legenda (até 2.200 letras e 30 hashtags), das fotos (1 a 10, JPEG,
-      proporção entre 4:5 e 1,91:1) e do horário (pelo menos 10 minutos à frente), com testes.
-- [ ] Worker:
-  - publicar (criar contêiner → esperar pronto → publicar);
-  - conferir o limite de 50;
-  - tentar de novo uma vez;
-  - avisar o dono se falhar.
-- [ ] Tela Instagram:
-  - "Nova postagem" (fotos, legenda e prévia de como fica no feed; agora ou agendar);
-  - "Agendadas" e "Publicadas" (com o link).
-- [ ] Testes: shared, API de ponta a ponta com o provedor falso e a tela no Playwright.
+- [x] Tabelas `instagram_postagem` e `instagram_foto`; fotos em `FOTOS_DIR/instagram/<id>.jpg`.
+- [x] API (dono e gestor, na unidade que alcançam):
+  - `GET` e `POST /instagram/postagens` (rascunho, agora ou agendar);
+  - `PUT` e `DELETE /instagram/postagens/:id` (só antes de sair);
+  - `POST /instagram/postagens/fotos` (a foto sobe antes, para a prévia);
+  - endereço assinado `/f/ig-<id>.jpg?ate=...&a=...` (`/publico/instagram/:arquivo`), um dia.
+- [x] Shared: legenda (2.200 letras, 30 hashtags, 20 menções), fotos (1 a 10, corte para 4:5 a
+      1,91:1) e horário (10 minutos a 180 dias à frente), com testes.
+- [x] Worker (fila `instagram-postagens`: "agora" na hora e uma passada por minuto):
+  - reserva a postagem, confere a cota (`content_publishing_limit`), cria o contêiner, espera
+    ficar pronto, publica e guarda o link;
+  - limite da Meta: espera 30 minutos, até um dia; outra falha: mais uma tentativa;
+  - contêiner guardado antes de publicar e conferido antes de repetir: não publica duas vezes;
+  - falhou: aviso `instagram_postagem_falhou` a dono e gestor.
+- [x] Aba Postagens: nova postagem com a prévia do feed, "Não saíram", "Agendadas", "Rascunhos" e
+      "Publicadas" (com o link).
+- [x] Testes: shared, provedor, worker, banco, API de ponta a ponta e a tela no Playwright.
+- [ ] Conferir com uma conta testadora de verdade (depois da I0). A documentação da Meta diz 50 e
+      100 postagens por dia em páginas diferentes: o sistema usa o número que a API devolver.
 
 ### I5 · Revisão da Meta e botão de conectar
 

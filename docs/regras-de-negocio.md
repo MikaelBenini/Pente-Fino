@@ -308,6 +308,19 @@ publicado, vale o do WhatsApp. Voltar ao do WhatsApp guarda o fluxo do Instagram
 > sai. Às 10h de terça a caixa fica travada: "A última mensagem do cliente tem mais de 24
 > horas...". Quando ela escrever de novo, abre outra vez.
 
+**Postagens no Instagram** (ADR 0026, I4, `postagem-instagram.ts`): dono e gestor, na unidade que
+alcançam. De 1 a 10 fotos, legenda de até 2.200 letras, 30 hashtags e 20 menções; agendar pede de
+10 minutos a 180 dias à frente. A foto fora de 4:5 a 1,91:1 é cortada no meio
+(`corteParaInstagram`); no carrossel, todas saem na proporção da primeira. O worker publica: confere
+a cota do dia na Meta, prepara, espera ficar pronta e publica. Limite cheio: tenta a cada 30 minutos
+e desiste um dia depois do horário. Outra falha: mais uma tentativa; depois, "falhou" com o motivo e
+o aviso a dono e gestor. Nunca publica duas vezes: o contêiner da Meta é guardado antes de publicar
+e conferido antes de tentar de novo. Saindo ou publicada, não muda nem se apaga pelo painel.
+Desconectar a conta transforma as agendadas em rascunho.
+
+> Exemplo: foto do celular em pé, 900 × 1600: sai 900 × 1125 (4:5), cortada em cima e embaixo.
+> Agendada para 10h com a cota cheia: tenta às 10h, 10h30, 11h... até 10h do dia seguinte.
+
 **Token do Instagram** (`deveRenovarTokenInstagram`): o token dura 60 dias. A rotina diária
 (5h15) renova o que tem 15 dias ou menos para vencer (só token com 24 horas ou mais). Se a Meta
 recusar o token de vez, a conexão fica "desconectada" e o dono recebe o aviso "Instagram

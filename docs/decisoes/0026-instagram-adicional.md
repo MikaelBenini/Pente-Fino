@@ -71,3 +71,14 @@ A conexão saiu de Configurações e a escolha do bot no Direct saiu da tela Bot
 O bot no Direct também pode ter um fluxo próprio (`conta.instagram_fluxo`, `bot_menu.canal`): o
 padrão é usar o do WhatsApp; "Criar um diferente" copia o menu e libera a edição na tela Bot. É um
 fluxo por conta, não por unidade, e só o menu muda: mensagens prontas, horário e IA são os mesmos.
+
+## Atualização de 12/12/2026: postagens (I4)
+
+- A foto sobe antes da postagem e já sai na proporção que a Meta aceita, cortada no meio; a prévia
+  mostra o resultado. Só fotos: vídeo, Reels e Stories seguem fora.
+- O endereço assinado vale cerca de um dia e é o mesmo das miniaturas no painel: rascunho nunca fica
+  em endereço aberto.
+- O limite diário é o que a Meta devolver em `content_publishing_limit` (a documentação dela diz 50
+  numa página e 100 em outra). Cheio, a postagem espera em vez de falhar.
+- Preferimos "não confirmou, confira no perfil" a publicar de novo: postagem repetida no perfil do
+  cliente é pior que uma falha avisada.

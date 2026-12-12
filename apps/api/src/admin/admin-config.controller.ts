@@ -253,6 +253,7 @@ export class SaudeService implements OnModuleDestroy {
       ['Eventos', this.filas.eventos],
       ['Instagram (Direct que chega)', this.filas.instagramEntrada],
       ['Instagram (envio)', this.filas.instagramSaida],
+      ['Instagram (postagens)', this.filas.instagramPostagens],
       ...this.extras,
     ];
   }

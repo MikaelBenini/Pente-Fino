@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-412 rotas em 60 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+418 rotas em 61 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -507,6 +507,16 @@
 | PUT | `/instagram/:unidadeId` | dono | Conectar o Instagram da unidade com o token gerado na Meta |
 | DELETE | `/instagram/:unidadeId` | dono | Desconectar o Instagram da unidade (apaga o token) |
 
+`apps/api/src/instagram/postagens.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/instagram/postagens` | GESTAO | Rascunhos, agendadas, as que falharam e as últimas publicadas |
+| POST | `/instagram/postagens/fotos` | GESTAO | Enviar uma foto de postagem (vira JPEG na proporção do Instagram) |
+| POST | `/instagram/postagens` | GESTAO | Nova postagem: guardar rascunho, publicar agora ou agendar |
+| PUT | `/instagram/postagens/:id` | GESTAO | Mudar a postagem que ainda não saiu |
+| DELETE | `/instagram/postagens/:id` | GESTAO | Apagar a postagem que ainda não saiu |
+
 `apps/api/src/instagram/webhook-instagram.controller.ts`
 
 | Método | Rota | Quem | O que faz |
@@ -622,6 +632,7 @@
 | GET | `/publico/dominio-liberado` | público | Pergunta do Caddy antes de emitir o certificado: o domínio é de uma barbearia? |
 | GET | `/publico/endereco-antigo/:tipo/:slug` | público | Endereço que a unidade deixou de usar: devolve o atual (link ou site) para redirecionar |
 | GET | `/publico/fotos/:arquivo` | público | Foto do site da barbearia (<id>-640.webp ou <id>-1600.webp) |
+| GET | `/publico/instagram/:arquivo` | público | Foto de postagem do Instagram (ig-<id>.jpg), só com o endereço assinado |
 | GET | `/publico/arquivos/:arquivo` | público | PDF do menu do bot (<id>.pdf), mandado como link no Instagram |
 | GET | `/publico/paginas` | público | Páginas de barbearia que aparecem no Google (para o sitemap): endereço e data |
 | GET | `/publico/sites` | público | Sites de barbearia publicados que aparecem no Google (para o sitemap) |

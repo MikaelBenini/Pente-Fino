@@ -58,3 +58,65 @@ describe('enviarTexto', () => {
     expect(pedidos).toHaveLength(1);
   });
 });
+
+describe('postagens (I4)', () => {
+  const nova = { contaIg: '178', token: 'tok', legenda: 'Corte novo', fotos: ['https://x/1.jpg'] };
+  const ok = (corpo: unknown) => ({ status: 200, corpo });
+
+  it('uma foto: um contêiner com a legenda, token só no cabeçalho', async () => {
+    const { f, pedidos } = busca([ok({ id: 'c1' })]);
+    expect(await new ProvedorInstagramMeta(f).prepararPostagem(nova)).toBe('c1');
+    expect(pedidos[0]).toEqual({
+      url: 'https://graph.instagram.com/v27.0/178/media',
+      corpo: { image_url: 'https://x/1.jpg', caption: 'Corte novo' },
+      auth: 'Bearer tok',
+    });
+  });
+
+  it('carrossel: uma mídia por foto e o contêiner com a ordem e a legenda', async () => {
+    const { f, pedidos } = busca([ok({ id: 'a' }), ok({ id: 'b' }), ok({ id: 'c' })]);
+    const fotos = ['https://x/1.jpg', 'https://x/2.jpg'];
+    expect(await new ProvedorInstagramMeta(f).prepararPostagem({ ...nova, fotos })).toBe('c');
+    expect(pedidos[0]!.corpo).toEqual({ image_url: fotos[0], is_carousel_item: true });
+    expect(pedidos[2]!.corpo).toEqual({
+      media_type: 'CAROUSEL',
+      children: 'a,b',
+      caption: 'Corte novo',
+    });
+  });
+
+  it('foto recusada não vira "token recusado", mesmo com OAuthException', async () => {
+    const { f, pedidos } = busca([
+      { status: 400, corpo: { error: { code: 9004, type: 'OAuthException' } } },
+    ]);
+    const e = (await new ProvedorInstagramMeta(f)
+      .prepararPostagem(nova)
+      .catch((x: unknown) => x)) as ErroInstagram;
+    expect([e.tokenRecusado, e.limite, e.codigo]).toEqual([false, false, 9004]);
+    expect(pedidos).toHaveLength(1);
+  });
+
+  it('código 9 na publicação é o limite do dia; token do outro login tenta o graph.facebook.com', async () => {
+    const { f, pedidos } = busca([
+      { status: 400, corpo: { error: { code: 190, type: 'OAuthException' } } },
+      { status: 403, corpo: { error: { code: 9, type: 'OAuthException' } } },
+    ]);
+    const e = (await new ProvedorInstagramMeta(f)
+      .publicarMidia('178', 'c1', 'tok')
+      .catch((x: unknown) => x)) as ErroInstagram;
+    expect([e.tokenRecusado, e.limite]).toEqual([false, true]);
+    expect(pedidos[1]!.url).toBe('https://graph.facebook.com/v27.0/178/media_publish');
+  });
+
+  it('lê a cota, a situação e o link', async () => {
+    const { f } = busca([
+      ok({ data: [{ quota_usage: 2, config: { quota_total: 50 } }] }),
+      ok({ status_code: 'FINISHED' }),
+      ok({ permalink: 'https://www.instagram.com/p/abc/' }),
+    ]);
+    const p = new ProvedorInstagramMeta(f);
+    expect(await p.cotaDePostagens('178', 'tok')).toEqual({ usadas: 2, total: 50 });
+    expect(await p.situacaoDaMidia('c1', 'tok')).toBe('pronta');
+    expect(await p.linkDaPostagem('m1', 'tok')).toBe('https://www.instagram.com/p/abc/');
+  });
+});

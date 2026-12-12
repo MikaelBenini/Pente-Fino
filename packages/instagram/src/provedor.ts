@@ -17,6 +17,8 @@ export class ErroInstagram extends Error {
     mensagem: string,
     readonly tokenRecusado = false,
     readonly limite = false,
+    /** Código do erro na Meta, quando veio (190: token; 100: pedido recusado...). */
+    readonly codigo?: number,
   ) {
     super(mensagem);
     this.name = 'ErroInstagram';
@@ -45,7 +47,36 @@ export interface ProvedorInstagram {
   enviarTexto(e: EnvioInstagram, a: AutorizacaoInstagram): Promise<Enviada>;
   /** O @usuario do contato (IGSID), quando a Meta devolve; null se não der. */
   usuarioDoContato(contato: string, token: string): Promise<string | null>;
+
+  // ─── Postagens (I4): criar a mídia → esperar ficar pronta → publicar ───────
+  /** Cota de postagens das últimas 24 horas; null se a Meta não disse. */
+  cotaDePostagens(contaIg: string, token: string): Promise<CotaPostagens | null>;
+  /**
+   * Prepara a postagem na Meta, que busca as fotos nos endereços públicos (JPEG). Uma foto ou
+   * carrossel (2 a 10). Devolve o id do contêiner, que vale 24 horas e ainda não aparece no perfil.
+   */
+  prepararPostagem(e: NovaPostagem): Promise<string>;
+  situacaoDaMidia(midiaId: string, token: string): Promise<SituacaoMidia>;
+  /** Publica o contêiner pronto e devolve o id da postagem. */
+  publicarMidia(contaIg: string, midiaId: string, token: string): Promise<string>;
+  /** Endereço da postagem no Instagram; null se a Meta não devolver. */
+  linkDaPostagem(publicacaoId: string, token: string): Promise<string | null>;
 }
+
+export interface NovaPostagem {
+  contaIg: string;
+  token: string;
+  legenda: string;
+  /** Endereços públicos das fotos, na ordem. */
+  fotos: string[];
+}
+
+export interface CotaPostagens {
+  usadas: number;
+  total: number;
+}
+
+export type SituacaoMidia = 'processando' | 'pronta' | 'publicada' | 'erro' | 'vencida';
 
 /** O id da mensagem na Meta (o mesmo que volta no eco). */
 export interface Enviada {

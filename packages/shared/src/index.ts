@@ -111,3 +111,4 @@ export * from './saude-do-negocio.js';
 export * from './prontidao-unidade.js';
 export * from './instagram.js';
 export * from './regras-instagram.js';
+export * from './postagem-instagram.js';

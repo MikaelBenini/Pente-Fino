@@ -18,11 +18,12 @@ async function paraBlob(canvas: HTMLCanvasElement, tipo: string, qualidade: numb
 /** Reduz e reencoda a foto. Devolve o tipo e o conteúdo em base64. */
 export async function reduzirFoto(
   arquivo: File,
+  ladoMaximo = LADO_MAXIMO,
 ): Promise<{ tipo: 'image/webp' | 'image/jpeg'; dados: string }> {
   const bitmap = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
   for (const [lado, qualidade] of [
-    [LADO_MAXIMO, 0.82],
-    [LADO_MAXIMO, 0.68],
+    [ladoMaximo, 0.82],
+    [ladoMaximo, 0.68],
     [1200, 0.7],
   ] as const) {
     const escala = Math.min(1, lado / Math.max(bitmap.width, bitmap.height));

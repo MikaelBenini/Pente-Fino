@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo
 
+- Postagens no Instagram: na aba Instagram, dono e gestor montam a postagem (de 1 a 10 fotos e legenda) vendo como fica no feed, publicam na hora, escolhem dia e hora ou guardam o rascunho. A foto fora do formato do Instagram é cortada no meio. Se não sair, dono e gestor recebem o aviso com o motivo; se o limite diário do Instagram estiver cheio, a postagem espera e sai depois.
 - Fluxo do bot separado para o Instagram: na aba Instagram, o dono escolhe "Usar o do WhatsApp" ou "Criar um diferente para o Instagram". O diferente começa como cópia, é editado na tela Bot e não muda nada no WhatsApp.
 - Planos e páginas de venda com tudo o que o sistema faz: o Instagram (já vem no Pro e no Premium; nos outros, adicional por conta; marcado "em breve" até a Meta aprovar o aplicativo), o site sem pagar hospedagem (com domínio próprio, se quiser), o assistente com IA, sinal, preço por profissional, pacotes, ficha, termo e fotos. A tabela dos planos mostra "Adicional" no que vem pagando à parte (Automações no Básico, Instagram), e a página Recursos ganhou os setores Ficha, fotos e termo e Sua conta.
 - Aba Instagram no menu: o Direct, a conta conectada e quando o bot responde (antes em Configurações e na tela Bot) e as regras da Meta explicadas. O dono escolhe se as conversas do Direct aparecem também em Conversas ou só na aba Instagram, para não misturar com o WhatsApp.

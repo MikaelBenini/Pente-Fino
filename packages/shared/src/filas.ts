@@ -30,6 +30,8 @@ export const FILA_WHATSAPP_SAIDA = 'whatsapp-saida';
 /** Instagram (ADR 0026): o Direct que chega pelo webhook e as respostas que saem. */
 export const FILA_INSTAGRAM_ENTRADA = 'instagram-entrada';
 export const FILA_INSTAGRAM_SAIDA = 'instagram-saida';
+/** Postagens (I4): "publicar agora" e a rotina de minuto em minuto das agendadas. */
+export const FILA_INSTAGRAM_POSTAGENS = 'instagram-postagens';
 /** Notificações no celular (push do PWA). */
 export const FILA_NOTIFICACOES = 'notificacoes';
 /** Rotina diária de limpeza de dados (Etapa 15.4). */
@@ -78,6 +80,7 @@ export const ROTINAS_WORKER = [
   { rotina: 'limpeza', nome: 'Limpeza de dados', prazoMin: 24 * 60 + 30 },
   { rotina: 'despesas_fixas', nome: 'Despesas que repetem todo mês', prazoMin: 24 * 60 + 30 },
   { rotina: 'instagram_tokens', nome: 'Renovação dos tokens do Instagram', prazoMin: 24 * 60 + 30 },
+  { rotina: 'instagram_postagens', nome: 'Postagens agendadas do Instagram', prazoMin: 15 },
   // Verificação final: os alertas da equipe (de hora em hora) não apareciam na Saúde do sistema.
   { rotina: 'alertas', nome: 'Alertas da equipe da administração', prazoMin: 90 },
 ] as const;

@@ -1,6 +1,9 @@
 import {
   ErroInstagram,
   type ContaInstagram,
+  type CotaPostagens,
+  type NovaPostagem,
+  type SituacaoMidia,
   type ProvedorInstagram,
   type Enviada,
   type EnvioInstagram,
@@ -43,5 +46,34 @@ export class ProvedorInstagramFalso implements ProvedorInstagram {
   async renovarToken(token: string, agora = new Date()): Promise<TokenRenovado> {
     await this.conta(token);
     return { token, expiraEm: new Date(agora.getTime() + 60 * 86_400_000) };
+  }
+
+  /** O que foi publicado (para os testes). */
+  readonly publicadas: { contaIg: string; midiaId: string }[] = [];
+  readonly preparadas: NovaPostagem[] = [];
+  cota: CotaPostagens = { usadas: 0, total: 50 };
+
+  async cotaDePostagens(_contaIg: string, token: string): Promise<CotaPostagens | null> {
+    await this.conta(token);
+    return this.cota;
+  }
+
+  async prepararPostagem(e: NovaPostagem): Promise<string> {
+    await this.conta(e.token);
+    this.preparadas.push(e);
+    return `midia.falsa.${this.preparadas.length}`;
+  }
+
+  async situacaoDaMidia(midiaId: string, _token?: string): Promise<SituacaoMidia> {
+    return this.publicadas.some((p) => p.midiaId === midiaId) ? 'publicada' : 'pronta';
+  }
+
+  async publicarMidia(contaIg: string, midiaId: string, _token?: string): Promise<string> {
+    this.publicadas.push({ contaIg, midiaId });
+    return `postagem.falsa.${this.publicadas.length}`;
+  }
+
+  async linkDaPostagem(publicacaoId: string, _token?: string): Promise<string | null> {
+    return `https://www.instagram.com/p/${publicacaoId.replace(/\W/g, '')}/`;
   }
 }

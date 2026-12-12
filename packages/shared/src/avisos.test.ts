@@ -169,6 +169,7 @@ describe('preferências de avisos', () => {
       'mentoria',
       'mensalidade_vencida',
       'ia_limite',
+      'instagram_postagem_falhou',
     ]);
   });
 

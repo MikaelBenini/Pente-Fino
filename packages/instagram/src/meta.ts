@@ -2,6 +2,9 @@ import { z } from 'zod';
 import {
   ErroInstagram,
   type ContaInstagram,
+  type CotaPostagens,
+  type NovaPostagem,
+  type SituacaoMidia,
   type ProvedorInstagram,
   type Enviada,
   type EnvioInstagram,
@@ -9,7 +12,6 @@ import {
 } from './provedor.js';
 import type { AutorizacaoInstagram } from '@pente-fino/shared';
 
-/** Versão da API da Meta usada em todas as chamadas (documentação conferida em 11/12/2026). */
 /**
  * Códigos de limite de uso da Meta (4: do aplicativo, 17: do usuário, 32: da página, 613: de
  * chamadas por tempo) e o 429: o sistema para e tenta mais tarde.
@@ -19,6 +21,7 @@ export const ehLimiteDaMeta = (status: number, codigo?: number) =>
   status === 429 ||
   (codigo !== undefined && (CODIGOS_LIMITE_META as readonly number[]).includes(codigo));
 
+/** Versão da API da Meta usada em todas as chamadas (documentação conferida em 12/12/2026). */
 export const VERSAO_API_META = 'v27.0';
 
 const contasAtribuidas = z.object({
@@ -35,6 +38,33 @@ const contaAntiga = z.object({
   id: z.string().optional(),
   username: z.string().min(1),
 });
+
+const comId = z.object({ id: z.string().min(1) });
+const cota = z.object({
+  data: z
+    .array(
+      z.object({
+        quota_usage: z.number(),
+        config: z.object({ quota_total: z.number() }).optional(),
+      }),
+    )
+    .min(1),
+});
+/** Sem a cota na resposta, vale o número da referência da Meta: 50 postagens em 24 horas. */
+const COTA_PADRAO = 50;
+const SITUACOES: Record<string, SituacaoMidia> = {
+  FINISHED: 'pronta',
+  IN_PROGRESS: 'processando',
+  PUBLISHED: 'publicada',
+  ERROR: 'erro',
+  EXPIRED: 'vencida',
+};
+/**
+ * A Meta marca quase todo erro como OAuthException. Nas postagens isso não quer dizer token ruim (a
+ * foto pode não ter aberto): só estes códigos são do token ou da permissão.
+ */
+const ehCodigoDeToken = (c?: number) =>
+  c === 190 || c === 102 || c === 10 || (c !== undefined && c >= 200 && c < 300);
 
 type Busca = typeof fetch;
 
@@ -60,12 +90,14 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
     if (!r.ok) {
       const erro = (corpo as { error?: { code?: number; type?: string } } | null)?.error;
       if (ehLimiteDaMeta(r.status, erro?.code))
-        throw new ErroInstagram('A Meta pediu para esperar um pouco.', false, true);
+        throw new ErroInstagram('A Meta pediu para esperar um pouco.', false, true, erro?.code);
       // 190 = token inválido ou vencido; OAuthException = sem permissão para o que pediu.
       const recusado = r.status === 401 || erro?.code === 190 || erro?.type === 'OAuthException';
       throw new ErroInstagram(
         recusado ? 'A Meta recusou o token.' : `A Meta respondeu ${r.status}.`,
         recusado,
+        false,
+        erro?.code,
       );
     }
     return corpo;
@@ -160,6 +192,108 @@ export class ProvedorInstagramMeta implements ProvedorInstagram {
       await this.pedir(`https://graph.instagram.com/${VERSAO_API_META}/${caminho}`, {
         method: 'POST',
       });
+    }
+  }
+
+  /**
+   * Pedido das postagens: pelo graph.instagram.com e, se o token for do login unificado, pelo
+   * graph.facebook.com. O token vai no cabeçalho, nunca no endereço.
+   */
+  private async pedirPostagem(
+    caminho: string,
+    token: string,
+    corpo?: Record<string, string | boolean>,
+  ): Promise<unknown> {
+    const init: RequestInit = {
+      method: corpo ? 'POST' : 'GET',
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(corpo ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+    };
+    const em = (host: string) => this.pedir(`https://${host}/${VERSAO_API_META}/${caminho}`, init);
+    try {
+      return await em('graph.instagram.com');
+    } catch (e) {
+      if (!(e instanceof ErroInstagram) || e.limite || !e.tokenRecusado) throw e;
+      if (e.codigo !== undefined && !ehCodigoDeToken(e.codigo)) throw this.semCulpaDoToken(e);
+    }
+    try {
+      return await em('graph.facebook.com');
+    } catch (e) {
+      if (e instanceof ErroInstagram && e.codigo !== undefined && !ehCodigoDeToken(e.codigo))
+        throw this.semCulpaDoToken(e);
+      throw e;
+    }
+  }
+
+  /** Código 9 na publicação: passou do limite de postagens do dia. */
+  private semCulpaDoToken(e: ErroInstagram): ErroInstagram {
+    return new ErroInstagram(
+      `A Meta recusou o pedido (código ${e.codigo}).`,
+      false,
+      e.limite || e.codigo === 9,
+      e.codigo,
+    );
+  }
+
+  async cotaDePostagens(contaIg: string, token: string): Promise<CotaPostagens | null> {
+    const r = cota.safeParse(
+      await this.pedirPostagem(
+        `${encodeURIComponent(contaIg)}/content_publishing_limit?fields=quota_usage,config`,
+        token,
+      ),
+    );
+    const d = r.success ? r.data.data[0] : undefined;
+    return d ? { usadas: d.quota_usage, total: d.config?.quota_total ?? COTA_PADRAO } : null;
+  }
+
+  async prepararPostagem(e: NovaPostagem): Promise<string> {
+    const criar = async (corpo: Record<string, string | boolean>) => {
+      const r = comId.safeParse(
+        await this.pedirPostagem(`${encodeURIComponent(e.contaIg)}/media`, e.token, corpo),
+      );
+      if (!r.success) throw new ErroInstagram('A Meta não confirmou a foto.');
+      return r.data.id;
+    };
+    const legenda: Record<string, string> = e.legenda ? { caption: e.legenda } : {};
+    if (e.fotos.length === 1) return criar({ image_url: e.fotos[0]!, ...legenda });
+    const filhos: string[] = [];
+    for (const image_url of e.fotos)
+      filhos.push(await criar({ image_url, is_carousel_item: true }));
+    return criar({ media_type: 'CAROUSEL', children: filhos.join(','), ...legenda });
+  }
+
+  async situacaoDaMidia(midiaId: string, token: string): Promise<SituacaoMidia> {
+    const r = z
+      .object({ status_code: z.string() })
+      .safeParse(
+        await this.pedirPostagem(`${encodeURIComponent(midiaId)}?fields=status_code`, token),
+      );
+    return (r.success && SITUACOES[r.data.status_code]) || 'processando';
+  }
+
+  async publicarMidia(contaIg: string, midiaId: string, token: string): Promise<string> {
+    const r = comId.safeParse(
+      await this.pedirPostagem(`${encodeURIComponent(contaIg)}/media_publish`, token, {
+        creation_id: midiaId,
+      }),
+    );
+    if (!r.success) throw new ErroInstagram('A Meta não confirmou a publicação.');
+    return r.data.id;
+  }
+
+  async linkDaPostagem(publicacaoId: string, token: string): Promise<string | null> {
+    try {
+      const r = z
+        .object({ permalink: z.url({ protocol: /^https$/ }) })
+        .safeParse(
+          await this.pedirPostagem(`${encodeURIComponent(publicacaoId)}?fields=permalink`, token),
+        );
+      return r.success ? r.data.permalink : null;
+    } catch {
+      return null;
     }
   }
 }
