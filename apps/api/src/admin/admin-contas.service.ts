@@ -597,6 +597,7 @@ export class AdminContasService {
     for (const dono of (ficha.donos as { nome: string; email: string }[]) ?? [])
       await this.emails
         .pagamentoRecebido({
+          contaId,
           para: dono.email,
           nome: dono.nome.split(' ')[0] ?? dono.nome,
           conta: String(ficha.nome),

@@ -2,6 +2,14 @@
 // formatadas em pt-BR. A API desenha a planilha (CSV) e o PDF a partir daqui, então os dois
 // arquivos e a tela mostram sempre os mesmos números.
 import { CANAIS, NOME_CANAL } from './canais.js';
+import {
+  METRICAS_REDE,
+  NOME_METRICA_REDE,
+  valorDaMetrica,
+  type MetricaRede,
+  type NumerosDaRede,
+  type PainelDaRede,
+} from './rede.js';
 import { comVocabulario, vocabulario, type Vocabulario } from './vocabulario.js';
 import { formatarFracao, formatarMoeda, formatarNumero, formatarValor } from './formatacao.js';
 import {
@@ -90,6 +98,39 @@ const variacaoRelativa = (atual: number, antes: number): string => {
   return `${sinal(p)}${p}%`;
 };
 
+/** A mesma tabela da tela: cada unidade, o total e quem vai melhor em cada indicador. */
+function tabelaDaRede(rede: PainelDaRede, verLucro: boolean): TabelaExportada {
+  const metricas = METRICAS_REDE.filter((m) => m !== 'lucro' || verLucro);
+  const valor = (n: NumerosDaRede, m: MetricaRede) => {
+    const x = valorDaMetrica(n, m);
+    if (x === null) return '—';
+    if (m === 'ocupacao' || m === 'retorno') return pctInteiro(x);
+    if (m === 'nota') return valorIndicador(x, 'nota');
+    return formatarValor(x);
+  };
+  const emReais = new Set<MetricaRede>(['faturamento', 'lucro', 'ticketMedio']);
+  return {
+    titulo: 'Unidades lado a lado',
+    colunas: [
+      { titulo: 'Unidade', peso: 1.8 },
+      ...metricas.map((m) => ({
+        titulo: `${NOME_METRICA_REDE[m]}${emReais.has(m) ? ' (R$)' : ''}`,
+        numero: true,
+        peso: emReais.has(m) ? 1.4 : 1.1,
+      })),
+    ],
+    linhas: [
+      ...rede.unidades.map((u) => [
+        u.unidade,
+        ...metricas.map(
+          (m) => `${valor(u, m)}${rede.destaques[m] === u.unidadeId ? ' (melhor)' : ''}`,
+        ),
+      ]),
+      ['Total da rede', ...metricas.map((m) => valor(rede.rede, m))],
+    ],
+  };
+}
+
 /**
  * Monta o relatório em tabelas. `barbearia` e `unidade` só entram no título ("todas as
  * unidades" quando é a rede).
@@ -102,6 +143,8 @@ export function relatorioEmArquivo(
     parcial: boolean;
     /** Vocabulário do segmento da conta (sem ele, o de barbearia). */
     vocabulario?: Vocabulario;
+    /** Unidades lado a lado: só com a rede inteira, 2+ unidades e "rede" no plano. */
+    rede?: PainelDaRede | null;
   },
 ): RelatorioEmArquivo {
   const v = d.vocabulario ?? vocabulario('barbearia');
@@ -136,6 +179,8 @@ export function relatorioEmArquivo(
     ],
     vazio: 'Nada mudou de forma relevante.',
   });
+
+  if (d.rede && d.rede.unidades.length > 1) tabelas.push(tabelaDaRede(d.rede, r.verLucro));
 
   tabelas.push({
     titulo: 'Últimos 12 meses',

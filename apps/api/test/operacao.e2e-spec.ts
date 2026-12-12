@@ -446,6 +446,9 @@ describe('agenda e comanda: agendar → atender → confirmar → fechar', () =>
       // Avisos novos de 16/11/2026: cliente esperando no WhatsApp e contato de anúncio.
       tipos: ['comandas_pendentes', 'cliente_esperando', 'contato_anuncio'],
       profissional: false,
+      relatorios: false,
+      relatorioMensal: 'nao',
+      raioXSemanal: false,
     });
     await gestor
       .put('/avisos/preferencias', { celular: { resumo_dia: false }, resumoPorEmail: true })

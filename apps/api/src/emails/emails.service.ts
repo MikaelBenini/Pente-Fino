@@ -5,6 +5,7 @@ import {
   FUSO_EXIBICAO,
   lerConfiguracaoPublica,
   type ChaveModeloEmail,
+  type RamoDoEmail,
   type TextoModeloEmail,
   type TrabalhoEmail,
 } from '@pente-fino/shared';
@@ -49,7 +50,18 @@ export class EmailsService {
     return valor;
   }
 
+  /** Tipo de negócio e licença da conta: o texto sai nas palavras do ramo (sem ler, o padrão). */
+  private ramo(contaId: string): Promise<RamoDoEmail> {
+    return this.banco
+      .naConta(contaId, (tx) =>
+        tx.conta.findUnique({ where: { id: contaId }, select: { segmento: true, licenca: true } }),
+      )
+      .then((c) => c ?? {})
+      .catch(() => ({}));
+  }
+
   private async doModelo(
+    contaId: string,
     para: string,
     chave: ChaveModeloEmail,
     vars: Record<string, string>,
@@ -57,6 +69,7 @@ export class EmailsService {
   ): Promise<void> {
     await this.enfileirar(
       emailPronto(para, chave, await this.personalizados(), vars, link, {
+        ...(await this.ramo(contaId)),
         site: this.config.appUrl,
       }),
     );
@@ -72,6 +85,7 @@ export class EmailsService {
   }
 
   convite(d: {
+    contaId: string;
     para: string;
     nome: string;
     conta: string;
@@ -80,6 +94,7 @@ export class EmailsService {
     expiraEm: Date;
   }) {
     return this.doModelo(
+      d.contaId,
       d.para,
       'convite_equipe',
       {
@@ -94,6 +109,7 @@ export class EmailsService {
 
   /** Venda presencial: a conta já existe; o dono cria a senha e cai na configuração guiada. */
   ativacaoConta(d: {
+    contaId: string;
     para: string;
     nome: string;
     conta: string;
@@ -102,6 +118,7 @@ export class EmailsService {
     expiraEm: Date;
   }) {
     return this.doModelo(
+      d.contaId,
       d.para,
       'ativacao_conta',
       { nome: d.nome, conta: d.conta, vendedor: d.vendedor, validade: dataHora(d.expiraEm) },
@@ -109,19 +126,20 @@ export class EmailsService {
     );
   }
 
-  redefinirSenha(d: { para: string; nome: string; link: string }) {
-    return this.doModelo(d.para, 'redefinir_senha', { nome: d.nome }, d.link);
+  redefinirSenha(d: { contaId: string; para: string; nome: string; link: string }) {
+    return this.doModelo(d.contaId, d.para, 'redefinir_senha', { nome: d.nome }, d.link);
   }
 
   /** Mensalidade paga (Asaas ou registrada pela administração). */
   pagamentoRecebido(d: {
+    contaId: string;
     para: string;
     nome: string;
     conta: string;
     valor: string;
     periodo: string;
   }) {
-    return this.doModelo(d.para, 'pagamento_recebido', {
+    return this.doModelo(d.contaId, d.para, 'pagamento_recebido', {
       nome: d.nome,
       conta: d.conta,
       valor: d.valor,
@@ -129,16 +147,24 @@ export class EmailsService {
     });
   }
 
-  senhaAlterada(d: { para: string; nome: string }) {
-    return this.doModelo(d.para, 'senha_alterada', {
+  senhaAlterada(d: { contaId: string; para: string; nome: string }) {
+    return this.doModelo(d.contaId, d.para, 'senha_alterada', {
       nome: d.nome,
       data: dataHora(new Date()),
     });
   }
 
   /** O WhatsApp de uma unidade caiu sozinho: o botão leva à tela Bot para ler o QR Code. */
-  whatsappCaiu(d: { para: string; nome: string; conta: string; unidade: string; caiuEm: Date }) {
+  whatsappCaiu(d: {
+    contaId: string;
+    para: string;
+    nome: string;
+    conta: string;
+    unidade: string;
+    caiuEm: Date;
+  }) {
     return this.doModelo(
+      d.contaId,
       d.para,
       'whatsapp_caiu',
       {
@@ -152,8 +178,9 @@ export class EmailsService {
   }
 
   /** Novo link de confirmação do e-mail ("Reenviar e-mail" no painel). */
-  confirmarEmail(d: { para: string; nome: string; link: string; expiraEm: Date }) {
+  confirmarEmail(d: { contaId: string; para: string; nome: string; link: string; expiraEm: Date }) {
     return this.doModelo(
+      d.contaId,
       d.para,
       'confirmar_email',
       { nome: d.nome.split(' ')[0] ?? d.nome, validade: dataHora(d.expiraEm) },
@@ -163,6 +190,7 @@ export class EmailsService {
 
   /** Cadastro pelo site: boas-vindas com o botão de confirmar o e-mail e os primeiros passos. */
   boasVindas(d: {
+    contaId: string;
     para: string;
     nome: string;
     conta: string;
@@ -171,6 +199,7 @@ export class EmailsService {
     link?: string;
   }) {
     return this.doModelo(
+      d.contaId,
       d.para,
       'boas_vindas',
       {

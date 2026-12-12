@@ -67,6 +67,7 @@ const linkSeguro = (u: string | null | undefined) =>
  * de faturas (pelo webhook ou pelo "conferir") e libera a conta assim que o dinheiro entra.
  */
 interface PagamentoParaAvisar {
+  contaId: string;
   conta: string;
   donos: { nome: string; email: string }[];
   valor: string;
@@ -557,6 +558,7 @@ export class CobrancaService {
     for (const d of p.donos)
       await this.emails
         .pagamentoRecebido({
+          contaId: p.contaId,
           para: d.email,
           nome: d.nome.split(' ')[0] ?? d.nome,
           conta: p.conta,
@@ -623,6 +625,7 @@ export class CobrancaService {
     });
     const inicio = atual ? atual.periodoInicio.toISOString().slice(0, 10) : c.vencimento;
     return {
+      contaId: conta.id,
       conta: conta.nome,
       donos,
       valor: formatarMoeda(c.valor),

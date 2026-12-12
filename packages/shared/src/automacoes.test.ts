@@ -8,6 +8,7 @@ import {
   intervaloHabitual,
   lerAutomacoes,
   motivosParaRecuperar,
+  unidadeMaisFrequentada,
 } from './automacoes.js';
 
 const d = (s: string) => new Date(`${s}T15:00:00Z`);
@@ -127,5 +128,27 @@ describe('hora do cliente: sem preferência, sai na rotina', () => {
     expect(horarioDoEnvio('2026-11-27', 11, agora, 0)).toEqual(
       new Date('2026-11-27T11:00:00-03:00'),
     );
+  });
+});
+
+describe('unidade do convite de retorno', () => {
+  it('a mais frequentada; no empate, a da última visita (a primeira do mapa)', () => {
+    expect(
+      unidadeMaisFrequentada(
+        new Map([
+          ['ultima', 1],
+          ['casa', 4],
+        ]),
+      ),
+    ).toBe('casa');
+    expect(
+      unidadeMaisFrequentada(
+        new Map([
+          ['ultima', 2],
+          ['outra', 2],
+        ]),
+      ),
+    ).toBe('ultima');
+    expect(unidadeMaisFrequentada(new Map())).toBeNull();
   });
 });

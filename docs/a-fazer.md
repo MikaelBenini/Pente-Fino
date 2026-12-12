@@ -25,13 +25,13 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [ ] Uma fatura só para quem tem dois negócios (as duas mensalidades numa cobrança do Asaas, com os 20%): desenhar com o dono antes (muda cobrança, webhooks e bloqueio de cada conta)
   - [x] A licença nas métricas e na lista de contas da administração
   - [ ] Páginas de vendas por licença (Fase 5), cada uma com o link de cadastro da licença
-  - [ ] IA com créditos pré-pagos como complemento de todas as licenças, inclusive Atendimento (Fase 4)
+  - [x] IA com créditos pré-pagos como complemento de todas as licenças, inclusive Atendimento (Fase 4) (a chave dos créditos está na administração desde 12/12/2026)
 - [ ] **Fase 1 · Multissegmento** (aprovada em 27/11; ordem 1a → 1b → 1d estética)
   - [x] 1a, PR 1: papel `barbeiro` → `profissional` no banco e no código (S4)
   - [x] 1a, PR 2: segmento na conta, vocabulário por segmento, funções por conta, escolha em Configurações e o primeiro lote de telas (Configurações, Equipe, Perfil, menu do usuário, Resultados, Resumo do dia)
   - [x] 1a, PR 3: as demais telas, o bot, a Ajuda, o site, o relatório e a comanda impressa com o vocabulário (S3) e o detector de "barbeiro" fixo no `regras:conferir` (S6)
   - [x] 1b: serviços prontos por segmento na configuração inicial e "Qual é o seu negócio?" no primeiro acesso para licenças com mais de um tipo (o cadastro já recebe a licença pelo link desde as licenças)
-  - [ ] Os e-mails do sistema (`modelos-email.ts`) no vocabulário do negócio
+  - [x] Os e-mails do sistema (`modelos-email.ts`) no vocabulário do negócio (12/12/2026: cada e-mail sai nas palavras do ramo, e o Bot de WhatsApp tem textos próprios)
   - [x] 1d, E2: pacotes de sessões (igual ao clube nos números; ADR 0016)
   - [x] 1d, E1 e E5: ficha e anamnese com fichas prontas por tipo de negócio, link para o cliente, cifra, permissão e registro de leitura (ADR 0017)
   - [x] 1d: link da ficha na confirmação do agendamento (bot e site) e a ficha no arquivo "Dados do cliente"
@@ -57,7 +57,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] IA no bot: no lugar do "não entendi" e quando o cliente pede (ASSISTENTE), chave própria ou créditos, limite mensal e avisos
   - [x] Margem dos créditos confirmada pelo dono em 01/12/2026: 50% sobre o custo do provedor (`MARGEM_CREDITOS_IA`)
   - [ ] Cotação do dólar (`COTACAO_DOLAR_PADRAO`, hoje R$ 5,50): revisar de tempos em tempos
-  - [ ] Pôr a `ANTHROPIC_API_KEY_CREDITOS` no `.env` da VPS para os créditos funcionarem em produção
+  - [x] Pôr a `ANTHROPIC_API_KEY_CREDITOS` no `.env` da VPS para os créditos funcionarem em produção (feito pelo dono em 12/12/2026, na administração)
   - [ ] Aviso de privacidade ao cliente final sobre a IA (texto jurídico)
   - [ ] IA5: assistente do painel
 - [ ] **Fase 5 · Landing page e marca** (por último)
@@ -70,7 +70,7 @@ incluído no Pro e no Premium.
 
 - [x] Respostas do dono (11/12/2026): por conta conectada, incluído no Pro e no Premium, bot
       começa desligado
-- [ ] I0: aplicativo do Pente Fino na Meta, verificação da empresa e as chaves no `.env` da VPS (dono)
+- [x] I0: aplicativo do Pente Fino na Meta, verificação da empresa e as chaves no `.env` da VPS (dono)
 - [ ] Meta aprovou o aplicativo (I5): trocar `INSTAGRAM_LIBERADO` para `true`
       (`packages/shared/src/planos.ts`) e o "em breve" da frase em `/recursos`
 - [x] I1, parte 1: conexão por token e webhook (Configurações → Instagram)
@@ -90,8 +90,8 @@ incluído no Pro e no Premium.
       tirar o acesso da chave `claude-codespace-pente-fino` do `deploy`
 - [ ] Teste de restauração do backup a partir da cópia externa (`./restaurar.sh --teste --externo`)
 - [ ] Página "Sobre" (N5): quem faz o Pente Fino, por que existe e de qual cidade
-- [ ] Depoimentos reais (pelo menos dois, autorizados)
-- [ ] Google Search Console e Bing Webmaster Tools; o TXT de verificação do Google no DNS
-- [ ] Tag Assistant e o valor da conversão no Google Ads
+- [x] Depoimentos reais (pelo menos dois, autorizados) (feito pelo dono, 12/12/2026)
+- [x] Google Search Console e Bing Webmaster Tools; o TXT de verificação do Google no DNS (feito pelo dono, 12/12/2026)
+- [x] Tag Assistant e o valor da conversão no Google Ads (feito pelo dono, 12/12/2026)
 - [ ] DNS AAAA / IPv6, se a Saúde do sistema avisar
 - [ ] Limpar a comanda de teste e o caixa de 11/11 em produção

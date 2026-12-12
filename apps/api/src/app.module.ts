@@ -113,6 +113,7 @@ import { ResumoService } from './resumo/resumo.service.js';
 import { MeController } from './me/me.controller.js';
 import { ResultadosController } from './resultados/resultados.controller.js';
 import { RelatorioController, RelatorioService } from './resultados/relatorio.controller.js';
+import { EnvioRelatoriosService } from './resultados/envio-relatorios.service.js';
 import { ResultadosService } from './resultados/resultados.service.js';
 import { ClientesController } from './clientes/clientes.controller.js';
 import { DadosClienteController } from './clientes/dados-cliente.controller.js';
@@ -274,6 +275,7 @@ export class ComumModule {}
     ComissoesService,
     DesempenhoService,
     RelatorioService,
+    EnvioRelatoriosService,
     ResumoService,
     BancoPlataforma,
     ChatService,

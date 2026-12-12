@@ -255,6 +255,7 @@ export class AuthService {
       });
     });
     await this.emails.redefinirSenha({
+      contaId: usuario.contaId,
       para: usuario.email,
       nome: usuario.nome,
       link: `${this.config.appUrl}/redefinir-senha?token=${token}`,
@@ -404,6 +405,7 @@ export class AuthService {
     });
     if (!r) return { enviado: false };
     await this.emails.confirmarEmail({
+      contaId: r.u.contaId,
       para: r.u.email,
       nome: r.u.nome,
       link: r.link,
@@ -443,7 +445,11 @@ export class AuthService {
     email: string;
     nome: string;
   }) {
-    await this.emails.senhaAlterada({ para: usuario.email, nome: usuario.nome });
+    await this.emails.senhaAlterada({
+      contaId: usuario.contaId,
+      para: usuario.email,
+      nome: usuario.nome,
+    });
     await this.eventos.publicar('usuario.senha_alterada', usuario.contaId, {
       usuarioId: usuario.id,
     });

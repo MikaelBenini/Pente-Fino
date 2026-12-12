@@ -9,6 +9,11 @@ import {
   mesAnteriorDe,
   type RelatorioDoMes,
 } from '@pente-fino/shared';
+import { access } from 'node:fs/promises';
+import { join } from 'node:path';
+import { CONFIGURACAO, type Configuracao } from '../src/config/configuracao.js';
+import { Filas } from '../src/filas/filas.module.js';
+import { EnvioRelatoriosService } from '../src/resultados/envio-relatorios.service.js';
 import type request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
@@ -224,5 +229,83 @@ describe('relatório do mês', () => {
     expect(lista.find((p) => p.id === prof)?.custoFixoMensal ?? null).toBeNull();
     const doDono = (await dono.get('/profissionais').expect(200)).body as typeof lista;
     expect(doDono.find((p) => p.id === prof)?.custoFixoMensal).toBe(100_000);
+  });
+});
+
+describe('relatório e raio-X chegando sozinhos', () => {
+  const dia1 = `${mes}-01`;
+  const telefone = `55119${String(Date.now()).slice(-8)}`;
+  let donoId = '';
+  const executar = (tipo: 'mensal' | 'semanal', dia: string) =>
+    app.get(EnvioRelatoriosService).executar({ tipo, contaId: a.contaId, dia });
+  const preferir = (p: object) => dono.put('/avisos/preferencias', p).expect(204);
+  const mensagens = () =>
+    naConta(prisma, a.contaId, (tx) =>
+      tx.mensagem.findMany({ where: { telefone }, orderBy: { id: 'asc' } }),
+    );
+
+  beforeAll(async () => {
+    donoId = await naConta(
+      prisma,
+      a.contaId,
+      async (tx) => (await tx.usuario.findFirstOrThrow({ where: { email: a.emails.dono } })).id,
+    );
+  });
+
+  it('de fábrica, nada sai: o dono é quem liga', async () => {
+    expect(await executar('mensal', dia1)).toBe(0);
+  });
+
+  it('sem o assistente no WhatsApp, vai por e-mail com o PDF em anexo, uma vez por mês', async () => {
+    await preferir({ relatorioMensal: 'whatsapp' });
+    expect(await executar('mensal', dia1)).toBe(1);
+    const job = await app.get(Filas).emails.getJob(`relatorio_${donoId}_${anterior}`);
+    expect(job!.data.para).toBe(a.emails.dono);
+    expect(job!.data.assunto).toContain('Relatório de');
+    const [anexo] = job!.data.anexos!;
+    expect(anexo!.nome).toMatch(/^Relatório de .+\.pdf$/);
+    expect(Buffer.from(anexo!.base64, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('com o assistente ligado, vão o texto e o PDF; repetir não manda de novo', async () => {
+    await naConta(prisma, a.contaId, async (tx) => {
+      await tx.botConexao.create({
+        data: { unidadeId: a.unidadeA, instancia: `rel-${donoId}`, status: 'conectado' },
+      });
+      await tx.assistenteEquipe.create({
+        data: {
+          usuarioId: donoId,
+          unidadeId: a.unidadeA,
+          telefone,
+          ativo: true,
+          confirmadoEm: new Date(),
+        },
+      });
+    });
+    expect(await executar('mensal', dia1)).toBe(1);
+    const [texto, pdf] = await mensagens();
+    expect(texto!.texto).toMatch(/Entrou R\$\s100,00/);
+    expect(pdf!.arquivoNome).toMatch(/\.pdf$/);
+    const pasta = app.get<Configuracao>(CONFIGURACAO).fotosDir;
+    await access(join(pasta, 'relatorios', `${pdf!.fotoId}.pdf`));
+    // O relatório não sai pela rota pública dos arquivos do menu.
+    await dono.get(`/publico/arquivos/${pdf!.fotoId}.pdf`).expect(404);
+    expect(await executar('mensal', dia1)).toBe(0);
+    expect(await mensagens()).toHaveLength(2);
+  });
+
+  it('raio-X na segunda seguinte; sem ligar no Perfil ou fora do dia, nada sai', async () => {
+    const segunda = new Date(`${dia1}T12:00:00Z`);
+    do segunda.setUTCDate(segunda.getUTCDate() + 1);
+    while (segunda.getUTCDay() !== 1);
+    const dia = segunda.toISOString().slice(0, 10);
+    expect(await executar('semanal', dia)).toBe(0);
+    await preferir({ raioXSemanal: true });
+    expect(await executar('semanal', dia)).toBe(1);
+    const ultima = (await mensagens()).at(-1)!;
+    expect(ultima.texto).toContain('Raio-X da semana');
+    expect(ultima.texto).toContain('Corte');
+    segunda.setUTCDate(segunda.getUTCDate() + 1);
+    expect(await executar('semanal', segunda.toISOString().slice(0, 10))).toBe(0);
   });
 });

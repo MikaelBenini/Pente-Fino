@@ -61,6 +61,51 @@ describe('modelos de e-mail', () => {
   });
 });
 
+describe('palavras de cada ramo', () => {
+  const textoDe = (chave: (typeof CHAVES_MODELO_EMAIL)[number], ramo: object) => {
+    const e = emailPronto('c@x.dev', chave, {}, EXEMPLO_VARIAVEIS, 'https://x.dev', ramo);
+    return `${e.assunto}\n${e.texto}\n${e.html}`;
+  };
+
+  it('sem tipo de negócio (ou barbearia), sai com barbeiro e barbearia', () => {
+    expect(textoDe('boas_vindas', {})).toContain('por serviço, por barbeiro e por unidade');
+    expect(textoDe('senha_alterada', { segmento: 'barbearia' })).toContain('na barbearia');
+  });
+
+  it('nenhum padrão fala de barbearia para outro ramo, nem deixa marcador sem trocar', () => {
+    for (const chave of CHAVES_MODELO_EMAIL)
+      for (const ramo of [
+        { segmento: 'salao', licenca: 'beleza' },
+        { segmento: 'tatuagem', licenca: 'tatuagem' },
+        { segmento: 'outro', licenca: 'atendimento' },
+      ]) {
+        const t = textoDe(chave, ramo).replaceAll('Barbearia do Carlos', '');
+        expect(t).not.toMatch(/barbe(iro|aria)/i);
+        expect(t).not.toMatch(/\[\[|\]\]/);
+      }
+    expect(textoDe('boas_vindas', { segmento: 'tatuagem' })).toContain('cada tatuador lança');
+    expect(textoDe('whatsapp_caiu', { segmento: 'salao' })).toContain('celular do salão');
+  });
+
+  it('o Bot de WhatsApp não lê sobre comanda, comissão nem lucro', () => {
+    for (const chave of ['boas_vindas', 'fim_teste', 'ativacao_conta', 'convite_equipe'] as const)
+      expect(textoDe(chave, { segmento: 'outro', licenca: 'atendimento' })).not.toMatch(
+        /comanda|comiss|lucro|agenda/i,
+      );
+  });
+
+  it('o texto personalizado também usa as palavras; o nome do negócio nunca é trocado', () => {
+    const e = emailDoModelo(
+      'senha_alterada',
+      { assunto: 'Aviso [[da estabelecimento]]', corpo: 'Olá, {{nome}}, tudo certo.', botao: null },
+      { nome: '[[cliente]]' },
+      { segmento: 'estetica' },
+    );
+    expect(e.assunto).toBe('Aviso da clínica');
+    expect(e.paragrafos).toEqual(['Olá, [[cliente]], tudo certo.']);
+  });
+});
+
 describe('visual do e-mail', () => {
   it('lista com "- ", logo e rodapé com o site, prévia escondida', () => {
     const e = emailPronto(
@@ -95,7 +140,7 @@ describe('e-mail de teste do modelo (admin U8)', () => {
     expect(padrao.assunto).toBe(
       '[Teste] Bem-vindo ao Pente Fino, Carlos! Seu teste grátis começou',
     );
-    expect(padrao.texto).toContain('A conta da Barbearia do Carlos está criada');
+    expect(padrao.texto).toContain('A conta Barbearia do Carlos está criada');
     expect(padrao.texto).not.toMatch(/\{\{/);
     expect(padrao.html).toContain('Confirmar e-mail e começar');
     expect(padrao.modelo).toBe('boas_vindas');

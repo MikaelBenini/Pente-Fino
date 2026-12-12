@@ -122,6 +122,7 @@ export class ConvitesService {
       `Crie sua senha por este link: ${linkConvite}`;
 
     await this.emails.convite({
+      contaId: quem.contaId,
       para: usuario.email,
       nome: usuario.nome,
       conta: conta.nome,

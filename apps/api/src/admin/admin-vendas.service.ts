@@ -134,6 +134,7 @@ export class AdminVendasService {
     });
     const linkConvite = `${this.config.appUrl}/convite?token=${token}`;
     await this.emails.ativacaoConta({
+      contaId,
       para: d.dono.email,
       nome: d.dono.nome,
       conta: d.barbearia,

@@ -60,6 +60,21 @@ export function intervaloHabitual(visitas: readonly Date[], padrao: number): num
 }
 
 /**
+ * De qual unidade sai o convite de retorno: a que o cliente mais frequenta (sugestão aprovada em
+ * 11/11/2026). `porUnidade` vem da visita mais recente para a mais antiga: no empate, vale a última.
+ */
+export function unidadeMaisFrequentada(porUnidade: ReadonlyMap<string, number>): string | null {
+  let melhor: string | null = null;
+  let visitas = 0;
+  for (const [unidadeId, n] of porUnidade)
+    if (n > visitas) {
+      melhor = unidadeId;
+      visitas = n;
+    }
+  return melhor;
+}
+
+/**
  * Intervalo do convite de retorno: se a última visita teve serviço com retorno próprio (ex.:
  * manutenção de unhas em 21 dias), vale o menor deles; senão, o intervalo habitual do cliente.
  */
