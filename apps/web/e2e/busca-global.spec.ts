@@ -38,13 +38,12 @@ test('procurar: acha a tela por outra palavra e o cliente pelo nome', async ({ p
   await expect(page).toHaveURL(/\/financeiro/);
   await expect(caixa).toBeHidden();
 
-  // Opções dentro das telas: "instagram" leva à Minha página (pedido do dono em 20/11/2026).
+  // "instagram" acha primeiro a aba Instagram (11/12/2026); as redes do site, na Minha página
+  // (pedido do dono em 20/11/2026), continuam na lista.
   await abrir();
   await campo.fill('instagram');
-  await expect(
-    caixa.getByRole('option', { name: /Instagram e redes sociais do site/ }),
-  ).toBeVisible();
-  await campo.press('Enter');
+  await expect(caixa.getByRole('option').first()).toHaveAccessibleName(/^Instagram/);
+  await caixa.getByRole('option', { name: /Instagram e redes sociais do site/ }).click();
   await expect(page).toHaveURL(/\/pagina/);
   await expect(caixa).toBeHidden();
 
