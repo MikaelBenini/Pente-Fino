@@ -7,6 +7,16 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Melhorado (site, 12/12/2026)
+
+- **Recursos com tudo o que o sistema já faz:** Pix e cartão conferidos, lançamento rápido, fluxo de caixa de três meses, saúde dos clientes, quanto cobrar, arquivo para o contador, menu do bot desenhado como conversa, foto e PDF na resposta, perguntar e guardar, aviso de atraso, avisos no celular, entrar com a digital e busca rápida. Os principais também na página da barbearia, na inicial e nas páginas de busca.
+- **Planos descritos como são:** a comissão vem a partir do Básico (o site dizia "em todos os planos"), o retorno e o aniversário vêm do Pro em diante (dizia só Premium), as Automações não são mais oferecidas no Agenda e a troca de plano é feita pelo dono, na tela Assinatura.
+
+### Corrigido (12/12/2026)
+
+- Aba Instagram: recarregar a página ou abrir pelo endereço leva ao Direct quando a conta já está conectada (abria em "Conta e bot").
+- A atualização do sistema no servidor insiste na conexão quando a rede falha (a do dia 12/12 parou por isso).
+
 ### Novo
 
 - Conectar o Instagram com um botão: o dono entra na página da Meta, escolhe a conta e volta para o painel, sem ver nem copiar token. O botão aparece quando o aplicativo estiver configurado no servidor; até lá, a tela mostra o campo do token, só para teste.

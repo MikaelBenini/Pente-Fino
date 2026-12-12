@@ -120,3 +120,31 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
     secao.getByRole('button', { name: 'Conectar com o Instagram' }).first(),
   ).toBeVisible();
 });
+
+// Visto na gravação para a Meta (12/12/2026): a lista da aba Instagram, já em memória, somava de
+// novo a conversa que Conversas já contava ("2 clientes esperando" com uma só).
+test('cliente esperando no Direct conta uma vez só', async ({ page }) => {
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill('dono@demo.pentefino.dev');
+  await page.getByLabel('Senha').fill('pentefino123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.waitForURL(/inicio/);
+  // A mesma conversa aparece nas duas listas: a de Conversas e a da aba Instagram.
+  await page.route(/\/api\/conversas(\?.*)?$/, async (rota) => {
+    const resposta = await rota.fetch();
+    await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), aguardando: 1 } });
+  });
+  // A demonstração não tem Instagram conectado: finge que tem, com o Direct também em Conversas.
+  await page.route('**/api/conta/situacao', async (rota) => {
+    const resposta = await rota.fetch();
+    const json = { ...(await resposta.json()), instagram: true, directEm: 'conversas' };
+    await rota.fulfill({ response: resposta, json });
+  });
+  const daAba = page.waitForResponse((r) => /\/api\/conversas\?.*canal=instagram/.test(r.url()));
+  await page.goto('/instagram');
+  await daAba;
+  // Com a conta conectada, o dono cai direto no Direct.
+  await expect(page.getByRole('tab', { name: 'Direct' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('1 cliente está esperando resposta.')).toBeVisible();
+  await expect(page.getByText('2 clientes estão esperando resposta.')).toHaveCount(0);
+});

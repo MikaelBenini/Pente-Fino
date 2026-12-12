@@ -102,6 +102,16 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         nome: 'Ficha do cliente',
         texto: 'Histórico, aniversário e quem sumiu, para chamar de volta.',
       },
+      {
+        nome: 'Agenda do retorno por serviço',
+        texto: 'Diga de quantos em quantos dias o serviço se repete e o convite sai na hora certa.',
+        recurso: 'automacoes',
+      },
+      {
+        nome: 'Aviso de atraso',
+        texto: 'O cliente escreve que vai atrasar e a agenda mostra que ele está a caminho.',
+        recurso: 'bot',
+      },
       { nome: 'Encaixe e remarcação', texto: 'Mova o horário e avise o cliente.' },
       { nome: 'Horário de funcionamento', texto: 'Ninguém marca fora do horário da unidade.' },
       { nome: 'Folgas e feriados', texto: 'Marque o dia fechado e a agenda não aceita horário.' },
@@ -123,6 +133,17 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       {
         nome: 'Caixa do dia',
         texto: 'Abre com o troco, fecha conferindo a gaveta e mostra a diferença.',
+        recurso: 'operacao',
+      },
+      {
+        nome: 'Pix e cartão conferidos',
+        texto: 'No fechamento, confira o Pix e a maquininha, não só o dinheiro da gaveta.',
+        recurso: 'operacao',
+      },
+      {
+        nome: 'Lançamento rápido',
+        texto:
+          'Na correria, conte quantos de cada serviço foram feitos e as comandas saem fechadas.',
         recurso: 'operacao',
       },
       {
@@ -158,7 +179,29 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       },
       {
         nome: 'Despesas',
-        texto: 'Fixas que se repetem, por grupo, com o peso sobre o faturamento.',
+        texto:
+          'Fixas que se repetem, compras parceladas e salários, por grupo, com o peso sobre o faturamento.',
+        recurso: 'operacao',
+      },
+      {
+        nome: 'Fluxo de caixa',
+        texto: 'O que deve entrar, sair e sobrar em três meses, com a reserva sugerida.',
+        recurso: 'operacao',
+      },
+      {
+        nome: 'Saúde dos clientes',
+        texto: 'Quantos voltaram, quantos faltaram e quem está sumindo, com o que fazer.',
+        recurso: 'operacao',
+      },
+      {
+        nome: 'Quanto cobrar',
+        texto:
+          'O custo da sua hora, o preço que paga as contas e se o clube dá lucro, antes de mudar.',
+        recurso: 'operacao',
+      },
+      {
+        nome: 'Arquivo para o contador',
+        texto: 'O mês em planilha ou PDF, pronto para mandar.',
         recurso: 'operacao',
       },
       {
@@ -197,7 +240,27 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         texto: 'Menus que você programa, respondendo 24 horas.',
         recurso: 'bot',
       },
-      { nome: 'Conversas', texto: 'Quem pediu atendente aparece para a recepção responder.' },
+      {
+        nome: 'Menu desenhado como conversa',
+        texto: 'Você vê o fluxo do jeito que o cliente recebe e testa antes de publicar.',
+        recurso: 'bot',
+      },
+      {
+        nome: 'Foto e PDF na resposta',
+        texto: 'Tabela de preços, catálogo ou a foto do serviço quando o cliente pergunta.',
+        recurso: 'bot',
+      },
+      {
+        nome: 'Perguntar e guardar',
+        texto: 'O bot pede nome, e-mail ou CPF, confere e guarda na ficha do cliente.',
+        recurso: 'bot',
+      },
+      {
+        nome: 'Conversas',
+        texto:
+          'Quem pediu atendente aparece primeiro, com o histórico do cliente no topo. Conversa parada volta ao bot sozinha.',
+        recurso: 'bot',
+      },
       {
         nome: `Direct do Instagram${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
         texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, com o bot respondendo, se você ligar, e um fluxo só dele, se quiser. Nos outros planos, o Instagram sem o bot sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
@@ -295,6 +358,19 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       {
         nome: 'Dois negócios, um login',
         texto: 'Troque de negócio sem sair, com o mesmo e-mail e senha.',
+      },
+      {
+        nome: 'Avisos no celular',
+        texto:
+          'Notificação de cliente esperando, horário novo e nota baixa, sem loja de aplicativos.',
+      },
+      {
+        nome: 'Entrar com a digital',
+        texto: 'Digital ou rosto do aparelho no lugar da senha, se você quiser.',
+      },
+      {
+        nome: 'Busca rápida',
+        texto: 'Ache cliente, tela ou ajuda digitando, de qualquer lugar do painel.',
       },
       {
         nome: 'Acesso do suporte',

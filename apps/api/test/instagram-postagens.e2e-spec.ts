@@ -73,7 +73,9 @@ describe('fotos', () => {
     const r = await baixar(f.url).expect(200);
     expect(r.headers['content-type']).toBe('image/jpeg');
     expect((await sharp(r.body as Buffer).metadata()).format).toBe('jpeg');
-    await baixar(f.url.replace(/a=./, 'a=_')).expect(404);
+    // Troca a primeira letra por outra diferente (a assinatura pode já começar com a que se põe).
+    const adulterada = f.url.replace(/a=(.)/, (_, c: string) => `a=${c === 'A' ? 'B' : 'A'}`);
+    await baixar(adulterada).expect(404);
     await request(app.getHttpServer()).get(`/publico/instagram/ig-${f.id}.jpg`).expect(404);
   });
 

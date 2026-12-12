@@ -144,7 +144,7 @@ export const CONCORRENTES: readonly Concorrente[] = [
     ],
     ondePenteFinoEMelhor: [
       'Não cobra por agenda: 5 barbeiros no Pro pagam R$ 149,90, contra R$ 179,99 mais impostos.',
-      'Comissão automática por item, com extrato do barbeiro, em todos os planos.',
+      'Comissão automática por item, com extrato do barbeiro, a partir do Básico.',
       'Bot de WhatsApp com a conta da barbearia (incluso no Pro e no Premium; no Básico, com as Automações).',
       'Lucro e margem de cada serviço e produto (Premium).',
     ],
@@ -178,7 +178,7 @@ export const CONCORRENTES: readonly Concorrente[] = [
       'Lembrete pelo WhatsApp em todos os planos, até no grátis (com cota).',
     ],
     ondePenteFinoEMelhor: [
-      'Comissão automática por item, com extrato do barbeiro, em todos os planos.',
+      'Comissão automática por item, com extrato do barbeiro, a partir do Básico.',
       'Caixa do dia com a diferença apontada no fechamento e despesas do mês.',
       'Bot e avisos sem cota de mensagens: o WhatsApp é o da barbearia.',
       'Lucro e margem de cada serviço e produto (Premium).',
@@ -341,7 +341,7 @@ export const concorrente = (slug: Concorrente['slug']) => {
 export const PENTE_FINO = {
   whatsapp:
     'Avisos em todos os planos; bot com a conta da barbearia, sem custo por mensagem (incluso no Pro e no Premium; no Básico, com as Automações)',
-  comissao: 'Sim, em todos os planos, com extrato do barbeiro',
+  comissao: 'Sim, a partir do Básico, com extrato do barbeiro',
   notaFiscal: 'Não emite',
   lucroPorServico: 'Sim, margem de cada serviço e produto (Premium)',
   appNasLojas: 'Não: abre no navegador e vira ícone na tela do celular',

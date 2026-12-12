@@ -37,7 +37,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'Posso trocar de plano depois?',
     resposta:
-      'Pode, para cima ou para baixo, falando com o suporte. Para descer, a conta precisa caber no limite do plano novo (unidades e profissionais ativos).',
+      'Pode, para cima ou para baixo, na tela Assinatura, sem falar com ninguém. Subir vale na hora. Para descer, a conta precisa caber no limite do plano novo (unidades e profissionais ativos).',
   },
   {
     pergunta: 'O que conta como profissional?',
@@ -137,7 +137,7 @@ export default function Pagina() {
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {[
                 'Menu do seu jeito, respondendo na hora',
-                'Produtos e preços, pedido e orçamento',
+                'Produtos e preços com foto ou PDF, pedido e orçamento',
                 'Atendente assume quando precisa',
                 'Sem custo por mensagem',
               ].map((i) => (

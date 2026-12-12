@@ -109,7 +109,10 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$CHAVE" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$CONHECIDOS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ConnectTimeout=20 "deploy@$HOST" "${{ github.sha }}"
+          # A rede entre o GitHub e a VPS falha de vez em quando: insiste só em conectar (o comando
+          # nunca roda duas vezes).
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            -o ConnectionAttempts=6 "deploy@$HOST" "${{ github.sha }}"
 
       # Checklist de SEO (16/11/2026): avisa os buscadores das páginas do sitemap (IndexNow).
       - uses: actions/checkout@v7

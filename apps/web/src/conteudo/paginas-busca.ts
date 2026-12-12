@@ -121,8 +121,7 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
     perguntas: [
       {
         pergunta: 'Quanto custa?',
-        resposta:
-          'R$ 10 por mês, ou R$ 99 no ano. As Automações custam mais R$ 10 por mês. Teste grátis antes, sem cartão.',
+        resposta: 'R$ 10 por mês, ou R$ 99 no ano. Teste grátis antes, sem cartão.',
       },
       {
         pergunta: 'E quando a barbearia crescer?',
@@ -201,12 +200,12 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       {
         titulo: 'Caixa do dia que bate',
         texto:
-          'Abre com o troco, recebe as comandas e fecha contando a gaveta. Se faltar ou sobrar, o sistema mostra quanto e avisa o dono.',
+          'Abre com o troco, recebe as comandas e fecha contando a gaveta e conferindo o Pix e o cartão. Se faltar ou sobrar, o sistema mostra quanto e avisa o dono.',
       },
       {
         titulo: 'Despesas por grupo',
         texto:
-          'Fixas, variáveis, manutenção, investimento e retirada do dono, cada uma no seu lugar. As fixas se repetem todo mês com um clique.',
+          'Fixas, variáveis, manutenção, investimento e retirada do dono, cada uma no seu lugar. As fixas se repetem todo mês e a compra parcelada já entra nos meses seguintes.',
         tela: 'financeiro',
         alt: 'Financeiro com despesas por grupo e percentual sobre o faturamento',
       },
@@ -214,6 +213,11 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
         titulo: 'Lucro e projeção do mês',
         texto:
           'Faturou R$ 18.000 até o dia 15 em 12 dias trabalhados, com 24 dias de trabalho no mês? A projeção é R$ 36.000. Você sabe cedo se o mês vai fechar no azul.',
+      },
+      {
+        titulo: 'Fluxo de caixa de três meses',
+        texto:
+          'Este mês e os dois seguintes: o que deve entrar, as comissões, as despesas e o que sobra. Se algum fechar no vermelho, o sistema avisa antes e sugere quanto guardar de reserva.',
       },
       {
         titulo: 'Margem de cada serviço e produto',
@@ -247,7 +251,7 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
     nome: 'Comissão de barbeiro',
     titulo: 'Comissão de barbeiro automática, item a item',
     descricao:
-      'Comissão de barbeiro calculada sozinha em cada serviço e produto, com vigência e extrato no celular do barbeiro. Inclusa em todos os planos.',
+      'Comissão de barbeiro calculada sozinha em cada serviço e produto, com vigência e extrato no celular do barbeiro. Inclusa a partir do Básico.',
     h1: 'Comissão de barbeiro calculada sozinha, sem planilha',
     resposta:
       'Cada serviço e produto da comanda já sai com a comissão do barbeiro, pelo percentual ou valor fixo que você definiu. Mudou a regra? Vale dali para frente, sem mexer no que já foi pago. O barbeiro acompanha o próprio extrato no celular.',
@@ -274,7 +278,8 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
     perguntas: [
       {
         pergunta: 'A comissão vem em qual plano?',
-        resposta: 'Em todos, inclusive no Básico, sem custo extra.',
+        resposta:
+          'Do Básico em diante, sem custo extra. O plano Agenda é só a agenda, o link e o site.',
       },
       {
         pergunta: 'E a comissão do assinante do clube?',
@@ -351,13 +356,13 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       {
         titulo: 'Menus que você controla',
         texto:
-          'Você escreve as respostas e monta o menu. Sem resposta inventada: o bot só diz o que você programou.',
+          'Você monta o menu vendo a conversa do jeito que o cliente recebe e testa antes de publicar. A resposta pode levar foto ou PDF, como a tabela de preços. Sem resposta inventada: o menu só diz o que você programou.',
         recurso: 'bot',
       },
       {
         titulo: 'Lembrete e retorno',
         texto:
-          'Lembrete antes do horário para reduzir faltas. No Premium, também o convite de retorno e a mensagem de aniversário.',
+          'Lembrete antes do horário para reduzir faltas. Também o convite de retorno, no prazo de cada serviço, e a mensagem de aniversário.',
         recurso: 'automacoes',
       },
     ],
@@ -370,7 +375,7 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       {
         pergunta: 'Tem custo por mensagem?',
         resposta:
-          'Não. O bot está incluso nos planos Pro e Premium; no Agenda e no Básico, com as Automações (mais R$ 10 por mês).',
+          'Não. O bot está incluso nos planos Pro e Premium; no Básico, com as Automações (mais R$ 10 por mês).',
       },
       {
         pergunta: 'E se o cliente quiser falar com uma pessoa?',
