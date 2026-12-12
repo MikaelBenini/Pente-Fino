@@ -10,6 +10,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Novo
 
 - Conectar o Instagram com um botão: o dono entra na página da Meta, escolhe a conta e volta para o painel, sem ver nem copiar token. O botão aparece quando o aplicativo estiver configurado no servidor; até lá, a tela mostra o campo do token, só para teste.
+- Direct do Instagram: a conversa mostra o @ de quem escreveu também nas contas conectadas pelo botão de login (aparecia "Contato do Instagram"), e o aviso de clientes esperando não conta a mesma conversa duas vezes.
 - Login do Instagram: a página da Meta mostra sempre as opções de entrar com o Instagram e com o Facebook. Antes, quem já estava no Facebook seguia direto com aquela conta.
 - Exclusão de dados do Instagram: o pedido que chega pela Meta apaga as conversas da pessoa e dá um código para acompanhar em `/exclusao-instagram`.
 - Postagens no Instagram: na aba Instagram, dono e gestor montam a postagem (de 1 a 10 fotos e legenda) vendo como fica no feed, publicam na hora, escolhem dia e hora ou guardam o rascunho. A foto fora do formato do Instagram é cortada no meio. Se não sair, dono e gestor recebem o aviso com o motivo; se o limite diário do Instagram estiver cheio, a postagem espera e sai depois.

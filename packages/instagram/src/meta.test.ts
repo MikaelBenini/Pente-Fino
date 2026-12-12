@@ -32,6 +32,25 @@ function busca(respostas: { status: number; corpo: unknown }[]) {
   return { f, pedidos };
 }
 
+describe('usuarioDoContato', () => {
+  const recusa = { status: 400, corpo: { error: { code: 190, type: 'OAuthException' } } };
+  it('token do login unificado: recusado no instagram.com, busca no facebook.com', async () => {
+    const { f, pedidos } = busca([recusa, { status: 200, corpo: { username: 'cliente' } }]);
+    expect(await new ProvedorInstagramMeta(f).usuarioDoContato('900', 'tok')).toBe('cliente');
+    expect(pedidos.map((p) => new URL(p.url).host)).toEqual([
+      'graph.instagram.com',
+      'graph.facebook.com',
+    ]);
+  });
+  it('sem nome nos dois, ou no limite da Meta, fica sem nome e não insiste', async () => {
+    const duas = busca([recusa, recusa]);
+    expect(await new ProvedorInstagramMeta(duas.f).usuarioDoContato('900', 'tok')).toBeNull();
+    const limite = busca([{ status: 429, corpo: {} }]);
+    expect(await new ProvedorInstagramMeta(limite.f).usuarioDoContato('900', 'tok')).toBeNull();
+    expect(limite.pedidos).toHaveLength(1);
+  });
+});
+
 describe('enviarTexto', () => {
   it('dentro das 24 horas: sem marca, pelo graph.instagram.com, com o token no cabeçalho', async () => {
     const { f, pedidos } = busca([{ status: 200, corpo: { message_id: 'mid.1' } }]);
