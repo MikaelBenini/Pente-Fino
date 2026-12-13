@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSecao } from './secao';
+import { readFile } from 'node:fs/promises';
 
 // Etapa 6D nas telas: link público, cadastro + configuração guiada, importação, impressão e exportação.
 const SENHA = 'pentefino123';
@@ -175,6 +176,26 @@ test('dono novo cria a conta e passa pela configuração guiada', async ({ page 
   await expect(page.getByLabel('Unidade principal (R$), Corte', { exact: true })).toHaveValue(
     '52,00',
   );
+});
+
+test('dono baixa todos os dados da conta; no erro, a tela explica e deixa tentar de novo', async ({
+  page,
+}) => {
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/configuracoes?aba=exportar');
+  const botao = page.getByRole('button', { name: 'Baixar o arquivo' });
+  await page.route('**/api/exportacao/conta', (r) => r.fulfill({ status: 500, body: 'queda' }));
+  await botao.click();
+  await expect(page.getByText('Não deu para preparar o arquivo. Tente de novo.')).toBeVisible();
+  await page.unroute('**/api/exportacao/conta');
+  const baixando = page.waitForEvent('download');
+  await botao.click();
+  const arquivo = await baixando;
+  expect(arquivo.suggestedFilename()).toMatch(/^pente-fino-dados-.*\.zip$/);
+  const bytes = await readFile(await arquivo.path());
+  expect(bytes.subarray(0, 2).toString()).toBe('PK');
+  expect(bytes.includes('clientes.csv')).toBe(true);
+  await expect(page.getByText('Arquivo baixado.')).toBeVisible();
 });
 
 test('dono importa clientes com prévia e relatório de erros', async ({ page }, info) => {

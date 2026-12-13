@@ -7,6 +7,16 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (13/12/2026)
+
+- **Baixar meus dados:** em Configurações, o dono baixa um arquivo com uma planilha por assunto (clientes, agenda, comandas, pagamentos, despesas, clube, pacotes, avaliações e o resto). Funciona também com a conta cancelada, dentro dos 90 dias.
+- **Ajuda: botão de agendar no Google e no Maps**, o passo a passo para pôr o link no Perfil da Empresa.
+
+### Corrigido (13/12/2026)
+
+- **Conta bloqueada ou cancelada volta a entrar para consultar e levar os dados**, como as telas e a política de privacidade já diziam. O login recusava a senha certa.
+- **Cancelar uma conta pela administração para também as mensalidades do clube** dos clientes dela no Asaas. A ficha mostra antes quantos clientes deixam de ser cobrados.
+
 ### Novo (12/12/2026)
 
 - **Assistente no painel, para dono e gestor:** pergunte "como está o mês?" ou "quem está com a agenda vazia?" e ele responde com os números que você já pode ver. Também prepara mudanças de preço, despesa, folga, bloqueio e meta, com o antes e o depois: nada muda sem você confirmar, e dá para desfazer. Vem desligado; o dono liga em Bot → Assistente com IA, com a mesma chave ou créditos e o mesmo limite do mês.

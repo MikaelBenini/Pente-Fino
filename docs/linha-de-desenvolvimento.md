@@ -625,8 +625,8 @@ O sistema passa a cobrar das barbearias e a receber clientes sozinho.
 - [x] Comparativo de `/planos` sem "em breve" nos recursos entregues nas Etapas 9 a 15 (feito em 2026-11-09: "Cobrança automática do clube" saiu do "em breve" e foi para o Pro, como a API já libera (clube online com cobrança pelo link, Pix e cartão); o cartão do Pro não diz mais "Clube e bot de WhatsApp (em breve)". Fica "em breve" só o Campeonato dos barbeiros, que ainda não existe)
 - [ ] WhatsApp de suporte com horário definido
 - [x] Termos de uso e política de privacidade com as condições dos planos e do cancelamento (rascunho para revisão jurídica)
-- [ ] Exportação completa dos dados para quem cancelar
-- [ ] Cancelar a conta pela administração também cancela a assinatura do sistema e as do clube online no Asaas (hoje a limpeza de dados retém a conta e avisa na Saúde do sistema até alguém cancelar no Asaas)
+- [x] Exportação completa dos dados para quem cancelar (feito em 2026-12-13: Configurações → Baixar meus dados, só o dono: ZIP com uma planilha por assunto, `GET /exportacao/conta`, sem fichas, fotos, conversas nem chaves, com auditoria; a conta bloqueada ou cancelada voltou a conseguir entrar para consultar, o que o login barrava desde a Etapa 4)
+- [x] Cancelar a conta pela administração também cancela a assinatura do sistema e as do clube online no Asaas (feito em 2026-12-13: `pararClubeOnline` para uma a uma e grava; se o Asaas falhar no meio, a conta não é cancelada e tentar de novo continua de onde parou; a ficha avisa antes quantos clientes deixam de ser cobrados)
 - [ ] **Pronto quando:** uma barbearia desconhecida se cadastra, testa, assina e paga sem falar com ninguém
 
 ## Etapa 23.1 · Crescimento e diferenciais (pedido em 2026-11-10)
@@ -783,7 +783,7 @@ temos bot de WhatsApp, lucro real, comanda única e preço menor). Ordem de cons
   - **Pedido do dono em 2026-11-11:** a página tem de ser bonita e atrativa, no nível de uma landing page profissional (montada com uma skill de design de páginas). O barbeiro edita tudo pelo painel, sem ajuda: textos, fotos, seções e a ordem delas, cores, fonte e o estilo (modelos prontos para escolher e ajustar), com a prévia ao vivo antes de publicar. A página do Pente Fino (`/b/<slug>`), o link de agendamento e o "app da barbearia" seguem esse mesmo visual
 - [x] **Domínio próprio** (ex.: `agendar.barbeariadojoao.com.br`): o dono informa o domínio, o sistema mostra o registro CNAME para apontar para o Pente Fino e confere sozinho; o Caddy emite o certificado na hora (on-demand TLS, liberado só para domínios cadastrados e conferidos); vale para a página, o agendamento e o app; Premium, ou extra nos outros planos (feito no lote 7e, acima)
 - [ ] **"App da barbearia" sem loja**: a página da barbearia instala no celular do cliente com o nome e a logo da barbearia (não do Pente Fino) e abre direto em "Agendar" e "Meus horários" — a resposta ao "app próprio" dos concorrentes, sem esperar loja nem pagar mais
-- [ ] **Agendar pelo Google**: passo a passo para pôr o link de agendamento no perfil do Google (botão "Agendar" no Maps); integração oficial "Reserve with Google" só depois (exige parceria com o Google)
+- [x] **Agendar pelo Google**: passo a passo para pôr o link de agendamento no perfil do Google (botão "Agendar" no Maps) (feito em 2026-12-13: artigo `agendar-pelo-google` na Ajuda); integração oficial "Reserve with Google" só depois (exige parceria com o Google)
 
 **Retenção e receita**
 

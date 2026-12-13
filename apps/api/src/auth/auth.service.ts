@@ -81,15 +81,15 @@ export class AuthService {
       throw credenciaisInvalidas();
     }
     await this.bloqueio.acertou('app', email);
-    if (suspensa(usuario))
-      throw Erros.semPermissao('Esta conta está suspensa. Fale com o suporte do Pente Fino.');
+    // Bloqueada ou cancelada entra só para consultar e levar os dados: gravar é recusado pelo
+    // AssinaturaGuard (antes a senha certa era barrada aqui, contra a regra da situação da conta).
     const escolhido = usuario;
     return this.banco.naConta(escolhido.contaId, (tx) => this.montarSessao(tx, escolhido.id));
   }
 
   /**
    * Trocar de negócio (duas contas, um login): quem está logado passa para a outra conta com o
-   * mesmo e-mail, sem digitar a senha de novo. Só contas ativas em que esse e-mail tem acesso.
+   * mesmo e-mail, sem digitar a senha de novo. Bloqueada ou cancelada abre só para consulta.
    */
   async trocarConta(contaId: string): Promise<Sessao> {
     const { id, contaId: atual, suporte } = Contexto.usuario();
@@ -99,14 +99,9 @@ export class AuthService {
       tx.usuario.findUniqueOrThrow({ where: { id }, select: { email: true } }),
     );
     const alvo = await this.banco.semConta({ loginEmail: email }, (tx) =>
-      tx.usuario.findFirst({
-        where: { email, contaId, ativo: true },
-        include: { conta: { select: { status: true } } },
-      }),
+      tx.usuario.findFirst({ where: { email, contaId, ativo: true }, select: { id: true } }),
     );
     if (!alvo) throw Erros.naoEncontrado('Você não tem acesso a esse negócio.');
-    if (alvo.conta.status === 'suspensa' || alvo.conta.status === 'cancelada')
-      throw Erros.semPermissao('Esse negócio está suspenso. Fale com o suporte do Pente Fino.');
     return this.banco.naConta(contaId, async (tx) => {
       await auditar(
         tx,
@@ -477,7 +472,6 @@ export class AuthService {
               licenca: true,
               segmento: true,
               plano: true,
-              status: true,
             },
           },
         },
@@ -485,7 +479,6 @@ export class AuthService {
       });
       return (
         outros
-          .filter((o) => o.conta.status !== 'suspensa' && o.conta.status !== 'cancelada')
           // Auditoria de 04/12/2026: negócios com o mesmo nome se distinguem pelo produto e plano.
           .map((o) => ({
             contaId: o.conta.id,

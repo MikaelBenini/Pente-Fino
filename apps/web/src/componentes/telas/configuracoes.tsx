@@ -52,6 +52,7 @@ import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 import { Assinatura } from './assinatura';
+import { BaixarDados } from './baixar-dados';
 import { IndiqueConta } from './indique-conta';
 import { RegrasDeAgendamento } from './regras-agendamento';
 import { ImportarPlanilha, LinkAgendamento } from './link-e-importacao';
@@ -129,6 +130,12 @@ export function TelaConfiguracoes() {
                 conteudo: <ImportarPlanilha />,
               },
               {
+                id: 'exportar',
+                rotulo: 'Baixar meus dados',
+                descricao: 'Uma cópia de tudo: clientes, agenda, comandas, despesas e o resto.',
+                conteudo: <BaixarDados />,
+              },
+              {
                 id: 'indique',
                 rotulo: 'Indique e ganhe',
                 descricao: 'Indique outro negócio e ganhe em dinheiro ou em mensalidades.',
@@ -154,7 +161,7 @@ export function TelaConfiguracoes() {
 }
 
 const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario', 'link'];
-const ABAS_DO_DONO = ['importar', 'assinatura', 'indique', 'suporte'];
+const ABAS_DO_DONO = ['importar', 'exportar', 'assinatura', 'indique', 'suporte'];
 
 /**
  * Tudo do agendamento pelo cliente num lugar só (pedido do dono em 20/11/2026: o link ficava

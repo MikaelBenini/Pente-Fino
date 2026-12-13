@@ -386,6 +386,64 @@ describe('ações da administração numa conta', () => {
     }
   });
 
+  // Etapa 23: a conta saía e os clientes dela seguiam pagando o clube no Asaas.
+  it('cancelar a conta para as mensalidades do clube online; falha no meio continua de onde parou', async () => {
+    const c = await criarCenario();
+    const provedor = app.get<ProvedorCobrancaFalso>(PROVEDOR_COBRANCA);
+    const original = provedor.cancelarAssinatura.bind(provedor);
+    try {
+      const ids = [1, 2, 3].map((n) => `sub_clube_${c.contaId.slice(0, 8)}_${n}`);
+      const prisma = criarPrisma();
+      await naConta(prisma, c.contaId, async (tx) => {
+        const plano = await tx.itemClube.create({
+          data: { unidadeId: c.unidadeA, tipo: 'assinatura', nome: 'Clube Corte', valor: 9000 },
+        });
+        for (const [i, id] of ids.entries()) {
+          const cliente = await tx.cliente.create({ data: { nome: `Assinante ${i}` } });
+          await tx.assinaturaClubeOnline.create({
+            data: {
+              itemClubeId: plano.id,
+              clienteId: cliente.id,
+              asaasClienteId: `cus_${id}`,
+              asaasAssinaturaId: id,
+              status: i === 2 ? 'cancelada' : 'ativa',
+              taxaBp: 150,
+            },
+          });
+        }
+      });
+      const adm = comoAdmin();
+      const url = `/admin/contas/${c.contaId}`;
+      const ver = async () => (await adm.get(url).expect(200)).body as FichaContaPlataforma;
+      expect((await ver()).clubeOnlineAtivas).toBe(2);
+
+      // O Asaas cai na segunda: a primeira já parou, e a conta não fica cancelada pela metade.
+      provedor.cancelarAssinatura = async (id) => {
+        if (id === ids[1]) throw new Error('Asaas fora do ar');
+        return original(id);
+      };
+      const pedido = { acao: 'cancelar', motivo: 'Fechou as portas' };
+      const r = await adm.put(`${url}/situacao`, pedido).expect(409);
+      expect(r.body.erro.mensagem).toMatch(/1 de 2 assinaturas do clube/);
+      expect(await ver()).toMatchObject({ clubeOnlineAtivas: 1 });
+      expect((await ver()).status).not.toBe('cancelada');
+
+      provedor.cancelarAssinatura = original;
+      await adm.put(`${url}/situacao`, pedido).expect(204);
+      const depois = await ver();
+      expect(depois).toMatchObject({ status: 'cancelada', clubeOnlineAtivas: 0 });
+      expect(depois.historico[0]).toMatchObject({
+        acao: 'cancelar',
+        depois: expect.objectContaining({ clubeCanceladas: 1 }),
+      });
+      expect(ids.map((id) => provedor.canceladas.has(id))).toEqual([true, true, false]);
+      await prisma.$disconnect();
+    } finally {
+      provedor.cancelarAssinatura = original;
+      await c.remover();
+    }
+  });
+
   // Admin R5: a conta "Teste" ativa sem cobrança aparecia "Em dia" e não pedia atenção.
   it('ativa sem cobrança pede atenção; marcada como interna, sai dos números e da atenção', async () => {
     const c = await criarCenario();

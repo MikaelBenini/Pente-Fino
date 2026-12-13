@@ -2,6 +2,7 @@ import { Controller, Get, Inject, Res, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   calcularIndicadores,
+  dataLocal,
   formatarMoeda,
   formatarValor,
   NOME_FORMA,
@@ -12,6 +13,7 @@ import { z } from 'zod';
 import { Papeis } from '../auth/decoradores.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
+import { campoCsv } from '../comum/csv.js';
 import { data, dataTexto, GESTAO } from '../comum/escopo.js';
 import { Consulta } from '../comum/validacao.js';
 import { A4, LINHA, novoDocumento, SUAVE, texto } from '../pdf/pdf.js';
@@ -22,18 +24,14 @@ import {
   ultimoDiaDoMes,
 } from '../resultados/resultados.service.js';
 import { emSequencia } from '../comum/sequencia.js';
+import { Erros } from '../comum/erros.js';
+import { DadosDaContaService } from './dados-da-conta.service.js';
 
 const consulta = z.object({
   mes: z.string().regex(/^\d{4}-\d{2}$/, { error: 'Mês inválido (use AAAA-MM).' }),
   formato: z.enum(['csv', 'pdf']).default('csv'),
   unidadeId: z.uuid().optional(),
 });
-
-/** Campo CSV seguro: aspas quando precisa e sem fórmula (=, +, -, @ no início viram texto). */
-function campo(v: string): string {
-  const t = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-  return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-}
 
 @ApiTags('Exportação')
 @ApiBearerAuth()
@@ -42,7 +40,24 @@ export class ExportacaoController {
   constructor(
     @Inject(BancoService) private readonly banco: BancoService,
     @Inject(ResultadosService) private readonly resultados: ResultadosService,
+    @Inject(DadosDaContaService) private readonly dados: DadosDaContaService,
   ) {}
+
+  /** Só o dono, e nunca na sessão de suporte: são os dados de todos os clientes de uma vez. */
+  @Get('conta')
+  @Papeis('dono')
+  @ApiOperation({ summary: 'Todos os dados da conta (ZIP com uma planilha por assunto)' })
+  async exportarConta(@Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
+    if (Contexto.usuario().suporte)
+      throw Erros.semPermissao('Modo suporte: só o dono baixa os dados da conta.');
+    const zip = await this.dados.exportar();
+    res.set({
+      'Content-Type': 'application/zip',
+      'Content-Disposition': `attachment; filename="pente-fino-dados-${dataLocal(new Date())}.zip"`,
+      'Cache-Control': 'no-store',
+    });
+    return new StreamableFile(zip);
+  }
 
   @Get()
   @Papeis(...GESTAO)
@@ -102,7 +117,7 @@ export class ExportacaoController {
               NOME_FORMA[p.forma],
               formatarValor(p.valor),
             ]
-              .map(campo)
+              .map(campoCsv)
               .join(';'),
           );
         }
@@ -117,7 +132,7 @@ export class ExportacaoController {
             'Clube',
             formatarValor(m.valor),
           ]
-            .map(campo)
+            .map(campoCsv)
             .join(';'),
         );
       }
@@ -131,7 +146,7 @@ export class ExportacaoController {
             'Pacotes',
             formatarValor(m.valor),
           ]
-            .map(campo)
+            .map(campoCsv)
             .join(';'),
         );
       }
@@ -145,7 +160,7 @@ export class ExportacaoController {
             NOME_GRUPO_DESPESA[d.categoria.grupo],
             `-${formatarValor(d.valor)}`,
           ]
-            .map(campo)
+            .map(campoCsv)
             .join(';'),
         );
       }

@@ -24,7 +24,8 @@ papéis em uma unidade ou em todas (`papel_usuario.unidade_id` vazio = todas). A
 | Convidar pessoas | dono, gestor, recepção, profissional | recepção, profissional | não | não |
 | Assistente do painel (ligado pelo dono) | pergunta e muda | pergunta e muda na unidade dele | não | não |
 | Assinatura, importação, acesso do suporte | sim | não | não | não |
-| Exportar dados | sim | a unidade dele | não | não |
+| Arquivo do mês para o contador | sim | a unidade dele | não | não |
+| Baixar todos os dados da conta | sim | não | não | não |
 
 Regras de código: `podeNaUnidade`, `papeisNaUnidade`, `unidadesPermitidas`, `PODE_CONVIDAR`
 (`packages/shared/src/permissoes.ts`); `podeAgirNaComanda` (`comanda.ts`); `menuPara`
@@ -38,7 +39,8 @@ também não mostra Agenda e Hoje, e Serviços e Equipe dependem das funções `
 (tabela em [gerado/menu-por-papel.md](gerado/menu-por-papel.md)). Na API, comanda, caixa e o resto
 da operação ficam bloqueados pelo plano interno da licença (Agenda, sem os recursos do Básico em
 diante), e o link público pelo `temAgenda`. Conta parada (teste vencido, cancelada, bloqueada) fica só
-para consulta: lê e exporta, não grava (`AssinaturaGuard`).
+para consulta: entra, lê e exporta, não grava (`AssinaturaGuard`). A sessão de suporte nunca baixa os
+dados da conta.
 
 ## Na plataforma (`/admin`)
 

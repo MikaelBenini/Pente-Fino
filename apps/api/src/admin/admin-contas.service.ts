@@ -83,6 +83,9 @@ const nomeNaCobranca = (plano: PlanoConta, licenca: Licenca) =>
     ? nomeDoPlano(plano, licenca)
     : `${NOME_LICENCA[licenca]} ${NOME_PLANO[plano]}`;
 
+/** Assinaturas do clube online que ainda cobram no Asaas. */
+const CLUBE_VIVO = { status: { in: ['aguardando', 'ativa'] } };
+
 @Injectable()
 export class AdminContasService {
   private readonly logger = new Logger('Administração');
@@ -144,7 +147,7 @@ export class AdminContasService {
     const f = await fichaDaContaPlataforma(this.banco.prisma, contaId);
     if (!f) throw Erros.naoEncontrado('Conta não encontrada.');
     const situacao = await situacaoDaContaPlataforma(this.banco.prisma, contaId);
-    const [eventos, ativacao, notas, funil, suporte] = await Promise.all([
+    const [eventos, ativacao, notas, funil, suporte, clubeOnlineAtivas] = await Promise.all([
       this.banco.prisma.auditoriaPlataforma.findMany({
         where: { contaAfetadaId: contaId },
         include: { usuario: { select: { nome: true } } },
@@ -155,6 +158,7 @@ export class AdminContasService {
       this.notas(contaId),
       funilDaConta(this.banco.prisma, contaId),
       suporteLiberadoDaConta(this.banco.prisma, contaId),
+      this.bancoApp.naConta(contaId, (tx) => tx.assinaturaClubeOnline.count({ where: CLUBE_VIVO })),
     ]);
     return {
       ...(f as unknown as Omit<
@@ -169,7 +173,9 @@ export class AdminContasService {
         | 'etapaFunil'
         | 'notas'
         | 'suporteLiberadoAte'
+        | 'clubeOnlineAtivas'
       >),
+      clubeOnlineAtivas,
       suporteLiberadoAte:
         suporte?.liberadoAte && suporte.liberadoAte > new Date()
           ? suporte.liberadoAte.toISOString()
@@ -487,19 +493,13 @@ export class AdminContasService {
       hoje,
     );
     if (!r.ok) throw Erros.validacao([{ campo: d.data ? 'data' : 'acao', mensagem: r.motivo }]);
-    if (r.mudanca.pararCobrancaAutomatica && atual.asaasAssinaturaId) {
-      try {
-        await this.provedor.cancelarAssinatura(atual.asaasAssinaturaId);
-      } catch (e) {
-        // Já cancelada no Asaas (404): segue; outro erro: não cancela pela metade.
-        if (!(e instanceof ErroCobranca && e.status === 404)) {
-          this.logger.error(`Asaas ao cancelar a conta ${contaId}: ${(e as Error).message}`);
-          throw Erros.conflito(
-            'Não deu para parar a cobrança automática no Asaas, então a conta não foi cancelada. Tente de novo em instantes.',
-          );
-        }
-      }
-    }
+    if (r.mudanca.pararCobrancaAutomatica && atual.asaasAssinaturaId)
+      await this.pararNoAsaas(
+        atual.asaasAssinaturaId,
+        contaId,
+        'Não deu para parar a cobrança automática no Asaas, então a conta não foi cancelada. Tente de novo em instantes.',
+      );
+    const clubeCanceladas = d.acao === 'cancelar' ? await this.pararClubeOnline(contaId) : 0;
     const antes = await aplicarSituacaoDaConta(
       this.banco.prisma,
       contaId,
@@ -511,11 +511,48 @@ export class AdminContasService {
       acao: d.acao,
       contaId,
       antes,
-      depois: { ...r.mudanca, proximo: d.proximo ?? null },
+      depois: { ...r.mudanca, proximo: d.proximo ?? null, clubeCanceladas },
       motivo: d.motivo,
       ip,
     });
     this.valeNaHora(contaId);
+  }
+
+  /** Cancela uma assinatura no Asaas; já cancelada lá (404) conta como feita. */
+  private async pararNoAsaas(assinatura: string, contaId: string, aviso: string): Promise<void> {
+    try {
+      await this.provedor.cancelarAssinatura(assinatura);
+    } catch (e) {
+      if (e instanceof ErroCobranca && e.status === 404) return;
+      this.logger.error(`Asaas ao cancelar a conta ${contaId}: ${(e as Error).message}`);
+      throw Erros.conflito(aviso);
+    }
+  }
+
+  /**
+   * Conta cancelada não atende mais: as mensalidades do clube dos clientes dela param no Asaas
+   * (Etapa 23). Cada uma é gravada assim que para; se o Asaas falhar no meio, a conta não é
+   * cancelada e tentar de novo continua de onde parou. O cliente mantém o que já pagou.
+   */
+  private async pararClubeOnline(contaId: string): Promise<number> {
+    const vivas = await this.bancoApp.naConta(contaId, (tx) =>
+      tx.assinaturaClubeOnline.findMany({
+        where: CLUBE_VIVO,
+        select: { id: true, asaasAssinaturaId: true },
+        orderBy: { id: 'asc' },
+      }),
+    );
+    for (const [i, a] of vivas.entries()) {
+      await this.pararNoAsaas(
+        a.asaasAssinaturaId,
+        contaId,
+        `O Asaas parou de responder: ${i} de ${vivas.length} assinaturas do clube foram canceladas e a conta ainda não. Tente de novo em instantes para continuar.`,
+      );
+      await this.bancoApp.naConta(contaId, (tx) =>
+        tx.assinaturaClubeOnline.update({ where: { id: a.id }, data: { status: 'cancelada' } }),
+      );
+    }
+    return vivas.length;
   }
 
   /** Admin R5: conta da própria equipe sai das métricas, do "Precisa de atenção" e da cobrança. */

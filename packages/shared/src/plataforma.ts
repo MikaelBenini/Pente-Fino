@@ -326,6 +326,8 @@ export interface FichaContaPlataforma {
   etapaFunil: EtapaFunil | null;
   /** Admin F5: até quando o dono liberou o acesso de suporte; null = não liberou. */
   suporteLiberadoAte: string | null;
+  /** Assinaturas do clube online que ainda cobram no Asaas (param se a conta for cancelada). */
+  clubeOnlineAtivas: number;
   /** Notas da equipe sobre a conta (a barbearia não vê), das mais novas. */
   notas: NotaInterna[];
 }

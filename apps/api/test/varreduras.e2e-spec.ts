@@ -343,6 +343,7 @@ describe('permissões: cada papel tentando o que não pode', () => {
       ['get', () => `/comissoes?${periodo()}`],
       ['get', () => `/caixa?unidadeId=${a.unidadeA}`],
       ['get', () => `/exportacao?mes=${mes}`],
+      ['get', () => '/exportacao/conta'],
       ['get', () => `/comandas/impressao?unidadeId=${a.unidadeA}&data=${hoje}`],
       [
         'post',
@@ -409,6 +410,7 @@ describe('permissões: cada papel tentando o que não pode', () => {
       ['get', () => `/despesas?mes=${mes}`],
       ['get', () => `/comissoes?${periodo()}`],
       ['get', () => `/exportacao?mes=${mes}`],
+      ['get', () => '/exportacao/conta'],
       [
         'post',
         () => '/servicos',
