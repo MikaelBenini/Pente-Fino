@@ -24,6 +24,8 @@ import {
   taxaDeFaltas,
   type DataISO,
   type SaudeDoNegocio,
+  lerCicloClube,
+  valorPorMes,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { clientesParaRecuperar } from '../clientes/recuperar.js';
@@ -513,7 +515,7 @@ export class ResultadosService {
       const [ativas, novos, cancelamentos] = await Promise.all([
         tx.adesaoClube.findMany({
           where: { status: 'ativa', ...planoDoEscopo },
-          select: { itemClube: { select: { valor: true } } },
+          select: { itemClube: { select: { valor: true, ciclo: true } } },
         }),
         tx.adesaoClube.count({ where: { criadoEm: periodo, ...planoDoEscopo } }),
         tx.adesaoClube.count({ where: { canceladaEm: periodo, ...planoDoEscopo } }),
@@ -532,7 +534,10 @@ export class ResultadosService {
           ativos: ativas.length,
           novos,
           cancelamentos,
-          recorrenteMes: ativas.reduce((t, a) => t + a.itemClube.valor, 0),
+          recorrenteMes: ativas.reduce(
+            (t, a) => t + valorPorMes(a.itemClube.valor, lerCicloClube(a.itemClube.ciclo)),
+            0,
+          ),
         },
       };
     });

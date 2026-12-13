@@ -1,6 +1,6 @@
 'use client';
 
-import { formatarMoeda, type ClubeParaAssinar } from '@pente-fino/shared';
+import { formatarMoeda, BARRA_CICLO, POR_CICLO, type ClubeParaAssinar } from '@pente-fino/shared';
 import { Botao, Campo } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Crown, Lock } from 'lucide-react';
@@ -57,8 +57,8 @@ export function AssinarClube() {
         </p>
         <h1 className="text-3xl font-semibold">Assine e garanta seus atendimentos</h1>
         <p className="text-tinta-suave">
-          Paga uma vez por mês, no Pix ou no cartão, e é atendido sem pagar na hora. Cancela quando
-          quiser, com a barbearia.
+          Paga uma vez por renovação, no Pix ou no cartão, e é atendido sem pagar na hora. Cancela
+          quando quiser, é só falar com a equipe.
         </p>
       </div>
 
@@ -94,7 +94,7 @@ export function AssinarClube() {
                     <span className="block font-denso text-2xl font-bold tabular-nums">
                       {formatarMoeda(p.valor)}
                     </span>
-                    <span className="text-xs text-tinta-suave">por mês</span>
+                    <span className="text-xs text-tinta-suave">{POR_CICLO[p.ciclo]}</span>
                   </span>
                 </span>
                 {p.descricao && <span className="text-sm text-tinta-suave">{p.descricao}</span>}
@@ -177,7 +177,8 @@ export function AssinarClube() {
           />
           {erro && <Aviso tom="erro">{erro}</Aviso>}
           <Botao type="submit" carregando={enviando} className="min-h-12 text-lg">
-            Assinar por {formatarMoeda(plano.valor)}/mês
+            Assinar por {formatarMoeda(plano.valor)}
+            {BARRA_CICLO[plano.ciclo]}
           </Botao>
           <p className="flex items-center gap-2 text-xs text-tinta-suave">
             <Lock aria-hidden className="size-3.5" /> Pagamento seguro pelo Asaas. Você escolhe Pix

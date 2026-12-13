@@ -57,10 +57,12 @@ import {
   TriangleAlert,
   Undo2,
   type LucideIcon,
+  Users,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { Aviso } from '../aviso';
+import { useApp } from '../contexto-app';
 import { reduzirFoto } from '../site-barbearia/campo-foto';
 
 const ICONE: Record<OQueFazOpcao, LucideIcon> = {
@@ -74,6 +76,7 @@ const ICONE: Record<OQueFazOpcao, LucideIcon> = {
   endereco: MapPin,
   falar_com_atendente: Headset,
   ver_clube: Crown,
+  ver_aulas: Users,
   voltar_menu: Undo2,
 };
 
@@ -597,6 +600,7 @@ function PainelDoLugar({
   onTestarDaqui: (caminho: number[]) => void;
   onFechar: () => void;
 }) {
+  const comTurmas = useApp().usuario.funcoes?.includes('turmas') ?? false;
   const nomeRef = useRef<HTMLInputElement>(null);
   // Opção nova abre com o cursor no nome.
   useEffect(() => {
@@ -646,7 +650,8 @@ function PainelDoLugar({
       e.valor === faz ||
       ((e.valor !== 'submenu' || podeTerSubmenu(lugar.caminho)) &&
         (e.valor !== 'ir_para' || menusParaIr(menu, o.id).length > 0) &&
-        (temAgenda || !(ACOES_DA_AGENDA as readonly string[]).includes(e.valor))),
+        (temAgenda || !(ACOES_DA_AGENDA as readonly string[]).includes(e.valor)) &&
+        (comTurmas || e.valor !== 'ver_aulas')),
   );
   const mover = (d: -1 | 1) => {
     const r = moverOpcao(menu, lugar.caminho, d);

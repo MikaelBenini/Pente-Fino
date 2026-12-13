@@ -2,11 +2,13 @@
 // contador): cancelar ou reabrir uma comanda já corrige o uso. Fonte única para API e bot.
 import {
   cicloDaAdesao,
+  lerCicloClube,
   coberturaDoServico,
   saldoDoPacote,
   restantesDoCiclo,
   situacaoDaAdesao,
   type AdesaoDetalhe,
+  type CicloClube,
   type DataISO,
   type UsosDoCiclo,
 } from '@pente-fino/shared';
@@ -22,8 +24,9 @@ export async function usosDoCiclo(
   tx: Tx,
   adesaoId: string,
   vencimento: DataISO,
+  ciclo: CicloClube,
 ): Promise<UsosDoCiclo> {
-  const { de, ate } = cicloDaAdesao(vencimento);
+  const { de, ate } = cicloDaAdesao(vencimento, ciclo);
   const fim = new Date(inicioDoDia(ate).getTime() + 86_400_000);
   const itens = await tx.itemComanda.findMany({
     where: {
@@ -48,8 +51,9 @@ export async function checkinsDoCiclo(
   tx: Tx,
   adesaoId: string,
   vencimento: DataISO,
+  ciclo: CicloClube,
 ): Promise<number> {
-  const { de, ate } = cicloDaAdesao(vencimento);
+  const { de, ate } = cicloDaAdesao(vencimento, ciclo);
   return tx.checkIn.count({
     where: {
       adesaoId,
@@ -78,10 +82,11 @@ export async function detalharAdesao(
   hoje: DataISO,
 ): Promise<AdesaoDetalhe> {
   const vencimento = iso(a.vencimento);
+  const ciclo = lerCicloClube(a.itemClube.ciclo);
   const usos =
     a.itemClube.tipo === 'acesso'
-      ? { total: await checkinsDoCiclo(tx, a.id, vencimento), porServico: {} }
-      : await usosDoCiclo(tx, a.id, vencimento);
+      ? { total: await checkinsDoCiclo(tx, a.id, vencimento, ciclo), porServico: {} }
+      : await usosDoCiclo(tx, a.id, vencimento, ciclo);
   const plano = {
     limiteUsoMes: a.itemClube.limiteUsoMes,
     servicos: a.itemClube.servicos.map((s) => ({
@@ -97,6 +102,7 @@ export async function detalharAdesao(
       nome: a.itemClube.nome,
       tipo: a.itemClube.tipo,
       valor: a.itemClube.valor,
+      ciclo,
     },
     situacao: situacaoDaAdesao(a.status, vencimento, hoje),
     inicio: iso(a.inicio),
@@ -189,7 +195,7 @@ async function partesDoClube(
   };
   const { cobertas, extras } = coberturaDoServico(
     plano,
-    await usosDoCiclo(tx, a.id, vencimento),
+    await usosDoCiclo(tx, a.id, vencimento, lerCicloClube(a.itemClube.ciclo)),
     d.servicoId,
     d.quantidade,
   );

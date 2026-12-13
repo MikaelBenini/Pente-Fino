@@ -32,14 +32,57 @@ export function somarMeses(dia: DataISO, meses: number): DataISO {
   return alvo.toISOString().slice(0, 10) as DataISO;
 }
 
+/** De quanto em quanto tempo o plano renova. Quinzenal = a cada 2 semanas (como no Asaas). */
+export const CICLOS_CLUBE = ['mensal', 'quinzenal', 'semanal'] as const;
+export type CicloClube = (typeof CICLOS_CLUBE)[number];
+export const NOME_CICLO_CLUBE: Readonly<Record<CicloClube, string>> = {
+  mensal: 'Todo mês',
+  quinzenal: 'A cada 2 semanas',
+  semanal: 'Toda semana',
+};
+/** "R$ 99,00 por mês", "4× Corte por semana". */
+export const POR_CICLO: Readonly<Record<CicloClube, string>> = {
+  mensal: 'por mês',
+  quinzenal: 'a cada 2 semanas',
+  semanal: 'por semana',
+};
+/** Curto, para botão: "R$ 99,00/mês". */
+export const BARRA_CICLO: Readonly<Record<CicloClube, string>> = {
+  mensal: '/mês',
+  quinzenal: ' a cada 2 semanas',
+  semanal: '/semana',
+};
+/** Ciclo como veio do banco; desconhecido vale como mensal. */
+export const lerCicloClube = (c: string | null | undefined): CicloClube =>
+  CICLOS_CLUBE.find((x) => x === c) ?? 'mensal';
+
+function somarDiasIso(dia: DataISO, dias: number): DataISO {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10) as DataISO;
+}
+
+/** Anda n ciclos do plano (negativo volta). */
+export function somarCiclos(dia: DataISO, n: number, ciclo: CicloClube = 'mensal'): DataISO {
+  if (ciclo === 'mensal') return somarMeses(dia, n);
+  return somarDiasIso(dia, n * (ciclo === 'semanal' ? 7 : 14));
+}
+
+/** Quanto o plano rende num mês médio (52 semanas ÷ 12), em centavos: para somar com os mensais. */
+export function valorPorMes(valor: number, ciclo: CicloClube): number {
+  if (ciclo === 'mensal') return valor;
+  return Math.round((valor * (ciclo === 'semanal' ? 52 : 26)) / 12);
+}
+
 /**
  * O vencimento é o dia em que o plano renova (a próxima mensalidade). O ciclo vai do vencimento
  * anterior até a véspera: quem aderiu hoje já usa hoje.
  */
-export function cicloDaAdesao(vencimento: DataISO): { de: DataISO; ate: DataISO } {
-  const ate = new Date(`${vencimento}T12:00:00Z`);
-  ate.setUTCDate(ate.getUTCDate() - 1);
-  return { de: somarMeses(vencimento, -1), ate: ate.toISOString().slice(0, 10) as DataISO };
+export function cicloDaAdesao(
+  vencimento: DataISO,
+  ciclo: CicloClube = 'mensal',
+): { de: DataISO; ate: DataISO } {
+  return { de: somarCiclos(vencimento, -1, ciclo), ate: somarDiasIso(vencimento, -1) };
 }
 
 /** Em dia até a véspera do vencimento; no vencimento sem baixa, vencida. */
@@ -132,6 +175,7 @@ export const itemClubeSchema = z
     nome: z.string().trim().min(2, { error: 'Dê um nome ao plano.' }).max(80),
     descricao: z.string().trim().max(300).nullable().default(null),
     valor: centavos,
+    ciclo: z.enum(CICLOS_CLUBE).default('mensal'),
     limiteUsoMes: z.number().int().min(1).max(100).nullable(),
     ativo: z.boolean().default(true),
     servicos: z
@@ -166,7 +210,7 @@ export const adesaoClubeSchema = z.object({
   clienteId: z.uuid(),
   itemClubeId: z.uuid(),
   inicio: z.iso.date(),
-  /** Padrão: um mês depois do início. */
+  /** Padrão: um ciclo do plano depois do início. */
   vencimento: z.iso.date().optional(),
 });
 export type AdesaoClubeEntrada = z.infer<typeof adesaoClubeSchema>;
@@ -183,6 +227,7 @@ export interface ItemClubeDetalhe {
   nome: string;
   descricao: string | null;
   valor: number;
+  ciclo: CicloClube;
   limiteUsoMes: number | null;
   ativo: boolean;
   servicos: {
@@ -197,7 +242,7 @@ export interface ItemClubeDetalhe {
 export interface AdesaoDetalhe {
   id: string;
   cliente: { id: string; nome: string };
-  plano: { id: string; nome: string; tipo: TipoItemClube; valor: number };
+  plano: { id: string; nome: string; tipo: TipoItemClube; valor: number; ciclo: CicloClube };
   situacao: SituacaoAdesao;
   inicio: DataISO;
   vencimento: DataISO;
@@ -208,12 +253,16 @@ export interface AdesaoDetalhe {
 // ─── Mensalidade ──────────────────────────────────────────────────────────
 
 /**
- * Vencimento depois da baixa: um mês adiante, mantendo o dia. Se a adesão ficou vencida mais de
- * um ciclo, recomeça a partir de hoje (não cobra os meses parados).
+ * Vencimento depois da baixa: um ciclo adiante (no mensal, mantendo o dia). Se a adesão ficou
+ * vencida mais de um ciclo, recomeça a partir de hoje (não cobra o tempo parado).
  */
-export function vencimentoDepoisDaBaixa(vencimento: DataISO, hoje: DataISO): DataISO {
-  const proximo = somarMeses(vencimento, 1);
-  return proximo <= hoje ? somarMeses(hoje, 1) : proximo;
+export function vencimentoDepoisDaBaixa(
+  vencimento: DataISO,
+  hoje: DataISO,
+  ciclo: CicloClube = 'mensal',
+): DataISO {
+  const proximo = somarCiclos(vencimento, 1, ciclo);
+  return proximo <= hoje ? somarCiclos(hoje, 1, ciclo) : proximo;
 }
 
 export const FORMAS_MENSALIDADE = ['pix', 'dinheiro', 'debito', 'credito'] as const;
@@ -236,12 +285,13 @@ export interface MensalidadePix {
 // ─── No bot ───────────────────────────────────────────────────────────────
 
 export interface ClubeNoBot {
-  planos: readonly { nome: string; valor: number; inclusos: string }[];
+  planos: readonly { nome: string; valor: number; ciclo?: CicloClube; inclusos: string }[];
   /** O plano de quem está conversando, se for assinante desta unidade. */
   assinatura: {
     plano: string;
     vencimento: DataISO;
     emDia: boolean;
+    ciclo?: CicloClube;
     restantes: readonly { servico: string; restam: number | null }[];
   } | null;
   /** Clube online: link para assinar pelo celular (Pix ou cartão). */
@@ -260,7 +310,7 @@ export function textoClubeNoBot(c: ClubeNoBot, moeda: (v: number) => string): st
         ? `Renova em ${ddmm(a.vencimento)}.`
         : `Venceu em ${ddmm(a.vencimento)}. Fale com a recepção para renovar.`,
       '',
-      'Neste mês ainda tem:',
+      a.ciclo && a.ciclo !== 'mensal' ? 'Até renovar ainda tem:' : 'Neste mês ainda tem:',
       ...a.restantes.map((r) => `• ${r.servico}: ${r.restam === null ? 'à vontade' : r.restam}`),
     ].join('\n');
   }
@@ -268,7 +318,9 @@ export function textoClubeNoBot(c: ClubeNoBot, moeda: (v: number) => string): st
   return [
     'Nossos planos:',
     '',
-    ...c.planos.map((p) => `• ${p.nome}: ${moeda(p.valor)} por mês (${p.inclusos})`),
+    ...c.planos.map(
+      (p) => `• ${p.nome}: ${moeda(p.valor)} ${POR_CICLO[p.ciclo ?? 'mensal']} (${p.inclusos})`,
+    ),
     '',
     c.linkAssinar
       ? `Para assinar agora, no Pix ou no cartão: ${c.linkAssinar}`

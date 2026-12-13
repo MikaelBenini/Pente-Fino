@@ -1403,6 +1403,63 @@ describe('clube: aviso de vencimento e opção no bot', () => {
     ).not.toBeNull();
   });
 
+  it('quem assina pelo link: sem o Pix do balcão; se a cobrança falha, o link para pagar, uma vez', async () => {
+    const doClube = () =>
+      naMinhaConta((tx) =>
+        tx.mensagem.findMany({
+          where: { telefone: tel, automacao: 'clube' },
+          orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
+        }),
+      );
+    const antes = (await doClube()).length;
+    const assinaturaId = await naMinhaConta(async (tx) => {
+      const a = await tx.adesaoClube.update({
+        where: { id: adesaoId },
+        data: { avisoVencimentoEm: null },
+      });
+      const o = await tx.assinaturaClubeOnline.create({
+        data: {
+          itemClubeId: a.itemClubeId,
+          clienteId: a.clienteId,
+          adesaoId: a.id,
+          status: 'ativa',
+          asaasClienteId: `cus_${a.id}`,
+          asaasAssinaturaId: `sub_${a.id}`,
+          taxaBp: 100,
+        },
+      });
+      return o.id;
+    });
+    await rodarAutomacoes(prisma, conta, rotina, 'http://app.teste');
+    expect(await doClube()).toHaveLength(antes);
+
+    await naMinhaConta((tx) =>
+      tx.assinaturaClubeOnline.update({
+        where: { id: assinaturaId },
+        data: {
+          falha: 'cartao_recusado',
+          falhaEm: rotina,
+          falhaCobranca: 'pay_1',
+          linkCobranca: 'https://www.asaas.com/i/pay1',
+        },
+      }),
+    );
+    await rodarAutomacoes(prisma, conta, rotina, 'http://app.teste');
+    await rodarAutomacoes(prisma, conta, rotina, 'http://app.teste');
+    const depois = await doClube();
+    expect(depois).toHaveLength(antes + 1);
+    expect(depois.at(-1)!.texto).toContain('não passou');
+    expect(depois.at(-1)!.texto).toContain('https://www.asaas.com/i/pay1');
+    // Volta como estava para os próximos testes.
+    await naMinhaConta(async (tx) => {
+      await tx.assinaturaClubeOnline.delete({ where: { id: assinaturaId } });
+      await tx.adesaoClube.update({
+        where: { id: adesaoId },
+        data: { avisoVencimentoEm: rotina },
+      });
+    });
+  });
+
   it('o contexto do bot traz o plano do assinante e os planos da unidade', async () => {
     const ctx = await naMinhaConta(async (tx) => {
       const u = await tx.unidade.findUniqueOrThrow({

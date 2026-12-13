@@ -49,6 +49,11 @@ export const ESCOLHAS_DA_OPCAO: readonly {
     resumo: 'passa a conversa para a equipe',
   },
   { valor: 'ver_clube', nome: 'Ver o clube', resumo: 'mostra os planos do clube' },
+  {
+    valor: 'ver_aulas',
+    nome: 'Reservar vaga na turma',
+    resumo: 'mostra as aulas da semana e reserva a vaga',
+  },
   { valor: 'voltar_menu', nome: 'Voltar ao menu principal', resumo: 'volta ao menu principal' },
 ];
 

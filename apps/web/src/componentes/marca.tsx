@@ -1,3 +1,4 @@
+import { iniciaisDoNegocio } from '@/lib/iniciais';
 import { cn } from '@pente-fino/ui';
 
 /** Pente fino: lombada com dentes curtos e regulares. */
@@ -58,14 +59,7 @@ export function MarcaDoNegocio({
   compacta?: boolean;
   className?: string;
 }) {
-  const iniciais =
-    nome
-      .trim()
-      .split(/\s+/)
-      .filter((p) => p.length > 2 || /^[A-ZÀ-Ú]/.test(p))
-      .slice(0, 2)
-      .map((p) => p[0]!.toUpperCase())
-      .join('') || nome.trim().slice(0, 1).toUpperCase();
+  const iniciais = iniciaisDoNegocio(nome);
   return (
     <span className={cn('flex min-w-0 items-center gap-2.5', className)}>
       {logoUrl ? (

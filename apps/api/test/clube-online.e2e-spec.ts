@@ -2,7 +2,7 @@
 // adesão e o repasse, cancelamento que para a cobrança no Asaas. Provedor falso do Asaas.
 import type { INestApplication } from '@nestjs/common';
 import { criarPrisma, naConta, type PrismaClient } from '@pente-fino/db';
-import type { RecebimentoClube, RecebimentoNaTela } from '@pente-fino/shared';
+import type { RecebimentoClube, RecebimentoNaTela, RetencaoClube } from '@pente-fino/shared';
 import { dataLocal } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -236,16 +236,102 @@ describe('clube online', () => {
     expect(de_novo.body.erro.mensagem).toContain('plano ativo');
   });
 
+  it('cartão recusado: entra em risco com o link e avisa a equipe; pagou, sai da lista', async () => {
+    const ler = () =>
+      naConta(prisma, a.contaId, (tx) => tx.assinaturaClubeOnline.findFirstOrThrow());
+    const ass = await ler();
+    const cobranca = {
+      id: `pay_${randomUUID().slice(0, 8)}`,
+      customer: ass.asaasClienteId,
+      subscription: ass.asaasAssinaturaId,
+      status: 'PENDING',
+      value: 100,
+      billingType: 'CREDIT_CARD',
+      dueDate: dataLocal(new Date()),
+      invoiceUrl: 'https://sandbox.asaas.com/i/renova',
+    };
+    const recusa = { event: 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED', payment: cobranca };
+    expect((await webhook(recusa)).body.resultado).toBe('aplicado');
+    // Depois vence: é a mesma cobrança, continua "cartão recusado" e não avisa de novo.
+    await webhook({ event: 'PAYMENT_OVERDUE', payment: { ...cobranca, status: 'OVERDUE' } });
+    const r = (await recepcao.get('/clube/retencao').expect(200)).body as RetencaoClube;
+    expect(r.emRisco).toEqual([
+      expect.objectContaining({
+        cliente: 'Paulo Pagante',
+        motivos: ['cartao_recusado'],
+        linkPagamento: 'https://sandbox.asaas.com/i/renova',
+      }),
+    ]);
+    expect(r.emRisco[0]!.mensagem).toContain('https://sandbox.asaas.com/i/renova');
+    expect(r.previsao.recebido).toBe(10_000);
+    const avisos = JSON.stringify((await recepcao.get('/avisos').expect(200)).body);
+    expect(avisos.split('Cartão recusado no clube')).toHaveLength(2);
+
+    const paga = { ...cobranca, status: 'CONFIRMED', netValue: 98 };
+    expect((await webhook({ event: 'PAYMENT_CONFIRMED', payment: paga })).body.resultado).toBe(
+      'aplicado',
+    );
+    expect(await ler()).toMatchObject({ falha: null, linkCobranca: null, falhaCobranca: null });
+    expect((await recepcao.get('/clube/retencao').expect(200)).body.emRisco).toEqual([]);
+    // Aviso atrasado da cobrança já paga não volta a marcar.
+    await webhook({ event: 'PAYMENT_OVERDUE', payment: paga });
+    expect((await ler()).falha).toBeNull();
+  });
+
+  it('plano semanal: cobra por semana no Asaas e renova 7 dias; com assinante, o ciclo não muda', async () => {
+    const [plano] = (await dono.get('/clube/itens').expect(200)).body;
+    const corpo = {
+      unidadeId: a.unidadeA,
+      tipo: 'assinatura',
+      nome: 'Clube da Semana',
+      valor: 3_000,
+      ciclo: 'semanal',
+      limiteUsoMes: null,
+      servicos: [
+        { servicoId: plano.servicos[0].servicoId, quantidade: 1, comissaoValorFixo: null },
+      ],
+    };
+    const id = (await dono.post('/clube/itens', corpo).expect(201)).body.id as string;
+    await http()
+      .post(`/publico/clube/${slug}/assinar`)
+      .send({ itemClubeId: id, nome: 'Sara Semanal', telefone: '11977004002', cpf: '52998224725' })
+      .expect(201);
+    const ass = await naConta(prisma, a.contaId, (tx) =>
+      tx.assinaturaClubeOnline.findFirstOrThrow({ where: { itemClubeId: id } }),
+    );
+    expect(provedor.ciclos.get(ass.asaasAssinaturaId)).toBe('semanal');
+    await webhook({
+      event: 'PAYMENT_RECEIVED',
+      payment: {
+        id: `pay_${randomUUID().slice(0, 8)}`,
+        customer: ass.asaasClienteId,
+        subscription: ass.asaasAssinaturaId,
+        status: 'RECEIVED',
+        value: 30,
+        netValue: 28,
+        billingType: 'PIX',
+        dueDate: dataLocal(new Date()),
+      },
+    });
+    const adesao = await naConta(prisma, a.contaId, (tx) =>
+      tx.adesaoClube.findFirstOrThrow({ where: { itemClubeId: id } }),
+    );
+    expect(adesao.vencimento.getTime() - adesao.inicio.getTime()).toBe(7 * 86_400_000);
+    const r = await dono.put(`/clube/itens/${id}`, { ...corpo, ciclo: 'mensal' }).expect(400);
+    expect(JSON.stringify(r.body)).toContain('Crie outro plano');
+    await dono.put(`/clube/itens/${id}`, { ...corpo, valor: 3_500 }).expect(204);
+  });
+
   it('cancelar a adesão no balcão para a cobrança recorrente no Asaas', async () => {
     const ass = await naConta(prisma, a.contaId, (tx) =>
-      tx.assinaturaClubeOnline.findFirstOrThrow(),
+      tx.assinaturaClubeOnline.findFirstOrThrow({ where: { itemClubeId: planoId } }),
     );
     await recepcao
       .post(`/clube/adesoes/${ass.adesaoId}/cancelar`, { motivo: 'Mudou de cidade' })
       .expect(204);
     expect(provedor.canceladas.has(ass.asaasAssinaturaId)).toBe(true);
     const depois = await naConta(prisma, a.contaId, (tx) =>
-      tx.assinaturaClubeOnline.findFirstOrThrow(),
+      tx.assinaturaClubeOnline.findFirstOrThrow({ where: { itemClubeId: planoId } }),
     );
     expect(depois.status).toBe('cancelada');
   });

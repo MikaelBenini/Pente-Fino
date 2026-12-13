@@ -31,6 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: titulo },
     description: descricao,
     alternates: { canonical: url },
+    // Instalada no celular, a página leva o nome e a logo do negócio.
+    manifest: `/b/${slug}/app`,
+    applicationName: u.barbearia,
+    appleWebApp: { capable: true, title: u.barbearia, statusBarStyle: 'default' },
+    icons: { apple: `/b/${slug}/icone/180` },
     robots: u.aparecerNoGoogle ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: {
       type: 'website',

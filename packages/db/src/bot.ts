@@ -39,6 +39,7 @@ import {
   NOTA_BAIXA_ATE,
   type FimDaEsperaDoAtendente,
   TEXTO_AGENDAR_POR_AQUI,
+  TEXTO_DIGITE_0,
   type CanalAgendamento,
   type TrabalhoNotificacao,
   preencher,
@@ -89,6 +90,7 @@ import {
   lerFluxoInstagram,
   textosDoDirect,
   type ModoBotInstagram,
+  lerCicloClube,
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -104,6 +106,7 @@ import {
   type PassoDaAgenda,
 } from './agendar-bot.js';
 import { gravarAviso } from './central-avisos.js';
+import { passoDasAulas } from './turmas.js';
 import { agendaDaConta, vocabularioDaConta } from './vocabulario.js';
 import { atenderEquipe, avisarEquipeSobreHorario } from './equipe-whatsapp.js';
 import { notificacaoDoHorario } from './push.js';
@@ -353,6 +356,7 @@ async function clubeNoBot(
     planos: planos.map((p) => ({
       nome: p.nome,
       valor: p.valor,
+      ciclo: lerCicloClube(p.ciclo),
       inclusos: p.servicos
         .map((s) =>
           s.quantidade === null
@@ -366,6 +370,7 @@ async function clubeNoBot(
           plano: d.plano.nome,
           vencimento: d.vencimento,
           emDia: d.situacao === 'ativa',
+          ciclo: d.plano.ciclo,
           restantes: d.restantes.map((r) => ({ servico: r.servico, restam: r.restam })),
         }
       : null,
@@ -509,7 +514,7 @@ export async function responderComAgenda(
       };
   }
 
-  const { agenda, lembrete, oferta, ...resto } = d.sessao ?? ({} as SessaoBot);
+  const { agenda, aulas, lembrete, oferta, ...resto } = d.sessao ?? ({} as SessaoBot);
   const base: SessaoBot | null = d.sessao ? resto : null;
   const texto = normalizar(d.entrada);
   const agoraIso = d.dados.agora.toISOString();
@@ -612,6 +617,30 @@ export async function responderComAgenda(
       avaliacao: null,
       paraIa: true,
     };
+  // Escolhendo a aula da turma (Fase 1c, A4b): mesma saída do agendamento por palavra-chave.
+  if (
+    aulas &&
+    base &&
+    !base.comAtendente &&
+    !base.pesquisa &&
+    !venceu(base, d.dados.agora) &&
+    !['sair', 'receber'].includes(texto) &&
+    (['voltar', 'menu', 'inicio'].includes(texto) ||
+      !(lerNumeros(d.entrada).length === 0 && grupoDaPalavraChave(d.menu, d.entrada)))
+  ) {
+    const p = await passoDasAulas(tx, aulas, d.entrada, d.dados);
+    const sessao: SessaoBot = {
+      ...base,
+      ultimaEm: agoraIso,
+      erros: 0,
+      ...(p.aulas ? { aulas: p.aulas } : {}),
+    };
+    if (p.voltarAoMenu) {
+      const menu = responder(d.menu, d.mensagens, sessao, '0', d.ctx);
+      return { ...menu, respostas: [...p.respostas, ...menu.respostas] };
+    }
+    return { respostas: p.respostas, sessao, acao: null, consentimento: null, avaliacao: null };
+  }
   const emAndamento =
     !!agenda &&
     !!d.sessao &&
@@ -791,6 +820,16 @@ export async function responderComAgenda(
     return { ...r, respostas: [], sessao: { ...r.sessao, erros: 0 }, paraIa: true };
   // Pediu atendente no meio do agendamento: o que já escolheu fica para a equipe ver.
   if (r.acao === 'falar_com_atendente' && agenda) r.sessao.pedido = agenda;
+  if (r.acao === 'ver_aulas') {
+    const p = await passoDasAulas(tx, null, d.entrada, d.dados);
+    const convite = r.conviteNoFim ? r.respostas.slice(-1) : [];
+    const antes = r.conviteNoFim ? r.respostas.slice(0, -1) : r.respostas;
+    return {
+      ...r,
+      respostas: [...antes, ...p.respostas, ...(p.aulas ? [] : [TEXTO_DIGITE_0]), ...convite],
+      sessao: { ...r.sessao, ...(p.aulas ? { aulas: p.aulas } : {}) },
+    };
+  }
   if ((r.acao !== 'agendar' && r.acao !== 'meus_horarios') || !d.ctx.agendarPelaConversa) return r;
   if (porAqui && d.dados.clienteId && !d.dados.simulacao)
     await tx.cliente.update({

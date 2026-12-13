@@ -1,8 +1,17 @@
 'use client';
 
 import {
+  aplicarMapa,
+  CAMPOS_IMPORTACAO,
+  decodificarTexto,
+  faltandoNoMapa,
   gerarSlug,
   lerCsv,
+  montarPlanilha,
+  planilhaNoModelo,
+  sugerirMapa,
+  type MapaColunas,
+  type Planilha,
   MODELOS_CSV,
   modeloCsv,
   TIPOS_IMPORTACAO,
@@ -17,6 +26,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { chaves, chavesOperacao, useAcao, useUnidadesDetalhe } from '@/lib/consultas';
+import { lerXlsx } from '@/lib/ler-xlsx';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { Estado, Ficha, Tabela, td, th } from '../pagina';
@@ -205,17 +215,57 @@ const NOME_TIPO: Record<TipoImportacao, string> = {
   profissionais: 'Profissionais',
 };
 
+/** Linhas por envio: o arquivo grande vai em partes. */
+const LOTE = 500;
+const MAXIMO_LINHAS = 20_000;
+
+interface ArquivoLido extends Planilha {
+  nome: string;
+}
+
+async function lerArquivo(f: File): Promise<Planilha> {
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  return zip ? montarPlanilha(await lerXlsx(bytes)) : lerCsv(decodificarTexto(bytes));
+}
+
 export function ImportarPlanilha() {
   const [tipo, setTipo] = useState<TipoImportacao>('clientes');
-  const [arquivo, setArquivo] = useState<{ nome: string; linhas: Record<string, string>[] } | null>(
-    null,
-  );
+  const [arquivo, setArquivo] = useState<ArquivoLido | null>(null);
+  const [mapa, setMapa] = useState<MapaColunas>({});
+  const [padroes, setPadroes] = useState<Record<string, string>>({});
   const [previa, setPrevia] = useState<RelatorioImportacao | null>(null);
   const [resultado, setResultado] = useState<RelatorioImportacao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const unidades = useUnidadesDetalhe();
   const enviar = useAcao(
-    (d: { simular: boolean; linhas: Record<string, string>[] }) =>
-      api<RelatorioImportacao>(`importacao/${tipo}`, { corpo: d }),
+    async (d: { simular: boolean; linhas: Record<string, string>[]; primeiraLinha: number }) => {
+      const total: RelatorioImportacao = { total: 0, validas: 0, gravadas: 0, erros: [] };
+      for (let i = 0; i < d.linhas.length; i += LOTE) {
+        try {
+          const r = await api<RelatorioImportacao>(`importacao/${tipo}`, {
+            corpo: { simular: d.simular, linhas: d.linhas.slice(i, i + LOTE) },
+          });
+          total.total += r.total;
+          total.validas += r.validas;
+          total.gravadas += r.gravadas;
+          // A API conta a partir da linha 2; aqui, do lugar certo na planilha.
+          const desloca = i + d.primeiraLinha - 2;
+          total.erros.push(...r.erros.map((e) => ({ ...e, linha: e.linha + desloca })));
+        } catch (e) {
+          // Ao gravar, a parte sem nenhuma linha boa é recusada: as outras seguem.
+          const semLinhaBoa = e instanceof ErroApi && e.campos.length > 0;
+          if (d.simular || !semLinhaBoa) {
+            if (total.gravadas > 0)
+              throw new Error(
+                `Parou no meio: ${total.gravadas} linhas já foram importadas. Escolha o arquivo de novo para continuar; as repetidas são puladas.`,
+              );
+            throw e;
+          }
+        }
+      }
+      return total;
+    },
     [
       chaves.servicos,
       chaves.precos,
@@ -225,7 +275,8 @@ export function ImportarPlanilha() {
     ],
   );
   const modelo = MODELOS_CSV[tipo];
-  const urlModelo = `data:text/csv;charset=utf-8,${encodeURIComponent(`﻿${modeloCsv(tipo)}`)}`;
+  const urlModelo = `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${modeloCsv(tipo)}`)}`;
+  const faltando = arquivo ? faltandoNoMapa(tipo, mapa, padroes) : [];
 
   function limpar() {
     setArquivo(null);
@@ -234,8 +285,26 @@ export function ImportarPlanilha() {
     setErro(null);
   }
 
+  const convertidas = (a: ArquivoLido, m: MapaColunas, p: Record<string, string>) => ({
+    linhas: aplicarMapa(tipo, a.linhas, m, p),
+    primeiraLinha: a.primeiraLinha,
+  });
+
+  async function conferir(a: ArquivoLido, m: MapaColunas, p: Record<string, string>) {
+    setErro(null);
+    try {
+      setPrevia(await enviar.mutateAsync({ simular: true, ...convertidas(a, m, p) }));
+    } catch (er) {
+      setErro(er instanceof ErroApi ? mensagemDe(er) : 'Não foi possível conferir.');
+    }
+  }
+
   return (
     <div className="flex max-w-3xl flex-col gap-5">
+      <p className="text-tinta-suave">
+        Serve a planilha de outro sistema: o Pente Fino reconhece as colunas e você confere antes de
+        gravar. Nada é salvo até você confirmar.
+      </p>
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-56">
           <Selecao
@@ -257,46 +326,121 @@ export function ImportarPlanilha() {
           <Download aria-hidden className="size-4" /> Baixar modelo
         </a>
       </div>
-      <p className="text-tinta-suave">
-        Colunas: <code className="font-denso">{modelo.colunas.join(';')}</code>. {modelo.descricao}
+      <p className="text-sm text-tinta-suave">
+        Se preferir montar do zero, use o modelo. {modelo.descricao}
       </p>
       <label
         htmlFor="importar-arquivo"
         className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-borda-forte bg-superficie p-4 text-center hover:border-modulo has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foco"
       >
         <FileUp aria-hidden className="size-6 text-modulo-texto" />
-        <span className="font-semibold">{arquivo ? arquivo.nome : 'Escolher arquivo CSV'}</span>
-        <span className="text-sm text-tinta-suave">
-          No Excel: Arquivo › Salvar como › CSV (separado por ponto e vírgula)
-        </span>
+        <span className="font-semibold">{arquivo ? arquivo.nome : 'Escolher planilha'}</span>
+        <span className="text-sm text-tinta-suave">Excel (.xlsx) ou CSV, até 5 MB</span>
         <input
           id="importar-arquivo"
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="sr-only"
           onChange={async (e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
             if (!f) return;
             limpar();
-            if (f.size > 2_000_000)
-              return setErro('Arquivo grande demais (até 2 MB). Divida em partes.');
-            const { colunas, linhas } = lerCsv(await f.text());
-            const faltando = modelo.colunas.filter(
-              (c) => ['nome', 'servico', 'valor', 'email'].includes(c) && !colunas.includes(c),
-            );
-            if (faltando.length)
-              return setErro(`Faltam colunas: ${faltando.join(', ')}. Use o modelo.`);
-            if (linhas.length === 0) return setErro('O arquivo não tem linhas além do cabeçalho.');
-            setArquivo({ nome: f.name, linhas });
+            if (f.size > 5_000_000)
+              return setErro('Arquivo grande demais (até 5 MB). Divida em partes.');
+            if (/\.xls$/i.test(f.name))
+              return setErro(
+                'Este é o formato antigo do Excel (.xls). Abra no Excel, salve como .xlsx e tente de novo.',
+              );
+            let lida: Planilha;
             try {
-              setPrevia(await enviar.mutateAsync({ simular: true, linhas }));
-            } catch (er) {
-              setErro(mensagemDe(er));
+              lida = await lerArquivo(f);
+            } catch {
+              return setErro('Não deu para ler este arquivo. Salve como .xlsx ou CSV.');
             }
+            if (lida.linhas.length === 0)
+              return setErro('O arquivo não tem linhas além do cabeçalho.');
+            if (lida.linhas.length > MAXIMO_LINHAS)
+              return setErro('São mais de 20 mil linhas. Divida em partes.');
+            const a = { nome: f.name, ...lida };
+            const m = sugerirMapa(tipo, lida.colunas);
+            const ativas = (unidades.data ?? []).filter((u) => u.ativa);
+            const p: Record<string, string> =
+              tipo === 'profissionais' || tipo === 'precos'
+                ? { unidade: ativas.length === 1 ? ativas[0]!.nome : '' }
+                : {};
+            setArquivo(a);
+            setMapa(m);
+            setPadroes(p);
+            // No nosso modelo não há o que perguntar: vai direto para a prévia.
+            if (planilhaNoModelo(tipo, lida.colunas)) await conferir(a, m, p);
           }}
         />
       </label>
+      {arquivo && !previa && !resultado && (
+        <section className="flex flex-col gap-4" aria-labelledby="titulo-colunas">
+          <div>
+            <h2 id="titulo-colunas" className="text-lg font-semibold">
+              Confira as colunas
+            </h2>
+            <p className="text-sm text-tinta-suave">
+              {arquivo.linhas.length} {arquivo.linhas.length === 1 ? 'linha' : 'linhas'} na
+              planilha. Embaixo de cada escolha aparece o que está na primeira.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {CAMPOS_IMPORTACAO[tipo].map((c) => {
+              const coluna = mapa[c.campo];
+              const exemplo = coluna ? arquivo.linhas[0]![coluna] : null;
+              return (
+                <div key={c.campo} className="flex flex-col gap-2">
+                  <Selecao
+                    id={`coluna-${c.campo}`}
+                    rotulo={c.obrigatorio ? c.rotulo : `${c.rotulo} (opcional)`}
+                    value={coluna ?? ''}
+                    onChange={(e) => setMapa({ ...mapa, [c.campo]: e.target.value || null })}
+                    opcoes={[
+                      { valor: '', rotulo: 'Não tem na planilha' },
+                      ...arquivo.colunas.map((x) => ({
+                        valor: x,
+                        rotulo: x.replaceAll('_', ' '),
+                      })),
+                    ]}
+                  />
+                  {coluna && (
+                    <p className="truncate text-sm text-tinta-suave">{exemplo || '(vazio)'}</p>
+                  )}
+                  {!coluna && c.valorPadrao && (
+                    <Campo
+                      id={`padrao-${c.campo}`}
+                      rotulo={`${c.rotulo}, para todas as linhas`}
+                      value={padroes[c.campo] ?? ''}
+                      onChange={(e) => setPadroes({ ...padroes, [c.campo]: e.target.value })}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {faltando.length > 0 && (
+            <p className="text-sm text-tinta-suave">
+              Falta escolher: {faltando.map((c) => c.rotulo.toLowerCase()).join(', ')}.
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Botao
+              disabled={faltando.length > 0}
+              carregando={enviar.isPending}
+              onClick={() => void conferir(arquivo, mapa, padroes)}
+            >
+              Conferir linhas
+            </Botao>
+            <Botao variante="fantasma" onClick={limpar}>
+              Cancelar
+            </Botao>
+          </div>
+        </section>
+      )}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {previa && !resultado && (
         <section className="flex flex-col gap-3" aria-label="Prévia da importação">
@@ -308,7 +452,7 @@ export function ImportarPlanilha() {
             </span>
           </p>
           <RelatorioErros erros={previa.erros} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Botao
               disabled={previa.validas === 0}
               carregando={enviar.isPending}
@@ -316,14 +460,22 @@ export function ImportarPlanilha() {
                 setErro(null);
                 try {
                   setResultado(
-                    await enviar.mutateAsync({ simular: false, linhas: arquivo!.linhas }),
+                    await enviar.mutateAsync({
+                      simular: false,
+                      ...convertidas(arquivo!, mapa, padroes),
+                    }),
                   );
                 } catch (er) {
-                  setErro(mensagemDe(er));
+                  setErro(
+                    er instanceof Error && !(er instanceof ErroApi) ? er.message : mensagemDe(er),
+                  );
                 }
               }}
             >
               Importar {previa.validas} {previa.validas === 1 ? 'linha' : 'linhas'}
+            </Botao>
+            <Botao variante="secundario" onClick={() => setPrevia(null)}>
+              Voltar às colunas
             </Botao>
             <Botao variante="fantasma" onClick={limpar}>
               Cancelar

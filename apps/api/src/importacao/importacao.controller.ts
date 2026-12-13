@@ -123,16 +123,29 @@ export class ImportacaoController {
             },
           });
         } else if (x.tipo === 'servicos') {
+          // Importado vale em todas as unidades de hoje (ajusta em Serviços → Disponível em).
+          const unidadeIds = await unidadesDoCatalogo(tx);
+          const preco = x.preco;
           await tx.servico.create({
             data: {
-              // Importado vale em todas as unidades de hoje (ajusta em Serviços → Disponível em).
-              unidadeIds: await unidadesDoCatalogo(tx),
+              unidadeIds,
               nome: x.nome,
               categoria: x.categoria,
               duracaoMin: x.duracaoMin,
               custoProduto: x.custoProduto,
               ehExtra: x.ehExtra,
               pesoAtendimento: x.pesoAtendimento,
+              ...(preco === null
+                ? {}
+                : {
+                    precos: {
+                      create: unidadeIds.map((unidadeId) => ({
+                        unidadeId,
+                        valor: preco,
+                        vigenciaInicio: data(hoje),
+                      })),
+                    },
+                  }),
             },
           });
         } else if (x.tipo === 'precos') {

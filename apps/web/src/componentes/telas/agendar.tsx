@@ -42,6 +42,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { Aviso } from '../aviso';
+import { guardarHorario } from '@/lib/meus-horarios';
+import { InstalarNegocio, MeusHorarios } from './app-do-negocio';
 import { IconeMarca } from '../marca';
 import { CampoTelefone } from '../campos';
 
@@ -511,12 +513,14 @@ function Formulario({
             {u.telefone ? ` (ou fale com a gente: ${formatarTelefone(u.telefone)})` : ''}.
           </p>
         </section>
+        <InstalarNegocio nome={u.barbearia} />
       </Moldura>
     );
   }
 
   return (
     <Moldura u={u}>
+      <MeusHorarios key={slug} slug={slug} />
       {/* Quem veio pela conversa do WhatsApp já está na unidade que quer: nada a escolher. */}
       {u.outrasUnidades.length > 0 && !token && (
         <EscolherUnidade
@@ -550,19 +554,23 @@ function Formulario({
               if (!horario) return setErro('Escolha um horário.');
               setEnviando(true);
               try {
-                setFeito(
-                  await api<AgendamentoPublicoCriado>(`publico/agendamento/${slug}`, {
-                    corpo: {
-                      nome,
-                      telefone,
-                      servicoIds: servicos,
-                      profissionalId: horario.profissionalId,
-                      inicio: horario.inicio,
-                      lembretes: u.lembretesWhatsapp && lembretes,
-                      ...(cliente ? { c: token } : {}),
-                    },
-                  }),
-                );
+                const criado = await api<AgendamentoPublicoCriado>(`publico/agendamento/${slug}`, {
+                  corpo: {
+                    nome,
+                    telefone,
+                    servicoIds: servicos,
+                    profissionalId: horario.profissionalId,
+                    inicio: horario.inicio,
+                    lembretes: u.lembretesWhatsapp && lembretes,
+                    ...(cliente ? { c: token } : {}),
+                  },
+                });
+                guardarHorario({
+                  slug,
+                  token: criado.linkGerenciar.split('t=')[1] ?? '',
+                  inicio: criado.inicio,
+                });
+                setFeito(criado);
               } catch (er) {
                 // Reteste de 07/12/2026: outra pessoa pegou o horário e o "Agendar 14h" continuava
                 // ativo. Tira a escolha, atualiza a lista (sem o horário ocupado) e leva até ela.
@@ -804,6 +812,7 @@ function Formulario({
                 : 'Agendar'}
             </Botao>
           </form>
+          <InstalarNegocio nome={u.barbearia} />
         </>
       )}
     </Moldura>

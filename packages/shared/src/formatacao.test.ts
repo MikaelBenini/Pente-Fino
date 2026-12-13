@@ -32,6 +32,8 @@ describe('formatação pt-BR', () => {
   it('data e hora no fuso de São Paulo', () => {
     const instante = '2026-11-04T01:30:00Z'; // 22h30 do dia 3 em São Paulo
     expect(formatarData(instante)).toBe('03/11/2026');
+    // Dia sem hora (vencimento) é o próprio dia, não a véspera.
+    expect(formatarData('2026-11-20')).toBe('20/11/2026');
     expect(formatarHora(instante)).toBe('22:30');
     expect(formatarDataHora(instante)).toBe('03/11/2026 22:30');
     expect(formatarDiaPorExtenso(instante)).toBe('terça, 3 de novembro');

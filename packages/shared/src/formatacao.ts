@@ -31,7 +31,10 @@ export function formatarFracao(fracao: number, casas = 1): string {
   return `${(fracao * 100).toLocaleString('pt-BR', { maximumFractionDigits: casas })}%`;
 }
 
+/** Dia sem hora ("2026-11-20") vale ao meio-dia: à meia-noite UTC, em São Paulo ainda é a véspera. */
 function comoData(valor: Date | string): Date {
+  if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor))
+    return new Date(`${valor}T12:00:00Z`);
   return typeof valor === 'string' ? new Date(valor) : valor;
 }
 

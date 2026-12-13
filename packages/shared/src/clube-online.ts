@@ -3,6 +3,7 @@
 // O Pente Fino fica com uma taxa ajustável na administração.
 import { z } from 'zod';
 import { telefoneCanonico } from './whatsapp.js';
+import { POR_CICLO, type CicloClube } from './clube.js';
 import { formatarMoeda } from './formatacao.js';
 
 /** Taxa da plataforma sobre cada mensalidade paga pelo link, em pontos-base (100 = 1%). */
@@ -159,6 +160,7 @@ export interface PlanoParaAssinar {
   nome: string;
   descricao: string | null;
   valor: number;
+  ciclo: CicloClube;
   /** "4 cortes por mês", "Barba à vontade"… */
   inclui: string[];
 }
@@ -179,20 +181,25 @@ export function textoConviteClube(d: {
   barbearia: string;
   plano: string;
   valor: number;
+  ciclo?: CicloClube;
   link: string;
 }): string {
   const ola = d.cliente ? `Oi, ${d.cliente.trim().split(/\s+/)[0]}!` : 'Oi!';
   return [
     `${ola} Aqui é da ${d.barbearia}.`,
-    `Que tal assinar o *${d.plano}* por ${formatarMoeda(d.valor)} por mês? Você garante seus atendimentos e paga uma vez só, no Pix ou no cartão.`,
+    `Que tal assinar o *${d.plano}* por ${formatarMoeda(d.valor)} ${POR_CICLO[d.ciclo ?? 'mensal']}? Você garante seus atendimentos e paga uma vez só, no Pix ou no cartão.`,
     `É só assinar por aqui: ${d.link}`,
   ].join('\n\n');
 }
 
 /** "4 cortes por mês" / "Barba à vontade" para a lista do que o plano cobre. */
-export function textoInclui(servico: string, quantidade: number | null): string {
+export function textoInclui(
+  servico: string,
+  quantidade: number | null,
+  ciclo: CicloClube = 'mensal',
+): string {
   if (quantidade === null) return `${servico} à vontade`;
-  return `${quantidade}× ${servico} por mês`;
+  return `${quantidade}× ${servico} ${POR_CICLO[ciclo]}`;
 }
 
 /**
