@@ -418,9 +418,13 @@ export class ContaController {
     const licencaNova = licencaDaContaNova(d);
     if ('erro' in licencaNova)
       throw Erros.validacao([{ campo: 'plano', mensagem: licencaNova.erro }]);
-    const dono = await this.banco.daConta((tx) =>
-      tx.usuario.findUniqueOrThrow({ where: { id: quem.id } }),
-    );
+    const [dono, atual] = await this.banco.daConta(async (tx) => [
+      await tx.usuario.findUniqueOrThrow({ where: { id: quem.id } }),
+      await tx.conta.findUniqueOrThrow({
+        where: { id: quem.contaId },
+        select: { interna: true },
+      }),
+    ]);
     const { teste } = lerConfiguracaoPublica(await configuracaoDoSistema(this.banco.prisma));
     const contaId = randomUUID();
     return this.banco.naConta(contaId, async (tx) => {
@@ -435,6 +439,7 @@ export class ContaController {
         testeAte: new Date(Date.now() + teste.dias * 86_400_000),
         cupom: null,
         descontoBp: DESCONTO_SEGUNDA_CONTA_BP,
+        interna: atual.interna,
         aceiteTermos: teste.versaoTermos,
         dono: {
           nome: dono.nome,

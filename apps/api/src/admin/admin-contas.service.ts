@@ -4,6 +4,7 @@ import {
   funilDaConta,
   fichaDaContaPlataforma,
   aplicarSituacaoDaConta,
+  contasDaPlataforma,
   marcarContaInterna,
   mudarWhatsappDoDono,
   mudarLicencaDaConta,
@@ -562,17 +563,30 @@ export class AdminContasService {
     a: AdminAutenticado,
     ip: string | null,
   ) {
-    const antes = await marcarContaInterna(this.banco.prisma, contaId, d.interna).catch(traduzir);
-    await this.auth.auditar({
-      usuarioId: a.id,
-      acao: d.interna ? 'marcar_interna' : 'desmarcar_interna',
-      contaId,
-      antes: { interna: antes },
-      depois: { interna: d.interna },
-      motivo: d.motivo,
-      ip,
-    });
-    this.valeNaHora(contaId);
+    const alvos = [contaId];
+    if (d.mesmoDono) {
+      // O mesmo grupo da lista de contas ("Outros negócios do mesmo dono").
+      const contas = await contasDaPlataforma(this.banco.prisma);
+      const grupo = contas.find((c) => c.id === contaId)?.grupo_id;
+      alvos.push(
+        ...contas
+          .filter((c) => c.grupo_id === grupo && c.id !== contaId && c.interna !== d.interna)
+          .map((c) => c.id),
+      );
+    }
+    for (const id of alvos) {
+      const antes = await marcarContaInterna(this.banco.prisma, id, d.interna).catch(traduzir);
+      await this.auth.auditar({
+        usuarioId: a.id,
+        acao: d.interna ? 'marcar_interna' : 'desmarcar_interna',
+        contaId: id,
+        antes: { interna: antes },
+        depois: { interna: d.interna },
+        motivo: d.motivo,
+        ip,
+      });
+      this.valeNaHora(id);
+    }
   }
 
   /** Troca o WhatsApp do dono (pedido do dono em 20/11/2026), com motivo e auditoria. */

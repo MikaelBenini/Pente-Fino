@@ -2,10 +2,12 @@
 // mesma senha, troca pelo menu, cada negócio fica isolado e a senha vale nos dois.
 import type { INestApplication } from '@nestjs/common';
 import { contasDaPlataforma, criarPrisma, naConta } from '@pente-fino/db';
-import type { Sessao } from '@pente-fino/shared';
+import type { RespostaEntrarAdmin, Sessao } from '@pente-fino/shared';
+import { hash } from '@node-rs/argon2';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { codigoDoPasso, passoDe } from '../src/admin/totp.js';
 import { como, criarApp, criarCenario, SENHA, type Cenario } from './ajudantes.js';
 
 let app: INestApplication<App>;
@@ -139,6 +141,75 @@ describe('duas contas, um login', () => {
     expect(nova).toMatchObject({ atual: false, faturamentoMes: 0, agendamentosHoje: 0 });
     const gestor = await como(app, cenario.emails.gestor);
     await gestor.get('/resumo/negocios').expect(403);
+  });
+
+  // Pedido do dono em 13/12/2026: marcar uma a uma não fazia sentido.
+  it('conta interna: vale para todos os negócios do mesmo dono, e o próximo já nasce interno', async () => {
+    const plataforma = criarPrisma(process.env.DATABASE_PLATAFORMA_URL);
+    const prisma = criarPrisma();
+    const vizinha = await criarCenario();
+    const quem = {
+      email: `interna-${randomUUID().slice(0, 8)}@pentefino.dev`,
+      senha: 'senha-admin-123',
+    };
+    let terceira = '';
+    const internas = async () =>
+      new Map((await contasDaPlataforma(plataforma)).map((c) => [c.id, c.interna]));
+    try {
+      await plataforma.usuarioPlataforma.create({
+        data: { email: quem.email, nome: 'Ana', papel: 'admin', senhaHash: await hash(quem.senha) },
+      });
+      const entrar = async (corpo: object) =>
+        (await http().post('/admin/auth/entrar').send(corpo).expect(200))
+          .body as RespostaEntrarAdmin;
+      const r1 = await entrar(quem);
+      if (r1.etapa !== 'configurar') throw new Error('esperava configurar');
+      const r2 = await entrar({ ...quem, codigo: codigoDoPasso(r1.segredo, passoDe(new Date())) });
+      if (r2.etapa !== 'pronto') throw new Error('esperava pronto');
+      const marcar = (corpo: object) =>
+        http()
+          .put(`/admin/contas/${novaContaId}/interna`)
+          .set({ authorization: `Bearer ${r2.token}` })
+          .send({ motivo: 'Conta da própria equipe', ...corpo })
+          .expect(204);
+
+      // Sem pedir, só a conta aberta muda.
+      await marcar({ interna: true });
+      let agora = await internas();
+      expect([agora.get(novaContaId), agora.get(cenario.contaId)]).toEqual([true, false]);
+
+      await marcar({ interna: true, mesmoDono: true });
+      agora = await internas();
+      expect([agora.get(novaContaId), agora.get(cenario.contaId)]).toEqual([true, true]);
+      expect(agora.get(vizinha.contaId)).toBe(false);
+
+      const dono = await como(app, cenario.emails.dono);
+      const s = (
+        await dono
+          .post('/conta/outro-negocio', { nome: 'Terceiro', licenca: 'estetica', plano: 'basico' })
+          .expect(201)
+      ).body as Sessao;
+      terceira = s.usuario.contaId;
+      expect((await internas()).get(terceira)).toBe(true);
+
+      await marcar({ interna: false, mesmoDono: true });
+      agora = await internas();
+      expect([novaContaId, cenario.contaId, terceira].map((id) => agora.get(id))).toEqual([
+        false,
+        false,
+        false,
+      ]);
+    } finally {
+      if (terceira)
+        await naConta(prisma, terceira, (tx) => tx.conta.delete({ where: { id: terceira } }));
+      await plataforma.usuarioPlataforma.updateMany({
+        where: { email: quem.email },
+        data: { ativo: false },
+      });
+      await vizinha.remover();
+      await prisma.$disconnect();
+      await plataforma.$disconnect();
+    }
   });
 
   it('trocar a senha num negócio vale no outro', async () => {

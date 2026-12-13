@@ -292,6 +292,7 @@ export function FichaConta({
             <Conteudo
               f={ficha.data!}
               contaId={id!}
+              doMesmoDono={doMesmoDono}
               atualizar={atualizar}
               admin={papel === 'admin'}
               podePagar={papel !== 'suporte'}
@@ -363,6 +364,7 @@ function ModoSuporte({ liberadoAte, contaId }: { liberadoAte: string | null; con
 function Conteudo({
   f,
   contaId,
+  doMesmoDono,
   atualizar,
   admin,
   podePagar,
@@ -370,6 +372,7 @@ function Conteudo({
 }: {
   f: FichaContaPlataforma;
   contaId: string;
+  doMesmoDono: ContaNaPlataforma[];
   atualizar: () => Promise<void>;
   /** Vendedor e financeiro só registram pagamento; o resto é do admin. */
   admin: boolean;
@@ -403,6 +406,10 @@ function Conteudo({
   const [dataSituacao, setDataSituacao] = useState(() => somarDias(hoje, 14));
   const [motivoSituacao, setMotivoSituacao] = useState('');
   const [motivoInterna, setMotivoInterna] = useState('');
+  const [internaEmTodas, setInternaEmTodas] = useState(true);
+  // Os outros negócios do dono que mudam junto, e os que já estão do outro jeito.
+  const mudamJunto = doMesmoDono.filter((c) => c.interna === f.interna);
+  const aindaDeCliente = f.interna ? doMesmoDono.filter((c) => !c.interna) : [];
   const [donoZap, setDonoZap] = useState(f.donos[0]?.email ?? '');
   const [novoZap, setNovoZap] = useState('');
   const [motivoZap, setMotivoZap] = useState('');
@@ -869,7 +876,11 @@ function Conteudo({
             enviar={async () => {
               await adminApi(`${base}/interna`, {
                 metodo: 'PUT',
-                corpo: { interna: !f.interna, motivo: motivoInterna },
+                corpo: {
+                  interna: !f.interna,
+                  motivo: motivoInterna,
+                  mesmoDono: mudamJunto.length > 0 && internaEmTodas,
+                },
               });
               setMotivoInterna('');
               await atualizar();
@@ -880,6 +891,27 @@ function Conteudo({
                 ? 'Esta conta é da própria equipe: fica fora do MRR, dos números, do "Precisa de atenção" e da cobrança manual.'
                 : 'Para contas da própria equipe (testes, demonstração, implantação): saem do MRR, dos números, do "Precisa de atenção" e da cobrança manual. A barbearia não vê diferença.'}
             </p>
+            {mudamJunto.length > 0 && (
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={internaEmTodas}
+                  onChange={(e) => setInternaEmTodas(e.target.checked)}
+                  className="mt-0.5 size-5 shrink-0 accent-modulo"
+                />
+                <span>
+                  {f.interna ? 'Desmarcar' : 'Marcar'} também os outros negócios do mesmo dono:{' '}
+                  <strong>{mudamJunto.map((c) => c.nome).join(', ')}</strong>
+                </span>
+              </label>
+            )}
+            {aindaDeCliente.length > 0 && (
+              <p className="text-sm text-tinta-suave">
+                Do mesmo dono, ainda como conta de cliente:{' '}
+                {aindaDeCliente.map((c) => c.nome).join(', ')}. Para marcar, abra a ficha de uma
+                delas.
+              </p>
+            )}
             <CampoMotivo id="motivo-interna" valor={motivoInterna} onMudar={setMotivoInterna} />
           </Acao>
         )}
