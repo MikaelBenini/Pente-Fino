@@ -240,6 +240,7 @@ export class DadosClienteController {
         OR: [{ clienteId: id }, ...(telefones.length ? [{ telefone: { in: telefones } }] : [])],
       };
       const mensagens = (await tx.mensagem.deleteMany({ where: doCliente })).count;
+      await tx.clienteEtiqueta.deleteMany({ where: { clienteId: id } });
       const sessoesBot = (await tx.botSessao.deleteMany({ where: doCliente })).count;
       const anotacoes = (await tx.notaCliente.deleteMany({ where: { clienteId: id } })).count;
       const listaEspera = (await tx.listaEspera.deleteMany({ where: { clienteId: id } })).count;

@@ -29,6 +29,8 @@ import {
 } from '@/lib/avisos';
 import {
   chaveConversas,
+  chaveEtiquetas,
+  chavesOperacao,
   useAcao,
   useConversas,
   useEstadosConversa,
@@ -69,7 +71,8 @@ const nomeDa = (c: ConversaResumo) =>
     ? c.contatoNome
       ? `@${c.contatoNome}`
       : 'Contato do Instagram'
-    : formatarTelefone(c.telefone));
+    : // Sem cadastro (bot só para uma etiqueta): o nome que a pessoa usa no WhatsApp.
+      (c.contatoNome ?? formatarTelefone(c.telefone)));
 
 /** Por onde a conversa chegou (ADR 0026): ícone e nome, para leitor de tela também. */
 function IconeCanal({ c }: { c: ConversaResumo }) {
@@ -148,6 +151,8 @@ function FichaSituacao({ c }: { c: ConversaResumo }) {
     );
   // O selo segue a conexão real da unidade: desconectado, o bot não responde ninguém.
   if (!c.conectado) return <Ficha tom="perigo">Bot parado: WhatsApp desconectado</Ficha>;
+  if (c.semEtiqueta)
+    return <Ficha tom="neutro">Sem a etiqueta {c.semEtiqueta.nome}: o bot não responde</Ficha>;
   return <Ficha tom="neutro">{ROTULO_SITUACAO.bot}</Ficha>;
 }
 
@@ -492,11 +497,17 @@ function Conversa({
   );
   const instagram = c.canal === 'instagram';
   const botNoDirect = c.instagram?.botModo ?? 'desligado';
-  const temBot = !instagram || (c.conectado && botNoDirect !== 'desligado');
+  const temBot = instagram ? c.conectado && botNoDirect !== 'desligado' : !c.semEtiqueta;
+  // Contato que não está em Clientes, com o bot só para uma etiqueta: não há mensagem guardada.
+  const semCadastro = !!c.semEtiqueta && !c.clienteId;
+  const etiquetar = useAcao(
+    () => api(`conversas/${c.id}/etiquetar`, { corpo: {} }),
+    [chaveConversas, chaveEtiquetas, chavesOperacao.clientes],
+  );
   const soForaDoHorario = instagram && botNoDirect === 'fora_do_horario';
   // Regras da Meta (ADR 0026): a equipe só responde até 24 horas da última mensagem do cliente.
   const janelaFechada = instagram && c.instagram?.podeResponder === false;
-  const podeEscrever = conectado && !janelaFechada;
+  const podeEscrever = conectado && !janelaFechada && !semCadastro;
 
   async function enviar() {
     if (!texto.trim()) return;
@@ -578,7 +589,7 @@ function Conversa({
               Conectar
             </Link>
           )}
-          {c.situacao !== 'atendimento' && (
+          {c.situacao !== 'atendimento' && !semCadastro && (
             <Botao
               carregando={assumir.isPending}
               onClick={async () => {
@@ -609,6 +620,30 @@ function Conversa({
               : instagram
                 ? ' A próxima mensagem do cliente já é respondida pelo bot.'
                 : ' A próxima mensagem do cliente já é respondida pelo bot (AGENDAR, por exemplo).')}
+        </Aviso>
+      )}
+      {c.semEtiqueta && (
+        <Aviso tom="info">
+          <p>
+            {semCadastro
+              ? `O bot só responde a quem tem a etiqueta ${c.semEtiqueta.nome}. Este contato não está em Clientes: a mensagem dele não foi guardada e continua no seu celular.`
+              : `O bot só responde a quem tem a etiqueta ${c.semEtiqueta.nome}, e este cliente não tem. A equipe pode responder por aqui.`}
+          </p>
+          <Botao
+            variante="secundario"
+            className="mt-2"
+            carregando={etiquetar.isPending}
+            onClick={async () => {
+              setErro(null);
+              try {
+                await etiquetar.mutateAsync(undefined);
+              } catch (e) {
+                setErro(mensagemDe(e));
+              }
+            }}
+          >
+            {semCadastro ? 'Cadastrar e pôr a etiqueta' : 'Pôr a etiqueta'} {c.semEtiqueta.nome}
+          </Botao>
         </Aviso>
       )}
       <Estado consulta={mensagens}>

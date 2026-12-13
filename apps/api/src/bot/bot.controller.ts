@@ -48,6 +48,8 @@ import {
   type SimularBotDados,
   retomarAutomaticasSchema,
   type RetomarAutomaticasEntrada,
+  quemRespondeSchema,
+  type QuemRespondeEntrada,
   botInstagramSchema,
   type BotInstagramEntrada,
 } from '@pente-fino/shared';
@@ -83,7 +85,7 @@ export class BotController {
     summary: 'Menu publicado e rascunho, mensagens prontas e horário de cada unidade',
   })
   estado(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada): Promise<EstadoBot> {
-    return this.servico.estado(e.unidadeId ?? null, e.canal ?? 'whatsapp');
+    return this.servico.estado(e.unidadeId ?? null, e.canal ?? 'whatsapp', e.etiquetaId ?? null);
   }
 
   @Put('menu')
@@ -92,7 +94,12 @@ export class BotController {
     summary: 'Salvar o rascunho do menu (pode estar incompleto; volta os problemas)',
   })
   salvar(@Corpo(menuBotSchema) menu: MenuBot, @Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
-    return this.servico.salvarRascunho(menu, e.unidadeId ?? null, e.canal ?? 'whatsapp');
+    return this.servico.salvarRascunho(
+      menu,
+      e.unidadeId ?? null,
+      e.canal ?? 'whatsapp',
+      e.etiquetaId ?? null,
+    );
   }
 
   @Post('anexos')
@@ -127,7 +134,11 @@ export class BotController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Descartar o rascunho' })
   descartar(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
-    return this.servico.descartarRascunho(e.unidadeId ?? null, e.canal ?? 'whatsapp');
+    return this.servico.descartarRascunho(
+      e.unidadeId ?? null,
+      e.canal ?? 'whatsapp',
+      e.etiquetaId ?? null,
+    );
   }
 
   @Post('menu/publicar')
@@ -136,7 +147,7 @@ export class BotController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Publicar o rascunho (só sem problemas); o anterior fica guardado' })
   publicar(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
-    return this.servico.publicar(e.unidadeId ?? null, e.canal ?? 'whatsapp');
+    return this.servico.publicar(e.unidadeId ?? null, e.canal ?? 'whatsapp', e.etiquetaId ?? null);
   }
 
   @Post('menu/restaurar')
@@ -145,7 +156,11 @@ export class BotController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Voltar à versão publicada antes desta' })
   restaurar(@Consulta(escopoMenuSchema) e: EscopoMenuEntrada) {
-    return this.servico.restaurarAnterior(e.unidadeId ?? null, e.canal ?? 'whatsapp');
+    return this.servico.restaurarAnterior(
+      e.unidadeId ?? null,
+      e.canal ?? 'whatsapp',
+      e.etiquetaId ?? null,
+    );
   }
 
   @Delete('unidade/:unidadeId/personalizacao')
@@ -184,6 +199,27 @@ export class BotController {
     @Consulta(escopoBotSchema) e: EscopoBotEntrada,
   ): Promise<FluxoAnuncio> {
     return this.servico.salvarFluxoAnuncio(d, e.unidadeId ?? null);
+  }
+
+  @Put('quem-responde/:unidadeId')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'A quem o bot responde: todos ou só quem tem a etiqueta' })
+  quemResponde(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Corpo(quemRespondeSchema) d: QuemRespondeEntrada,
+  ) {
+    return this.servico.salvarQuemResponde(unidadeId, d.etiquetaId);
+  }
+
+  @Delete('menu/etiqueta/:etiquetaId')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Apagar o fluxo da etiqueta (quem a tem volta ao fluxo comum)' })
+  apagarFluxoDaEtiqueta(@Param('etiquetaId', ParseUUIDPipe) etiquetaId: string) {
+    return this.servico.apagarFluxoDaEtiqueta(etiquetaId);
   }
 
   @Put('pesquisa')

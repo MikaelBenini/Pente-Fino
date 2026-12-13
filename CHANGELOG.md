@@ -9,6 +9,9 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (13/12/2026)
 
+- **Etiquetas de cliente:** crie etiquetas (Cliente, VIP, Atacado...) em Clientes, ponha na ficha e filtre a lista por elas.
+- **O bot responde só a quem você escolher:** em Bot → Conexão, "A quem o bot responde" deixa o bot quieto com quem não tem a etiqueta, para quem usa o WhatsApp pessoal no negócio. A mensagem de quem não está em Clientes não é guardada: Conversas mostra só o nome e o número, com um botão para cadastrar e pôr a etiqueta.
+- **Fluxo próprio por etiqueta:** em Bot → Editando, escolha a etiqueta e monte um menu só para ela.
 - **Baixar meus dados:** em Configurações, o dono baixa um arquivo com uma planilha por assunto (clientes, agenda, comandas, pagamentos, despesas, clube, pacotes, avaliações e o resto). Funciona também com a conta cancelada, dentro dos 90 dias.
 - **A página de agendamento vira um app no celular do cliente**, com o nome e a logo do negócio, sem loja. Ela mostra os horários que o cliente marcou por aquele aparelho, para ver, remarcar ou cancelar.
 - **Reservar a vaga da turma pelo WhatsApp:** nova opção do menu do bot (com a função Turmas ligada): o aluno vê as aulas dos próximos 7 dias, reserva e cancela pela conversa.

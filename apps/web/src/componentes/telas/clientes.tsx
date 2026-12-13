@@ -25,7 +25,15 @@ import {
 } from '@pente-fino/shared';
 import { Abas, Botao, Campo, Dialogo, EstadoVazio, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Contact, Crown, HeartHandshake, MessageCircle, Plus } from 'lucide-react';
+import {
+  CalendarPlus,
+  Contact,
+  Crown,
+  HeartHandshake,
+  MessageCircle,
+  Plus,
+  Tag,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useState } from 'react';
@@ -35,9 +43,11 @@ import {
   useAcao,
   useCliente,
   useClientes,
+  useEtiquetas,
   useMensagensCliente,
 } from '@/lib/consultas';
 import { Aviso } from '../aviso';
+import { EtiquetasDoCliente, GerirEtiquetas } from '../etiquetas';
 import { DadosClienteLgpd } from '../dados-cliente-lgpd';
 import { ListaMensagens } from '../lista-mensagens';
 import { MandarMensagem } from '../mandar-mensagem';
@@ -68,7 +78,7 @@ export function TelaClientes() {
     if (idDoLink) setAberto(idDoLink);
   }
   const [novo, setNovo] = useState(false);
-  const lista = <ListaClientes onAbrir={setAberto} />;
+  const lista = <ListaClientes onAbrir={setAberto} balcao={balcao} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,33 +116,69 @@ export function TelaClientes() {
   );
 }
 
-function ListaClientes({ onAbrir }: { onAbrir: (id: string) => void }) {
+function ListaClientes({ onAbrir, balcao }: { onAbrir: (id: string) => void; balcao: boolean }) {
   const [busca, setBusca] = useState('');
+  const [etiquetaId, setEtiquetaId] = useState('');
+  const [gerindo, setGerindo] = useState(false);
+  const etiquetas = useEtiquetas(balcao);
   const termo = useDeferredValue(busca.trim());
-  const clientes = useClientes(termo);
+  const clientes = useClientes(termo, etiquetaId);
   const setAberto = onAbrir;
   return (
     <div className="flex flex-col gap-6">
-      <div className="max-w-md">
-        <Campo
-          id="clientes-busca"
-          rotulo="Buscar"
-          type="search"
-          placeholder="Nome ou telefone"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-        />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full max-w-md">
+          <Campo
+            id="clientes-busca"
+            rotulo="Buscar"
+            type="search"
+            placeholder="Nome ou telefone"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
+        {!!etiquetas.data?.length && (
+          <Selecao
+            id="clientes-etiqueta"
+            rotulo="Etiqueta"
+            className="min-w-44"
+            value={etiquetaId}
+            onChange={(e) => setEtiquetaId(e.target.value)}
+            opcoes={[
+              { valor: '', rotulo: 'Todas' },
+              ...etiquetas.data.map((e) => ({ valor: e.id, rotulo: e.nome })),
+            ]}
+          />
+        )}
+        {balcao && (
+          <Botao variante="fantasma" onClick={() => setGerindo(true)}>
+            <Tag aria-hidden className="size-4" />{' '}
+            {etiquetas.data?.length ? 'Editar etiquetas' : 'Criar etiquetas'}
+          </Botao>
+        )}
       </div>
+      <GerirEtiquetas
+        aberto={gerindo}
+        onFechar={() => {
+          setGerindo(false);
+          // A etiqueta filtrada pode ter sido apagada: sem isto a lista ficaria vazia sem motivo.
+          if (!etiquetas.data?.some((e) => e.id === etiquetaId)) setEtiquetaId('');
+        }}
+      />
       <Estado consulta={clientes}>
         {() =>
           clientes.data!.length === 0 ? (
             <EstadoVazio
               icone={Contact}
-              titulo={termo ? 'Nenhum cliente encontrado' : 'Seus clientes aparecem aqui'}
+              titulo={
+                termo || etiquetaId ? 'Nenhum cliente encontrado' : 'Seus clientes aparecem aqui'
+              }
               texto={
-                termo
-                  ? 'Confira a grafia ou busque pelo telefone.'
-                  : 'Cada cliente atendido entra com telefone, histórico e anotações.'
+                etiquetaId
+                  ? 'Ninguém com esta etiqueta nesta busca. A etiqueta se põe na ficha do cliente.'
+                  : termo
+                    ? 'Confira a grafia ou busque pelo telefone.'
+                    : 'Cada cliente atendido entra com telefone, histórico e anotações.'
               }
             />
           ) : (
@@ -158,6 +204,7 @@ function ListaClientes({ onAbrir }: { onAbrir: (id: string) => void }) {
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
+                      <NomesDasEtiquetas c={c} />
                     </button>
                   </li>
                 ))}
@@ -182,6 +229,7 @@ function ListaClientes({ onAbrir }: { onAbrir: (id: string) => void }) {
                         >
                           {c.nome}
                         </button>
+                        <NomesDasEtiquetas c={c} />
                       </td>
                       <td className={`${td} font-denso tabular-nums text-tinta-suave`}>
                         {c.telefone ? formatarTelefone(c.telefone) : '—'}
@@ -199,6 +247,19 @@ function ListaClientes({ onAbrir }: { onAbrir: (id: string) => void }) {
         }
       </Estado>
     </div>
+  );
+}
+
+function NomesDasEtiquetas({ c }: { c: ClienteResumo }) {
+  if (!c.etiquetas.length) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {c.etiquetas.map((e) => (
+        <Ficha key={e.id} tom="neutro">
+          {e.nome}
+        </Ficha>
+      ))}
+    </span>
   );
 }
 
@@ -372,6 +433,7 @@ export function FichaCliente({
                 </Botao>
               )}
               {editando && <EditarCliente cliente={c!} onFechar={() => setEditando(false)} />}
+              {veConversa && <EtiquetasDoCliente cliente={c!} />}
               <ClubeDoCliente clienteId={c!.id} />
               <FrequenciaDoCliente clienteId={c!.id} />
               <PacotesDoCliente clienteId={c!.id} />

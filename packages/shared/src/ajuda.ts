@@ -476,6 +476,12 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
     artigo: 'conectar-whatsapp',
   },
   {
+    pergunta: 'Uso meu WhatsApp pessoal. O bot vai responder minha família?',
+    resposta:
+      'Não, se você escolher uma etiqueta em Bot → 1. Conexão → A quem o bot responde. Ele passa a responder só os clientes com essa etiqueta. Quem não está em Clientes aparece em Conversas só com o nome e o número, e a mensagem não fica guardada. A etiqueta se põe na ficha do cliente ou em Conversas.',
+    artigo: 'conectar-whatsapp',
+  },
+  {
     pergunta: 'Qual a diferença entre faturamento e lucro no sistema?',
     resposta:
       'Faturamento é o que entrou. Lucro do serviço é o que sobra depois do custo de produto e da comissão; o lucro do mês desconta também as despesas lançadas no Financeiro.',

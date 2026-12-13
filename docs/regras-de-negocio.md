@@ -288,6 +288,17 @@ o valor no Asaas na hora; se o Asaas falhar ao conectar, a conexão é desfeita.
 > Exemplo: Básico mensal (R$ 79,90) com 1 conta do Instagram = R$ 89,90; desconectou, volta a
 > R$ 79,90. No Pro, com 1 conta, continua R$ 149,90.
 
+**A quem o bot responde** (ADR 0028, `atendeSemEtiqueta`): por unidade, todos (padrão) ou só quem
+tem a etiqueta escolhida. Sem a etiqueta, o cliente cadastrado fica para a equipe em Conversas, e
+quem não está em Clientes aparece só com o nome e o número: a mensagem não é guardada. Responder a
+lembrete, oferta de horário ou pesquisa e pedir SAIR valem para qualquer cliente. A etiqueta também
+pode ter um fluxo próprio, que vem antes do menu da unidade; com mais de uma, vale a primeira em
+ordem alfabética.
+
+> **Exemplo:** o Centro responde só a "Cliente". A tia do dono escreve "vem almoçar?": o bot não
+> responde e o texto não fica no sistema. Maria, sem a etiqueta, responde "1" ao lembrete: o horário
+> é confirmado.
+
 **Direct do Instagram em Conversas** (ADR 0026, I2): a mensagem do Direct entra em Conversas
 com o ícone do Instagram. Sem o bot ligado no Instagram, quem escreve fica "aguardando" a equipe
 desde a primeira mensagem. A equipe responde pelo painel só até 24 horas depois da última

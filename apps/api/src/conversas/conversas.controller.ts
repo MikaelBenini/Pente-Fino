@@ -117,6 +117,14 @@ export class ConversasController {
     return this.servico.vincular(id, d);
   }
 
+  @Post(':id/etiquetar')
+  @Papeis(...QUEM_CONVERSA)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Pôr no contato a etiqueta que libera o bot da unidade' })
+  etiquetar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.servico.etiquetar(id);
+  }
+
   @Post(':id/devolver')
   @Papeis(...QUEM_CONVERSA)
   @HttpCode(HttpStatus.OK)

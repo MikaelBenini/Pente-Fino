@@ -24,6 +24,7 @@ import type {
   EstadoDaConta,
   EnvioParaCliente,
   EstadoBot,
+  EtiquetaDetalhe,
   ListaConversas,
   EstadoConversaRegistro,
   MensagemDoCliente,
@@ -147,10 +148,22 @@ export const chavesOperacao = {
 export const useProdutos = () =>
   useQuery({ queryKey: chavesOperacao.produtos, queryFn: () => api<ProdutoDetalhe[]>('produtos') });
 
-export function useClientes(busca: string) {
+export const chaveEtiquetas = ['etiquetas'] as const;
+/** Etiquetas de cliente (ADR 0028), com quantos têm cada uma. */
+export const useEtiquetas = (ativo = true) =>
+  useQuery({
+    queryKey: chaveEtiquetas,
+    queryFn: () => api<EtiquetaDetalhe[]>('etiquetas'),
+    enabled: ativo,
+  });
+
+export function useClientes(busca: string, etiquetaId = '') {
   return useQuery({
-    queryKey: [...chavesOperacao.clientes, 'lista', busca],
-    queryFn: () => api<ClienteResumo[]>(`clientes?busca=${encodeURIComponent(busca)}`),
+    queryKey: [...chavesOperacao.clientes, 'lista', busca, etiquetaId],
+    queryFn: () =>
+      api<ClienteResumo[]>(
+        `clientes?busca=${encodeURIComponent(busca)}${etiquetaId ? `&etiquetaId=${etiquetaId}` : ''}`,
+      ),
     placeholderData: (anterior) => anterior,
   });
 }
@@ -371,9 +384,11 @@ export const useBot = (ativo = true, unidadeId: string | null = null) =>
       api<EstadoBot>(
         unidadeId === 'instagram'
           ? 'bot?canal=instagram'
-          : unidadeId
-            ? `bot?unidadeId=${unidadeId}`
-            : 'bot',
+          : unidadeId?.startsWith('etiqueta:')
+            ? `bot?etiquetaId=${unidadeId.slice(9)}`
+            : unidadeId
+              ? `bot?unidadeId=${unidadeId}`
+              : 'bot',
       ),
     enabled: ativo,
   });

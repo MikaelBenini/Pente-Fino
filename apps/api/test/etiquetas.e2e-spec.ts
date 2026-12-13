@@ -1,0 +1,169 @@
+// Etiquetas de cliente (ADR 0028): cadastro, quem pode, o bot só para uma etiqueta e o fluxo dela.
+import type { INestApplication } from '@nestjs/common';
+import { criarPrisma, naConta, type PrismaClient } from '@pente-fino/db';
+import type {
+  ClienteDetalhe,
+  ClienteResumo,
+  EstadoBot,
+  EtiquetaDetalhe,
+  ListaConversas,
+  RespostaSimulacao,
+} from '@pente-fino/shared';
+import type { App } from 'supertest/types.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
+
+let app: INestApplication<App>;
+let a: Cenario;
+let prisma: PrismaClient;
+type Cliente = Awaited<ReturnType<typeof como>>;
+let dono: Cliente;
+let recepcao: Cliente;
+let barbeiro: Cliente;
+let intruso: Cliente;
+let vip = '';
+let clienteId = '';
+
+beforeAll(async () => {
+  app = await criarApp();
+  a = await criarCenario();
+  const b = await criarCenario();
+  dono = await como(app, a.emails.dono);
+  recepcao = await como(app, a.emails.recepcao);
+  barbeiro = await como(app, a.emails.barbeiro);
+  intruso = await como(app, b.emails.dono);
+  prisma = criarPrisma();
+  clienteId = await naConta(
+    prisma,
+    a.contaId,
+    async (tx) => (await tx.cliente.create({ data: { nome: 'Ana Etiqueta' } })).id,
+  );
+});
+afterAll(async () => {
+  await prisma.$disconnect();
+  await app.close();
+});
+
+const lista = async () => (await dono.get('/etiquetas').expect(200)).body as EtiquetaDetalhe[];
+
+describe('cadastro e uso nos clientes', () => {
+  it('recepção cria e põe no cliente; nome repetido é recusado; barbeiro não mexe', async () => {
+    const r = await recepcao.post('/etiquetas', { nome: ' VIP ' }).expect(201);
+    vip = r.body.id;
+    expect(r.body.nome).toBe('VIP');
+    await recepcao.post('/etiquetas', { nome: 'vip' }).expect(409);
+    await barbeiro.post('/etiquetas', { nome: 'Outra' }).expect(403);
+    await recepcao.put(`/clientes/${clienteId}/etiquetas`, { etiquetaIds: [vip] }).expect(200);
+    const c = (await recepcao.get(`/clientes/${clienteId}`).expect(200)).body as ClienteDetalhe;
+    expect(c.etiquetas).toEqual([{ id: vip, nome: 'VIP' }]);
+    expect(await lista()).toEqual([
+      { id: vip, nome: 'VIP', clientes: 1, unidades: [], temFluxo: false },
+    ]);
+  });
+
+  it('a lista de clientes filtra pela etiqueta', async () => {
+    const r = await dono.get(`/clientes?etiquetaId=${vip}`).expect(200);
+    expect((r.body as ClienteResumo[]).map((c) => c.nome)).toEqual(['Ana Etiqueta']);
+  });
+
+  it('outra conta não vê nem usa', async () => {
+    expect((await intruso.get('/etiquetas').expect(200)).body).toEqual([]);
+    await intruso.put(`/clientes/${clienteId}/etiquetas`, { etiquetaIds: [] }).expect(404);
+    await intruso.delete(`/etiquetas/${vip}`).expect(404);
+    await intruso.get(`/bot?etiquetaId=${vip}`).expect(404);
+  });
+});
+
+describe('a quem o bot responde', () => {
+  it('só o dono escolhe; em uso, a etiqueta não é apagada', async () => {
+    const rota = `/bot/quem-responde/${a.unidadeA}`;
+    await recepcao.put(rota, { etiquetaId: vip }).expect(403);
+    await dono.put(rota, { etiquetaId: vip }).expect(204);
+    const e = (await dono.get('/bot').expect(200)).body as EstadoBot;
+    expect(e.unidades.find((u) => u.id === a.unidadeA)?.soEtiqueta).toEqual({
+      id: vip,
+      nome: 'VIP',
+    });
+    const r = await dono.delete(`/etiquetas/${vip}`).expect(409);
+    expect(JSON.stringify(r.body)).toContain('só responde');
+  });
+
+  it('contato sem cadastro em Conversas: um toque cadastra, põe a etiqueta e libera o bot', async () => {
+    const telefone = '5511966660077';
+    const id = await naConta(
+      prisma,
+      a.contaId,
+      async (tx) =>
+        (
+          await tx.botSessao.create({
+            data: {
+              unidadeId: a.unidadeA,
+              telefone,
+              contatoNome: 'João do Zap',
+              sessao: { caminho: [], ultimaEm: new Date().toISOString(), comAtendente: false },
+            },
+          })
+        ).id,
+    );
+    const conversa = async () =>
+      ((await recepcao.get('/conversas').expect(200)).body as ListaConversas).conversas.find(
+        (c) => c.id === id,
+      );
+    expect(await conversa()).toMatchObject({
+      clienteId: null,
+      contatoNome: 'João do Zap',
+      semEtiqueta: { id: vip, nome: 'VIP' },
+    });
+    await recepcao.post(`/conversas/${id}/etiquetar`, {}).expect(200);
+    expect(await conversa()).toMatchObject({ cliente: 'João do Zap', semEtiqueta: null });
+  });
+
+  it('"Todos" libera de novo, e aí não falta etiqueta', async () => {
+    await dono.put(`/bot/quem-responde/${a.unidadeA}`, { etiquetaId: null }).expect(204);
+    const c = ((await dono.get('/conversas').expect(200)).body as ListaConversas).conversas[0]!;
+    expect(c.semEtiqueta).toBeNull();
+    await dono.post(`/conversas/${c.id}/etiquetar`, {}).expect(409);
+  });
+});
+
+describe('fluxo da etiqueta', () => {
+  const q = () => `?etiquetaId=${vip}`;
+  it('começa igual ao comum; publicado, vale só para ela e o comum não muda', async () => {
+    const antes = (await dono.get(`/bot${q()}`).expect(200)).body as EstadoBot;
+    expect(antes.escopo).toMatchObject({ etiquetaId: vip, menuProprio: false });
+    const menu = structuredClone(antes.publicado.menu);
+    menu.menu.texto = 'Atendimento VIP:';
+    await dono.put(`/bot/menu${q()}`, menu).expect(200);
+    await dono.post(`/bot/menu/publicar${q()}`, {}).expect(204);
+    const comum = (await dono.get('/bot').expect(200)).body as EstadoBot;
+    expect(comum.publicado.menu.menu.texto).not.toBe('Atendimento VIP:');
+    expect(comum.rascunho).toBeNull();
+    const simular = async (extra: object) =>
+      (
+        await dono
+          .post('/bot/simular', {
+            unidadeId: a.unidadeA,
+            entrada: 'oi',
+            sessao: null,
+            versao: 'publicado',
+            ...extra,
+          })
+          .expect(200)
+      ).body as RespostaSimulacao;
+    const daVip = await simular({ etiquetaId: vip });
+    expect(daVip.respostas.join('\n')).toContain('Atendimento VIP:');
+    expect(daVip.diagnostico.deQuem).toBe('etiqueta');
+    expect((await simular({})).respostas.join('\n')).not.toContain('Atendimento VIP:');
+  });
+
+  it('não junta com unidade nem Instagram; apagar o fluxo libera apagar a etiqueta', async () => {
+    await dono.get(`/bot${q()}&unidadeId=${a.unidadeA}`).expect(400);
+    await dono.get(`/bot${q()}&canal=instagram`).expect(400);
+    await dono.delete(`/etiquetas/${vip}`).expect(409);
+    await dono.delete(`/bot/menu/etiqueta/${vip}`).expect(204);
+    await dono.delete(`/etiquetas/${vip}`).expect(204);
+    expect(await lista()).toEqual([]);
+    const c = (await dono.get(`/clientes/${clienteId}`).expect(200)).body as ClienteDetalhe;
+    expect(c.etiquetas).toEqual([]);
+  });
+});

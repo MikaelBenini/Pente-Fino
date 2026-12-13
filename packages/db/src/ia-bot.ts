@@ -149,7 +149,16 @@ export async function contextoDaIa(
     });
     const hoje = dataLocal(d.agora);
     const menu = conhecimentoDoMenuIa(
-      lerMenu((await menuPublicado(tx, d.unidadeId, instagram ? 'instagram' : 'whatsapp')).menu),
+      lerMenu(
+        (
+          await menuPublicado(
+            tx,
+            d.unidadeId,
+            instagram ? 'instagram' : 'whatsapp',
+            cliente.id || null,
+          )
+        ).menu,
+      ),
       {
         barbearia: ctx.barbearia,
         unidade: ctx.unidade,

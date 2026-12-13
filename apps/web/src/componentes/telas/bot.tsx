@@ -70,11 +70,20 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ErroApi } from '@/lib/api';
-import { chaveBot, useAcao, useBot, useConexaoBot, useUnidadesDetalhe } from '@/lib/consultas';
+import {
+  chaveBot,
+  useAcao,
+  useBot,
+  useConexaoBot,
+  useEtiquetas,
+  useUnidadesDetalhe,
+  chaveEtiquetas,
+} from '@/lib/consultas';
 import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { ProntaParaAtender } from '../pronta-para-atender';
 import { Automacoes } from './automacoes';
+import { QuemOBotResponde } from './bot-quem-responde';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
 import { CabecalhoPagina, Estado, Ficha } from '../pagina';
@@ -117,6 +126,11 @@ const useEscopo = () => useContext(EscopoCtx);
 /** Escopo do fluxo próprio do Instagram (pedido do dono em 11/12/2026). */
 const ESCOPO_INSTAGRAM = 'instagram';
 
+/** Fluxo de quem tem a etiqueta (ADR 0028): "etiqueta:" + o id. */
+const PREFIXO_ETIQUETA = 'etiqueta:';
+const etiquetaDoEscopo = (escopo: string | null) =>
+  escopo?.startsWith(PREFIXO_ETIQUETA) ? escopo.slice(PREFIXO_ETIQUETA.length) : null;
+
 export function TelaBot() {
   const params = useSearchParams();
   // Padrão da barbearia (null), uma unidade (decisão do dono em 16/11/2026) ou o fluxo do
@@ -126,6 +140,9 @@ export function TelaBot() {
   );
   const bot = useBot(true, escopo);
   const noInstagram = escopo === ESCOPO_INSTAGRAM;
+  const etiquetaId = etiquetaDoEscopo(escopo);
+  // O fluxo do Instagram e o da etiqueta só têm o menu; o resto é o do WhatsApp.
+  const soFluxo = noInstagram || !!etiquetaId;
   // O aviso de queda no topo do painel abre direto na aba Conexão.
   const abaInicial = params.get('aba') === 'conexao' && !noInstagram ? 'conexao' : 'respostas';
   const [aba, setAba] = useState(abaInicial);
@@ -149,7 +166,15 @@ export function TelaBot() {
           const e = bot.data!;
           return (
             <EscopoCtx.Provider
-              value={noInstagram ? '?canal=instagram' : escopo ? `?unidadeId=${escopo}` : ''}
+              value={
+                noInstagram
+                  ? '?canal=instagram'
+                  : etiquetaId
+                    ? `?etiquetaId=${etiquetaId}`
+                    : escopo
+                      ? `?unidadeId=${escopo}`
+                      : ''
+              }
             >
               <div className="flex flex-col gap-6">
                 <EscolhaDoEscopo
@@ -158,8 +183,9 @@ export function TelaBot() {
                   onEscopo={(novo) => {
                     setEscopo(novo);
                     setRoteiro(null);
-                    // O fluxo do Instagram só tem Respostas e Testar.
-                    if (novo === ESCOPO_INSTAGRAM && aba !== 'testar') setAba('respostas');
+                    // O fluxo do Instagram e o da etiqueta só têm Respostas e Testar.
+                    if ((novo === ESCOPO_INSTAGRAM || etiquetaDoEscopo(novo)) && aba !== 'testar')
+                      setAba('respostas');
                   }}
                 />
                 {/* Reorganizado em 16/11/2026 (pedido do dono): 4 abas na ordem de uso. */}
@@ -169,12 +195,12 @@ export function TelaBot() {
                   onTrocar={setAba}
                   abas={[
                     // A conexão do Instagram fica na aba Instagram.
-                    ...(noInstagram
+                    ...(soFluxo
                       ? []
                       : [{ id: 'conexao', rotulo: '1. Conexão', conteudo: <Conexao e={e} /> }]),
                     {
                       id: 'respostas',
-                      rotulo: noInstagram ? '1. Respostas' : '2. Respostas',
+                      rotulo: soFluxo ? '1. Respostas' : '2. Respostas',
                       conteudo: (
                         <SubAbas
                           rotulo="Respostas do bot"
@@ -197,7 +223,7 @@ export function TelaBot() {
                               ),
                             },
                             // No fluxo do Instagram só o menu muda; o resto é o do WhatsApp.
-                            ...(noInstagram
+                            ...(soFluxo
                               ? []
                               : [
                                   {
@@ -225,7 +251,7 @@ export function TelaBot() {
                       ),
                     },
                     // O Instagram não aceita mensagem que o cliente não pediu (regras da Meta).
-                    ...(noInstagram
+                    ...(soFluxo
                       ? []
                       : [
                           {
@@ -263,14 +289,15 @@ export function TelaBot() {
                         ]),
                     {
                       id: 'testar',
-                      rotulo: noInstagram ? '2. Testar' : '4. Testar',
+                      rotulo: soFluxo ? '2. Testar' : '4. Testar',
                       // Um roteiro novo do "Testar daqui" recomeça a conversa do zero.
                       conteudo: (
                         <Simulador
-                          key={`${noInstagram}:${roteiro?.id ?? 'teste'}`}
+                          key={`${escopo}:${roteiro?.id ?? 'teste'}`}
                           e={e}
                           roteiro={roteiro}
                           noInstagram={noInstagram}
+                          etiquetaId={etiquetaId}
                         />
                       ),
                     },
@@ -321,13 +348,21 @@ function EscolhaDoEscopo({
     [chaveBot],
   );
   const noInstagram = escopo === ESCOPO_INSTAGRAM;
-  const daUnidade = !!escopo && !noInstagram;
+  const etiquetaId = etiquetaDoEscopo(escopo);
+  const etiquetas = useEtiquetas();
+  const [apagarFluxo, setApagarFluxo] = useState(false);
+  const apagar = useAcao(
+    () => api(`bot/menu/etiqueta/${etiquetaId}`, { metodo: 'DELETE' }),
+    [chaveBot, chaveEtiquetas],
+  );
+  const daUnidade = !!escopo && !noInstagram && !etiquetaId;
+  const soFluxo = noInstagram || !!etiquetaId;
   const fluxoProprio = e.fluxoInstagram === 'proprio';
   const personalizada =
     daUnidade && (e.escopo.menuProprio || e.escopo.mensagensProprias.length > 0);
   return (
     <div className="flex flex-col gap-3">
-      {(e.unidades.length > 1 || fluxoProprio || noInstagram) && (
+      {(e.unidades.length > 1 || fluxoProprio || soFluxo || !!etiquetas.data?.length) && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-xs">
             <Selecao
@@ -349,6 +384,10 @@ function EscolhaDoEscopo({
                 ...(fluxoProprio || noInstagram
                   ? [{ valor: ESCOPO_INSTAGRAM, rotulo: 'Fluxo do Instagram' }]
                   : []),
+                ...(etiquetas.data ?? []).map((x) => ({
+                  valor: `${PREFIXO_ETIQUETA}${x.id}`,
+                  rotulo: `Fluxo da etiqueta ${x.nome}${x.temFluxo ? '' : ' (usa o comum)'}`,
+                })),
               ]}
             />
           </div>
@@ -357,7 +396,21 @@ function EscolhaDoEscopo({
               Voltar ao padrão
             </Botao>
           )}
+          {etiquetaId && e.escopo.menuProprio && e.podeEditar && (
+            <Botao variante="secundario" onClick={() => setApagarFluxo(true)}>
+              Apagar este fluxo
+            </Botao>
+          )}
         </div>
+      )}
+      {etiquetaId && (
+        <Aviso tom="info">
+          {e.escopo.menuProprio
+            ? 'Depois de publicado, este fluxo responde no WhatsApp a quem tem a etiqueta, em todas as unidades. '
+            : 'Quem tem esta etiqueta ainda usa o fluxo comum. Mude o que quiser e publique para ela ter um só dela. '}
+          As mensagens prontas e o horário são os mesmos. Quem tem mais de uma etiqueta com fluxo
+          recebe o da primeira em ordem alfabética.
+        </Aviso>
       )}
       {noInstagram && (
         <Aviso tom="info">
@@ -385,7 +438,7 @@ function EscolhaDoEscopo({
         </Aviso>
       )}
       {/* Os avisos são do número do WhatsApp. */}
-      {!noInstagram && e.avisos.length > 0 && (
+      {!soFluxo && e.avisos.length > 0 && (
         <Aviso tom="aviso">
           <p className="font-semibold">O que pode fazer o bot falhar:</p>
           <ul className="mt-1 list-disc pl-5">
@@ -398,6 +451,19 @@ function EscolhaDoEscopo({
           </ul>
         </Aviso>
       )}
+      <ModalConfirmacao
+        aberto={apagarFluxo}
+        titulo="Apagar este fluxo?"
+        descricao="Quem tem a etiqueta volta a receber o fluxo comum do WhatsApp. A etiqueta e os clientes continuam."
+        textoConfirmar="Apagar o fluxo"
+        tom="perigo"
+        carregando={apagar.isPending}
+        onCancelar={() => setApagarFluxo(false)}
+        onConfirmar={async () => {
+          await apagar.mutateAsync(undefined).catch(() => undefined);
+          setApagarFluxo(false);
+        }}
+      />
       <ModalConfirmacao
         aberto={confirmar}
         titulo="Voltar ao padrão?"
@@ -1542,11 +1608,14 @@ function Simulador({
   e,
   roteiro,
   noInstagram = false,
+  etiquetaId = null,
 }: {
   e: EstadoBot;
   roteiro?: Roteiro | null;
   /** Editando o fluxo do Instagram: o teste já abre como no Direct. */
   noInstagram?: boolean;
+  /** Editando o fluxo de uma etiqueta: o teste conversa como quem a tem. */
+  etiquetaId?: string | null;
 }) {
   const v = useVocabulario();
   const [unidadeId, setUnidadeId] = useState(e.unidades[0]?.id ?? '');
@@ -1602,6 +1671,7 @@ function Simulador({
           // Só a primeira mensagem chega "pelo anúncio"; as respostas seguem a conversa.
           doAnuncio: !instagram && anuncioLigado && doAnuncio && sessaoAtual === null,
           canal: instagram ? 'instagram' : 'whatsapp',
+          ...(etiquetaId ? { etiquetaId } : {}),
         },
       });
       setSessao(r.sessao);
@@ -1720,7 +1790,7 @@ function Simulador({
           />
           Simular fora do horário
         </label>
-        {(noInstagram || e.unidades.some((u) => u.instagram)) && (
+        {!etiquetaId && (noInstagram || e.unidades.some((u) => u.instagram)) && (
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
@@ -1764,7 +1834,9 @@ function Simulador({
                 ? 'da unidade'
                 : diagnostico.deQuem === 'instagram'
                   ? 'do fluxo do Instagram'
-                  : `do padrão ${v.doEstabelecimento}`}
+                  : diagnostico.deQuem === 'etiqueta'
+                    ? 'do fluxo da etiqueta'
+                    : `do padrão ${v.doEstabelecimento}`}
               {diagnostico.opcoes.length
                 ? `, com ${diagnostico.opcoes.length} ${diagnostico.opcoes.length === 1 ? 'opção' : 'opções'}: ${diagnostico.opcoes.join(', ')}.`
                 : ', sem opções.'}
@@ -1897,12 +1969,12 @@ function Conexao({ e }: { e: EstadoBot }) {
     <div className="flex max-w-3xl flex-col gap-4">
       <p className="text-tinta-suave">
         Cada unidade usa um número de WhatsApp próprio, conectado por QR Code como o WhatsApp Web.
-        Sem custo por mensagem e sem aprovação da Meta. Use um número só da unidade: o bot responde
-        todas as conversas dele.
+        Sem custo por mensagem e sem aprovação da Meta. O melhor é um número só da unidade; se for o
+        seu pessoal, escolha abaixo a quem o bot responde.
       </p>
       <ul className="animar-escalonado flex flex-col gap-3">
         {e.unidades.map((u) => (
-          <ConexaoUnidade key={u.id} u={u} />
+          <ConexaoUnidade key={u.id} u={u} podeEditar={e.podeEditar} />
         ))}
       </ul>
       <Aviso tom="info">
@@ -2004,7 +2076,7 @@ function RetomarAutomaticas({ unidadeId }: { unidadeId: string }) {
 /** Quantas vezes o QR que expira sem leitura é renovado sozinho (cada um vale ~1 minuto). */
 const RENOVACOES_QR = 4;
 
-function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
+function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolean }) {
   const [aberta, setAberta] = useState(u.conexao?.status === 'aguardando_qr');
   const [confirmar, setConfirmar] = useState(false);
   const consulta = useConexaoBot(u.id, aberta);
@@ -2201,6 +2273,8 @@ function ConexaoUnidade({ u }: { u: UnidadeDoBot }) {
           </Botao>
         )}
       </div>
+
+      <QuemOBotResponde u={u} podeEditar={podeEditar} />
 
       <ModalConfirmacao
         aberto={confirmar}
