@@ -462,8 +462,14 @@ model Unidade {
   id                   String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   contaId              String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   nome                 String
-  /// O bot só responde a quem tem esta etiqueta (ADR 0028); nulo = a todos.
+  /// A etiqueta que decide a quem o bot responde (ADR 0028 e 0029); nulo = a todos.
   botEtiquetaId        String?   @map("bot_etiqueta_id") @db.Uuid
+  /// 'so' = só quem tem a etiqueta; 'exceto' = todos, menos quem tem.
+  botEtiquetaModo      String    @default("so") @map("bot_etiqueta_modo")
+  /// Dias de guarda das conversas (ADR 0029): 90, 30, 7 ou 0 (não guardar).
+  conversasDias        Int       @default(90) @map("conversas_dias")
+  /// Quem escreve vira cliente sozinho; falso = só quem marca horário ou pede algo com cadastro.
+  botSalvarContatos    Boolean   @default(true) @map("bot_salvar_contatos")
   endereco             String?
   /// Cidade e UF (testes de 19/11/2026): o link do mapa leva o endereço completo.
   cidade               String?

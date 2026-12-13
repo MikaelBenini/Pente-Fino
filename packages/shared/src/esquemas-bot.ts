@@ -24,7 +24,8 @@ import {
   type TurnoBot,
 } from './bot.js';
 import type { HistoricoNaConversa } from './cliente-na-conversa.js';
-import type { Etiqueta } from './etiquetas.js';
+import type { Etiqueta, ModoEtiqueta } from './etiquetas.js';
+import type { PrivacidadeConversas } from './privacidade-conversas.js';
 import type { FluxoInstagram, ModoBotInstagram } from './instagram.js';
 
 const acao = z.enum(ACOES_BOT).nullable();
@@ -235,8 +236,12 @@ export interface UnidadeDoBot {
   } | null;
   /** Conta do Instagram conectada na unidade e quando o bot responde nela (ADR 0026, I3). */
   instagram: { usuario: string; conectado: boolean; botModo: ModoBotInstagram } | null;
-  /** O bot só responde a quem tem esta etiqueta (ADR 0028); nulo = a todos. */
+  /** A etiqueta que decide a quem o bot responde (ADR 0028); nulo = a todos. */
   soEtiqueta: Etiqueta | null;
+  /** Com a etiqueta: só a quem tem, ou a todos menos a quem tem. */
+  modoEtiqueta: ModoEtiqueta;
+  /** Prazo das conversas e cadastro de quem escreve (ADR 0029). */
+  privacidade: PrivacidadeConversas;
 }
 
 /** Conexão do WhatsApp de uma unidade, como a tela Bot mostra. */
@@ -323,6 +328,8 @@ export interface ConversaResumo {
    * Nulo = o bot responde. Sem `clienteId`, a mensagem dele não foi guardada.
    */
   semEtiqueta: Etiqueta | null;
+  /** A etiqueta que tira este contato do bot e de Conversas (unidade em "todos, menos"). */
+  etiquetaPessoal: Etiqueta | null;
   clienteId: string | null;
   cliente: string | null;
   /**

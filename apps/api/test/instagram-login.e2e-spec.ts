@@ -59,7 +59,9 @@ describe('conectar com o Instagram', () => {
   it('estado de outra pessoa, mexido ou código recusado: não conecta', async () => {
     const estado = await comecar(a.unidadeB);
     await voltar(token('x'), estado, intruso).expect(400);
-    await voltar(token('x'), `A${estado.slice(1)}x`).expect(400);
+    // Sempre outra letra: em 1 de 64 vezes o estado já começa com A e nada mudaria.
+    const mexido = `${estado.startsWith('A') ? 'B' : 'A'}${estado.slice(1)}`;
+    await voltar(token('x'), mexido).expect(400);
     await voltar('codigo-ruim', estado).expect(400);
     expect(await conectada(a.unidadeB)).toBeUndefined();
   });

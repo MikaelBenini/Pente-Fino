@@ -83,6 +83,7 @@ import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { ProntaParaAtender } from '../pronta-para-atender';
 import { Automacoes } from './automacoes';
+import { PrivacidadeDasConversas } from './bot-privacidade';
 import { QuemOBotResponde } from './bot-quem-responde';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
@@ -2275,6 +2276,7 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
       </div>
 
       <QuemOBotResponde u={u} podeEditar={podeEditar} />
+      <PrivacidadeDasConversas u={u} podeEditar={podeEditar} />
 
       <ModalConfirmacao
         aberto={confirmar}

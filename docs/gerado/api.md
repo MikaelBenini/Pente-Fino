@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-438 rotas em 63 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+439 rotas em 63 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -167,7 +167,8 @@
 | GET | `/bot/anuncio` | GESTAO | Mensagens automáticas de quem vem de anúncio |
 | DELETE | `/bot/anuncio` | dono | A unidade volta a usar as mensagens de anúncio da barbearia |
 | PUT | `/bot/anuncio` | dono | Gravar o fluxo de quem vem de anúncio: frases, mensagens em sequência e a final |
-| PUT | `/bot/quem-responde/:unidadeId` | dono | A quem o bot responde: todos ou só quem tem a etiqueta |
+| PUT | `/bot/quem-responde/:unidadeId` | dono | A quem o bot responde: todos, só quem tem a etiqueta ou todos menos quem tem |
+| PUT | `/bot/privacidade/:unidadeId` | dono | Por quanto tempo guardar as conversas e se quem escreve vira cliente |
 | DELETE | `/bot/menu/etiqueta/:etiquetaId` | dono | Apagar o fluxo da etiqueta (quem a tem volta ao fluxo comum) |
 | PUT | `/bot/pesquisa` | dono | Ligar ou desligar a pesquisa de 1 a 5 depois do atendimento |
 | PUT | `/bot/instagram/:unidadeId` | dono | Quando o bot responde no Instagram da unidade (desligado, sempre ou fora do horário) |

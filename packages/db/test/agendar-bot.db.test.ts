@@ -194,6 +194,30 @@ describe('agendar pela conversa', () => {
     expect(ag!.comanda).toMatchObject({ status: 'prevista', totalLiquido: 8000 });
   });
 
+  it('sem cadastrar quem escreve (ADR 0029): só quem marca horário entra em Clientes', async () => {
+    const t = '5511977774001';
+    const doCliente = () =>
+      naMinhaConta((tx) =>
+        tx.cliente.findFirst({ where: { telefone: t }, include: { agendamentos: true } }),
+      );
+    const cadastrar = (botSalvarContatos: boolean) =>
+      naMinhaConta((tx) =>
+        tx.unidade.update({ where: { id: unidadeId }, data: { botSalvarContatos } }),
+      );
+    await cadastrar(false);
+    await fala(t, 'oi');
+    await comecarAgendar(t);
+    await escolherServico(t, '1');
+    await fala(t, '2'); // amanhã
+    await fala(t, '1');
+    expect(await doCliente()).toBeNull();
+    expect(await fala(t, '1')).toContain('Pronto, horário marcado!');
+    expect((await doCliente())?.agendamentos).toHaveLength(1);
+    await cadastrar(true);
+    // Não atrapalha os horários dos testes seguintes.
+    await naMinhaConta((tx) => tx.agendamento.deleteMany({ where: { cliente: { telefone: t } } }));
+  });
+
   it('depois de um serviço, pergunta se quer adicionar outro; somar segue para o dia', async () => {
     const t3 = '5511977773333';
     await fala(t3, 'oi');

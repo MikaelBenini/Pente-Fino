@@ -48,7 +48,9 @@ import {
   type SimularBotDados,
   retomarAutomaticasSchema,
   type RetomarAutomaticasEntrada,
+  privacidadeConversasSchema,
   quemRespondeSchema,
+  type PrivacidadeConversas,
   type QuemRespondeEntrada,
   botInstagramSchema,
   type BotInstagramEntrada,
@@ -205,12 +207,26 @@ export class BotController {
   @Papeis('dono')
   @Auditada()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'A quem o bot responde: todos ou só quem tem a etiqueta' })
+  @ApiOperation({
+    summary: 'A quem o bot responde: todos, só quem tem a etiqueta ou todos menos quem tem',
+  })
   quemResponde(
     @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
     @Corpo(quemRespondeSchema) d: QuemRespondeEntrada,
   ) {
-    return this.servico.salvarQuemResponde(unidadeId, d.etiquetaId);
+    return this.servico.salvarQuemResponde(unidadeId, d);
+  }
+
+  @Put('privacidade/:unidadeId')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Por quanto tempo guardar as conversas e se quem escreve vira cliente' })
+  privacidade(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Corpo(privacidadeConversasSchema) d: PrivacidadeConversas,
+  ) {
+    return this.servico.salvarPrivacidade(unidadeId, d);
   }
 
   @Delete('menu/etiqueta/:etiquetaId')

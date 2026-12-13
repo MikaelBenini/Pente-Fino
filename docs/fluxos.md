@@ -103,12 +103,31 @@ histórico do estado, com horário, origem e quem fez.
 
 ## Bot no WhatsApp pessoal
 
+Dois jeitos, em Bot → Conexão → "A quem o bot responde".
+
+**Todos, menos quem tem a etiqueta** (o bot atende cliente novo na hora):
+
+1. O dono escolhe "Todos, menos quem tem uma etiqueta" e cria "Pessoal".
+2. Família e amigos ganham a etiqueta na ficha ou em Conversas → "É contato pessoal", que também
+   apaga a conversa guardada.
+3. Daí em diante, o bot não responde a eles e nada deles entra no sistema.
+
+**Só quem tem a etiqueta** (ninguém de fora recebe o bot):
+
 1. Em Bot → Conexão, o dono escolhe "Só quem tem a etiqueta Cliente" e toca em "Pôr em quem já foi
    atendido".
 2. Quem tem a etiqueta é atendido pelo bot. Família e amigos não recebem nada, e a mensagem deles não
    é guardada.
 3. Cliente novo aparece em Conversas com o nome e o número. "Cadastrar e pôr a etiqueta" libera o
    bot a partir da próxima mensagem.
+
+## Não guardar as conversas
+
+1. Em Bot → Conexão → "Conversas do WhatsApp e do Direct", o dono escolhe 30 dias, 7 dias ou não
+   guardar, e confirma: as antigas saem em até 15 minutos e não voltam.
+2. Em "não guardar", lembretes, pesquisa e convites automáticos param naquela unidade.
+3. Se quiser, desmarca "Cadastrar em Clientes quem escrever para o bot". Quem marca horário continua
+   entrando.
 
 ## Clube
 

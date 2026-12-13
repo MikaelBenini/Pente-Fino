@@ -168,9 +168,10 @@ const SECOES: readonly SecaoLegal[] = [
         </p>
         <ul>
           <li>
-            <strong>Depois de 90 dias</strong>, em todas as contas: conversas do WhatsApp com o
-            robô, sessões e links de acesso vencidos, avisos já lidos e registros técnicos de envio.
-            Avaliações perdem o comentário escrito; a nota fica, para a média do profissional.
+            <strong>Depois de 90 dias</strong>, em todas as contas: conversas do WhatsApp com o robô
+            (o negócio pode escolher 30 dias, 7 dias ou não guardar), sessões e links de acesso
+            vencidos, avisos já lidos e registros técnicos de envio. Avaliações perdem o comentário
+            escrito; a nota fica, para a média do profissional.
           </li>
           <li>
             <strong>Conta criada pelo site sem confirmar o e-mail</strong>: apagada em 7 dias, com

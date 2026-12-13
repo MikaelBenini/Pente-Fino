@@ -3,6 +3,9 @@
 import { contaParada, temNaConta } from './assinatura.js';
 import {
   atendeSemEtiqueta,
+  automaticasDesligadas,
+  DIAS_GUARDA,
+  lerModoEtiqueta,
   type CampoGuardado,
   dataLocal,
   PALAVRAS_ASSISTENTE_IA,
@@ -944,13 +947,54 @@ const repetida = (e: unknown) =>
  * publicado, guarda a sessão e a escolha de avisos e grava as respostas para enviar.
  * A mesma mensagem entregue duas vezes (mesmo id) é descartada.
  */
-/** A etiqueta que limita o bot da unidade; nulo = responde a todos. */
-async function etiquetaDoBot(tx: Tx, unidadeId: string): Promise<string | null> {
+/** As escolhas da unidade: a quem o bot responde (ADR 0028) e o que fica guardado (ADR 0029). */
+async function escolhasDaUnidade(tx: Tx, unidadeId: string) {
   const u = await tx.unidade.findUnique({
     where: { id: unidadeId },
-    select: { botEtiquetaId: true },
+    select: {
+      botEtiquetaId: true,
+      botEtiquetaModo: true,
+      botSalvarContatos: true,
+      conversasDias: true,
+    },
   });
-  return u?.botEtiquetaId ?? null;
+  const exceto = lerModoEtiqueta(u?.botEtiquetaModo) === 'exceto';
+  return {
+    /** O bot só responde a quem tem esta etiqueta. */
+    soEtiqueta: exceto ? null : (u?.botEtiquetaId ?? null),
+    /** Quem tem esta etiqueta é contato pessoal: o bot não responde e nada é guardado. */
+    etiquetaPessoal: exceto ? (u?.botEtiquetaId ?? null) : null,
+    salvarContatos: u?.botSalvarContatos ?? true,
+    semAutomaticas: automaticasDesligadas(u?.conversasDias ?? DIAS_GUARDA),
+  };
+}
+
+/**
+ * Unidade que não cadastra quem escreve (ADR 0029): o cliente criado para responder esta mensagem
+ * só fica se ela gravou algo que precisa do cadastro (horário, lista de espera, vaga, resposta
+ * guardada na ficha, escolha de avisos). Senão sai, e a conversa fica só com o nome e o número.
+ */
+async function soltarContato(
+  tx: Tx,
+  d: { clienteId: string; unidadeId: string; telefone: string; nome: string | null },
+): Promise<boolean> {
+  const c = await tx.cliente.findUniqueOrThrow({
+    where: { id: d.clienteId },
+    select: {
+      consentimentoEm: true,
+      _count: {
+        select: { agendamentos: true, listaEspera: true, reservasTurma: true, notas: true },
+      },
+    },
+  });
+  if (c.consentimentoEm || Object.values(c._count).some((n) => n > 0)) return false;
+  await tx.cliente.delete({ where: { id: d.clienteId } });
+  if (d.nome)
+    await tx.botSessao.updateMany({
+      where: { unidadeId: d.unidadeId, telefone: d.telefone },
+      data: { contatoNome: d.nome },
+    });
+  return true;
 }
 
 const temEtiqueta = async (tx: Tx, clienteId: string, etiquetaId: string) =>
@@ -997,461 +1041,496 @@ export async function atenderMensagem(
   const agora = opcoes.agora ?? new Date();
   const { contaId, unidadeId } = conexao;
 
+  // O cliente criado agora numa unidade que não cadastra quem escreve: conferido no fim.
+  const provisorio: { id: string | null } = { id: null };
+  const atender = async (tx: Tx): Promise<ResultadoAtendimento> => {
+    const ja = await tx.mensagem.findUnique({
+      where: { unidadeId_idExterno: { unidadeId, idExterno: evento.idExterno } },
+      select: { id: true },
+    });
+    if (ja) return { tipo: 'repetida' } as const;
+
+    // Alguém da equipe (assistente): responde e nunca vira cliente.
+    const equipe = await atenderEquipe(tx, {
+      unidadeId,
+      telefone: evento.telefone,
+      texto: evento.texto,
+      agora,
+    });
+    if (equipe) {
+      await tx.mensagem.create({
+        data: {
+          unidadeId,
+          telefone: evento.telefone,
+          direcao: 'entrada',
+          texto: evento.texto,
+          status: 'recebida',
+          idExterno: evento.idExterno,
+          criadoEm: new Date(evento.recebidaEm),
+        },
+      });
+      const saidas: string[] = [];
+      for (const texto of equipe.respostas) {
+        const m = await tx.mensagem.create({
+          data: {
+            unidadeId,
+            telefone: evento.telefone,
+            direcao: 'saida',
+            texto,
+            status: 'pendente',
+          },
+          select: { id: true },
+        });
+        saidas.push(m.id);
+      }
+      return {
+        tipo: 'respondida',
+        contaId,
+        unidadeId,
+        instancia: conexao.instancia,
+        clienteId: '',
+        clienteNovo: false,
+        saidas,
+        acao: null,
+        consentimento: null,
+        ...(equipe.ativado ? { assistenteAtivado: equipe.ativado } : {}),
+      } as const;
+    }
+
+    const variantes = variantesTelefone(evento.telefone);
+    const telefone = variantes[0]!;
+    let cliente = await tx.cliente.findFirst({
+      where: { telefone: { in: variantes } },
+      orderBy: { criadoEm: 'asc' },
+    });
+    // Bot só para uma etiqueta (ADR 0028): número pessoal usado no negócio. Quem não está em
+    // Clientes não vira cliente e a mensagem não é guardada; só o nome e o número aparecem em
+    // Conversas, para a equipe pôr a etiqueta.
+    const { soEtiqueta, etiquetaPessoal, salvarContatos, semAutomaticas } = await escolhasDaUnidade(
+      tx,
+      unidadeId,
+    );
+    // Contato pessoal (ADR 0029): nada é guardado e ele não aparece em Conversas, salvo a
+    // resposta a algo que o sistema mandou e SAIR.
+    if (
+      etiquetaPessoal &&
+      cliente &&
+      (await temEtiqueta(tx, cliente.id, etiquetaPessoal)) &&
+      !atendeSemEtiqueta(
+        ((
+          await tx.botSessao.findUnique({
+            where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+          })
+        )?.sessao as unknown as SessaoBot | undefined) ?? null,
+        evento.texto,
+        agora,
+      )
+    )
+      return { tipo: 'sem_etiqueta' } as const;
+    if (soEtiqueta && !cliente) {
+      await marcarSemEtiqueta(tx, { unidadeId, evento, agora });
+      return { tipo: 'sem_etiqueta' } as const;
+    }
+    const clienteNovo = !cliente;
+    cliente ??= await tx.cliente.create({
+      data: {
+        nome: evento.nome ?? NOME_PADRAO_CLIENTE,
+        telefone,
+        unidadeOrigemId: unidadeId,
+        // Veio pelo anúncio: a origem fica "anuncio" (relatório de clientes de anúncio).
+        origemLead: evento.anuncio ? ORIGEM_ANUNCIO : 'bot',
+      },
+    });
+    if (clienteNovo && !salvarContatos) provisorio.id = cliente.id;
+
+    const conversouAntes = await tx.mensagem.findFirst({
+      where: { telefone: { in: variantes }, direcao: 'entrada' },
+      select: { id: true },
+    });
+    const recebida = await tx.mensagem.create({
+      data: {
+        unidadeId,
+        clienteId: cliente.id,
+        telefone: evento.telefone,
+        direcao: 'entrada',
+        texto: evento.texto,
+        status: 'recebida',
+        idExterno: evento.idExterno,
+        criadoEm: new Date(evento.recebidaEm),
+      },
+      select: { id: true },
+    });
+
+    const u = await unidadeDoBot(tx, unidadeId);
+    if (!u) return { tipo: 'sem_conexao' } as const;
+    // Sem as Automações (Agenda ou Básico sem contratar), o WhatsApp só manda os avisos do
+    // agendamento: a mensagem fica em Conversas e o bot não responde sozinho.
+    if (!(await temNaConta(tx, 'bot'))) return { tipo: 'sem_bot' } as const;
+    // Conta só para consulta (teste acabado sem pagamento, bloqueada, suspensa, cancelada):
+    // a mensagem fica em Conversas e o bot não responde (pedido do dono em 06/12/2026).
+    if (await contaParada(tx)) return { tipo: 'sem_bot' } as const;
+    // Número de outra unidade (ou de outra barbearia do sistema): a mensagem fica em
+    // Conversas, mas o bot não responde; dois bots se respondendo viram um loop.
+    const [doSistema] = await tx.$queryRaw<{ sim: boolean }[]>`
+          SELECT numero_conectado_ao_sistema(${variantes}::text[]) AS sim`;
+    if (doSistema?.sim) return { tipo: 'numero_do_sistema' } as const;
+    const salva = await tx.botSessao.findUnique({
+      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+    });
+    // Cliente sem a etiqueta: a mensagem fica em Conversas e o bot não responde, salvo a
+    // resposta a algo que o sistema mandou (lembrete, oferta, pesquisa) e SAIR.
+    if (
+      soEtiqueta &&
+      !(await temEtiqueta(tx, cliente.id, soEtiqueta)) &&
+      !atendeSemEtiqueta(
+        (salva?.sessao as unknown as SessaoBot | undefined) ?? null,
+        evento.texto,
+        agora,
+      )
+    ) {
+      await marcarSemEtiqueta(tx, { unidadeId, evento, agora, clienteId: cliente.id });
+      return { tipo: 'sem_etiqueta' } as const;
+    }
+    // Trava contra loop: muitas respostas do bot E muitas mensagens do número em poucos
+    // minutos, contando só depois que o bot voltou (testes de 19/11/2026: a contagem antiga
+    // pegava o teste de uma pessoa logo depois de "Devolver ao bot"). Para, e a conversa vai
+    // para a equipe (fila de Conversas), com o motivo no histórico.
+    const salvaSessao = (salva?.sessao as unknown as SessaoBot | undefined) ?? null;
+    const desde = inicioDaJanelaDoLoop(agora, salvaSessao?.botDesde);
+    const [respostasDoBot, entradasRecentes] = await Promise.all([
+      tx.mensagem.count({
+        where: {
+          unidadeId,
+          telefone: { in: variantes },
+          direcao: 'saida',
+          autorId: null,
+          peloCelular: false,
+          // Até agora: o que veio depois (relógio de teste ou fila atrasada) não conta.
+          criadoEm: { gte: desde, lte: agora },
+        },
+      }),
+      tx.mensagem.count({
+        where: {
+          unidadeId,
+          telefone: { in: variantes },
+          direcao: 'entrada',
+          // Até agora: o que veio depois (relógio de teste ou fila atrasada) não conta.
+          criadoEm: { gte: desde, lte: agora },
+        },
+      }),
+    ]);
+    if (pareceLoop(respostasDoBot, entradasRecentes)) {
+      const antes = salvaSessao;
+      await origemDaConversa(tx, 'trava_loop');
+      const sessao: SessaoBot = {
+        caminho: [],
+        erros: 0,
+        ultimaEm: agora.toISOString(),
+        ...(antes ?? {}),
+        comAtendente: true,
+      };
+      await tx.botSessao.upsert({
+        where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+        create: {
+          unidadeId,
+          telefone: evento.telefone,
+          clienteId: cliente.id,
+          sessao: json(sessao),
+          atendenteDesde: agora,
+        },
+        update: { sessao: json(sessao), atendenteDesde: salva?.atendenteDesde ?? agora },
+      });
+      return { tipo: 'loop' } as const;
+    }
+    const agenda = await agendaDaConta(tx);
+    const ctx = await contextoDaConversa(tx, u, agora, opcoes.appUrl, {
+      // Só cumprimenta pelo nome quem a barbearia já conhecia.
+      cliente: clienteNovo ? null : cliente.nome,
+      clienteId: cliente.id,
+      // Sem cadastro ou sem automáticas, não há lembrete para oferecer.
+      pedirConsentimento:
+        cliente.consentimentoEm === null && !conversouAntes && !provisorio.id && !semAutomaticas,
+      // Áudio, figurinha ou foto sem texto: o motor não responde "não entendi".
+      conteudo: evento.conteudo ?? (evento.texto.trim() ? 'texto' : 'midia'),
+      // Bot sem a Agenda (ADR 0021): nem link nem passo a passo de marcar horário.
+      agendarPelaConversa:
+        agenda && (await podeAgendarPelaConversa(tx, unidadeId, dataLocal(agora))),
+      ...(agenda ? {} : { link: null }),
+    });
+    // Fase 4: a IA da conta, se o dono ligou e ela pode responder agora (chave, saldo, limite).
+    const disp = await iaDisponivel(tx, agora);
+    // Quando e em que horário (painel simples): fora da escolha do dono, o bot de sempre.
+    const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
+    if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
+    const publicado = lerMenu((await menuPublicado(tx, unidadeId, 'whatsapp', cliente.id)).menu);
+    const menu = agenda ? publicado : menuSemAgenda(publicado);
+    // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
+    const sessaoSalva = await pesquisaValida(
+      tx,
+      (salva?.sessao as unknown as SessaoBot | undefined) ?? null,
+      agora,
+    );
+    // Esperando atendente e ninguém assumiu: MENU volta ao bot (a transferência avisa).
+    const voltouPeloCliente = voltaAoBotPeloCliente(
+      sessaoSalva,
+      normalizar(evento.texto),
+      !!salva?.atendenteDesde,
+    );
+    const r = await responderComAgenda(tx, {
+      menu,
+      mensagens: await mensagensDoBot(tx, unidadeId),
+      sessao: voltouPeloCliente
+        ? { ...sessaoSalva!, comAtendente: false, caminho: [], erros: 0 }
+        : sessaoSalva,
+      entrada: evento.texto,
+      ctx,
+      dados: {
+        unidadeId,
+        clienteId: cliente.id,
+        barbearia: ctx.barbearia,
+        link: ctx.link,
+        canalPreferido: lerCanal(cliente.canalPreferido),
+        appUrl: opcoes.appUrl,
+        chaveFicha: opcoes.chaveFicha,
+        agora,
+        regras: lerRegrasAgendamento(u.regrasAgendamento),
+      },
+      ia,
+      anuncio: {
+        fluxo: await fluxoAnuncioDaUnidade(tx, u),
+        chegada: {
+          doAnuncio: !!evento.anuncio,
+          primeiroContato: !conversouAntes,
+          anuncioRecente:
+            !!salva?.anuncioEm &&
+            agora.getTime() - salva.anuncioEm.getTime() < DIAS_SEM_REPETIR_ANUNCIO * 86_400_000,
+        },
+      },
+    });
+    if (r.avaliacao) await gravarRespostaPesquisa(tx, r.avaliacao, agora);
+    // Fim da pesquisa com nota 5 e link do Google na unidade: convite para avaliar lá.
+    if (r.avaliacao?.concluida && u.linkAvaliacaoGoogle) {
+      const av = await tx.avaliacao.findUnique({
+        where: { id: r.avaliacao.avaliacaoId },
+        select: { notaAtendimento: true, notaBarbearia: true },
+      });
+      if (av && mereceConviteGoogle(av.notaAtendimento, av.notaBarbearia)) {
+        const mensagens = await mensagensDoBot(tx, unidadeId);
+        r.respostas.push(
+          preencher(mensagens.convite_google, {
+            barbearia: ctx.barbearia,
+            unidade: u.nome,
+            google: u.linkAvaliacaoGoogle,
+          }),
+        );
+      }
+    }
+    // Nota 1 ou 2 ainda sem aviso: o worker avisa dono e gestor (no fim ou depois da espera).
+    const notaBaixa = r.avaliacao
+      ? await tx.avaliacao.findFirst({
+          where: {
+            id: r.avaliacao.avaliacaoId,
+            gestaoAvisadaEm: null,
+            OR: [
+              { notaAtendimento: { lte: NOTA_BAIXA_ATE } },
+              { notaBarbearia: { lte: NOTA_BAIXA_ATE } },
+            ],
+          },
+          select: { id: true },
+        })
+      : null;
+
+    // Pediu atendente agora: entra na fila da tela Conversas; o bot voltou: sai dela.
+    const atendenteDesde = r.sessao.comAtendente ? (salva?.atendenteDesde ?? agora) : null;
+    // Histórico do estado (testes de 19/11/2026): de onde veio a mudança, se houver.
+    const antes = situacaoDaConversa(
+      salva?.atendenteDesde ?? null,
+      sessaoSalva?.comAtendente === true,
+    );
+    const depois = situacaoDaConversa(atendenteDesde, r.sessao.comAtendente);
+    if (antes !== depois) {
+      if (depois === 'bot') r.sessao.botDesde = agora.toISOString();
+      await origemDaConversa(
+        tx,
+        depois === 'bot'
+          ? voltouPeloCliente
+            ? 'cliente_voltou'
+            : 'atendimento_venceu'
+          : r.sessao.respostasAnuncio && !sessaoSalva?.respostasAnuncio
+            ? 'anuncio'
+            : 'cliente_pediu',
+      );
+    }
+    // Veio de anúncio (o WhatsApp avisou, ou entrou no fluxo pela frase): a conversa fica marcada.
+    const deAnuncio = !!evento.anuncio || !!r.anuncioComecou;
+    // Cliente novo que entrou pela frase do anúncio: a origem também é o anúncio.
+    if (clienteNovo && r.anuncioComecou && !evento.anuncio)
+      await tx.cliente.update({
+        where: { id: cliente.id },
+        data: { origemLead: ORIGEM_ANUNCIO },
+      });
+    const anuncio = {
+      anuncioEm: deAnuncio ? (salva?.anuncioEm ?? agora) : (salva?.anuncioEm ?? null),
+      anuncioTitulo: evento.anuncio?.titulo ?? salva?.anuncioTitulo ?? null,
+    };
+    const gravada = await tx.botSessao.upsert({
+      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      create: {
+        unidadeId,
+        telefone: evento.telefone,
+        clienteId: cliente.id,
+        sessao: json(r.sessao),
+        atendenteDesde,
+        ...anuncio,
+      },
+      update: { clienteId: cliente.id, sessao: json(r.sessao), atendenteDesde, ...anuncio },
+    });
+    // Primeira vez que este número chega por anúncio: aviso na central (pedido de 16/11/2026).
+    const notificacoes =
+      deAnuncio && !salva?.anuncioEm && anuncio.anuncioEm
+        ? await gravarAviso(
+            tx,
+            contaId,
+            unidadeId,
+            avisoContatoAnuncio({
+              sessaoId: gravada.id,
+              desde: anuncio.anuncioEm.toISOString(),
+              cliente: clienteNovo
+                ? (evento.nome ?? formatarTelefone(evento.telefone))
+                : cliente.nome,
+              titulo: anuncio.anuncioTitulo,
+            }),
+          )
+        : [];
+    if (r.consentimento !== null) {
+      await tx.cliente.update({
+        where: { id: cliente.id },
+        data: { consentimentoMsg: r.consentimento, consentimentoEm: agora },
+      });
+    }
+    const saidas: string[] = [];
+    for (const texto of r.respostas) {
+      const m = await tx.mensagem.create({
+        data: {
+          unidadeId,
+          clienteId: cliente.id,
+          telefone: evento.telefone,
+          direcao: 'saida',
+          texto,
+          status: 'pendente',
+        },
+        select: { id: true },
+      });
+      saidas.push(m.id);
+    }
+    // Foto do item que o cliente perguntou: sai depois do texto, com a legenda.
+    for (const f of r.fotos ?? []) {
+      const m = await tx.mensagem.create({
+        data: {
+          unidadeId,
+          clienteId: cliente.id,
+          telefone: evento.telefone,
+          direcao: 'saida',
+          texto: f.legenda,
+          fotoId: f.fotoId,
+          status: 'pendente',
+        },
+        select: { id: true },
+      });
+      saidas.push(m.id);
+    }
+    // Foto ou PDF da opção do menu (ADR 0025, etapa 3), depois o "Digite 0".
+    for (const a of r.anexos ?? []) {
+      const m = await tx.mensagem.create({
+        data: {
+          unidadeId,
+          clienteId: cliente.id,
+          telefone: evento.telefone,
+          direcao: 'saida',
+          texto: a.tipo === 'pdf' ? `📄 ${a.nome}` : a.nome,
+          fotoId: a.id,
+          arquivoNome: a.tipo === 'pdf' ? a.nome : null,
+          status: 'pendente',
+        },
+        select: { id: true },
+      });
+      saidas.push(m.id);
+    }
+    for (const texto of r.respostasDepois ?? []) {
+      const m = await tx.mensagem.create({
+        data: {
+          unidadeId,
+          clienteId: cliente.id,
+          telefone: evento.telefone,
+          direcao: 'saida',
+          texto,
+          status: 'pendente',
+        },
+        select: { id: true },
+      });
+      saidas.push(m.id);
+    }
+    // "Perguntar e guardar": nome e e-mail vão para a ficha; tudo fica nas anotações.
+    if (r.dado) await guardarRespostaNaFicha(tx, cliente.id, r.dado);
+    // Lista de espera: "já foi preenchido" para os outros (cada mensagem tem o seu número).
+    saidas.push(...(r.outrasSaidas ?? []));
+    // Mudou a agenda pela conversa: avisa o profissional (se ele ligou o assistente).
+    if (r.mudanca) {
+      const aviso = await avisarEquipeSobreHorario(
+        tx,
+        r.mudanca.agendamentoId,
+        r.mudanca.tipo,
+        agora,
+      );
+      if (aviso) saidas.push(...aviso.mensagemIds);
+    }
+    // E no celular (push), para os aparelhos que ele ligou no Perfil.
+    const notificacao = r.mudanca
+      ? await notificacaoDoHorario(tx, r.mudanca.agendamentoId, r.mudanca.tipo, agora)
+      : null;
+    return {
+      tipo: 'respondida',
+      contaId,
+      unidadeId,
+      instancia: conexao.instancia,
+      clienteId: cliente.id,
+      clienteNovo,
+      saidas,
+      acao: r.acao,
+      consentimento: r.consentimento,
+      ...(r.agendamento ? { agendamento: r.agendamento } : {}),
+      ...(notificacao ? { notificacao } : {}),
+      ...(r.vaga ? { vaga: r.vaga } : {}),
+      ...(notificacoes.length ? { notificacoes } : {}),
+      // Fase 4: a resposta fica com a IA, fora desta transação (o worker chama o provedor).
+      ...(r.paraIa ? { paraIa: { mensagemId: recebida.id } } : {}),
+      ...(notaBaixa
+        ? { notaBaixa: { avaliacaoId: notaBaixa.id, concluida: r.avaliacao!.concluida } }
+        : {}),
+      // Passou a esperar atendente agora: o worker confere no tempo da conta se alguém respondeu.
+      ...(atendenteDesde && !salva?.atendenteDesde
+        ? {
+            esperaAtendente: atendenteDesde.toISOString(),
+            devolverMin: ctx.devolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
+          }
+        : {}),
+    } as const;
+  };
+
   try {
     return await naConta(
       prisma,
       contaId,
       async (tx) => {
-        const ja = await tx.mensagem.findUnique({
-          where: { unidadeId_idExterno: { unidadeId, idExterno: evento.idExterno } },
-          select: { id: true },
-        });
-        if (ja) return { tipo: 'repetida' } as const;
-
-        // Alguém da equipe (assistente): responde e nunca vira cliente.
-        const equipe = await atenderEquipe(tx, {
+        const r = await atender(tx);
+        if (!provisorio.id) return r;
+        const saiu = await soltarContato(tx, {
+          clienteId: provisorio.id,
           unidadeId,
           telefone: evento.telefone,
-          texto: evento.texto,
-          agora,
+          nome: evento.nome ?? null,
         });
-        if (equipe) {
-          await tx.mensagem.create({
-            data: {
-              unidadeId,
-              telefone: evento.telefone,
-              direcao: 'entrada',
-              texto: evento.texto,
-              status: 'recebida',
-              idExterno: evento.idExterno,
-              criadoEm: new Date(evento.recebidaEm),
-            },
-          });
-          const saidas: string[] = [];
-          for (const texto of equipe.respostas) {
-            const m = await tx.mensagem.create({
-              data: {
-                unidadeId,
-                telefone: evento.telefone,
-                direcao: 'saida',
-                texto,
-                status: 'pendente',
-              },
-              select: { id: true },
-            });
-            saidas.push(m.id);
-          }
-          return {
-            tipo: 'respondida',
-            contaId,
-            unidadeId,
-            instancia: conexao.instancia,
-            clienteId: '',
-            clienteNovo: false,
-            saidas,
-            acao: null,
-            consentimento: null,
-            ...(equipe.ativado ? { assistenteAtivado: equipe.ativado } : {}),
-          } as const;
-        }
-
-        const variantes = variantesTelefone(evento.telefone);
-        const telefone = variantes[0]!;
-        let cliente = await tx.cliente.findFirst({
-          where: { telefone: { in: variantes } },
-          orderBy: { criadoEm: 'asc' },
-        });
-        // Bot só para uma etiqueta (ADR 0028): número pessoal usado no negócio. Quem não está em
-        // Clientes não vira cliente e a mensagem não é guardada; só o nome e o número aparecem em
-        // Conversas, para a equipe pôr a etiqueta.
-        const soEtiqueta = await etiquetaDoBot(tx, unidadeId);
-        if (soEtiqueta && !cliente) {
-          await marcarSemEtiqueta(tx, { unidadeId, evento, agora });
-          return { tipo: 'sem_etiqueta' } as const;
-        }
-        const clienteNovo = !cliente;
-        cliente ??= await tx.cliente.create({
-          data: {
-            nome: evento.nome ?? NOME_PADRAO_CLIENTE,
-            telefone,
-            unidadeOrigemId: unidadeId,
-            // Veio pelo anúncio: a origem fica "anuncio" (relatório de clientes de anúncio).
-            origemLead: evento.anuncio ? ORIGEM_ANUNCIO : 'bot',
-          },
-        });
-
-        const conversouAntes = await tx.mensagem.findFirst({
-          where: { telefone: { in: variantes }, direcao: 'entrada' },
-          select: { id: true },
-        });
-        const recebida = await tx.mensagem.create({
-          data: {
-            unidadeId,
-            clienteId: cliente.id,
-            telefone: evento.telefone,
-            direcao: 'entrada',
-            texto: evento.texto,
-            status: 'recebida',
-            idExterno: evento.idExterno,
-            criadoEm: new Date(evento.recebidaEm),
-          },
-          select: { id: true },
-        });
-
-        const u = await unidadeDoBot(tx, unidadeId);
-        if (!u) return { tipo: 'sem_conexao' } as const;
-        // Sem as Automações (Agenda ou Básico sem contratar), o WhatsApp só manda os avisos do
-        // agendamento: a mensagem fica em Conversas e o bot não responde sozinho.
-        if (!(await temNaConta(tx, 'bot'))) return { tipo: 'sem_bot' } as const;
-        // Conta só para consulta (teste acabado sem pagamento, bloqueada, suspensa, cancelada):
-        // a mensagem fica em Conversas e o bot não responde (pedido do dono em 06/12/2026).
-        if (await contaParada(tx)) return { tipo: 'sem_bot' } as const;
-        // Número de outra unidade (ou de outra barbearia do sistema): a mensagem fica em
-        // Conversas, mas o bot não responde; dois bots se respondendo viram um loop.
-        const [doSistema] = await tx.$queryRaw<{ sim: boolean }[]>`
-          SELECT numero_conectado_ao_sistema(${variantes}::text[]) AS sim`;
-        if (doSistema?.sim) return { tipo: 'numero_do_sistema' } as const;
-        const salva = await tx.botSessao.findUnique({
-          where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
-        });
-        // Cliente sem a etiqueta: a mensagem fica em Conversas e o bot não responde, salvo a
-        // resposta a algo que o sistema mandou (lembrete, oferta, pesquisa) e SAIR.
-        if (
-          soEtiqueta &&
-          !(await temEtiqueta(tx, cliente.id, soEtiqueta)) &&
-          !atendeSemEtiqueta(
-            (salva?.sessao as unknown as SessaoBot | undefined) ?? null,
-            evento.texto,
-            agora,
-          )
-        ) {
-          await marcarSemEtiqueta(tx, { unidadeId, evento, agora, clienteId: cliente.id });
-          return { tipo: 'sem_etiqueta' } as const;
-        }
-        // Trava contra loop: muitas respostas do bot E muitas mensagens do número em poucos
-        // minutos, contando só depois que o bot voltou (testes de 19/11/2026: a contagem antiga
-        // pegava o teste de uma pessoa logo depois de "Devolver ao bot"). Para, e a conversa vai
-        // para a equipe (fila de Conversas), com o motivo no histórico.
-        const salvaSessao = (salva?.sessao as unknown as SessaoBot | undefined) ?? null;
-        const desde = inicioDaJanelaDoLoop(agora, salvaSessao?.botDesde);
-        const [respostasDoBot, entradasRecentes] = await Promise.all([
-          tx.mensagem.count({
-            where: {
-              unidadeId,
-              telefone: { in: variantes },
-              direcao: 'saida',
-              autorId: null,
-              peloCelular: false,
-              // Até agora: o que veio depois (relógio de teste ou fila atrasada) não conta.
-              criadoEm: { gte: desde, lte: agora },
-            },
-          }),
-          tx.mensagem.count({
-            where: {
-              unidadeId,
-              telefone: { in: variantes },
-              direcao: 'entrada',
-              // Até agora: o que veio depois (relógio de teste ou fila atrasada) não conta.
-              criadoEm: { gte: desde, lte: agora },
-            },
-          }),
-        ]);
-        if (pareceLoop(respostasDoBot, entradasRecentes)) {
-          const antes = salvaSessao;
-          await origemDaConversa(tx, 'trava_loop');
-          const sessao: SessaoBot = {
-            caminho: [],
-            erros: 0,
-            ultimaEm: agora.toISOString(),
-            ...(antes ?? {}),
-            comAtendente: true,
-          };
-          await tx.botSessao.upsert({
-            where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
-            create: {
-              unidadeId,
-              telefone: evento.telefone,
-              clienteId: cliente.id,
-              sessao: json(sessao),
-              atendenteDesde: agora,
-            },
-            update: { sessao: json(sessao), atendenteDesde: salva?.atendenteDesde ?? agora },
-          });
-          return { tipo: 'loop' } as const;
-        }
-        const agenda = await agendaDaConta(tx);
-        const ctx = await contextoDaConversa(tx, u, agora, opcoes.appUrl, {
-          // Só cumprimenta pelo nome quem a barbearia já conhecia.
-          cliente: clienteNovo ? null : cliente.nome,
-          clienteId: cliente.id,
-          pedirConsentimento: cliente.consentimentoEm === null && !conversouAntes,
-          // Áudio, figurinha ou foto sem texto: o motor não responde "não entendi".
-          conteudo: evento.conteudo ?? (evento.texto.trim() ? 'texto' : 'midia'),
-          // Bot sem a Agenda (ADR 0021): nem link nem passo a passo de marcar horário.
-          agendarPelaConversa:
-            agenda && (await podeAgendarPelaConversa(tx, unidadeId, dataLocal(agora))),
-          ...(agenda ? {} : { link: null }),
-        });
-        // Fase 4: a IA da conta, se o dono ligou e ela pode responder agora (chave, saldo, limite).
-        const disp = await iaDisponivel(tx, agora);
-        // Quando e em que horário (painel simples): fora da escolha do dono, o bot de sempre.
-        const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
-        if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
-        const publicado = lerMenu(
-          (await menuPublicado(tx, unidadeId, 'whatsapp', cliente.id)).menu,
-        );
-        const menu = agenda ? publicado : menuSemAgenda(publicado);
-        // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
-        const sessaoSalva = await pesquisaValida(
-          tx,
-          (salva?.sessao as unknown as SessaoBot | undefined) ?? null,
-          agora,
-        );
-        // Esperando atendente e ninguém assumiu: MENU volta ao bot (a transferência avisa).
-        const voltouPeloCliente = voltaAoBotPeloCliente(
-          sessaoSalva,
-          normalizar(evento.texto),
-          !!salva?.atendenteDesde,
-        );
-        const r = await responderComAgenda(tx, {
-          menu,
-          mensagens: await mensagensDoBot(tx, unidadeId),
-          sessao: voltouPeloCliente
-            ? { ...sessaoSalva!, comAtendente: false, caminho: [], erros: 0 }
-            : sessaoSalva,
-          entrada: evento.texto,
-          ctx,
-          dados: {
-            unidadeId,
-            clienteId: cliente.id,
-            barbearia: ctx.barbearia,
-            link: ctx.link,
-            canalPreferido: lerCanal(cliente.canalPreferido),
-            appUrl: opcoes.appUrl,
-            chaveFicha: opcoes.chaveFicha,
-            agora,
-            regras: lerRegrasAgendamento(u.regrasAgendamento),
-          },
-          ia,
-          anuncio: {
-            fluxo: await fluxoAnuncioDaUnidade(tx, u),
-            chegada: {
-              doAnuncio: !!evento.anuncio,
-              primeiroContato: !conversouAntes,
-              anuncioRecente:
-                !!salva?.anuncioEm &&
-                agora.getTime() - salva.anuncioEm.getTime() < DIAS_SEM_REPETIR_ANUNCIO * 86_400_000,
-            },
-          },
-        });
-        if (r.avaliacao) await gravarRespostaPesquisa(tx, r.avaliacao, agora);
-        // Fim da pesquisa com nota 5 e link do Google na unidade: convite para avaliar lá.
-        if (r.avaliacao?.concluida && u.linkAvaliacaoGoogle) {
-          const av = await tx.avaliacao.findUnique({
-            where: { id: r.avaliacao.avaliacaoId },
-            select: { notaAtendimento: true, notaBarbearia: true },
-          });
-          if (av && mereceConviteGoogle(av.notaAtendimento, av.notaBarbearia)) {
-            const mensagens = await mensagensDoBot(tx, unidadeId);
-            r.respostas.push(
-              preencher(mensagens.convite_google, {
-                barbearia: ctx.barbearia,
-                unidade: u.nome,
-                google: u.linkAvaliacaoGoogle,
-              }),
-            );
-          }
-        }
-        // Nota 1 ou 2 ainda sem aviso: o worker avisa dono e gestor (no fim ou depois da espera).
-        const notaBaixa = r.avaliacao
-          ? await tx.avaliacao.findFirst({
-              where: {
-                id: r.avaliacao.avaliacaoId,
-                gestaoAvisadaEm: null,
-                OR: [
-                  { notaAtendimento: { lte: NOTA_BAIXA_ATE } },
-                  { notaBarbearia: { lte: NOTA_BAIXA_ATE } },
-                ],
-              },
-              select: { id: true },
-            })
-          : null;
-
-        // Pediu atendente agora: entra na fila da tela Conversas; o bot voltou: sai dela.
-        const atendenteDesde = r.sessao.comAtendente ? (salva?.atendenteDesde ?? agora) : null;
-        // Histórico do estado (testes de 19/11/2026): de onde veio a mudança, se houver.
-        const antes = situacaoDaConversa(
-          salva?.atendenteDesde ?? null,
-          sessaoSalva?.comAtendente === true,
-        );
-        const depois = situacaoDaConversa(atendenteDesde, r.sessao.comAtendente);
-        if (antes !== depois) {
-          if (depois === 'bot') r.sessao.botDesde = agora.toISOString();
-          await origemDaConversa(
-            tx,
-            depois === 'bot'
-              ? voltouPeloCliente
-                ? 'cliente_voltou'
-                : 'atendimento_venceu'
-              : r.sessao.respostasAnuncio && !sessaoSalva?.respostasAnuncio
-                ? 'anuncio'
-                : 'cliente_pediu',
-          );
-        }
-        // Veio de anúncio (o WhatsApp avisou, ou entrou no fluxo pela frase): a conversa fica marcada.
-        const deAnuncio = !!evento.anuncio || !!r.anuncioComecou;
-        // Cliente novo que entrou pela frase do anúncio: a origem também é o anúncio.
-        if (clienteNovo && r.anuncioComecou && !evento.anuncio)
-          await tx.cliente.update({
-            where: { id: cliente.id },
-            data: { origemLead: ORIGEM_ANUNCIO },
-          });
-        const anuncio = {
-          anuncioEm: deAnuncio ? (salva?.anuncioEm ?? agora) : (salva?.anuncioEm ?? null),
-          anuncioTitulo: evento.anuncio?.titulo ?? salva?.anuncioTitulo ?? null,
-        };
-        const gravada = await tx.botSessao.upsert({
-          where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
-          create: {
-            unidadeId,
-            telefone: evento.telefone,
-            clienteId: cliente.id,
-            sessao: json(r.sessao),
-            atendenteDesde,
-            ...anuncio,
-          },
-          update: { clienteId: cliente.id, sessao: json(r.sessao), atendenteDesde, ...anuncio },
-        });
-        // Primeira vez que este número chega por anúncio: aviso na central (pedido de 16/11/2026).
-        const notificacoes =
-          deAnuncio && !salva?.anuncioEm && anuncio.anuncioEm
-            ? await gravarAviso(
-                tx,
-                contaId,
-                unidadeId,
-                avisoContatoAnuncio({
-                  sessaoId: gravada.id,
-                  desde: anuncio.anuncioEm.toISOString(),
-                  cliente: clienteNovo
-                    ? (evento.nome ?? formatarTelefone(evento.telefone))
-                    : cliente.nome,
-                  titulo: anuncio.anuncioTitulo,
-                }),
-              )
-            : [];
-        if (r.consentimento !== null) {
-          await tx.cliente.update({
-            where: { id: cliente.id },
-            data: { consentimentoMsg: r.consentimento, consentimentoEm: agora },
-          });
-        }
-        const saidas: string[] = [];
-        for (const texto of r.respostas) {
-          const m = await tx.mensagem.create({
-            data: {
-              unidadeId,
-              clienteId: cliente.id,
-              telefone: evento.telefone,
-              direcao: 'saida',
-              texto,
-              status: 'pendente',
-            },
-            select: { id: true },
-          });
-          saidas.push(m.id);
-        }
-        // Foto do item que o cliente perguntou: sai depois do texto, com a legenda.
-        for (const f of r.fotos ?? []) {
-          const m = await tx.mensagem.create({
-            data: {
-              unidadeId,
-              clienteId: cliente.id,
-              telefone: evento.telefone,
-              direcao: 'saida',
-              texto: f.legenda,
-              fotoId: f.fotoId,
-              status: 'pendente',
-            },
-            select: { id: true },
-          });
-          saidas.push(m.id);
-        }
-        // Foto ou PDF da opção do menu (ADR 0025, etapa 3), depois o "Digite 0".
-        for (const a of r.anexos ?? []) {
-          const m = await tx.mensagem.create({
-            data: {
-              unidadeId,
-              clienteId: cliente.id,
-              telefone: evento.telefone,
-              direcao: 'saida',
-              texto: a.tipo === 'pdf' ? `📄 ${a.nome}` : a.nome,
-              fotoId: a.id,
-              arquivoNome: a.tipo === 'pdf' ? a.nome : null,
-              status: 'pendente',
-            },
-            select: { id: true },
-          });
-          saidas.push(m.id);
-        }
-        for (const texto of r.respostasDepois ?? []) {
-          const m = await tx.mensagem.create({
-            data: {
-              unidadeId,
-              clienteId: cliente.id,
-              telefone: evento.telefone,
-              direcao: 'saida',
-              texto,
-              status: 'pendente',
-            },
-            select: { id: true },
-          });
-          saidas.push(m.id);
-        }
-        // "Perguntar e guardar": nome e e-mail vão para a ficha; tudo fica nas anotações.
-        if (r.dado) await guardarRespostaNaFicha(tx, cliente.id, r.dado);
-        // Lista de espera: "já foi preenchido" para os outros (cada mensagem tem o seu número).
-        saidas.push(...(r.outrasSaidas ?? []));
-        // Mudou a agenda pela conversa: avisa o profissional (se ele ligou o assistente).
-        if (r.mudanca) {
-          const aviso = await avisarEquipeSobreHorario(
-            tx,
-            r.mudanca.agendamentoId,
-            r.mudanca.tipo,
-            agora,
-          );
-          if (aviso) saidas.push(...aviso.mensagemIds);
-        }
-        // E no celular (push), para os aparelhos que ele ligou no Perfil.
-        const notificacao = r.mudanca
-          ? await notificacaoDoHorario(tx, r.mudanca.agendamentoId, r.mudanca.tipo, agora)
-          : null;
-        return {
-          tipo: 'respondida',
-          contaId,
-          unidadeId,
-          instancia: conexao.instancia,
-          clienteId: cliente.id,
-          clienteNovo,
-          saidas,
-          acao: r.acao,
-          consentimento: r.consentimento,
-          ...(r.agendamento ? { agendamento: r.agendamento } : {}),
-          ...(notificacao ? { notificacao } : {}),
-          ...(r.vaga ? { vaga: r.vaga } : {}),
-          ...(notificacoes.length ? { notificacoes } : {}),
-          // Fase 4: a resposta fica com a IA, fora desta transação (o worker chama o provedor).
-          ...(r.paraIa ? { paraIa: { mensagemId: recebida.id } } : {}),
-          ...(notaBaixa
-            ? { notaBaixa: { avaliacaoId: notaBaixa.id, concluida: r.avaliacao!.concluida } }
-            : {}),
-          // Passou a esperar atendente agora: o worker confere no tempo da conta se alguém respondeu.
-          ...(atendenteDesde && !salva?.atendenteDesde
-            ? {
-                esperaAtendente: atendenteDesde.toISOString(),
-                devolverMin: ctx.devolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
-              }
-            : {}),
-        } as const;
+        return saiu && r.tipo === 'respondida' ? { ...r, clienteId: '', clienteNovo: false } : r;
       },
       // O agendamento pela conversa consulta a agenda de vários dias numa mensagem só.
       { timeout: 15_000 },
@@ -1694,6 +1773,9 @@ export async function prepararEnvio(
       select: { id: true },
     });
     if (!falou) return descartar('O número nunca falou com a unidade.');
+    // Unidade que não guarda conversas (ADR 0029): lembrete, pesquisa e convites ficam desligados.
+    if (m.automacao && automaticasDesligadas(m.unidade.conversasDias))
+      return descartar('A unidade não guarda conversas: os avisos automáticos estão desligados.');
     // Conta só para consulta: nada automático sai (lembrete, retorno, aviso...). Pedido do dono
     // em 06/12/2026.
     if (m.autorId === null && (await contaParada(tx, agora)))
@@ -2033,7 +2115,11 @@ export async function registrarMensagemPropria(
       select: { id: true },
     });
     // Número pessoal com o bot só para uma etiqueta: conversa com quem não é cliente não é guardada.
-    if (!cliente && (await etiquetaDoBot(tx, unidadeId))) return 'sem_etiqueta';
+    const { soEtiqueta, etiquetaPessoal } = await escolhasDaUnidade(tx, unidadeId);
+    if (!cliente && soEtiqueta) return 'sem_etiqueta';
+    // Contato pessoal (ADR 0029): o que o dono escreve para ele também não é guardado.
+    if (cliente && etiquetaPessoal && (await temEtiqueta(tx, cliente.id, etiquetaPessoal)))
+      return 'sem_etiqueta';
     await tx.mensagem.create({
       data: {
         unidadeId,

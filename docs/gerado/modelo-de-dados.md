@@ -9,7 +9,7 @@
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
 | [Conta](#conta) | `conta` | 46 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
-| [Unidade](#unidade) | `unidade` | 30 | sim |  |
+| [Unidade](#unidade) | `unidade` | 33 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
 | [PapelUsuario](#papelusuario) | `papel_usuario` | 7 | sim | Unidade vazia = o papel vale em todas as unidades da conta. |
@@ -433,7 +433,10 @@ Tabela `unidade`.
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | nome | String | sim |  |
-| botEtiquetaId | String | não | O bot só responde a quem tem esta etiqueta (ADR 0028); nulo = a todos.; coluna `bot_etiqueta_id` |
+| botEtiquetaId | String | não | A etiqueta que decide a quem o bot responde (ADR 0028 e 0029); nulo = a todos.; coluna `bot_etiqueta_id` |
+| botEtiquetaModo | String | sim | 'so' = só quem tem a etiqueta; 'exceto' = todos, menos quem tem.; padrão "so"; coluna `bot_etiqueta_modo` |
+| conversasDias | Int | sim | Dias de guarda das conversas (ADR 0029): 90, 30, 7 ou 0 (não guardar).; padrão 90; coluna `conversas_dias` |
+| botSalvarContatos | Boolean | sim | Quem escreve vira cliente sozinho; falso = só quem marca horário ou pede algo com cadastro.; padrão true; coluna `bot_salvar_contatos` |
 | endereco | String | não |  |
 | cidade | String | não | Cidade e UF (testes de 19/11/2026): o link do mapa leva o endereço completo. |
 | uf | String | não |  |

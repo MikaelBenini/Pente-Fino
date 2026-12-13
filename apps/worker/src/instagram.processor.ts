@@ -195,7 +195,17 @@ export class InstagramProcessor implements OnModuleInit, OnApplicationShutdown {
     };
     this.entrada = new Worker<TrabalhoInstagramEntrada>(
       FILA_INSTAGRAM_ENTRADA,
-      (job) => processarEntradaInstagram(d, job.data),
+      async (job) => {
+        const r = await processarEntradaInstagram(d, job.data);
+        // Concluído, o trabalho fica um tempo na fila sem o texto da conversa.
+        await job
+          .updateData({
+            ...job.data,
+            mensagens: job.data.mensagens.map((m) => ({ ...m, texto: '' })),
+          })
+          .catch(() => undefined);
+        return r;
+      },
       { connection, concurrency: 4 },
     );
     this.saida = new Worker<TrabalhoInstagramSaida>(

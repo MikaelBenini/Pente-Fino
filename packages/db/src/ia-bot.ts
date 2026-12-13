@@ -113,24 +113,25 @@ export async function contextoDaIa(
     });
     // No Direct do Instagram (ADR 0026, I3) a IA não marca horário: preços, foto e a equipe.
     const instagram = igsidDoContato(d.telefone) !== null;
-    const comAgenda = temAgenda(conta.licenca, conta.agendaContratada) && !instagram;
-
     const sessao = await tx.botSessao.findUnique({
       where: { unidadeId_telefone: { unidadeId: d.unidadeId, telefone: d.telefone } },
     });
     const cliente = sessao?.clienteId
-      ? await tx.cliente.findUnique({
+      ? await tx.cliente.findUniqueOrThrow({
           where: { id: sessao.clienteId },
           select: { id: true, nome: true },
         })
       : instagram
         ? // Contato do Instagram ainda sem vínculo: nenhuma ferramenta usa o cliente.
           { id: '', nome: sessao?.contatoNome ? `@${sessao.contatoNome}` : 'cliente' }
-        : await tx.cliente.findFirst({
+        : ((await tx.cliente.findFirst({
             where: { telefone: { in: variantesTelefone(d.telefone) } },
             select: { id: true, nome: true },
-          });
-    if (!cliente) return { indisponivel: 'sem_cliente' };
+          })) ?? { id: '', nome: sessao?.contatoNome ?? 'cliente' });
+    const semCadastro = !instagram && cliente.id === '';
+    const comAgenda =
+      temAgenda(conta.licenca, conta.agendaContratada) && !instagram && !semCadastro;
+    // Unidade que não cadastra quem escreve (ADR 0029): sem cadastro, a IA não marca horário.
     const u = await unidadeDoBot(tx, d.unidadeId);
     if (!u) return { indisponivel: 'sem_unidade' };
     const ctx = await contextoDaConversa(tx, u, d.agora, d.appUrl, {
@@ -177,9 +178,10 @@ export async function contextoDaIa(
             'Só marque, remarque ou cancele depois que o cliente confirmar o serviço, o dia e a hora. Mostre poucas opções de horário por vez.',
             'Para horários, chame horarios_livres com o dia, os serviços, o profissional (ou nulo) e o período que o cliente pediu em de/ate. Só diga que não há horário quando horarios_livres responder total 0 para esse dia e período; se a ferramenta der erro, diga que não conseguiu consultar agora e ofereça chamar a equipe. Se mais for verdadeiro, ofereça outros horários com um período menor. Se o cliente não escolheu profissional, use profissional_id nulo e marque com qualquer_profissional verdadeiro.',
           ]
-        : instagram && ctx.link
+        : (instagram || (semCadastro && temAgenda(conta.licenca, conta.agendaContratada))) &&
+            ctx.link
           ? [
-              `Use a ferramenta de serviços para preços; nunca invente preço. Pelo Instagram você não marca horário: para marcar, mande o link ${ctx.link} (lá o cliente escolhe o horário e recebe os lembretes); pedido ou outra coisa, chame a equipe.`,
+              `Use a ferramenta de serviços para preços; nunca invente preço. Pelo ${instagram ? 'Instagram' : 'WhatsApp'} você não marca horário: para marcar, mande o link ${ctx.link} (lá o cliente escolhe o horário e recebe os lembretes); pedido ou outra coisa, chame a equipe.`,
             ]
           : [
               `Use a ferramenta de serviços para preços; nunca invente preço. Este negócio não marca horário pelo ${instagram ? 'Instagram' : 'WhatsApp'}: se o cliente quiser marcar ou fazer um pedido, chame a equipe.`,

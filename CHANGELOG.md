@@ -11,6 +11,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **Etiquetas de cliente:** crie etiquetas (Cliente, VIP, Atacado...) em Clientes, ponha na ficha e filtre a lista por elas.
 - **O bot responde só a quem você escolher:** em Bot → Conexão, "A quem o bot responde" deixa o bot quieto com quem não tem a etiqueta, para quem usa o WhatsApp pessoal no negócio. A mensagem de quem não está em Clientes não é guardada: Conversas mostra só o nome e o número, com um botão para cadastrar e pôr a etiqueta.
+- **Todos, menos quem é pessoal:** o bot também pode responder a todos, menos a quem tem uma etiqueta. Em Conversas, "É contato pessoal" marca a pessoa, apaga a conversa do sistema, e as próximas mensagens ficam só no celular.
+- **Quanto tempo as conversas ficam guardadas:** em Bot → Conexão, por unidade, 90 dias (como hoje), 30, 7 ou não guardar. Sem guardar, a conversa sai uma hora depois de terminar, e lembretes, pesquisa e convites automáticos ficam desligados naquela unidade.
+- **A cópia das mensagens na Evolution, que liga o sistema ao WhatsApp, segue o mesmo prazo:** 90 dias em todas as contas, ou os 30 ou 7 escolhidos. Em "não guardar" e no bot por etiqueta, sai em 24 horas.
+- **Não cadastrar quem escreve:** dá para deixar em Clientes só quem marca horário, entra na lista de espera ou responde a uma pergunta do bot.
 - **Fluxo próprio por etiqueta:** em Bot → Editando, escolha a etiqueta e monte um menu só para ela.
 - **Administração: conta interna de uma vez.** Marcar ou desmarcar uma conta vale também para os outros negócios do mesmo e-mail (dá para desligar na hora). Negócio novo aberto a partir de uma conta interna já nasce interno.
 - **Baixar meus dados:** em Configurações, o dono baixa um arquivo com uma planilha por assunto (clientes, agenda, comandas, pagamentos, despesas, clube, pacotes, avaliações e o resto). Funciona também com a conta cancelada, dentro dos 90 dias.

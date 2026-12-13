@@ -60,7 +60,10 @@ export class EtiquetasController {
         orderBy: { nome: 'asc' },
         include: {
           _count: { select: { clientes: true } },
-          unidadesDoBot: { select: { nome: true }, orderBy: { nome: 'asc' } },
+          unidadesDoBot: {
+            select: { nome: true, botEtiquetaModo: true },
+            orderBy: { nome: 'asc' },
+          },
           menus: { where: { status: { in: ['rascunho', 'publicado'] } }, select: { id: true } },
         },
       });
@@ -68,7 +71,10 @@ export class EtiquetasController {
         id: e.id,
         nome: e.nome,
         clientes: e._count.clientes,
-        unidades: e.unidadesDoBot.map((u) => u.nome),
+        unidades: e.unidadesDoBot.filter((u) => u.botEtiquetaModo === 'so').map((u) => u.nome),
+        unidadesExceto: e.unidadesDoBot
+          .filter((u) => u.botEtiquetaModo === 'exceto')
+          .map((u) => u.nome),
         temFluxo: e.menus.length > 0,
       }));
     });
@@ -121,7 +127,7 @@ export class EtiquetasController {
       });
       if (unidades.length)
         throw Erros.conflito(
-          `O bot só responde a quem tem esta etiqueta em ${unidades.map((u) => u.nome).join(', ')}. Troque isso em Bot, Conexão, antes de apagar.`,
+          `A escolha de quem o bot responde usa esta etiqueta em ${unidades.map((u) => u.nome).join(', ')}. Troque isso em Bot, Conexão, antes de apagar.`,
         );
       if (
         await tx.botMenu.count({

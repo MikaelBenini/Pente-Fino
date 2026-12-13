@@ -478,7 +478,13 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
   {
     pergunta: 'Uso meu WhatsApp pessoal. O bot vai responder minha família?',
     resposta:
-      'Não, se você escolher uma etiqueta em Bot → 1. Conexão → A quem o bot responde. Ele passa a responder só os clientes com essa etiqueta. Quem não está em Clientes aparece em Conversas só com o nome e o número, e a mensagem não fica guardada. A etiqueta se põe na ficha do cliente ou em Conversas.',
+      'Você escolhe em Bot → 1. Conexão → A quem o bot responde. Com "Todos, menos quem tem uma etiqueta", marque família e amigos: o bot fica quieto com eles e as mensagens não entram no sistema. Quem escrever pela primeira vez ainda recebe o bot; em Conversas, toque em "É contato pessoal". Com "Só quem tem uma etiqueta", ninguém de fora recebe resposta, e cliente novo espera você pôr a etiqueta.',
+    artigo: 'conectar-whatsapp',
+  },
+  {
+    pergunta: 'Dá para não guardar as conversas do WhatsApp?',
+    resposta:
+      'Sim, em Bot → 1. Conexão → Conversas do WhatsApp e do Direct: 90 dias, 30, 7 ou não guardar. Sem guardar, a conversa sai do sistema uma hora depois de terminar (até 24 horas, se ficou com a equipe), e lembretes, pesquisa e convites automáticos param nessa unidade. As mensagens continuam no celular. Ali também dá para não cadastrar em Clientes quem só escreve.',
     artigo: 'conectar-whatsapp',
   },
   {

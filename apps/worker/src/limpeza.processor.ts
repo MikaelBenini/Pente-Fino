@@ -10,6 +10,9 @@ import {
 } from '@nestjs/common';
 import {
   apagarContaNaLimpeza,
+  apagarConversasVencidas,
+  prazosDaCopia,
+  type PrazoDaCopia,
   avisosDeExclusao,
   configuracaoDoSistema,
   contasParaAvisos,
@@ -45,6 +48,7 @@ import { Banco } from './banco.js';
 import { concluirExclusoes } from './instagram.processor.js';
 import { Batimento } from './batimento.js';
 import { renovarTokensDoInstagram } from './instagram-tokens.js';
+import { apagarCopiaAntiga, apagarCopiaNoPrazo, conectarEvolution } from './evolution-copia.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
 type Apagados = Partial<Record<TipoLimpeza, number>>;
@@ -54,6 +58,11 @@ export interface DependenciasLimpeza {
   enviarEmail: (e: TrabalhoEmail) => Promise<unknown>;
   /** Trabalhos concluídos ou com falha há mais de 90 dias nas filas; devolve quantos saíram. */
   limparFilas: (antesDeMs: number) => Promise<number>;
+  /**
+   * Apaga a cópia da Evolution (ADR 0029): a de mais de 90 dias em todos os números e a destes no
+   * prazo deles. Sem o banco dela, não vem.
+   */
+  apagarCopias?: (prazos: PrazoDaCopia[]) => Promise<void>;
   agora?: Date;
   lote?: number;
 }
@@ -84,6 +93,7 @@ export async function executarLimpeza(
   const hoje = dataLocal(agora);
   const daquiASete = somarDiasIso(hoje, 7);
   const falhas: string[] = [];
+  const prazos: PrazoDaCopia[] = [];
   const { modelosEmail } = lerConfiguracaoPublica(await configuracaoDoSistema(prisma));
 
   for (const conta of await contasParaLimpeza(prisma)) {
@@ -116,12 +126,23 @@ export async function executarLimpeza(
         }
       }
       somar(apagados, await limparDadosDaConta(prisma, conta.id, { agora, lote: d.lote }));
+      // O prazo menor que a unidade escolheu (ADR 0029), também na conta parada.
+      const menores = await apagarConversasVencidas(prisma, conta.id, { agora, lote: d.lote });
+      somar(apagados, { mensagens: menores.mensagens, sessoesBot: menores.conversas });
+      if (d.apagarCopias) prazos.push(...(await prazosDaCopia(prisma, conta.id)));
     } catch (e) {
       // Uma conta com problema não para a rotina das outras.
       const msg = `Conta ${conta.id}: ${(e as Error).message}`;
       log.error(msg);
       falhas.push(msg);
     }
+  }
+  try {
+    await d.apagarCopias?.(prazos);
+  } catch (e) {
+    const msg = `Cópia da Evolution: ${(e as Error).message}`;
+    log.error(msg);
+    falhas.push(msg);
   }
   try {
     apagados.sessoesAdmin = await limparSessoesDaAdministracao(prisma, d.lote);
@@ -167,6 +188,7 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
   private emails?: Queue<TrabalhoEmail>;
   private notificacoes?: Queue<TrabalhoNotificacao>;
   private worker?: Worker;
+  private evolution?: PrismaClient | null;
 
   constructor(
     @Inject(CONFIGURACAO_WORKER) private readonly config: ConfiguracaoWorker,
@@ -219,6 +241,8 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
     const notificacoes = this.notificacoes;
 
     const emails = this.emails;
+    const evolution = conectarEvolution(this.config.EVOLUTION_DATABASE_URL);
+    this.evolution = evolution;
     this.worker = new Worker(
       FILA_LIMPEZA,
       async (job) => {
@@ -258,6 +282,16 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
           {
             appUrl: this.config.APP_URL,
             enviarEmail: (e) => emails.add('limpeza', e),
+            ...(evolution
+              ? {
+                  apagarCopias: async (p: PrazoDaCopia[]) => {
+                    const n =
+                      (await apagarCopiaAntiga(evolution)) +
+                      (await apagarCopiaNoPrazo(evolution, p));
+                    this.logger.log(`Cópia da Evolution: ${n} mensagens apagadas.`);
+                  },
+                }
+              : {}),
             limparFilas: async (antesDeMs) => {
               let total = 0;
               for (const nome of FILAS_LIMPAS) {
@@ -292,6 +326,7 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
 
   async onApplicationShutdown(): Promise<void> {
     await this.worker?.close();
+    await this.evolution?.$disconnect();
     await this.fila?.close();
     await this.emails?.close();
     await this.notificacoes?.close();
