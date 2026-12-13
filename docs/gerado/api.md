@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-429 rotas em 62 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+438 rotas em 63 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -167,6 +167,8 @@
 | GET | `/bot/anuncio` | GESTAO | Mensagens automáticas de quem vem de anúncio |
 | DELETE | `/bot/anuncio` | dono | A unidade volta a usar as mensagens de anúncio da barbearia |
 | PUT | `/bot/anuncio` | dono | Gravar o fluxo de quem vem de anúncio: frases, mensagens em sequência e a final |
+| PUT | `/bot/quem-responde/:unidadeId` | dono | A quem o bot responde: todos ou só quem tem a etiqueta |
+| DELETE | `/bot/menu/etiqueta/:etiquetaId` | dono | Apagar o fluxo da etiqueta (quem a tem volta ao fluxo comum) |
 | PUT | `/bot/pesquisa` | dono | Ligar ou desligar a pesquisa de 1 a 5 depois do atendimento |
 | PUT | `/bot/instagram/:unidadeId` | dono | Quando o bot responde no Instagram da unidade (desligado, sempre ou fora do horário) |
 | PUT | `/bot/fotos` | dono | Ligar ou desligar a foto do item quando o cliente pede |
@@ -393,6 +395,7 @@
 | POST | `/conversas/:id/responder` | QUEM_CONVERSA | Responder pelo painel: a equipe assume e o bot fica quieto |
 | POST | `/conversas/:id/assumir` | QUEM_CONVERSA | Assumir a conversa: o bot para de responder este cliente |
 | POST | `/conversas/:id/vincular` | QUEM_CONVERSA | Vincular a conversa (Instagram) a um cliente cadastrado |
+| POST | `/conversas/:id/etiquetar` | QUEM_CONVERSA | Pôr no contato a etiqueta que libera o bot da unidade |
 | POST | `/conversas/:id/devolver` | QUEM_CONVERSA | Devolver ao bot, com a mensagem de encerramento |
 
 ## desempenho
@@ -430,6 +433,19 @@
 | POST | `/despesas` | GESTAO | Lançar despesa |
 | PATCH | `/despesas/:id` | GESTAO | Alterar despesa ou marcar como paga |
 | DELETE | `/despesas/:id` | GESTAO | Excluir despesa |
+
+## etiquetas
+
+`apps/api/src/etiquetas/etiquetas.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/etiquetas` | BALCAO | Etiquetas da conta, com quantos clientes têm e onde o bot as usa |
+| POST | `/etiquetas` | BALCAO | Criar uma etiqueta (nome único na conta) |
+| PATCH | `/etiquetas/:id` | GESTAO | Renomear a etiqueta |
+| DELETE | `/etiquetas/:id` | GESTAO | Apagar a etiqueta (recusa enquanto o bot a usa) |
+| POST | `/etiquetas/:id/atendidos` | GESTAO | Pôr a etiqueta em todos os clientes que já foram atendidos |
+| PUT | `/clientes/:id/etiquetas` | BALCAO | Trocar as etiquetas do cliente pela lista enviada |
 
 ## exportacao
 

@@ -66,13 +66,15 @@ export class ClientesController {
   @Papeis(...TODOS)
   @ApiOperation({ summary: 'Buscar por nome ou telefone (50 por página)' })
   async listar(
-    @Consulta(buscaClientesSchema) { busca, pagina }: z.infer<typeof buscaClientesSchema>,
+    @Consulta(buscaClientesSchema)
+    { busca, pagina, etiquetaId }: z.infer<typeof buscaClientesSchema>,
   ): Promise<ClienteResumo[]> {
     return this.banco.daConta(async (tx) => {
       const { filtro, ocultar } = await this.escopo(tx);
       const digitos = busca?.replace(/\D/g, '') ?? '';
       const where = {
         ...filtro,
+        ...(etiquetaId ? { etiquetas: { some: { etiquetaId } } } : {}),
         ...(busca
           ? {
               OR: [
@@ -88,6 +90,10 @@ export class ClientesController {
         skip: (pagina - 1) * POR_PAGINA,
         take: POR_PAGINA,
         include: {
+          etiquetas: {
+            select: { etiqueta: { select: { id: true, nome: true } } },
+            orderBy: { etiqueta: { nome: 'asc' as const } },
+          },
           comandas: {
             where: { status: 'fechada' },
             select: { fechadaEm: true },
@@ -103,6 +109,7 @@ export class ClientesController {
         aniversario: c.aniversario ? dataTexto(c.aniversario) : null,
         ultimaVisita: c.comandas[0]?.fechadaEm?.toISOString() ?? null,
         visitas: c.comandas.length,
+        etiquetas: c.etiquetas.map((e) => e.etiqueta),
       }));
     });
   }
@@ -129,6 +136,10 @@ export class ClientesController {
       const c = await tx.cliente.findFirst({
         where: { id, ...filtro },
         include: {
+          etiquetas: {
+            select: { etiqueta: { select: { id: true, nome: true } } },
+            orderBy: { etiqueta: { nome: 'asc' as const } },
+          },
           notas: { include: { autor: true }, orderBy: { criadoEm: 'desc' }, take: 50 },
           comandas: {
             where: { status: 'fechada' },
@@ -151,6 +162,7 @@ export class ClientesController {
         aniversario: c.aniversario ? dataTexto(c.aniversario) : null,
         ultimaVisita: c.comandas[0]?.fechadaEm?.toISOString() ?? null,
         visitas: await tx.comanda.count({ where: { clienteId: id, status: 'fechada' } }),
+        etiquetas: c.etiquetas.map((e) => e.etiqueta),
         origemLead: c.origemLead,
         consentimentoMsg: c.consentimentoMsg,
         consentimentoEm: c.consentimentoEm?.toISOString() ?? null,

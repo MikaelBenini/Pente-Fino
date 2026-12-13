@@ -95,7 +95,22 @@ export class BotService {
    * Unidade do escopo (nulo = padrão da barbearia), conferida e com o nome. O fluxo próprio do
    * Instagram é da conta toda (sem unidade).
    */
-  private async escopo(tx: Transacao, unidadeId: string | null, canal: CanalMenu = 'whatsapp') {
+  private async escopo(
+    tx: Transacao,
+    unidadeId: string | null,
+    canal: CanalMenu = 'whatsapp',
+    etiquetaId: string | null = null,
+  ) {
+    if (etiquetaId) {
+      if (unidadeId || canal === 'instagram')
+        throw Erros.requisicaoInvalida(
+          'etiqueta_da_conta',
+          'O fluxo da etiqueta é um só para a conta toda, no WhatsApp.',
+        );
+      const e = await tx.etiqueta.findUnique({ where: { id: etiquetaId } });
+      if (!e) throw Erros.naoEncontrado('Etiqueta não encontrada.');
+      return { unidadeId: null, nome: `Fluxo da etiqueta ${e.nome}` };
+    }
     if (canal === 'instagram') {
       if (unidadeId)
         throw Erros.requisicaoInvalida(
@@ -111,30 +126,40 @@ export class BotService {
   }
 
   /** O publicado exatamente deste escopo (sem cair no padrão). */
-  private publicadoDoEscopo(tx: Transacao, unidadeId: string | null, canal: CanalMenu) {
-    return unidadeId || canal === 'instagram'
-      ? tx.botMenu.findFirst({ where: { status: 'publicado', canal, unidadeId } })
+  private publicadoDoEscopo(
+    tx: Transacao,
+    unidadeId: string | null,
+    canal: CanalMenu,
+    etiquetaId: string | null = null,
+  ) {
+    return unidadeId || etiquetaId || canal === 'instagram'
+      ? tx.botMenu.findFirst({ where: { status: 'publicado', canal, unidadeId, etiquetaId } })
       : menuPublicado(tx);
   }
 
-  async estado(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp'): Promise<EstadoBot> {
+  async estado(
+    unidadeId: string | null = null,
+    canal: CanalMenu = 'whatsapp',
+    etiquetaId: string | null = null,
+  ): Promise<EstadoBot> {
     return this.banco.daConta(async (tx) => {
-      const escopo = await this.escopo(tx, unidadeId, canal);
+      const escopo = await this.escopo(tx, unidadeId, canal, etiquetaId);
       // No Instagram, sem fluxo publicado ainda, o que vale é o menu do WhatsApp (ponto de partida).
       const publicado =
-        (canal === 'instagram' ? await this.publicadoDoEscopo(tx, null, canal) : null) ??
-        (await menuPublicado(tx, unidadeId));
+        (canal === 'instagram' || etiquetaId
+          ? await this.publicadoDoEscopo(tx, null, canal, etiquetaId)
+          : null) ?? (await menuPublicado(tx, unidadeId));
       const rascunho = await tx.botMenu.findFirst({
-        where: { status: 'rascunho', canal, unidadeId },
+        where: { status: 'rascunho', canal, unidadeId, etiquetaId },
       });
       const anterior = await tx.botMenu.count({
-        where: { status: 'arquivado', canal, unidadeId },
+        where: { status: 'arquivado', canal, unidadeId, etiquetaId },
       });
       const menuProprio =
-        !unidadeId ||
+        (!unidadeId && !etiquetaId) ||
         canal === 'instagram' ||
         (await tx.botMenu.count({
-          where: { unidadeId, canal, status: { in: ['publicado', 'rascunho'] } },
+          where: { unidadeId, canal, etiquetaId, status: { in: ['publicado', 'rascunho'] } },
         })) > 0;
       const mensagensProprias = unidadeId
         ? (
@@ -156,6 +181,7 @@ export class BotService {
           profissionais: { include: { horarios: true } },
           botConexao: true,
           instagramConexao: { select: { usuario: true, status: true, botModo: true } },
+          botEtiqueta: { select: { id: true, nome: true } },
         },
         orderBy: { nome: 'asc' },
       });
@@ -233,6 +259,7 @@ export class BotService {
                 botModo: lerModoBotInstagram(u.instagramConexao.botModo),
               }
             : null,
+          soEtiqueta: u.botEtiqueta,
         })),
         podeEditar: this.podeEditar(),
         escopo: {
@@ -240,6 +267,7 @@ export class BotService {
           menuProprio,
           mensagensProprias,
           ...(canal === 'instagram' ? { canal } : {}),
+          ...(etiquetaId ? { etiquetaId } : {}),
         },
         avisos: unidadeId ? avisos.filter((a) => a.unidadeId === unidadeId) : avisos,
       };
@@ -250,36 +278,45 @@ export class BotService {
     menu: MenuBot,
     unidadeId: string | null = null,
     canal: CanalMenu = 'whatsapp',
+    etiquetaId: string | null = null,
   ) {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
-      await this.escopo(tx, unidadeId, canal);
+      await this.escopo(tx, unidadeId, canal, etiquetaId);
       const atual = await tx.botMenu.findFirst({
-        where: { status: 'rascunho', canal, unidadeId },
+        where: { status: 'rascunho', canal, unidadeId, etiquetaId },
       });
       if (atual) await tx.botMenu.update({ where: { id: atual.id }, data: { menu: json(menu) } });
       else
         await tx.botMenu.create({
-          data: { status: 'rascunho', menu: json(menu), unidadeId, canal },
+          data: { status: 'rascunho', menu: json(menu), unidadeId, canal, etiquetaId },
         });
       return { problemas: validarMenu(menu) };
     });
   }
 
-  async descartarRascunho(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp') {
+  async descartarRascunho(
+    unidadeId: string | null = null,
+    canal: CanalMenu = 'whatsapp',
+    etiquetaId: string | null = null,
+  ) {
     this.exigirDono();
     await this.banco.daConta((tx) =>
-      tx.botMenu.deleteMany({ where: { status: 'rascunho', canal, unidadeId } }),
+      tx.botMenu.deleteMany({ where: { status: 'rascunho', canal, unidadeId, etiquetaId } }),
     );
   }
 
   /** Rascunho vira o menu do bot; o que estava publicado fica guardado para voltar. */
-  async publicar(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp') {
+  async publicar(
+    unidadeId: string | null = null,
+    canal: CanalMenu = 'whatsapp',
+    etiquetaId: string | null = null,
+  ) {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
-      await this.escopo(tx, unidadeId, canal);
+      await this.escopo(tx, unidadeId, canal, etiquetaId);
       const rascunho = await tx.botMenu.findFirst({
-        where: { status: 'rascunho', canal, unidadeId },
+        where: { status: 'rascunho', canal, unidadeId, etiquetaId },
       });
       if (!rascunho)
         throw Erros.requisicaoInvalida('sem_rascunho', 'Não há alterações para publicar.');
@@ -287,7 +324,7 @@ export class BotService {
       const problemas = validarMenu(menu);
       if (problemas.length)
         throw Erros.validacao(problemas.map((p) => ({ campo: p.onde, mensagem: p.mensagem })));
-      const antes = await this.publicadoDoEscopo(tx, unidadeId, canal);
+      const antes = await this.publicadoDoEscopo(tx, unidadeId, canal, etiquetaId);
       if (antes)
         await tx.botMenu.update({ where: { id: antes.id }, data: { status: 'arquivado' } });
       await tx.botMenu.update({
@@ -302,24 +339,28 @@ export class BotService {
         entidade: 'bot_menu',
         entidadeId: rascunho.id,
         acao: 'publicar',
-        antes: { versao: antes?.id ?? null, unidadeId, canal },
-        depois: { versao: rascunho.id, unidadeId, canal },
+        antes: { versao: antes?.id ?? null, unidadeId, canal, etiquetaId },
+        depois: { versao: rascunho.id, unidadeId, canal, etiquetaId },
       });
     });
   }
 
   /** Volta à última versão publicada antes desta (no mesmo escopo). */
-  async restaurarAnterior(unidadeId: string | null = null, canal: CanalMenu = 'whatsapp') {
+  async restaurarAnterior(
+    unidadeId: string | null = null,
+    canal: CanalMenu = 'whatsapp',
+    etiquetaId: string | null = null,
+  ) {
     this.exigirDono();
     return this.banco.daConta(async (tx) => {
-      await this.escopo(tx, unidadeId, canal);
+      await this.escopo(tx, unidadeId, canal, etiquetaId);
       const anterior = await tx.botMenu.findFirst({
-        where: { status: 'arquivado', canal, unidadeId },
+        where: { status: 'arquivado', canal, unidadeId, etiquetaId },
         orderBy: { publicadoEm: 'desc' },
       });
       if (!anterior)
         throw Erros.requisicaoInvalida('sem_anterior', 'Não há versão anterior para voltar.');
-      const atual = await this.publicadoDoEscopo(tx, unidadeId, canal);
+      const atual = await this.publicadoDoEscopo(tx, unidadeId, canal, etiquetaId);
       if (atual)
         await tx.botMenu.update({ where: { id: atual.id }, data: { status: 'arquivado' } });
       await tx.botMenu.update({
@@ -334,8 +375,8 @@ export class BotService {
         entidade: 'bot_menu',
         entidadeId: anterior.id,
         acao: 'restaurar',
-        antes: { versao: atual?.id ?? null, unidadeId, canal },
-        depois: { versao: anterior.id, unidadeId, canal },
+        antes: { versao: atual?.id ?? null, unidadeId, canal, etiquetaId },
+        depois: { versao: anterior.id, unidadeId, canal, etiquetaId },
       });
     });
   }
@@ -512,6 +553,44 @@ export class BotService {
     });
   }
 
+  /** A quem o bot responde na unidade (ADR 0028): todos ou só quem tem a etiqueta. */
+  async salvarQuemResponde(unidadeId: string, etiquetaId: string | null): Promise<void> {
+    this.exigirDono();
+    exigirUnidade(unidadeId, GESTAO);
+    await this.banco.daConta(async (tx) => {
+      const u = await this.unidade(tx, unidadeId);
+      if (
+        etiquetaId &&
+        !(await tx.etiqueta.findUnique({ where: { id: etiquetaId }, select: { id: true } }))
+      )
+        throw Erros.naoEncontrado('Etiqueta não encontrada.');
+      await tx.unidade.update({ where: { id: u.id }, data: { botEtiquetaId: etiquetaId } });
+      await auditar(tx, {
+        entidade: 'unidade',
+        entidadeId: u.id,
+        acao: 'bot_quem_responde',
+        antes: { botEtiquetaId: u.botEtiquetaId },
+        depois: { botEtiquetaId: etiquetaId },
+      });
+    });
+  }
+
+  /** Apaga o fluxo da etiqueta: quem a tem volta ao fluxo comum. */
+  async apagarFluxoDaEtiqueta(etiquetaId: string): Promise<void> {
+    this.exigirDono();
+    await this.banco.daConta(async (tx) => {
+      const e = await this.escopo(tx, null, 'whatsapp', etiquetaId);
+      const r = await tx.botMenu.deleteMany({ where: { etiquetaId } });
+      await auditar(tx, {
+        entidade: 'etiqueta',
+        entidadeId: etiquetaId,
+        acao: 'apagar_fluxo',
+        antes: { nome: e.nome, versoes: r.count },
+        depois: {},
+      });
+    });
+  }
+
   /** Em quanto tempo a conversa parada com a equipe volta ao bot (só o dono; 08/12/2026). */
   async salvarDevolver(minutos: number): Promise<{ minutos: number }> {
     this.exigirDono();
@@ -614,13 +693,21 @@ export class BotService {
       const rascunho =
         d.versao === 'rascunho'
           ? await tx.botMenu.findFirst({
-              where: fluxoIg
-                ? { status: 'rascunho', canal: 'instagram' }
-                : { status: 'rascunho', canal: 'whatsapp', unidadeId: menuProprio ? u.id : null },
+              where: d.etiquetaId
+                ? { status: 'rascunho', etiquetaId: d.etiquetaId }
+                : fluxoIg
+                  ? { status: 'rascunho', canal: 'instagram' }
+                  : {
+                      status: 'rascunho',
+                      canal: 'whatsapp',
+                      unidadeId: menuProprio ? u.id : null,
+                      etiquetaId: null,
+                    },
             })
           : null;
       const linha =
         rascunho ??
+        (d.etiquetaId ? await this.publicadoDoEscopo(tx, null, 'whatsapp', d.etiquetaId) : null) ??
         (await menuPublicado(tx, u.id, d.canal === 'instagram' ? 'instagram' : 'whatsapp'));
       const menu = lerMenu(linha.menu);
       // Lista do dono (16/11): o simulador diz de onde veio o menu e por que não há opções.
@@ -632,7 +719,13 @@ export class BotService {
             : null;
       const diagnostico: DiagnosticoSimulacao = {
         versao: rascunho ? 'rascunho' : 'publicado',
-        deQuem: linha.canal === 'instagram' ? 'instagram' : linha.unidadeId ? 'unidade' : 'padrao',
+        deQuem: linha.etiquetaId
+          ? 'etiqueta'
+          : linha.canal === 'instagram'
+            ? 'instagram'
+            : linha.unidadeId
+              ? 'unidade'
+              : 'padrao',
         opcoes: menu.menu.opcoes.map((o) => o.rotulo),
         aviso,
       };

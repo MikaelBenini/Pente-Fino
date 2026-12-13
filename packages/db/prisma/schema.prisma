@@ -407,6 +407,8 @@ model Conta {
   auditorias           Auditoria[]
   assistenteAlteracoes AssistenteAlteracao[]
   botConexoes          BotConexao[]
+  etiquetas            Etiqueta[]
+  clientesEtiquetas    ClienteEtiqueta[]
   botMenus             BotMenu[]
   modelosMensagem      ModeloMensagem[]
   botSessoes           BotSessao[]
@@ -460,6 +462,8 @@ model Unidade {
   id                   String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   contaId              String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   nome                 String
+  /// O bot só responde a quem tem esta etiqueta (ADR 0028); nulo = a todos.
+  botEtiquetaId        String?   @map("bot_etiqueta_id") @db.Uuid
   endereco             String?
   /// Cidade e UF (testes de 19/11/2026): o link do mapa leva o endereço completo.
   cidade               String?
@@ -521,6 +525,7 @@ model Unidade {
   despesas          Despesa[]
   metas             Meta[]
   botConexao        BotConexao?
+  botEtiqueta       Etiqueta?           @relation("BotSoEtiqueta", fields: [botEtiquetaId], references: [id], onDelete: NoAction)
   botMenus          BotMenu[]
   modelosMensagem   ModeloMensagem[]
   botSessoes        BotSessao[]
@@ -959,11 +964,45 @@ model Cliente {
 
   linksFicha LinkFicha[]
 
+  etiquetas ClienteEtiqueta[]
+
   fotos FotoCliente[]
 
   @@unique([contaId, telefone])
   @@index([contaId, nome])
   @@map("cliente")
+}
+
+/// Etiqueta de cliente (ADR 0028). O nome é único na conta sem diferenciar maiúsculas (índice na
+/// migração).
+model Etiqueta {
+  id       String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId  String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  nome     String
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta         Conta             @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  clientes      ClienteEtiqueta[]
+  unidadesDoBot Unidade[]         @relation("BotSoEtiqueta")
+  menus         BotMenu[]
+
+  @@map("etiqueta")
+}
+
+model ClienteEtiqueta {
+  clienteId  String   @map("cliente_id") @db.Uuid
+  etiquetaId String   @map("etiqueta_id") @db.Uuid
+  contaId    String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  criadoEm   DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta    Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  cliente  Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  etiqueta Etiqueta @relation(fields: [etiquetaId], references: [id], onDelete: Cascade)
+
+  @@id([clienteId, etiquetaId])
+  @@index([etiquetaId])
+  @@index([contaId])
+  @@map("cliente_etiqueta")
 }
 
 model NotaCliente {
@@ -1459,6 +1498,8 @@ model BotMenu {
   contaId        String        @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   /// Menu próprio da unidade (decisão do dono em 16/11/2026); nulo = o padrão da barbearia.
   unidadeId      String?       @map("unidade_id") @db.Uuid
+  /// Fluxo de quem tem a etiqueta (ADR 0028), da conta toda; nulo = o fluxo comum.
+  etiquetaId     String?       @map("etiqueta_id") @db.Uuid
   /// "whatsapp" ou "instagram" (o fluxo próprio do Direct, só da conta, sem unidade).
   canal          String        @default("whatsapp")
   status         StatusMenuBot
@@ -1471,6 +1512,8 @@ model BotMenu {
   conta        Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
   publicadoPor Usuario? @relation("BotMenuPublicadoPor", fields: [publicadoPorId], references: [id], onDelete: SetNull)
   unidade      Unidade? @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+
+  etiqueta Etiqueta? @relation(fields: [etiquetaId], references: [id], onDelete: Cascade)
 
   @@index([contaId, status])
   @@index([unidadeId, status])

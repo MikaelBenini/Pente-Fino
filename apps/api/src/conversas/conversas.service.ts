@@ -1,5 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { json, mensagensDoBot, origemDaConversa, type Prisma } from '@pente-fino/db';
+import {
+  json,
+  NOME_PADRAO_CLIENTE,
+  mensagensDoBot,
+  origemDaConversa,
+  type Prisma,
+} from '@pente-fino/db';
 import {
   dataLocal,
   descreverPedido,
@@ -109,11 +115,33 @@ export class ConversasService {
         },
         select: { unidadeId: true, botModo: true },
       });
+      // Bot só para uma etiqueta (ADR 0028): quem não a tem aparece marcado na lista.
+      const limitadas = new Map(
+        (
+          await tx.unidade.findMany({
+            where: { botEtiquetaId: { not: null } },
+            select: { id: true, botEtiqueta: { select: { id: true, nome: true } } },
+          })
+        ).map((u) => [u.id, u.botEtiqueta!]),
+      );
       const comInstagram = new Set(instagrams.map((c) => c.unidadeId));
       const botNoDirect = new Map(
         instagrams.map((c) => [c.unidadeId, temBot ? lerModoBotInstagram(c.botModo) : 'desligado']),
       );
       const sessoes = [...primeiro, ...recentes];
+      const marcados = new Set(
+        limitadas.size
+          ? (
+              await tx.clienteEtiqueta.findMany({
+                where: {
+                  etiquetaId: { in: [...limitadas.values()].map((e) => e.id) },
+                  clienteId: { in: sessoes.flatMap((s) => s.clienteId ?? []) },
+                },
+                select: { clienteId: true, etiquetaId: true },
+              })
+            ).map((x) => `${x.clienteId}:${x.etiquetaId}`)
+          : [],
+      );
       const ultimas = sessoes.length
         ? await tx.mensagem.findMany({
             where: {
@@ -312,6 +340,10 @@ export class ConversasService {
                   };
                 })()
               : null,
+          semEtiqueta: (() => {
+            const e = s.canal === 'whatsapp' ? limitadas.get(s.unidadeId) : undefined;
+            return e && !marcados.has(`${s.clienteId}:${e.id}`) ? e : null;
+          })(),
           clienteId: s.clienteId,
           cliente: s.cliente?.nome ?? null,
           situacao: s.atendenteDesde ? 'aguardando' : sessao.comAtendente ? 'atendimento' : 'bot',
@@ -521,6 +553,41 @@ export class ConversasService {
       await tx.mensagem.updateMany({
         where: { unidadeId: s.unidadeId, telefone: s.telefone },
         data: { clienteId },
+      });
+    });
+    return { ok: true };
+  }
+
+  /**
+   * Põe no contato a etiqueta que libera o bot da unidade (ADR 0028). Quem ainda não está em
+   * Clientes é cadastrado com o nome do WhatsApp.
+   */
+  async etiquetar(id: string): Promise<{ ok: true }> {
+    await this.banco.daConta(async (tx) => {
+      const s = await this.sessao(tx, id);
+      const u = await tx.unidade.findUnique({
+        where: { id: s.unidadeId },
+        select: { botEtiquetaId: true },
+      });
+      if (s.canal !== 'whatsapp' || !u?.botEtiquetaId)
+        throw Erros.conflito('O bot desta unidade responde a todos: não falta etiqueta.');
+      const clienteId =
+        s.clienteId ??
+        (await this.clienteNovo(
+          tx,
+          { nome: s.contatoNome ?? NOME_PADRAO_CLIENTE, telefone: s.telefone },
+          s.unidadeId,
+        ));
+      if (!s.clienteId) {
+        await tx.botSessao.update({ where: { id: s.id }, data: { clienteId } });
+        await tx.mensagem.updateMany({
+          where: { unidadeId: s.unidadeId, telefone: s.telefone, clienteId: null },
+          data: { clienteId },
+        });
+      }
+      await tx.clienteEtiqueta.createMany({
+        data: [{ clienteId, etiquetaId: u.botEtiquetaId }],
+        skipDuplicates: true,
       });
     });
     return { ok: true };

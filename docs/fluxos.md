@@ -101,6 +101,15 @@ atendente · bot pausado" em Conversas → alguém assume ou responde ("Em atend
 "Devolver ao bot". Responder pelo celular da barbearia também pausa o bot. Cada mudança fica no
 histórico do estado, com horário, origem e quem fez.
 
+## Bot no WhatsApp pessoal
+
+1. Em Bot → Conexão, o dono escolhe "Só quem tem a etiqueta Cliente" e toca em "Pôr em quem já foi
+   atendido".
+2. Quem tem a etiqueta é atendido pelo bot. Família e amigos não recebem nada, e a mensagem deles não
+   é guardada.
+3. Cliente novo aparece em Conversas com o nome e o número. "Cadastrar e pôr a etiqueta" libera o
+   bot a partir da próxima mensagem.
+
 ## Clube
 
 1. O dono cria planos (assinatura, combo, convênio) por unidade.

@@ -261,6 +261,12 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         recurso: 'bot',
       },
       {
+        nome: 'Só para quem você escolher',
+        texto:
+          'Usa o WhatsApp pessoal? O bot responde só a quem tem a etiqueta, e cada etiqueta pode ter um menu próprio.',
+        recurso: 'bot',
+      },
+      {
         nome: 'Conversas',
         texto:
           'Quem pediu atendente aparece primeiro, com o histórico do cliente no topo. Conversa parada volta ao bot sozinha.',

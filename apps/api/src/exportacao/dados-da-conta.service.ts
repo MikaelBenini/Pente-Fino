@@ -106,8 +106,21 @@ function planilhas(n: Nomes): Planilha[] {
     planilha({
       arquivo: 'clientes',
       conteudo: 'nome, telefone, e-mail e aniversário (as primeiras colunas servem para importar)',
-      colunas: ['nome', 'telefone', 'email', 'aniversario', 'origem', 'aceita_avisos', 'desde'],
-      buscar: (tx, p) => tx.cliente.findMany(p),
+      colunas: [
+        'nome',
+        'telefone',
+        'email',
+        'aniversario',
+        'origem',
+        'aceita_avisos',
+        'desde',
+        'etiquetas',
+      ],
+      buscar: (tx, p) =>
+        tx.cliente.findMany({
+          ...p,
+          include: { etiquetas: { select: { etiqueta: { select: { nome: true } } } } },
+        }),
       linha: (c) => [
         c.nome,
         fone(c.telefone),
@@ -116,6 +129,7 @@ function planilhas(n: Nomes): Planilha[] {
         c.origemLead,
         c.consentimentoMsg,
         momento(c.criadoEm),
+        c.etiquetas.map((e) => e.etiqueta.nome).join(', '),
       ],
     }),
     planilha({

@@ -24,6 +24,7 @@ import {
   type TurnoBot,
 } from './bot.js';
 import type { HistoricoNaConversa } from './cliente-na-conversa.js';
+import type { Etiqueta } from './etiquetas.js';
 import type { FluxoInstagram, ModoBotInstagram } from './instagram.js';
 
 const acao = z.enum(ACOES_BOT).nullable();
@@ -203,6 +204,8 @@ export const simularBotSchema = z.object({
   doAnuncio: z.boolean().default(false),
   /** "Como no Instagram" (ADR 0026, I3): sem o convite de avisos, foto e PDF como link. */
   canal: z.enum(['whatsapp', 'instagram']).default('whatsapp'),
+  /** Testar como quem tem esta etiqueta (o fluxo dela). */
+  etiquetaId: z.uuid({ error: 'Etiqueta inválida.' }).optional(),
 });
 export type SimularBotEntrada = z.input<typeof simularBotSchema>;
 export type SimularBotDados = z.output<typeof simularBotSchema>;
@@ -232,6 +235,8 @@ export interface UnidadeDoBot {
   } | null;
   /** Conta do Instagram conectada na unidade e quando o bot responde nela (ADR 0026, I3). */
   instagram: { usuario: string; conectado: boolean; botModo: ModoBotInstagram } | null;
+  /** O bot só responde a quem tem esta etiqueta (ADR 0028); nulo = a todos. */
+  soEtiqueta: Etiqueta | null;
 }
 
 /** Conexão do WhatsApp de uma unidade, como a tela Bot mostra. */
@@ -313,6 +318,11 @@ export interface ConversaResumo {
    * (desligado também quando o plano não tem o bot). Null no WhatsApp.
    */
   instagram: { podeResponder: boolean; motivo: string | null; botModo: ModoBotInstagram } | null;
+  /**
+   * O bot desta unidade só responde a quem tem esta etiqueta, e este contato não tem (ADR 0028).
+   * Nulo = o bot responde. Sem `clienteId`, a mensagem dele não foi guardada.
+   */
+  semEtiqueta: Etiqueta | null;
   clienteId: string | null;
   cliente: string | null;
   /**
@@ -431,6 +441,8 @@ export interface EscopoBot {
   mensagensProprias: TipoMensagemBot[];
   /** Editando o fluxo próprio do Instagram (só o menu; mensagens e horário são os do padrão). */
   canal?: 'instagram';
+  /** Editando o fluxo de uma etiqueta; `menuProprio` diz se ele já existe. */
+  etiquetaId?: string;
 }
 
 export interface AvisoDoBot {
@@ -448,6 +460,8 @@ export type EscopoBotEntrada = z.infer<typeof escopoBotSchema>;
 /** Rotas do menu: além da unidade, "instagram" é o fluxo próprio do Direct (da conta toda). */
 export const escopoMenuSchema = escopoBotSchema.extend({
   canal: z.enum(['instagram']).optional(),
+  /** Fluxo de quem tem a etiqueta (ADR 0028), da conta toda. */
+  etiquetaId: z.uuid({ error: 'Etiqueta inválida.' }).optional(),
 });
 export type EscopoMenuEntrada = z.infer<typeof escopoMenuSchema>;
 
@@ -468,7 +482,7 @@ export interface RespostaSimulacao {
 export interface DiagnosticoSimulacao {
   versao: 'rascunho' | 'publicado';
   /** Menu da própria unidade ou o padrão da barbearia. */
-  deQuem: 'unidade' | 'padrao' | 'instagram';
+  deQuem: 'unidade' | 'padrao' | 'instagram' | 'etiqueta';
   /** As opções do menu principal carregado, na ordem. */
   opcoes: string[];
   /** Pediu o rascunho e não havia (usou o publicado), ou o menu está sem opções. */

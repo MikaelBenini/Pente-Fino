@@ -122,6 +122,7 @@ import { ResultadosController } from './resultados/resultados.controller.js';
 import { RelatorioController, RelatorioService } from './resultados/relatorio.controller.js';
 import { EnvioRelatoriosService } from './resultados/envio-relatorios.service.js';
 import { ResultadosService } from './resultados/resultados.service.js';
+import { EtiquetasController } from './etiquetas/etiquetas.controller.js';
 import { ClientesController } from './clientes/clientes.controller.js';
 import { DadosClienteController } from './clientes/dados-cliente.controller.js';
 import { ComandasController } from './comandas/comandas.controller.js';
@@ -206,6 +207,7 @@ export class ComumModule {}
     ProfissionaisController,
     ProdutosController,
     ClientesController,
+    EtiquetasController,
     DadosClienteController,
     AgendaController,
     ComandasController,

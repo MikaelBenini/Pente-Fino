@@ -2,6 +2,7 @@
 // mensagem recebida e o envio das respostas. Usado pela API (simulador, webhook) e pelo worker.
 import { contaParada, temNaConta } from './assinatura.js';
 import {
+  atendeSemEtiqueta,
   type CampoGuardado,
   dataLocal,
   PALAVRAS_ASSISTENTE_IA,
@@ -163,7 +164,21 @@ export async function menuPublicado(
   tx: Tx,
   unidadeId: string | null = null,
   canal: 'whatsapp' | 'instagram' = 'whatsapp',
+  /** Quem está na conversa: com etiqueta que tem fluxo próprio, vale o dela (ADR 0028). */
+  clienteId: string | null = null,
 ) {
+  if (canal === 'whatsapp' && clienteId) {
+    const daEtiqueta = await tx.botMenu.findFirst({
+      where: {
+        status: 'publicado',
+        canal: 'whatsapp',
+        etiqueta: { clientes: { some: { clienteId } } },
+      },
+      // Mais de uma etiqueta com fluxo: vale a primeira em ordem alfabética (a tela avisa).
+      orderBy: { etiqueta: { nome: 'asc' } },
+    });
+    if (daEtiqueta) return daEtiqueta;
+  }
   if (canal === 'instagram') {
     const conta = await tx.conta.findFirst({ select: { instagramFluxo: true } });
     if (lerFluxoInstagram(conta?.instagramFluxo) === 'proprio') {
@@ -180,7 +195,7 @@ export async function menuPublicado(
     if (daUnidade) return daUnidade;
   }
   const atual = await tx.botMenu.findFirst({
-    where: { status: 'publicado', canal: 'whatsapp', unidadeId: null },
+    where: { status: 'publicado', canal: 'whatsapp', unidadeId: null, etiquetaId: null },
   });
   if (atual) return atual;
   return tx.botMenu.create({
@@ -882,6 +897,8 @@ export type ResultadoAtendimento =
   | { tipo: 'sem_conexao' }
   | { tipo: 'repetida' }
   | { tipo: 'sem_bot' }
+  /** O bot da unidade só responde a quem tem a etiqueta escolhida, e este número não tem. */
+  | { tipo: 'sem_etiqueta' }
   // Outro número conectado ao sistema (unidade sua ou de outra barbearia): o bot não responde.
   | { tipo: 'numero_do_sistema' }
   // Muitas respostas seguidas para o mesmo número: parou e passou para a equipe.
@@ -917,7 +934,7 @@ export type ResultadoAtendimento =
       paraIa?: { mensagemId: string };
     };
 
-const NOME_PADRAO_CLIENTE = 'Cliente do WhatsApp';
+export const NOME_PADRAO_CLIENTE = 'Cliente do WhatsApp';
 
 const repetida = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -927,6 +944,49 @@ const repetida = (e: unknown) =>
  * publicado, guarda a sessão e a escolha de avisos e grava as respostas para enviar.
  * A mesma mensagem entregue duas vezes (mesmo id) é descartada.
  */
+/** A etiqueta que limita o bot da unidade; nulo = responde a todos. */
+async function etiquetaDoBot(tx: Tx, unidadeId: string): Promise<string | null> {
+  const u = await tx.unidade.findUnique({
+    where: { id: unidadeId },
+    select: { botEtiquetaId: true },
+  });
+  return u?.botEtiquetaId ?? null;
+}
+
+const temEtiqueta = async (tx: Tx, clienteId: string, etiquetaId: string) =>
+  (await tx.clienteEtiqueta.count({ where: { clienteId, etiquetaId } })) > 0;
+
+/** Deixa o contato na lista de Conversas sem pôr ninguém para atender. */
+async function marcarSemEtiqueta(
+  tx: Tx,
+  d: {
+    unidadeId: string;
+    evento: Extract<EventoWhatsapp, { tipo: 'mensagem' }>;
+    agora: Date;
+    clienteId?: string;
+  },
+): Promise<void> {
+  const chave = { unidadeId: d.unidadeId, telefone: d.evento.telefone };
+  const salva = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+  const sessao = {
+    caminho: [],
+    erros: 0,
+    comAtendente: false,
+    ...((salva?.sessao ?? {}) as object),
+    ultimaEm: d.agora.toISOString(),
+  };
+  const contatoNome = d.evento.nome ?? salva?.contatoNome ?? null;
+  await tx.botSessao.upsert({
+    where: { unidadeId_telefone: chave },
+    create: { ...chave, clienteId: d.clienteId ?? null, contatoNome, sessao: json(sessao) },
+    update: {
+      ...(d.clienteId ? { clienteId: d.clienteId } : {}),
+      contatoNome,
+      sessao: json(sessao),
+    },
+  });
+}
+
 export async function atenderMensagem(
   prisma: PrismaClient,
   evento: Extract<EventoWhatsapp, { tipo: 'mensagem' }>,
@@ -1001,6 +1061,14 @@ export async function atenderMensagem(
           where: { telefone: { in: variantes } },
           orderBy: { criadoEm: 'asc' },
         });
+        // Bot só para uma etiqueta (ADR 0028): número pessoal usado no negócio. Quem não está em
+        // Clientes não vira cliente e a mensagem não é guardada; só o nome e o número aparecem em
+        // Conversas, para a equipe pôr a etiqueta.
+        const soEtiqueta = await etiquetaDoBot(tx, unidadeId);
+        if (soEtiqueta && !cliente) {
+          await marcarSemEtiqueta(tx, { unidadeId, evento, agora });
+          return { tipo: 'sem_etiqueta' } as const;
+        }
         const clienteNovo = !cliente;
         cliente ??= await tx.cliente.create({
           data: {
@@ -1046,6 +1114,20 @@ export async function atenderMensagem(
         const salva = await tx.botSessao.findUnique({
           where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
         });
+        // Cliente sem a etiqueta: a mensagem fica em Conversas e o bot não responde, salvo a
+        // resposta a algo que o sistema mandou (lembrete, oferta, pesquisa) e SAIR.
+        if (
+          soEtiqueta &&
+          !(await temEtiqueta(tx, cliente.id, soEtiqueta)) &&
+          !atendeSemEtiqueta(
+            (salva?.sessao as unknown as SessaoBot | undefined) ?? null,
+            evento.texto,
+            agora,
+          )
+        ) {
+          await marcarSemEtiqueta(tx, { unidadeId, evento, agora, clienteId: cliente.id });
+          return { tipo: 'sem_etiqueta' } as const;
+        }
         // Trava contra loop: muitas respostas do bot E muitas mensagens do número em poucos
         // minutos, contando só depois que o bot voltou (testes de 19/11/2026: a contagem antiga
         // pegava o teste de uma pessoa logo depois de "Devolver ao bot"). Para, e a conversa vai
@@ -1115,7 +1197,9 @@ export async function atenderMensagem(
         // Quando e em que horário (painel simples): fora da escolha do dono, o bot de sempre.
         const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
         if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
-        const publicado = lerMenu((await menuPublicado(tx, unidadeId)).menu);
+        const publicado = lerMenu(
+          (await menuPublicado(tx, unidadeId, 'whatsapp', cliente.id)).menu,
+        );
         const menu = agenda ? publicado : menuSemAgenda(publicado);
         // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
         const sessaoSalva = await pesquisaValida(
@@ -1910,7 +1994,7 @@ export function textoDoEco(t: string): string {
 export async function registrarMensagemPropria(
   prisma: PrismaClient,
   evento: Extract<EventoWhatsapp, { tipo: 'propria' }>,
-): Promise<'eco' | 'equipe' | 'sem_conexao'> {
+): Promise<'eco' | 'equipe' | 'sem_conexao' | 'sem_etiqueta'> {
   const conexao = await conexaoDaInstancia(prisma, evento.instancia);
   if (!conexao) return 'sem_conexao';
   const { contaId, unidadeId } = conexao;
@@ -1948,6 +2032,8 @@ export async function registrarMensagemPropria(
       orderBy: { criadoEm: 'asc' },
       select: { id: true },
     });
+    // Número pessoal com o bot só para uma etiqueta: conversa com quem não é cliente não é guardada.
+    if (!cliente && (await etiquetaDoBot(tx, unidadeId))) return 'sem_etiqueta';
     await tx.mensagem.create({
       data: {
         unidadeId,

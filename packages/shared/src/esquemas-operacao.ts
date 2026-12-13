@@ -1,4 +1,5 @@
 // Esquemas de entrada da operação (Etapa 6B): clientes, agenda, comanda e caixa.
+import type { Etiqueta } from './etiquetas.js';
 import { z } from 'zod';
 import { telefoneCanonico } from './whatsapp.js';
 import type { StatusComanda } from './comanda.js';
@@ -44,6 +45,7 @@ export const notaClienteSchema = z.object({
 export const buscaClientesSchema = z.object({
   busca: z.string().trim().max(80).optional(),
   pagina: z.coerce.number().int().min(1).max(500).default(1),
+  etiquetaId: z.uuid({ error: 'Etiqueta inválida.' }).optional(),
 });
 
 export interface ClienteResumo {
@@ -55,6 +57,7 @@ export interface ClienteResumo {
   aniversario: string | null;
   ultimaVisita: string | null;
   visitas: number;
+  etiquetas: Etiqueta[];
 }
 
 export interface ClienteDetalhe extends ClienteResumo {

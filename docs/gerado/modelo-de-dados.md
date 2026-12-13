@@ -2,14 +2,14 @@
 
 # Modelo de dados
 
-83 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+85 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
 | [Conta](#conta) | `conta` | 46 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
-| [Unidade](#unidade) | `unidade` | 29 | sim |  |
+| [Unidade](#unidade) | `unidade` | 30 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
 | [PapelUsuario](#papelusuario) | `papel_usuario` | 7 | sim | Unidade vazia = o papel vale em todas as unidades da conta. |
@@ -24,6 +24,8 @@
 | [PrecoServico](#precoservico) | `preco_servico` | 8 | sim |  |
 | [Produto](#produto) | `produto` | 11 | sim |  |
 | [Cliente](#cliente) | `cliente` | 16 | sim | Telefone em dígitos com DDI (5511999998888); único por conta quando informado. |
+| [Etiqueta](#etiqueta) | `etiqueta` | 4 | sim | Etiqueta de cliente (ADR 0028). O nome é único na conta sem diferenciar maiúsculas (índice na migração). |
+| [ClienteEtiqueta](#clienteetiqueta) | `cliente_etiqueta` | 4 | sim |  |
 | [NotaCliente](#notacliente) | `nota_cliente` | 8 | sim |  |
 | [Agendamento](#agendamento) | `agendamento` | 19 | sim | Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se sobrepõem (restrição de exclusão na migração "restricoes"). |
 | [Comanda](#comanda) | `comanda` | 20 | sim | Só comanda fechada entra em faturamento, comissão e indicadores. |
@@ -40,7 +42,7 @@
 | [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
 | [Mensagem](#mensagem) | `mensagem` | 19 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
-| [BotMenu](#botmenu) | `bot_menu` | 10 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
+| [BotMenu](#botmenu) | `bot_menu` | 11 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
 | [FaturaAssinatura](#faturaassinatura) | `fatura_assinatura` | 19 | sim | Faturas da assinatura do Pente Fino pela barbearia. A conta só lê; quem grava é o sistema (cobrança automática ou a administração). |
@@ -97,6 +99,7 @@
 ```mermaid
 erDiagram
   Conta ||--o{ Unidade : "conta"
+  Etiqueta |o--o{ Unidade : "botEtiqueta"
   Conta ||--o{ CalendarioUnidade : "conta"
   Unidade ||--o{ CalendarioUnidade : "unidade"
   Conta ||--o{ Usuario : "conta"
@@ -126,6 +129,10 @@ erDiagram
   Conta ||--o{ Produto : "conta"
   Conta ||--o{ Cliente : "conta"
   Unidade |o--o{ Cliente : "unidadeOrigem"
+  Conta ||--o{ Etiqueta : "conta"
+  Conta ||--o{ ClienteEtiqueta : "conta"
+  Cliente ||--o{ ClienteEtiqueta : "cliente"
+  Etiqueta ||--o{ ClienteEtiqueta : "etiqueta"
   Conta ||--o{ NotaCliente : "conta"
   Cliente ||--o{ NotaCliente : "cliente"
   Profissional |o--o{ NotaCliente : "profissional"
@@ -188,6 +195,7 @@ erDiagram
   Conta ||--o{ BotMenu : "conta"
   Usuario |o--o{ BotMenu : "publicadoPor"
   Unidade |o--o{ BotMenu : "unidade"
+  Etiqueta |o--o{ BotMenu : "etiqueta"
   Conta ||--o{ ModeloMensagem : "conta"
   Unidade |o--o{ ModeloMensagem : "unidade"
   Conta ||--o{ Avaliacao : "conta"
@@ -372,6 +380,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | auditorias | Auditoria[] | não | lista de Auditoria |
 | assistenteAlteracoes | AssistenteAlteracao[] | não | lista de AssistenteAlteracao |
 | botConexoes | BotConexao[] | não | lista de BotConexao |
+| etiquetas | Etiqueta[] | não | lista de Etiqueta |
+| clientesEtiquetas | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
 | botMenus | BotMenu[] | não | lista de BotMenu |
 | modelosMensagem | ModeloMensagem[] | não | lista de ModeloMensagem |
 | botSessoes | BotSessao[] | não | lista de BotSessao |
@@ -423,6 +433,7 @@ Tabela `unidade`.
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | nome | String | sim |  |
+| botEtiquetaId | String | não | O bot só responde a quem tem esta etiqueta (ADR 0028); nulo = a todos.; coluna `bot_etiqueta_id` |
 | endereco | String | não |  |
 | cidade | String | não | Cidade e UF (testes de 19/11/2026): o link do mapa leva o endereço completo. |
 | uf | String | não |  |
@@ -461,6 +472,7 @@ Tabela `unidade`.
 | despesas | Despesa[] | não | lista de Despesa |
 | metas | Meta[] | não | lista de Meta |
 | botConexao | BotConexao | não | relação com BotConexao |
+| botEtiqueta | Etiqueta | não | relação com Etiqueta |
 | botMenus | BotMenu[] | não | lista de BotMenu |
 | modelosMensagem | ModeloMensagem[] | não | lista de ModeloMensagem |
 | botSessoes | BotSessao[] | não | lista de BotSessao |
@@ -849,9 +861,41 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
 | fichas | FichaCliente[] | não | lista de FichaCliente |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
+| etiquetas | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
 | fotos | FotoCliente[] | não | lista de FotoCliente |
 
 Restrições: único (contaId, telefone) · índice (contaId, nome).
+
+### Etiqueta
+
+Tabela `etiqueta`. Etiqueta de cliente (ADR 0028). O nome é único na conta sem diferenciar maiúsculas (índice na migração).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| nome | String | sim |  |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| clientes | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
+| unidadesDoBot | Unidade[] | não | lista de Unidade |
+| menus | BotMenu[] | não | lista de BotMenu |
+
+### ClienteEtiqueta
+
+Tabela `cliente_etiqueta`.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| clienteId | String | sim | coluna `cliente_id` |
+| etiquetaId | String | sim | coluna `etiqueta_id` |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| cliente | Cliente | sim | relação com Cliente |
+| etiqueta | Etiqueta | sim | relação com Etiqueta |
+
+Restrições: índice (etiquetaId) · índice (contaId).
 
 ### NotaCliente
 
@@ -1291,6 +1335,7 @@ Tabela `bot_menu`. Versões do menu do bot (sem IA). Uma em rascunho e uma publi
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | unidadeId | String | não | Menu próprio da unidade (decisão do dono em 16/11/2026); nulo = o padrão da barbearia.; coluna `unidade_id` |
+| etiquetaId | String | não | Fluxo de quem tem a etiqueta (ADR 0028), da conta toda; nulo = o fluxo comum.; coluna `etiqueta_id` |
 | canal | String | sim | "whatsapp" ou "instagram" (o fluxo próprio do Direct, só da conta, sem unidade).; padrão "whatsapp" |
 | status | StatusMenuBot | sim | enum StatusMenuBot |
 | menu | Json | sim |  |
@@ -1301,6 +1346,7 @@ Tabela `bot_menu`. Versões do menu do bot (sem IA). Uma em rascunho e uma publi
 | conta | Conta | sim | relação com Conta |
 | publicadoPor | Usuario | não | relação com Usuario |
 | unidade | Unidade | não | relação com Unidade |
+| etiqueta | Etiqueta | não | relação com Etiqueta |
 
 Restrições: índice (contaId, status) · índice (unidadeId, status).
 
