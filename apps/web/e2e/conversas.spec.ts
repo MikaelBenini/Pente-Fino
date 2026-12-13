@@ -124,3 +124,36 @@ test('recepção assume uma conversa do bot e devolve; avisos ligam e desligam n
   // A demonstração não tem WhatsApp conectado: o selo diz a verdade (painel A6).
   await expect(conversa.getByText('Bot parado: WhatsApp desconectado')).toBeVisible();
 });
+
+// 13/12/2026: no Direct, o botão só existe com o bot ligado no Instagram.
+for (const botModo of ['sempre', 'desligado'] as const)
+  test(`Direct com o bot ${botModo}: devolver ao bot ${botModo === 'sempre' ? 'aparece' : 'não aparece'}`, async ({
+    page,
+  }) => {
+    await entrar(page, 'recepcao.centro@demo.pentefino.dev');
+    await page.route(/\/api\/conversas(\?.*)?$/, async (rota) => {
+      const resposta = await rota.fetch();
+      const lista = await resposta.json();
+      const c = {
+        ...lista.conversas[0],
+        canal: 'instagram',
+        contatoNome: 'cliente.teste',
+        conectado: true,
+        situacao: 'atendimento',
+        aguardandoDesde: null,
+        instagram: { podeResponder: true, motivo: null, botModo },
+      };
+      await rota.fulfill({
+        response: resposta,
+        json: { ...lista, instagram: true, aguardando: 0, conversas: [c] },
+      });
+    });
+    await page.goto('/conversas');
+    await page.getByRole('region', { name: 'Recentes' }).getByRole('button').first().click();
+    const conversa = page.getByRole('region', { name: /^Conversa com / });
+    await expect(conversa.getByLabel('Responder')).toBeEnabled();
+    const devolver = conversa.getByRole('button', { name: 'Devolver ao bot' });
+    if (botModo === 'desligado') return expect(devolver).toHaveCount(0);
+    await devolver.click();
+    await expect(page.getByRole('dialog')).toContainText('o cliente não recebe aviso');
+  });

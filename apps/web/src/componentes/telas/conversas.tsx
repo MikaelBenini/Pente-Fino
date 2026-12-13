@@ -139,10 +139,12 @@ function FichaSituacao({ c }: { c: ConversaResumo }) {
     );
   if (c.situacao === 'atendimento') return <Ficha tom="acao">{ROTULO_SITUACAO.atendimento}</Ficha>;
   if (c.canal === 'instagram')
-    return c.conectado ? (
+    return !c.conectado ? (
+      <Ficha tom="perigo">Instagram desconectado</Ficha>
+    ) : c.instagram?.botModo === 'desligado' ? (
       <Ficha tom="neutro">Sem bot no Instagram: a equipe responde</Ficha>
     ) : (
-      <Ficha tom="perigo">Instagram desconectado</Ficha>
+      <Ficha tom="neutro">{ROTULO_SITUACAO.bot}</Ficha>
     );
   // O selo segue a conexão real da unidade: desconectado, o bot não responde ninguém.
   if (!c.conectado) return <Ficha tom="perigo">Bot parado: WhatsApp desconectado</Ficha>;
@@ -489,6 +491,9 @@ function Conversa({
     [chaveConversas],
   );
   const instagram = c.canal === 'instagram';
+  const botNoDirect = c.instagram?.botModo ?? 'desligado';
+  const temBot = !instagram || (c.conectado && botNoDirect !== 'desligado');
+  const soForaDoHorario = instagram && botNoDirect === 'fora_do_horario';
   // Regras da Meta (ADR 0026): a equipe só responde até 24 horas da última mensagem do cliente.
   const janelaFechada = instagram && c.instagram?.podeResponder === false;
   const podeEscrever = conectado && !janelaFechada;
@@ -588,7 +593,7 @@ function Conversa({
               <Hand aria-hidden className="size-4" /> Assumir conversa
             </Botao>
           )}
-          {c.situacao !== 'bot' && !instagram && (
+          {c.situacao !== 'bot' && temBot && (
             <Botao variante="secundario" onClick={() => setDevolver(true)}>
               <Bot aria-hidden className="size-4" /> Devolver ao bot
             </Botao>
@@ -599,7 +604,11 @@ function Conversa({
         <Aviso tom={gravado === 'bot' ? 'sucesso' : 'aviso'}>
           Estado gravado agora: {ROTULO_SITUACAO[gravado]}.
           {gravado === 'bot' &&
-            ' A próxima mensagem do cliente já é respondida pelo bot (AGENDAR, por exemplo).'}
+            (soForaDoHorario
+              ? ' O bot responde a próxima mensagem que chegar fora do horário.'
+              : instagram
+                ? ' A próxima mensagem do cliente já é respondida pelo bot.'
+                : ' A próxima mensagem do cliente já é respondida pelo bot (AGENDAR, por exemplo).')}
         </Aviso>
       )}
       <Estado consulta={mensagens}>
@@ -663,7 +672,7 @@ function Conversa({
           dica={
             instagram
               ? conectado
-                ? 'Pelo Direct do Instagram. A Meta deixa responder até 24 horas depois da última mensagem do cliente. Ctrl + Enter envia.'
+                ? `Pelo Direct do Instagram. A Meta deixa responder até 24 horas depois da última mensagem do cliente.${temBot ? ' Ao responder, o bot para de falar com este cliente até você devolver.' : ''} Ctrl + Enter envia.`
                 : 'O Instagram desta unidade está desconectado: a resposta não sairia.'
               : conectado
                 ? 'Ao responder, o bot para de falar com este cliente até você devolver (ou a conversa ficar parada no tempo escolhido em Bot). Ctrl + Enter envia.'
@@ -690,7 +699,13 @@ function Conversa({
       <ModalConfirmacao
         aberto={devolver}
         titulo="Devolver a conversa ao bot?"
-        descricao="O cliente recebe a mensagem de encerramento e o bot volta a responder na hora, mesmo que ele mande AGENDAR antes de a mensagem chegar."
+        descricao={
+          soForaDoHorario
+            ? 'No Instagram, o bot está ligado só fora do horário: com a unidade aberta, a próxima mensagem volta para a equipe. O cliente não recebe aviso.'
+            : instagram
+              ? 'O bot responde a partir da próxima mensagem do cliente. No Instagram, o cliente não recebe aviso.'
+              : 'O cliente recebe a mensagem de encerramento e o bot volta a responder na hora, mesmo que ele mande AGENDAR antes de a mensagem chegar.'
+        }
         textoConfirmar="Devolver ao bot"
         carregando={devolverAoBot.isPending}
         onCancelar={() => setDevolver(false)}

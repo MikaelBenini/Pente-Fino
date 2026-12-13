@@ -15,6 +15,7 @@ import {
   lerMenu,
   menuPublicado,
 } from '../src/index.js';
+import { partirTextoInstagram } from '@pente-fino/shared';
 
 const envDaRaiz = new URL('../../../.env', import.meta.url);
 if (existsSync(envDaRaiz)) process.loadEnvFile(envDaRaiz);
@@ -90,6 +91,7 @@ describe('Direct que chega', () => {
     const r = await chega(mensagem('111', 'Oi, tem horário sábado?'));
     expect(r).toEqual({
       novas: 1,
+      repetidas: 0,
       semNome: [{ sessaoId: expect.any(String), contato: '111' }],
       saidas: [],
       paraIa: [],
@@ -130,6 +132,18 @@ describe('Direct que chega', () => {
       tx.mensagem.count({ where: { unidadeId, telefone: 'ig:222', direcao: 'saida' } }),
     );
     expect(saidas).toBe(1);
+  });
+
+  it('o eco vem com outro id e em partes: não vira resposta da equipe nem repete', async () => {
+    await chega(mensagem('223', 'Oi'));
+    const longa = await resposta('223', `${'palavra '.repeat(200)}fim`);
+    await registrarEnvioDirect(prisma, conta, longa.id, { idExterno: `envio.${ig}` }, agora);
+    await chega(...partirTextoInstagram(longa.texto).map((t) => mensagem('223', t, { eco: true })));
+    const saidas = await naMinhaConta((tx) =>
+      tx.mensagem.count({ where: { unidadeId, telefone: 'ig:223', direcao: 'saida' } }),
+    );
+    expect(saidas).toBe(1);
+    expect((await sessao('223')).sessao).toMatchObject({ comAtendente: false });
   });
 });
 

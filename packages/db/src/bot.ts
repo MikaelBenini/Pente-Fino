@@ -1888,7 +1888,7 @@ export async function encerrarEsperaDoAtendente(
  * Janela em que uma mensagem igual que o bot mandou ainda pode ser o eco dela. A fila espaça as
  * respostas: com várias na frente, o eco pode chegar alguns minutos depois de gravada.
  */
-const JANELA_ECO_MS = 15 * 60_000;
+export const JANELA_ECO_MS = 15 * 60_000;
 
 /** Texto comparável do eco: sem diferença de fim de linha, espaços nas pontas ou em sequência. */
 export function textoDoEco(t: string): string {

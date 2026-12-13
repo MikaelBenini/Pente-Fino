@@ -51,6 +51,23 @@ describe('mensagens do Direct', () => {
     message,
     ...extra,
   });
+  it('ids longos da Meta, iguais no começo, continuam diferentes (13/12/2026)', () => {
+    const mid = (fim: string) => `${'aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlE'.repeat(5)}${fim}`;
+    const corpo = {
+      object: 'instagram',
+      entry: [
+        {
+          id: '178',
+          messaging: [
+            evento({ mid: mid('A'), text: 'Oi' }),
+            evento({ mid: mid('B'), text: 'Tem horário?' }),
+          ],
+        },
+      ],
+    };
+    expect(lerWebhookInstagram(corpo, agora).map((m) => m.idExterno)).toEqual([mid('A'), mid('B')]);
+  });
+
   it('formato messaging[]: texto, mídia e eco', () => {
     const corpo = {
       object: 'instagram',
