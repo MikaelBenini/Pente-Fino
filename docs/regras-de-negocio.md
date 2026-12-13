@@ -174,6 +174,10 @@ Função "Turmas" (padrão da academia). ADR 0019.
   **plano de acesso em dia** (`conferirPlanoDoAluno`); sem ele, o aluno vê as aulas e o motivo. O
   **balcão** reserva para qualquer um e mais à frente (aula experimental). Cancelar devolve a vaga;
   o aluno cancela a própria reserva até a aula começar.
+- **Pelo bot** (ação "Reservar vaga na turma", `passoDasAulas`): as regras do link, na conversa: dia,
+  aula e pronto; escolher a aula em que já tem vaga oferece cancelar. Sem o plano em dia, o bot
+  mostra a grade e o motivo. Dois alunos na última vaga: a turma fica travada durante a reserva
+  (`reservarVagaNaTurma`), e só um fica com ela.
 - **Lista de presença:** no dia da aula (ou depois), o balcão marca "Veio" ou "Faltou". Presença da
   turma = presentes ÷ (presentes + faltas) nos últimos 30 dias (`presencaDaTurma`).
   **(E16)** Turma de 2 vagas: a 1ª reserva deixa 1 vaga; com 2, está lotada; 2 presentes e 1 falta

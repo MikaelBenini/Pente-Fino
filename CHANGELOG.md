@@ -10,6 +10,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Novo (13/12/2026)
 
 - **Baixar meus dados:** em Configurações, o dono baixa um arquivo com uma planilha por assunto (clientes, agenda, comandas, pagamentos, despesas, clube, pacotes, avaliações e o resto). Funciona também com a conta cancelada, dentro dos 90 dias.
+- **A página de agendamento vira um app no celular do cliente**, com o nome e a logo do negócio, sem loja. Ela mostra os horários que o cliente marcou por aquele aparelho, para ver, remarcar ou cancelar.
+- **Reservar a vaga da turma pelo WhatsApp:** nova opção do menu do bot (com a função Turmas ligada): o aluno vê as aulas dos próximos 7 dias, reserva e cancela pela conversa.
 - **Ajuda: botão de agendar no Google e no Maps**, o passo a passo para pôr o link no Perfil da Empresa.
 
 ### Corrigido (13/12/2026)

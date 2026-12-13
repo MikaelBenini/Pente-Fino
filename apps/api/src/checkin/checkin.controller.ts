@@ -11,10 +11,9 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { assinarQrCheckin, checkinsDoCiclo, type Transacao } from '@pente-fino/db';
+import { assinarQrCheckin, conferirPlanoDoAluno, type Transacao } from '@pente-fino/db';
 import {
   checkinSchema,
-  conferirCheckin,
   dataLocal,
   formatarHora,
   frequenciaDoAluno,
@@ -22,7 +21,6 @@ import {
   TEXTO_SEM_CHECKIN,
   type CheckinDetalhe,
   type CheckinEntrada,
-  type ConferenciaCheckin,
   type DataISO,
   type FrequenciaDoAluno,
   type ResultadoCheckin,
@@ -75,34 +73,6 @@ function detalhe(c: {
     plano: c.adesao?.itemClube.nome ?? null,
     liberadoMotivo: c.liberadoMotivo,
   };
-}
-
-/** Confere o plano de acesso do aluno na unidade (usado no check-in e na reserva pelo link). */
-export async function conferirPlanoDoAluno(
-  tx: Transacao,
-  clienteId: string,
-  unidadeId: string,
-  hoje: DataISO,
-): Promise<ConferenciaCheckin> {
-  // O clube guarda um plano ativo por cliente; os vencidos ainda explicam o motivo.
-  const adesoes = await tx.adesaoClube.findMany({
-    where: { clienteId, status: { not: 'cancelada' }, itemClube: { tipo: 'acesso', unidadeId } },
-    orderBy: { vencimento: 'desc' },
-    include: { itemClube: { select: { limiteUsoMes: true } } },
-  });
-  const paraConferir = [];
-  for (const a of adesoes) {
-    const vencimento = dataTexto(a.vencimento) as DataISO;
-    paraConferir.push({
-      id: a.id,
-      status: a.status,
-      vencimento,
-      limite: a.itemClube.limiteUsoMes,
-      usadas: await checkinsDoCiclo(tx, a.id, vencimento),
-    });
-  }
-  const conta = await tx.conta.findFirstOrThrow({ select: { checkinCarenciaDias: true } });
-  return conferirCheckin(paraConferir, hoje, conta.checkinCarenciaDias);
 }
 
 /**

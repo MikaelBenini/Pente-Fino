@@ -76,3 +76,4 @@ export * from './mentoria.js';
 export * from './instagram.js';
 export * from './instagram-postagens.js';
 export * from './instagram-exclusao.js';
+export * from './turmas.js';

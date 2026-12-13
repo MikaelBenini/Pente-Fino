@@ -3,13 +3,17 @@
 // acesso em dia (sem ele, vê as aulas e o motivo). Sem login.
 import { Controller, HttpCode, HttpStatus, Inject, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { lerQrCheckin, type Transacao } from '@pente-fino/db';
+import {
+  aulasParaReservar,
+  conferirPlanoDoAluno,
+  lerQrCheckin,
+  type Transacao,
+} from '@pente-fino/db';
 import {
   aulasDoLinkSchema,
   cancelarDoLinkSchema,
   dataLocal,
   formatarHora,
-  proximasAulas,
   reservaDoLinkSchema,
   telefoneCanonico,
   TEXTO_SEM_CHECKIN,
@@ -21,10 +25,8 @@ import { z } from 'zod';
 import { LimiteAutenticacao, Publico } from '../auth/decoradores.js';
 import { BancoService } from '../comum/banco.service.js';
 import { ErroApp, Erros } from '../comum/erros.js';
-import { data } from '../comum/escopo.js';
 import { Corpo, PipeZod } from '../comum/validacao.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
-import { conferirPlanoDoAluno } from '../checkin/checkin.controller.js';
 import { exigirFuncaoTurmas, reservarVaga } from './turmas.controller.js';
 
 const tokenParam = new PipeZod(z.string().regex(/^[A-Za-z0-9_-]{60,70}$/, 'Link inválido.'));
@@ -85,46 +87,15 @@ export class TurmasPublicoController {
       const aluno = await this.aluno(tx, d.telefone);
       const agora = new Date();
       const hoje = dataLocal(agora) as DataISO;
-      const hora = formatarHora(agora);
       const plano = await conferirPlanoDoAluno(tx, aluno.id, unidadeId, hoje);
-      const turmas = await tx.turma.findMany({
-        where: { unidadeId, ativa: true },
-        include: { profissional: { select: { usuario: { select: { nome: true } } } } },
-      });
-      const dias = [...new Set(turmas.flatMap((t) => proximasAulas(t, hoje)))];
-      const reservas = await tx.reservaTurma.findMany({
-        where: {
-          turmaId: { in: turmas.map((t) => t.id) },
-          dia: { in: dias.map(data) },
-          status: { not: 'cancelada' },
-        },
-        select: { id: true, turmaId: true, dia: true, clienteId: true },
-      });
       const conta = await tx.conta.findUniqueOrThrow({
         where: { id: contaId },
         select: { nome: true },
       });
-      const aulas = turmas
-        .flatMap((t) =>
-          proximasAulas(t, hoje)
-            .filter((dia) => dia > hoje || t.horaInicio > hora)
-            .map((dia) => {
-              const daAula = reservas.filter(
-                (r) => r.turmaId === t.id && r.dia.toISOString().slice(0, 10) === dia,
-              );
-              return {
-                turmaId: t.id,
-                nome: t.nome,
-                instrutor: t.profissional?.usuario.nome.split(' ')[0] ?? null,
-                dia,
-                horaInicio: t.horaInicio,
-                duracaoMin: t.duracaoMin,
-                restam: Math.max(0, t.vagas - daAula.length),
-                minhaReservaId: daAula.find((r) => r.clienteId === aluno.id)?.id ?? null,
-              };
-            }),
-        )
-        .sort((a, b) => (a.dia + a.horaInicio).localeCompare(b.dia + b.horaInicio));
+      const aulas = (await aulasParaReservar(tx, unidadeId, aluno.id, agora)).map((a) => ({
+        ...a,
+        dia: a.dia as DataISO,
+      }));
       return {
         negocio: conta.nome,
         unidade: u.nome,

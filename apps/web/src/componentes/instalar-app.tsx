@@ -15,7 +15,7 @@ const lerDispensado = () => {
 };
 
 /** Passo a passo do Safari no iPhone (lá não existe o botão de instalar). */
-function PassosIphone() {
+export function PassosIphone() {
   return (
     <ol className="flex flex-col gap-2 text-sm text-tinta-suave">
       <li className="flex items-center gap-2">
@@ -36,10 +36,16 @@ function PassosIphone() {
   );
 }
 
-function Resultado({ r }: { r: ReturnType<typeof useInstalarApp>['resultado'] }) {
+export function ResultadoInstalar({
+  r,
+  nome = 'o Pente Fino',
+}: {
+  r: ReturnType<typeof useInstalarApp>['resultado'];
+  nome?: string;
+}) {
   if (!r) return null;
   const texto = {
-    instalado: 'Pronto: o Pente Fino está na tela do celular.',
+    instalado: `Pronto: ${nome} está na tela do celular.`,
     cancelado: 'Instalação cancelada. Dá para tentar de novo quando quiser.',
     erro: 'Não deu para instalar agora. Use o menu do navegador: "Instalar app" ou "Adicionar à tela inicial".',
   }[r];
@@ -80,7 +86,7 @@ export function InstalarApp() {
             )}
           </>
         )}
-        <Resultado r={resultado} />
+        <ResultadoInstalar r={resultado} />
       </div>
     </section>
   );
@@ -126,7 +132,7 @@ export function ConviteInstalar() {
       ) : (
         <PassosIphone />
       )}
-      <Resultado r={resultado} />
+      <ResultadoInstalar r={resultado} />
       <button
         type="button"
         onClick={fechar}

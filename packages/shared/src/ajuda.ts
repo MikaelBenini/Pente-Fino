@@ -185,6 +185,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'O cliente escolhe serviço, [[profissional]] e horário. O horário entra na agenda com a comanda pronta.',
       'Se não fizer questão de alguém, o cliente escolhe "Sem preferência": vê os horários de todos que fazem o serviço naquela unidade e fica com quem estiver livre, de preferência quem tem menos horários no dia.',
       'Em Configurações → Link e agendamento, ajuste antecedência mínima, até quantos dias à frente e os intervalos.',
+      'No celular, o cliente pode deixar a página na tela como um app, com o nome e a logo [[da estabelecimento]]: o convite aparece no fim da página. Ela mostra os horários marcados por aquele aparelho.',
     ],
   },
   {
@@ -353,6 +354,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Em Turmas, toque em "Nova turma": nome, dias com aula, horário, duração e vagas.',
       'O balcão reserva para qualquer aluno em "Reservar vaga" e tira com "Tirar". A vaga é o total menos as reservas não canceladas do dia.',
       'Use "Copiar link para os alunos": pelo link, o aluno reserva com o telefone, se o plano estiver em dia, e desiste em "Cancelar". Turma cheia aparece como "Lotada".',
+      'Para o aluno reservar pelo WhatsApp, em Bot → Menu crie uma opção e escolha "Reservar vaga na turma". Valem as mesmas regras do link.',
     ],
     dica: 'Aparece com a função Turmas ligada.',
   },

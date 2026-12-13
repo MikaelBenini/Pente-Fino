@@ -76,10 +76,61 @@ test('cliente agenda pelo link público, sem login', async ({ page }) => {
   await page.getByRole('group', { name: 'Horários livres' }).getByRole('button').last().click();
   await page.getByRole('button', { name: /^Remarcar para \d{2}:\d{2}$/ }).click();
   await expect(page.getByText('Pronto, horário remarcado.')).toBeVisible();
+  // "App" do negócio: a página mostra o horário marcado por este aparelho, sem login.
+  const doHorario = page.url();
+  await page.goto('/b/demo-centro');
+  const meus = page.getByRole('region', { name: 'Seu horário' });
+  await expect(meus.getByRole('link', { name: /Corte com/ })).toHaveAttribute(
+    'href',
+    new URL(doHorario).pathname + new URL(doHorario).search,
+  );
+  await page.goto(doHorario);
   await page.getByRole('button', { name: 'Cancelar horário' }).click();
   await page.getByRole('button', { name: 'Sim, cancelar' }).click();
   await expect(page.getByRole('heading', { name: 'Horário cancelado' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remarcar' })).toHaveCount(0);
+  await page.goto('/b/demo-centro');
+  await expect(page.getByLabel(/^Corte · 30 min$/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Seu horário' })).toHaveCount(0);
+});
+
+test('a página do negócio instala com o nome e o ícone dele, não os do Pente Fino', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/b/demo-centro');
+  const manifestos = page.locator('link[rel="manifest"]');
+  await expect(manifestos).toHaveCount(1);
+  await expect(manifestos).toHaveAttribute('href', '/b/demo-centro/app');
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+    'href',
+    /\/b\/demo-centro\/icone\/180$/,
+  );
+  const m = await request.get('/b/demo-centro/app');
+  expect(m.headers()['content-type']).toContain('application/manifest+json');
+  const manifesto = (await m.json()) as {
+    name: string;
+    start_url: string;
+    icons: { src: string; sizes: string }[];
+  };
+  expect(manifesto).toMatchObject({
+    name: expect.stringMatching(/^Barbearia Pente Fino/),
+    start_url: '/b/demo-centro',
+  });
+  for (const i of manifesto.icons) {
+    const r = await request.get(i.src);
+    expect(r.headers()['content-type']).toBe('image/png');
+    const png = await r.body();
+    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(i.sizes);
+  }
+  expect((await request.get('/b/demo-centro/icone/99')).status()).toBe(404);
+  expect((await request.get('/b/nao-existe-aqui/app')).status()).toBe(404);
+  // O painel segue com o app do Pente Fino.
+  await page.goto('/entrar');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    'href',
+    /manifest\.webmanifest/,
+  );
 });
 
 test('cliente troca de unidade no meio do agendamento sem perder o que fez', async ({ page }) => {

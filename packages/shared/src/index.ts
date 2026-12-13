@@ -102,6 +102,7 @@ export * from './origem-cadastro.js';
 export * from './pacotes.js';
 export * from './checkin.js';
 export * from './turmas.js';
+export * from './turmas-bot.js';
 export * from './ia.js';
 export * from './ficha-ia.js';
 export * from './assistente-painel.js';

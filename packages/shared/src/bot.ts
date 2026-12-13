@@ -3,6 +3,7 @@
 // de verdade passam pelo mesmo `responder`.
 import type { AgendaNaConversa } from './agendar-bot.js';
 import { lerNota } from './avaliacao.js';
+import type { AulasNaConversa } from './turmas-bot.js';
 import { textoClubeNoBot, type ClubeNoBot } from './clube.js';
 import { formatarMoeda } from './formatacao.js';
 import { pedidoDeFoto, perguntaDePreco, servicosCitados } from './pedido-bot.js';
@@ -19,6 +20,7 @@ export const ACOES_BOT = [
   'falar_com_atendente',
   'voltar_menu',
   'ver_clube',
+  'ver_aulas',
 ] as const;
 export type AcaoBot = (typeof ACOES_BOT)[number];
 
@@ -30,6 +32,7 @@ export const NOME_ACAO_BOT: Readonly<Record<AcaoBot, string>> = {
   falar_com_atendente: 'Passar para um atendente',
   voltar_menu: 'Voltar ao menu',
   ver_clube: 'Clube: os planos, e para o assinante o que resta no mês',
+  ver_aulas: 'Aulas: reservar ou cancelar a vaga numa turma',
 };
 
 /** Arquivo que sai junto da resposta da opção (ADR 0025, etapa 3): foto (JPEG) ou PDF. */
@@ -754,6 +757,8 @@ export interface SessaoBot {
   pesquisa?: { avaliacaoId: string; passo: PassoPesquisa; erros?: number };
   /** Agendamento pela conversa em andamento (Etapa 11). */
   agenda?: AgendaNaConversa;
+  /** Reserva de vaga em turma pela conversa, em andamento (Fase 1c, A4b). */
+  aulas?: AulasNaConversa;
   /** "Perguntar e guardar" em andamento: a próxima resposta vale para esta pergunta. */
   pergunta?: { opcaoId: string; campo: CampoGuardado; rotulo: string; erros?: number };
   /** Lembrete enviado: a próxima resposta 1/2/3 vale para este horário. */
@@ -1278,6 +1283,9 @@ export function responder(
           ],
           { acao },
         );
+      case 'ver_aulas':
+        // Quem chamou mostra os dias e as vagas (passoDasAulas).
+        return resultado([...abertura, corpo], { acao });
       case 'ver_precos': {
         // Lista do dono (16/11): perguntou de um serviço só, responde só ele e oferece marcar.
         const direto = respostaDoItem(texto, ctx.precos, podeMarcar);

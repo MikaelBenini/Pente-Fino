@@ -13,17 +13,19 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { assinarQrCheckin, type Transacao } from '@pente-fino/db';
 import {
-  conferirReserva,
+  assinarQrCheckin,
+  ErroReserva,
+  reservarVagaNaTurma,
+  temFuncaoTurmas,
+  type Transacao,
+} from '@pente-fino/db';
+import {
   dataLocal,
   diaDaSemana,
-  formatarHora,
-  funcoesDaConta,
   presencaDaTurma,
   presencaSchema,
   reservaSchema,
-  TEXTO_SEM_RESERVA,
   turmaSchema,
   type AulaDoDia,
   type DataISO,
@@ -48,12 +50,7 @@ const consultaAulas = z.object({ unidadeId: z.uuid(), dia: z.iso.date().optional
 
 /** A função "Turmas" precisa estar ligada (padrão da academia). */
 export async function exigirFuncaoTurmas(tx: Transacao): Promise<void> {
-  const conta = await tx.conta.findFirst({ select: { segmento: true, funcoes: true } });
-  const ligadas = funcoesDaConta(
-    conta?.segmento,
-    Array.isArray(conta?.funcoes) ? (conta.funcoes as string[]) : null,
-  );
-  if (!ligadas.includes('turmas'))
+  if (!(await temFuncaoTurmas(tx)))
     throw Erros.requisicaoInvalida(
       'funcao_desligada',
       'As turmas estão desligadas. Ligue em Configurações → Funções.',
@@ -107,42 +104,11 @@ export async function reservarVaga(
   criadoPorId: string | null,
 ): Promise<{ id: string; restam: number }> {
   await exigirFuncaoTurmas(tx);
-  const turma = await tx.turma.findUnique({ where: { id: d.turmaId } });
-  if (!turma) throw Erros.naoEncontrado('Turma não encontrada.');
-  const agora = new Date();
-  const existente = await tx.reservaTurma.findUnique({
-    where: {
-      turmaId_clienteId_dia: { turmaId: d.turmaId, clienteId: d.clienteId, dia: data(d.dia) },
-    },
+  return reservarVagaNaTurma(tx, d, origem, criadoPorId).catch((e: unknown) => {
+    if (!(e instanceof ErroReserva)) throw e;
+    if (e.motivo === 'turma_nao_encontrada') throw Erros.naoEncontrado(e.message);
+    throw new ErroApp(HttpStatus.CONFLICT, e.motivo, e.message);
   });
-  const ocupadas = await tx.reservaTurma.count({
-    where: { turmaId: d.turmaId, dia: data(d.dia), status: { not: 'cancelada' } },
-  });
-  const r = conferirReserva({
-    turma,
-    dia: d.dia as DataISO,
-    hoje: dataLocal(agora) as DataISO,
-    horaAgora: formatarHora(agora),
-    ocupadas,
-    jaReservou: !!existente && existente.status !== 'cancelada',
-    balcao: origem === 'recepcao',
-  });
-  if (!r.ok) throw new ErroApp(HttpStatus.CONFLICT, r.motivo, TEXTO_SEM_RESERVA[r.motivo]);
-  const reserva = existente
-    ? await tx.reservaTurma.update({
-        where: { id: existente.id },
-        data: { status: 'reservada', origem, criadoPorId },
-      })
-    : await tx.reservaTurma.create({
-        data: {
-          turmaId: d.turmaId,
-          clienteId: d.clienteId,
-          dia: data(d.dia),
-          origem,
-          criadoPorId,
-        },
-      });
-  return { id: reserva.id, restam: r.restam };
 }
 
 @ApiTags('Turmas')

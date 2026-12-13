@@ -2,6 +2,7 @@ import 'server-only';
 import type { PreviaDoLink } from '@pente-fino/shared';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
+import { iniciaisDoNegocio } from '../iniciais';
 import { urlDaApi } from './sessao';
 
 // Prévia do link (pedido do dono em 20/11/2026): a imagem que o WhatsApp, o Instagram e o Facebook
@@ -120,5 +121,49 @@ export async function imagemDaPrevia(d: {
       </div>
     </div>,
     TAMANHO_PREVIA,
+  );
+}
+
+/**
+ * Ícone do negócio na tela do celular. O conteúdo fica nos 60% do meio: o Android recorta as
+ * bordas em círculo ou gota.
+ */
+export async function iconeDoNegocio(d: {
+  previa: PreviaDoLink | null;
+  nome: string;
+  lado: number;
+}): Promise<ImageResponse> {
+  const logo = await fotoComoDado(d.previa?.logo ?? null, 320);
+  const cor = d.previa?.cor ?? '#C8A55C';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16) / 255);
+  const claro = 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.45;
+  const meio = Math.round(d.lado * 0.6);
+  return new ImageResponse(
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: logo ? '#ffffff' : cor,
+        color: claro ? '#0b0b0b' : '#ffffff',
+        fontFamily: 'sans-serif',
+        fontSize: Math.round(d.lado * 0.38),
+        fontWeight: 700,
+      }}
+    >
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt="" width={meio} height={meio} style={{ objectFit: 'contain' }} />
+      ) : (
+        iniciaisDoNegocio(d.nome)
+      )}
+    </div>,
+    {
+      width: d.lado,
+      height: d.lado,
+      headers: { 'cache-control': 'public, max-age=3600' },
+    },
   );
 }

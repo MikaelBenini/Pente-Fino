@@ -424,9 +424,13 @@ function usaAgendar(m: MenuBot): boolean {
 }
 
 type OQueFaz = 'texto' | 'submenu' | AcaoBot;
-const OPCOES_O_QUE_FAZ = (comSubmenu: boolean) => [
+/** Sem a função Turmas, "Aulas" só aparece se a opção já usa. */
+const OPCOES_O_QUE_FAZ = (comSubmenu: boolean, comTurmas: boolean, atual: string) => [
   { valor: 'texto', rotulo: 'Responder com o texto abaixo' },
-  ...ACOES_BOT.map((a) => ({ valor: a, rotulo: NOME_ACAO_BOT[a] })),
+  ...ACOES_BOT.filter((a) => a !== 'ver_aulas' || comTurmas || atual === a).map((a) => ({
+    valor: a,
+    rotulo: NOME_ACAO_BOT[a],
+  })),
   ...(comSubmenu ? [{ valor: 'submenu', rotulo: 'Abrir outro menu' }] : []),
 ];
 const DICA_ACAO: Record<AcaoBot, string> = {
@@ -439,6 +443,8 @@ const DICA_ACAO: Record<AcaoBot, string> = {
   voltar_menu: 'Mostra o menu principal de novo.',
   ver_clube:
     'Para o assinante: o plano, quando renova e o que resta no mês. Para os outros: os planos da unidade (Clube → Planos).',
+  ver_aulas:
+    'O bot mostra as aulas dos próximos 7 dias e reserva a vaga de quem está com o plano em dia. Precisa da função Turmas ligada.',
 };
 
 interface Retorno {
@@ -939,6 +945,7 @@ function EditorOpcao({
   onRemover: () => void;
 }) {
   // As mesmas regras do fluxo (ADR 0025): trocar o que faz limpa o que não vale mais.
+  const comTurmas = useApp().usuario.funcoes?.includes('turmas') ?? false;
   const oQueFaz = oQueFazDaOpcao(opcao);
   const mudarOQueFaz = (v: OQueFazOpcao) => onChange(trocarOQueFaz(opcao, v, novoId));
   const temDestino = menusParaIr(raiz, opcao.id).length > 0;
@@ -992,7 +999,7 @@ function EditorOpcao({
           value={oQueFaz}
           onChange={(ev) => mudarOQueFaz(ev.target.value as OQueFazOpcao)}
           opcoes={[
-            ...OPCOES_O_QUE_FAZ(nivel < 3),
+            ...OPCOES_O_QUE_FAZ(nivel < 3, comTurmas, oQueFaz),
             { valor: 'perguntar', rotulo: 'Perguntar e guardar na ficha' },
             ...(temDestino || oQueFaz === 'ir_para'
               ? [{ valor: 'ir_para', rotulo: 'Ir para um menu que já existe' }]
@@ -1046,6 +1053,7 @@ function EditorGrupo({
   onRemover: () => void;
 }) {
   const [texto, setTexto] = useState(grupo.palavras.join(', '));
+  const comTurmas = useApp().usuario.funcoes?.includes('turmas') ?? false;
   const oQueFaz: OQueFaz = grupo.acao ?? 'texto';
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
@@ -1074,7 +1082,7 @@ function EditorGrupo({
             const v = ev.target.value as OQueFaz;
             onChange({ ...grupo, acao: v === 'texto' ? null : (v as AcaoBot) });
           }}
-          opcoes={OPCOES_O_QUE_FAZ(false)}
+          opcoes={OPCOES_O_QUE_FAZ(false, comTurmas, oQueFaz)}
         />
         <Botao
           variante="fantasma"
