@@ -309,9 +309,10 @@ export interface ConversaResumo {
   contatoNome: string | null;
   /**
    * Instagram: se a equipe ainda pode responder (regras da Meta, `podeEnviarNoInstagram`) e,
-   * se não, o porquê em palavras de quem usa. Null no WhatsApp.
+   * se não, o porquê em palavras de quem usa. `botModo`: quando o bot responde nesta unidade
+   * (desligado também quando o plano não tem o bot). Null no WhatsApp.
    */
-  instagram: { podeResponder: boolean; motivo: string | null } | null;
+  instagram: { podeResponder: boolean; motivo: string | null; botModo: ModoBotInstagram } | null;
   clienteId: string | null;
   cliente: string | null;
   /**

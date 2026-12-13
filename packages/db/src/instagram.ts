@@ -9,7 +9,7 @@ import {
   type MotivoSemEnvioInstagram,
   type TrabalhoInstagramEntrada,
 } from '@pente-fino/shared';
-import { origemDaConversa, responderNoDirectPeloBot } from './bot.js';
+import { JANELA_ECO_MS, origemDaConversa, responderNoDirectPeloBot, textoDoEco } from './bot.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 
@@ -33,6 +33,8 @@ export interface DirectGravado {
   /** Conversas que ainda não têm o @usuario do contato (o worker pergunta à Meta). */
   semNome: { sessaoId: string; contato: string }[];
   novas: number;
+  /** Descartadas por já estarem gravadas (a Meta repete o aviso quando a resposta demora). */
+  repetidas: number;
   /** Respostas do bot gravadas como pendentes, na ordem (I3): vão para a fila instagram-saida. */
   saidas: string[];
   /** Mensagens que a IA responde (fila da IA). */
@@ -55,7 +57,7 @@ export async function gravarDirectRecebido(
 ): Promise<DirectGravado> {
   const agora = opcoes.agora ?? new Date();
   return naConta(prisma, job.contaId, async (tx) => {
-    const r: DirectGravado = { semNome: [], novas: 0, saidas: [], paraIa: [] };
+    const r: DirectGravado = { semNome: [], novas: 0, repetidas: 0, saidas: [], paraIa: [] };
     const conexao = await tx.instagramConexao.findUnique({
       where: { unidadeId: job.unidadeId },
       select: { botModo: true, status: true },
@@ -68,29 +70,42 @@ export async function gravarDirectRecebido(
         where: { unidadeId: job.unidadeId, idExterno: m.idExterno },
         select: { id: true },
       });
-      if (ja) continue;
+      if (ja) {
+        r.repetidas++;
+        continue;
+      }
       const texto = m.texto.trim() || TEXTO_MIDIA_INSTAGRAM;
       const quando = new Date(m.recebidaEm);
       const antes = await tx.botSessao.findUnique({
         where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
       });
       if (m.eco) {
-        // O que o painel mandou volta como eco: só falta o id (gravado no envio, mas o eco pode
-        // chegar antes da resposta da Meta).
-        const doPainel = await tx.mensagem.findFirst({
+        // O que o bot ou o painel mandou volta como eco. O id do eco não é o que a Meta devolveu
+        // no envio, então o que vale é o texto (cada parte, quando a mensagem saiu dividida).
+        // Sem isto, a resposta do bot viraria "a equipe respondeu" e calaria o bot.
+        const desde = new Date(quando.getTime() - JANELA_ECO_MS);
+        const doSistema = await tx.mensagem.findMany({
           where: {
             unidadeId: job.unidadeId,
             telefone,
             canal: 'instagram',
             direcao: 'saida',
-            texto: m.texto.trim(),
-            idExterno: null,
-            criadoEm: { gte: new Date(quando.getTime() - 10 * 60_000) },
+            peloCelular: false,
+            OR: [
+              { criadoEm: { gte: desde } },
+              { enviadaEm: { gte: desde } },
+              { status: 'pendente' },
+            ],
           },
           orderBy: { criadoEm: 'desc' },
-          select: { id: true },
+          take: 50,
+          select: { texto: true },
         });
-        if (doPainel || !antes) continue;
+        const alvo = textoDoEco(m.texto);
+        const nosso =
+          !!alvo &&
+          doSistema.some((s) => partirTextoInstagram(s.texto).some((p) => textoDoEco(p) === alvo));
+        if (nosso || !antes) continue;
         await tx.mensagem.create({
           data: {
             unidadeId: job.unidadeId,

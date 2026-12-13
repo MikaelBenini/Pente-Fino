@@ -52,9 +52,13 @@ type Solto = Record<string, unknown>;
 const objeto = (v: unknown): Solto | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Solto) : null;
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+/**
+ * Nunca cortar: o id da mensagem da Meta passa de 100 caracteres e, na mesma conversa, só o final
+ * muda. Cortado, toda mensagem parecia repetida da primeira e sumia (13/12/2026).
+ */
 const id = (v: unknown) => {
   const s = typeof v === 'number' ? String(v) : v;
-  return typeof s === 'string' && s.trim() ? s.trim().slice(0, 100) : null;
+  return typeof s === 'string' && s.trim() ? s.trim() : null;
 };
 
 function lerEvento(contaIg: string, ev: Solto, agora: Date): MensagemInstagram | null {

@@ -257,7 +257,7 @@ describe('Direct em Conversas (I2)', () => {
       canal: 'instagram',
       contatoNome: `cliente.${contato}`,
       conectado: true,
-      instagram: { podeResponder: true, motivo: null },
+      instagram: { podeResponder: true, motivo: null, botModo: 'desligado' },
     });
     expect((r.body as ListaConversas).instagram).toBe(true);
   });
@@ -272,6 +272,31 @@ describe('Direct em Conversas (I2)', () => {
     );
     expect(m).toMatchObject({ canal: 'instagram', status: 'pendente', telefone: `ig:${contato}` });
     expect(await app.get(Filas).instagramSaida.getJob(`ig_${m.id}`)).toBeTruthy();
+  });
+
+  it('devolver ao bot: só com o bot ligado no Instagram, e sem mandar mensagem', async () => {
+    const r = await dono.post(`/conversas/${sessaoId}/devolver`).send({}).expect(409);
+    expect(JSON.stringify(r.body)).toContain('desligado no Instagram');
+    const ligar = (botModo: string) =>
+      naConta(prisma, a.contaId, (tx) =>
+        tx.instagramConexao.update({ where: { unidadeId: a.unidadeA }, data: { botModo } }),
+      );
+    const saidas = () =>
+      naConta(prisma, a.contaId, (tx) =>
+        tx.mensagem.count({ where: { telefone: `ig:${contato}`, direcao: 'saida' } }),
+      );
+    await ligar('sempre');
+    try {
+      const antes = await saidas();
+      const d = await dono.post(`/conversas/${sessaoId}/devolver`).send({}).expect(200);
+      expect(d.body).toEqual({ ok: true, situacao: 'bot' });
+      expect(await saidas()).toBe(antes);
+      const lista = await dono.get('/conversas').query({ unidadeId: a.unidadeA }).expect(200);
+      const c = (lista.body as ListaConversas).conversas.find((x) => x.id === sessaoId);
+      expect(c).toMatchObject({ situacao: 'bot', instagram: { botModo: 'sempre' } });
+    } finally {
+      await ligar('desligado');
+    }
   });
 
   it('passou de 24 horas: a regra da Meta recusa (409) e a tela sabe por quê', async () => {

@@ -226,9 +226,10 @@ com I2 e I3, porque não depende delas.
       `igsidDoContato`, filas e tipos do Direct.
 - [x] Conversas: ícone do canal e filtro "Todos, WhatsApp, Instagram"; @usuario do contato;
       responder pelo painel pela fila `instagram-saida`; aviso da janela fechada; "Vincular a um
-      cliente" (existente ou novo); sem "Devolver ao bot" no Direct enquanto não há bot nele.
+      cliente" (existente ou novo); "Devolver ao bot" também no Direct, com o bot
+      ligado no Instagram (13/12/2026; sem mensagem de encerramento).
 - [x] Eco: a resposta pelo aplicativo do Instagram aparece "pelo celular"; o eco do que o painel
-      mandou não duplica.
+      mandou não duplica (comparado pelo texto: o id do eco não é o que a Meta devolve no envio).
 - [x] Conversas abre com o Instagram conectado mesmo em plano sem o bot (o Direct é do adicional).
 - [x] Testes de banco (Direct que chega, eco, janela, restrições), da API de ponta a ponta com o
       provedor falso e do envio na Meta (marca HUMAN_AGENT e limite).

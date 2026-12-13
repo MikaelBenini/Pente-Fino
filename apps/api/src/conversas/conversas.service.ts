@@ -24,6 +24,7 @@ import {
   textoRecursoBloqueado,
   directEmConversas,
   lerLugarDirect,
+  lerModoBotInstagram,
 } from '@pente-fino/shared';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
@@ -67,6 +68,8 @@ export class ConversasService {
    */
   async listar(unidadeId: string | undefined, canal?: 'instagram'): Promise<ListaConversas> {
     if (unidadeId) exigirUnidade(unidadeId, QUEM_CONVERSA);
+    const plano = await this.planos.plano(Contexto.usuario().contaId);
+    const temBot = recursoDaConta(plano, 'bot');
     return this.banco.daConta(async (tx) => {
       const conta = await tx.conta.findFirst({ select: { instagramDirectEm: true } });
       const doCanal =
@@ -104,9 +107,12 @@ export class ConversasService {
           ...(unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA)),
           status: 'conectado',
         },
-        select: { unidadeId: true },
+        select: { unidadeId: true, botModo: true },
       });
       const comInstagram = new Set(instagrams.map((c) => c.unidadeId));
+      const botNoDirect = new Map(
+        instagrams.map((c) => [c.unidadeId, temBot ? lerModoBotInstagram(c.botModo) : 'desligado']),
+      );
       const sessoes = [...primeiro, ...recentes];
       const ultimas = sessoes.length
         ? await tx.mensagem.findMany({
@@ -299,9 +305,11 @@ export class ConversasService {
                     agora,
                     quem: 'equipe',
                   });
-                  return r.pode
-                    ? { podeResponder: true, motivo: null }
-                    : { podeResponder: false, motivo: TEXTO_SEM_ENVIO_INSTAGRAM[r.motivo] };
+                  return {
+                    podeResponder: r.pode,
+                    motivo: r.pode ? null : TEXTO_SEM_ENVIO_INSTAGRAM[r.motivo],
+                    botModo: botNoDirect.get(s.unidadeId) ?? 'desligado',
+                  };
                 })()
               : null,
           clienteId: s.clienteId,
@@ -552,6 +560,7 @@ export class ConversasService {
     const r = await this.banco.daConta(async (tx) => {
       const s = await this.sessao(tx, id);
       await this.conferirRecursoDoCanal(s.canal);
+      if (s.canal === 'instagram') await this.conferirBotNoDirect(tx, s.unidadeId);
       const sessao = lerSessao(s.sessao);
       await origemDaConversa(tx, 'painel_devolveu', Contexto.usuario().id);
       const gravada = await tx.botSessao.update({
@@ -571,7 +580,7 @@ export class ConversasService {
         gravada.atendenteDesde,
         lerSessao(gravada.sessao).comAtendente,
       );
-      // Instagram: o bot ainda não responde lá (I3); devolver só muda o estado, sem mensagem.
+      // Instagram: sem mensagem de encerramento; o bot volta na próxima mensagem do cliente.
       if (s.canal === 'instagram') return { situacao, envio: null };
       const conexao = s.unidade.botConexao;
       // Sem conexão, devolve em silêncio: o encerramento não teria como sair.
@@ -623,6 +632,23 @@ export class ConversasService {
     const conta = await this.planos.plano(Contexto.usuario().contaId);
     if (!recursoDaConta(conta, 'bot'))
       throw Erros.recursoDoPlano(textoRecursoBloqueado('bot', conta.plano, conta.licenca));
+  }
+
+  /** Devolver no Direct só faz sentido com o bot respondendo lá; senão, ninguém responderia. */
+  private async conferirBotNoDirect(tx: Tx, unidadeId: string): Promise<void> {
+    const plano = await this.planos.plano(Contexto.usuario().contaId);
+    if (!recursoDaConta(plano, 'bot'))
+      throw Erros.recursoDoPlano(textoRecursoBloqueado('bot', plano.plano, plano.licenca));
+    const c = await tx.instagramConexao.findUnique({
+      where: { unidadeId },
+      select: { botModo: true, status: true },
+    });
+    if (c?.status !== 'conectado')
+      throw Erros.conflito('O Instagram desta unidade está desconectado.');
+    if (lerModoBotInstagram(c.botModo) === 'desligado')
+      throw Erros.conflito(
+        'O bot está desligado no Instagram. Ligue na aba Instagram, em Conta e bot.',
+      );
   }
 
   /** Histórico do estado da conversa: cada mudança com horário, de, para, origem e quem. */

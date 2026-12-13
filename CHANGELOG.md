@@ -19,6 +19,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (13/12/2026)
 
+- **Mensagens do Instagram que não apareciam:** depois da primeira mensagem de uma conversa do Direct, as seguintes eram descartadas como repetidas. Agora todas entram em Conversas e o bot responde a cada uma.
+- **Devolver ao bot no Instagram:** o botão agora aparece também nas conversas do Direct, quando o bot está ligado no Instagram. O bot volta a responder na próxima mensagem do cliente.
 - **Vencimentos no dia certo:** o vencimento do clube, do pacote e da assinatura aparecia um dia antes em algumas telas.
 - **Quem assina o clube pelo link não recebe mais o Pix do balcão** no aviso de renovação: a cobrança já é feita pelo Asaas, e a pessoa poderia pagar duas vezes.
 - **Conta bloqueada ou cancelada volta a entrar para consultar e levar os dados**, como as telas e a política de privacidade já diziam. O login recusava a senha certa.

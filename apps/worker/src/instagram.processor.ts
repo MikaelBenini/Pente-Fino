@@ -73,6 +73,7 @@ export async function processarEntradaInstagram(
   job: TrabalhoInstagramEntrada,
 ): Promise<string> {
   const r = await gravarDirectRecebido(d.prisma, job, { appUrl: d.appUrl });
+  if (r.repetidas) d.log(`instagram: ${r.repetidas} mensagem(ns) repetida(s) descartada(s)`);
   if (r.saidas.length) await d.enviar(job.contaId, r.saidas);
   for (const ia of r.paraIa)
     await d.paraIa({
