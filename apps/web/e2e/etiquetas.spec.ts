@@ -130,7 +130,7 @@ test('privacidade: prazo das conversas com confirmação e não cadastrar quem e
   });
   await page.goto('/bot?aba=conexao');
   const prazo = page.getByLabel('Conversas do WhatsApp e do Direct').first();
-  const naoGuardar = 'Não guardar: apagar quando a conversa termina';
+  const naoGuardar = 'Não guardar depois da conversa';
   await prazo.selectOption({ label: naoGuardar });
   const modal = page.getByRole('dialog', { name: 'Parar de guardar as conversas?' });
   await expect(modal.getByText(/não dá para recuperar/)).toBeVisible();

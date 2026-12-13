@@ -10,7 +10,7 @@ export const NOME_GUARDA: Readonly<Record<number, string>> = {
   90: 'Guardar por 90 dias',
   30: 'Apagar depois de 30 dias',
   7: 'Apagar depois de 7 dias',
-  0: 'Não guardar: apagar quando a conversa termina',
+  0: 'Não guardar depois da conversa',
 };
 
 /** Sem guardar, a conversa sai depois deste tempo sem mensagem nova. */
