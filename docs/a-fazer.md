@@ -88,8 +88,6 @@ incluído no Pro e no Premium.
 
 ## Pendências do dono (dados e produção)
 
-- [ ] Autorizar apagar a cópia de mensagens da Evolution API com mais de 90 dias em todas as contas
-      (ADR 0029): a política de privacidade promete 90 dias, e essa cópia não tem prazo
 - [ ] Trocar a senha do root da VPS (ficou registrada numa conversa em 24/11) e, quando quiser,
       tirar o acesso da chave `claude-codespace-pente-fino` do `deploy`
 - [ ] Teste de restauração do backup a partir da cópia externa (`./restaurar.sh --teste --externo`)

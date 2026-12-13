@@ -53,10 +53,16 @@ link.
 
 ### A cópia da Evolution e a fila
 
-A Evolution API guarda uma cópia própria das mensagens, que usa para reenviar o que não chegou. Nas
-unidades com prazo menor que 90 dias, ou com o bot por etiqueta, o worker apaga essa cópia depois
-de 24 horas (`apagarCopiaDaEvolution`, com `EVOLUTION_DATABASE_URL`). O trabalho concluído na fila
-perde o texto em todas as contas.
+A Evolution API guarda uma cópia própria das mensagens, que usa para reenviar o que não chegou. Ela
+não tinha prazo. O dono autorizou em 13/12/2026 que siga o prazo das conversas:
+
+- 90 dias em todas as contas, na limpeza diária (`apagarCopiaAntiga`);
+- 30 ou 7 dias onde a unidade escolheu (`apagarCopiaNoPrazo`, a cada 15 minutos);
+- 24 horas em "não guardar" e no bot por etiqueta, que divide o número com conversa pessoal. Menos
+  que isso, o reenvio falha para quem estava com o celular desligado.
+
+O worker acessa esse banco por `EVOLUTION_DATABASE_URL`. O trabalho concluído na fila perde o texto
+em todas as contas.
 
 ## Alternativas descartadas
 
@@ -71,5 +77,3 @@ perde o texto em todas as contas.
   diz a política de privacidade.
 - Conversa apagada leva junto a contagem de contatos vindos de anúncio daquela unidade.
 - Contato pessoal entra em Clientes, porque é lá que a etiqueta fica.
-- Nas unidades que não mudaram nada, a cópia da Evolution segue sem prazo. Apagar a parte com mais
-  de 90 dias em todas as contas depende do dono (`docs/a-fazer.md`).

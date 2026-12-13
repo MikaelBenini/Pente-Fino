@@ -182,7 +182,7 @@ services:
       redis: { condition: service_healthy }
     environment:
       <<: *ambiente-app
-      # ADR 0029: apagar a cópia das conversas que a Evolution guarda (só das unidades que pediram).
+      # ADR 0029: apagar a cópia das conversas que a Evolution guarda, no prazo de cada unidade.
       EVOLUTION_DATABASE_URL: postgresql://${EVOLUTION_DB_USER:-evolution}:${EVOLUTION_DB_PASSWORD}@postgres:5432/evolution
       # Foto do item no bot: o worker só lê o <id>-wa.jpg que a API gravou no mesmo volume.
       FOTOS_DIR: /dados/fotos

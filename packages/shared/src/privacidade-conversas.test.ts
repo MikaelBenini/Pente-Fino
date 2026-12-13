@@ -3,6 +3,7 @@ import {
   automaticasDesligadas,
   cortesDaGuarda,
   GUARDAS_DAS_CONVERSAS,
+  horasDaCopia,
   NOME_GUARDA,
   privacidadeConversasSchema,
 } from './privacidade-conversas.js';
@@ -24,6 +25,10 @@ describe('privacidade das conversas', () => {
   });
   it('só "não guardar" desliga as automáticas', () => {
     expect(GUARDAS_DAS_CONVERSAS.filter(automaticasDesligadas)).toEqual([0]);
+  });
+  it('a cópia da Evolution segue o prazo escolhido; sem guardar ou por etiqueta, um dia', () => {
+    expect([90, 30, 7, 0].map((d) => horasDaCopia(d, false))).toEqual([2160, 720, 168, 24]);
+    expect(horasDaCopia(90, true)).toBe(24);
   });
   it('só aceita os prazos da lista, e todos têm nome', () => {
     for (const dias of GUARDAS_DAS_CONVERSAS) {

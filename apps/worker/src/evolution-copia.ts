@@ -1,22 +1,26 @@
-// A Evolution API guarda uma cópia das mensagens para reenviar o que não chegou ao destino. Nas
-// unidades que escolheram não guardar as conversas, ou limitar o bot por etiqueta (ADR 0029), essa
-// cópia sai depois de um dia. As outras unidades não são tocadas.
-import { criarPrisma, type PrismaClient } from '@pente-fino/db';
-import { COPIA_DA_PONTE_H } from '@pente-fino/shared';
+// A Evolution API guarda uma cópia das mensagens para reenviar o que não chegou ao destino. Ela segue
+// o prazo das conversas (ADR 0029): 90 dias para todos, ou o prazo menor que a unidade escolheu.
+import { criarPrisma, type PrazoDaCopia, type PrismaClient } from '@pente-fino/db';
+import { DIAS_GUARDA } from '@pente-fino/shared';
 
 const LOTE = 2_000;
+interface Opcoes {
+  agora?: Date;
+  lote?: number;
+}
 
 export function conectarEvolution(url: string | undefined): PrismaClient | null {
   return url ? criarPrisma(url) : null;
 }
 
-export async function apagarCopiaDaEvolution(
+/** Apaga em lotes o que passou de `horas` nos números cujo nome casa com um dos padrões (LIKE). */
+async function apagar(
   evolution: PrismaClient,
-  instancias: string[],
-  opcoes: { agora?: Date; lote?: number } = {},
+  padroes: string[],
+  horas: number,
+  opcoes: Opcoes,
 ): Promise<number> {
-  if (!instancias.length) return 0;
-  const corte = Math.floor((opcoes.agora ?? new Date()).getTime() / 1000) - COPIA_DA_PONTE_H * 3600;
+  const corte = Math.floor((opcoes.agora ?? new Date()).getTime() / 1000) - horas * 3600;
   const lote = opcoes.lote ?? LOTE;
   let total = 0;
   for (;;) {
@@ -25,9 +29,33 @@ export async function apagarCopiaDaEvolution(
       DELETE FROM evolution_api."Message" WHERE id IN (
         SELECT m.id FROM evolution_api."Message" m
         JOIN evolution_api."Instance" i ON i.id = m."instanceId"
-        WHERE i.name = ANY(${instancias}::text[]) AND m."messageTimestamp" < ${corte}::int
+        WHERE i.name LIKE ANY(${padroes}::text[]) AND m."messageTimestamp" < ${corte}::int
         LIMIT ${lote}::int)`;
     total += n;
     if (n < lote) return total;
   }
 }
+
+/** Os números com prazo menor, cada um com o seu. */
+export async function apagarCopiaNoPrazo(
+  evolution: PrismaClient,
+  prazos: PrazoDaCopia[],
+  opcoes: Opcoes = {},
+): Promise<number> {
+  let total = 0;
+  for (const horas of new Set(prazos.map((p) => p.horas)))
+    total += await apagar(
+      evolution,
+      prazos.filter((p) => p.horas === horas).map((p) => p.instancia),
+      horas,
+      opcoes,
+    );
+  return total;
+}
+
+/**
+ * O prazo de todas as contas. Vale para todo número do sistema (`instanciaDaUnidade`), até o que
+ * ficou na Evolution depois de a conexão sair daqui.
+ */
+export const apagarCopiaAntiga = (evolution: PrismaClient, opcoes: Opcoes = {}): Promise<number> =>
+  apagar(evolution, ['pf-%'], DIAS_GUARDA * 24, opcoes);

@@ -19,7 +19,8 @@ import {
   remarcacaoPorAtraso,
   contasParaAvisos,
   apagarConversasVencidas,
-  instanciasSemCopia,
+  prazosDaCopia,
+  type PrazoDaCopia,
   devolverConversasParadas,
   lembretesPerdidos,
   rotinaDosAvisos,
@@ -77,7 +78,7 @@ import { Banco } from './banco.js';
 import { processadorDaIa } from './ia.processor.js';
 import { dispararRelatorios, trabalhosDeRelatorio } from './relatorios.js';
 import { Batimento, rotinaDoTrabalho } from './batimento.js';
-import { apagarCopiaDaEvolution, conectarEvolution } from './evolution-copia.js';
+import { apagarCopiaNoPrazo, conectarEvolution } from './evolution-copia.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
 /** Onde a próxima mensagem de cada número da barbearia pode sair (ms). */
@@ -553,7 +554,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
         return `relatorios: ${n} na fila`;
       }
       if (job.data.tipo === 'avisos') {
-        const semCopia: string[] = [];
+        const prazos: PrazoDaCopia[] = [];
         let total = 0;
         const falhas = new FalhasPorConta();
         for (const contaId of await contasParaAvisos(this.banco.prisma)) {
@@ -566,7 +567,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
           // Conversas no prazo que a unidade escolheu (ADR 0029).
           try {
             await apagarConversasVencidas(this.banco.prisma, contaId);
-            if (evolution) semCopia.push(...(await instanciasSemCopia(this.banco.prisma, contaId)));
+            if (evolution) prazos.push(...(await prazosDaCopia(this.banco.prisma, contaId)));
           } catch (e) {
             falhas.anotar(contaId, e);
             this.logger.error(`Apagar conversas da conta ${contaId}: ${(e as Error).message}`);
@@ -602,8 +603,8 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
             this.logger.error(`Lembretes da conta ${contaId}: ${(e as Error).message}`);
           }
         }
-        if (evolution && semCopia.length)
-          await apagarCopiaDaEvolution(evolution, semCopia).catch((e: Error) =>
+        if (evolution && prazos.length)
+          await apagarCopiaNoPrazo(evolution, prazos).catch((e: Error) =>
             this.logger.error(`Apagar a cópia da Evolution: ${e.message}`),
           );
         return `avisos: ${total} notificações${falhas.resumo()}`;

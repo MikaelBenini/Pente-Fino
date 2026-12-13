@@ -11,7 +11,8 @@ import {
 import {
   apagarContaNaLimpeza,
   apagarConversasVencidas,
-  instanciasSemCopia,
+  prazosDaCopia,
+  type PrazoDaCopia,
   avisosDeExclusao,
   configuracaoDoSistema,
   contasParaAvisos,
@@ -47,7 +48,7 @@ import { Banco } from './banco.js';
 import { concluirExclusoes } from './instagram.processor.js';
 import { Batimento } from './batimento.js';
 import { renovarTokensDoInstagram } from './instagram-tokens.js';
-import { apagarCopiaDaEvolution, conectarEvolution } from './evolution-copia.js';
+import { apagarCopiaAntiga, apagarCopiaNoPrazo, conectarEvolution } from './evolution-copia.js';
 import { CONFIGURACAO_WORKER, type ConfiguracaoWorker } from './config.js';
 
 type Apagados = Partial<Record<TipoLimpeza, number>>;
@@ -57,8 +58,11 @@ export interface DependenciasLimpeza {
   enviarEmail: (e: TrabalhoEmail) => Promise<unknown>;
   /** Trabalhos concluídos ou com falha há mais de 90 dias nas filas; devolve quantos saíram. */
   limparFilas: (antesDeMs: number) => Promise<number>;
-  /** Apaga a cópia da Evolution nestes números (ADR 0029); sem o banco dela, não vem. */
-  apagarCopias?: (instancias: string[]) => Promise<number>;
+  /**
+   * Apaga a cópia da Evolution (ADR 0029): a de mais de 90 dias em todos os números e a destes no
+   * prazo deles. Sem o banco dela, não vem.
+   */
+  apagarCopias?: (prazos: PrazoDaCopia[]) => Promise<void>;
   agora?: Date;
   lote?: number;
 }
@@ -89,6 +93,7 @@ export async function executarLimpeza(
   const hoje = dataLocal(agora);
   const daquiASete = somarDiasIso(hoje, 7);
   const falhas: string[] = [];
+  const prazos: PrazoDaCopia[] = [];
   const { modelosEmail } = lerConfiguracaoPublica(await configuracaoDoSistema(prisma));
 
   for (const conta of await contasParaLimpeza(prisma)) {
@@ -124,14 +129,20 @@ export async function executarLimpeza(
       // O prazo menor que a unidade escolheu (ADR 0029), também na conta parada.
       const menores = await apagarConversasVencidas(prisma, conta.id, { agora, lote: d.lote });
       somar(apagados, { mensagens: menores.mensagens, sessoesBot: menores.conversas });
-      const semCopia = d.apagarCopias ? await instanciasSemCopia(prisma, conta.id) : [];
-      if (semCopia.length) await d.apagarCopias!(semCopia);
+      if (d.apagarCopias) prazos.push(...(await prazosDaCopia(prisma, conta.id)));
     } catch (e) {
       // Uma conta com problema não para a rotina das outras.
       const msg = `Conta ${conta.id}: ${(e as Error).message}`;
       log.error(msg);
       falhas.push(msg);
     }
+  }
+  try {
+    await d.apagarCopias?.(prazos);
+  } catch (e) {
+    const msg = `Cópia da Evolution: ${(e as Error).message}`;
+    log.error(msg);
+    falhas.push(msg);
   }
   try {
     apagados.sessoesAdmin = await limparSessoesDaAdministracao(prisma, d.lote);
@@ -272,7 +283,14 @@ export class LimpezaProcessor implements OnModuleInit, OnApplicationShutdown {
             appUrl: this.config.APP_URL,
             enviarEmail: (e) => emails.add('limpeza', e),
             ...(evolution
-              ? { apagarCopias: (i: string[]) => apagarCopiaDaEvolution(evolution, i) }
+              ? {
+                  apagarCopias: async (p: PrazoDaCopia[]) => {
+                    const n =
+                      (await apagarCopiaAntiga(evolution)) +
+                      (await apagarCopiaNoPrazo(evolution, p));
+                    this.logger.log(`Cópia da Evolution: ${n} mensagens apagadas.`);
+                  },
+                }
               : {}),
             limparFilas: async (antesDeMs) => {
               let total = 0;

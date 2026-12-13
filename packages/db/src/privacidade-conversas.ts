@@ -3,6 +3,7 @@
 import {
   cortesDaGuarda,
   DIAS_GUARDA,
+  horasDaCopia,
   LOTE_LIMPEZA,
   variantesTelefone,
   type SessaoBot,
@@ -120,13 +121,29 @@ export async function apagarConversasVencidas(
   return total;
 }
 
-/** Números (instâncias) em que a cópia da ponte não pode ficar: prazo menor ou bot por etiqueta. */
-export async function instanciasSemCopia(prisma: PrismaClient, contaId: string): Promise<string[]> {
+export interface PrazoDaCopia {
+  instancia: string;
+  horas: number;
+}
+
+/** Números com prazo menor que os 90 dias de todos para a cópia das mensagens na Evolution. */
+export async function prazosDaCopia(
+  prisma: PrismaClient,
+  contaId: string,
+): Promise<PrazoDaCopia[]> {
   const unidades = await naConta(prisma, contaId, (tx) =>
     tx.unidade.findMany({
       where: { OR: [{ conversasDias: { lt: DIAS_GUARDA } }, { botEtiquetaId: { not: null } }] },
-      select: { id: true, botConexao: { select: { instancia: true } } },
+      select: {
+        id: true,
+        conversasDias: true,
+        botEtiquetaId: true,
+        botConexao: { select: { instancia: true } },
+      },
     }),
   );
-  return unidades.map((u) => u.botConexao?.instancia ?? instanciaDaUnidade(u.id));
+  return unidades.map((u) => ({
+    instancia: u.botConexao?.instancia ?? instanciaDaUnidade(u.id),
+    horas: horasDaCopia(u.conversasDias, u.botEtiquetaId !== null),
+  }));
 }

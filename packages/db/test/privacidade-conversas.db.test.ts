@@ -9,8 +9,8 @@ import {
   atenderMensagem,
   criarPrisma,
   instanciaDaUnidade,
-  instanciasSemCopia,
   naConta,
+  prazosDaCopia,
   prepararEnvio,
   registrarMensagemPropria,
   type Prisma,
@@ -229,12 +229,15 @@ describe('prazo de guarda', () => {
     expect(r.tipo === 'respondida' && r.saidas.length).toBeGreaterThan(0);
   });
 
-  it('a cópia da ponte só sai de quem escolheu prazo menor ou etiqueta', async () => {
-    expect(await instanciasSemCopia(prisma, conta)).toEqual([]);
+  it('a cópia da Evolution segue o prazo da unidade; com etiqueta, um dia', async () => {
+    const instancia = instanciaDaUnidade(unidadeId);
+    expect(await prazosDaCopia(prisma, conta)).toEqual([]);
     await escolher({ conversasDias: 30 });
-    expect(await instanciasSemCopia(prisma, conta)).toEqual([instanciaDaUnidade(unidadeId)]);
+    expect(await prazosDaCopia(prisma, conta)).toEqual([{ instancia, horas: 720 }]);
+    await escolher({ conversasDias: 0 });
+    expect(await prazosDaCopia(prisma, conta)).toEqual([{ instancia, horas: 24 }]);
     await escolher({ conversasDias: 90, botEtiquetaId: etiquetaId });
-    expect(await instanciasSemCopia(prisma, conta)).toEqual([instanciaDaUnidade(unidadeId)]);
+    expect(await prazosDaCopia(prisma, conta)).toEqual([{ instancia, horas: 24 }]);
   });
 });
 

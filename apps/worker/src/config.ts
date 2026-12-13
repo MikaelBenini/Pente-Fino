@@ -36,8 +36,8 @@ const esquema = z.object({
   EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
   EVOLUTION_API_KEY: z.string().default(''),
   /**
-   * Banco da Evolution (ADR 0029): a cópia que ela guarda das conversas sai nas unidades que
-   * escolheram não guardar. Sem ele (desenvolvimento), nada é apagado lá.
+   * Banco da Evolution (ADR 0029): a cópia que ela guarda das conversas sai no prazo de cada
+   * unidade (90 dias, o padrão). Sem ele (desenvolvimento), nada é apagado lá.
    */
   EVOLUTION_DATABASE_URL: z.string().startsWith('postgresql://').optional(),
   /**

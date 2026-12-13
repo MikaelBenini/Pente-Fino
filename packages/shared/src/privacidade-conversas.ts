@@ -17,8 +17,15 @@ export const NOME_GUARDA: Readonly<Record<number, string>> = {
 export const PARADA_SEM_GUARDAR_MIN = 60;
 /** Sem guardar, nada passa deste tempo, nem a conversa que ficou com a equipe. */
 export const MAXIMO_SEM_GUARDAR_H = 24;
-/** A ponte com o WhatsApp usa a cópia dela para reenviar o que não chegou; depois disto, sai. */
-export const COPIA_DA_PONTE_H = 24;
+/** A Evolution usa a cópia dela para reenviar o que não chegou: menos que isto, o reenvio falha. */
+const COPIA_MINIMA_H = 24;
+
+/**
+ * Horas que a cópia da Evolution fica: o prazo que a unidade escolheu. Sem guardar, ou com o bot por
+ * etiqueta (há conversa pessoal no número), só o mínimo do reenvio.
+ */
+export const horasDaCopia = (dias: number, porEtiqueta: boolean): number =>
+  porEtiqueta || dias === 0 ? COPIA_MINIMA_H : dias * 24;
 
 export const privacidadeConversasSchema = z.object({
   dias: z
