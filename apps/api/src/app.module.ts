@@ -58,6 +58,7 @@ import { AgendaController } from './agenda/agenda.controller.js';
 import { AgendaService } from './agenda/agenda.service.js';
 import { CaixaController } from './caixa/caixa.controller.js';
 import { ConfiguracaoController } from './configuracao/configuracao.controller.js';
+import { DadosDaContaService } from './exportacao/dados-da-conta.service.js';
 import { ExportacaoController } from './exportacao/exportacao.controller.js';
 import { ImportacaoController } from './importacao/importacao.controller.js';
 import { HorarioPublicoController } from './publico/horario-publico.controller.js';
@@ -279,6 +280,7 @@ export class ComumModule {}
     ComandasService,
     AgendaService,
     ResultadosService,
+    DadosDaContaService,
     ComissoesService,
     DesempenhoService,
     RelatorioService,

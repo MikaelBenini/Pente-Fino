@@ -38,7 +38,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] 1d, E4: termo de consentimento na ficha (texto da época, SHA-256, data e hora)
   - [x] 1d, E3: fotos de antes e depois, cifradas e fora do endereço público
   - [ ] Antes de ligar a ficha em produção: aviso de privacidade e revisão das perguntas de saúde (textos jurídicos); recifrar as fichas se a `PLATAFORMA_CHAVE` for trocada
-- [ ] **Fase 2 · Interface mais simples** (aprovada em 29/11; ADR 0018)
+- [x] **Fase 2 · Interface mais simples** (aprovada em 29/11; ADR 0018)
   - [x] I1: bolinhas por papel, visual por tipo de negócio e o negócio no topo do menu
   - [x] I3: lançamento rápido (+) que cria comanda fechada
   - [x] I4: fechar o caixa conferindo dinheiro, Pix e cartão
@@ -46,7 +46,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] I6: fluxo de caixa de 3 meses e a reserva sugerida
   - [x] I7 e I8: cartão de métrica padrão e saúde dos clientes (retorno, faltas, sumindo, clube)
   - [x] I9: primeiros passos por tipo de negócio (Atendimento sem comanda e meta; passos da ficha e do pacote)
-  - [ ] I2: revisão tela a tela (uma ação principal por tela, linguagem simples, estados vazios que ensinam)
+  - [x] I2: revisão tela a tela (12/12/2026: as 24 telas do dono no celular, com a conta de demonstração e com uma conta nova e vazia)
   - [x] Envio da logo do negócio (Configurações) para o topo do menu
 - [x] **Fase 3 · Mentoria financeira** (aprovada e concluída em 29/11)
   - [x] F1 e F2: custo da hora e quanto cobrar por serviço (tela Mentoria)

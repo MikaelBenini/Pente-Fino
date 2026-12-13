@@ -145,7 +145,6 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
               <Plus aria-hidden className="size-5" /> Novo serviço
             </Botao>
           )}
-          {podeEditar && servicos.data!.some((x) => x.precoLivre) && <LiberacaoPrecoLivre />}
           {/* Relatório de produção (30/11/2026): unidade nova com serviços sem preço não via a cópia. */}
           {podeEditar &&
             unidadeAtiva &&
@@ -205,8 +204,6 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
                 <thead className="bg-superficie-2">
                   <tr>
                     <th className={th}>Serviço</th>
-                    <th className={th}>Categoria</th>
-                    <th className={`${th} text-right`}>Duração</th>
                     <th className={`${th} text-right`}>Preço</th>
                     {verMargem && lucroReal && (
                       <>
@@ -216,6 +213,8 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
                     )}
                     {verMargem && !lucroReal && <th className={th}>Comissão e sobra</th>}
                     {verCusto && <th className={`${th} text-right`}>Custo de produto</th>}
+                    <th className={th}>Categoria</th>
+                    <th className={`${th} text-right`}>Duração</th>
                     <th className={th}>Tipo</th>
                     <th className={`${th} text-right`}>Conta como</th>
                   </tr>
@@ -250,12 +249,6 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
                             </span>
                           )}
                         </td>
-                        <td className={`${td} text-tinta-suave`}>{s.categoria ?? '—'}</td>
-                        <td
-                          className={`${td} text-right font-denso tabular-nums whitespace-nowrap`}
-                        >
-                          {s.duracaoMin} min
-                        </td>
                         <td
                           className={`${td} text-right font-denso tabular-nums whitespace-nowrap`}
                         >
@@ -287,6 +280,12 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
                             {formatarMoeda(s.custoProduto)}
                           </td>
                         )}
+                        <td className={`${td} text-tinta-suave`}>{s.categoria ?? '—'}</td>
+                        <td
+                          className={`${td} text-right font-denso tabular-nums whitespace-nowrap`}
+                        >
+                          {s.duracaoMin} min
+                        </td>
                         <td className={td}>
                           <span className="flex flex-wrap gap-1">
                             {s.ehExtra ? (
@@ -321,6 +320,7 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
               serviço foi feito no mês está em Resultados do mês → Serviços e produtos.
             </p>
           )}
+          {podeEditar && servicos.data!.some((x) => x.precoLivre) && <LiberacaoPrecoLivre />}
           <FormularioServico servico={editando} onFechar={() => setEditando(null)} />
         </div>
       )}

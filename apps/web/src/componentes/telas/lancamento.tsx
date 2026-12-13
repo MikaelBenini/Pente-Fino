@@ -182,29 +182,32 @@ export function TelaLancamento() {
       </Estado>
       {feito && <Aviso tom="sucesso">{feito}</Aviso>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
-      <section
-        aria-label="Lançar"
-        className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 rounded-lg border border-borda bg-superficie/95 px-4 py-3 backdrop-blur lg:bottom-4"
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de pagamento">
-            {FORMAS_PAGAMENTO.map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={forma === f}
-                onClick={() => setForma(f)}
-                className={`min-h-11 rounded-md border px-3 text-sm font-semibold ${forma === f ? 'border-acao bg-acao text-sobre-acao' : 'border-borda-forte'}`}
-              >
-                {NOME_FORMA[f]}
-              </button>
-            ))}
+      {/* Sem serviço para contar, a barra só cobria a orientação acima. */}
+      {lista.length > 0 && (
+        <section
+          aria-label="Lançar"
+          className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 rounded-lg border border-borda bg-superficie/95 px-4 py-3 backdrop-blur lg:bottom-4"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de pagamento">
+              {FORMAS_PAGAMENTO.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={forma === f}
+                  onClick={() => setForma(f)}
+                  className={`min-h-11 rounded-md border px-3 text-sm font-semibold ${forma === f ? 'border-acao bg-acao text-sobre-acao' : 'border-borda-forte'}`}
+                >
+                  {NOME_FORMA[f]}
+                </button>
+              ))}
+            </div>
+            <Botao disabled={total === 0 || !prof} carregando={lancar.isPending} onClick={enviar}>
+              {total === 0 ? 'Conte os atendimentos' : `Lançar ${total} · ${formatarMoeda(valor)}`}
+            </Botao>
           </div>
-          <Botao disabled={total === 0 || !prof} carregando={lancar.isPending} onClick={enviar}>
-            {total === 0 ? 'Conte os atendimentos' : `Lançar ${total} · ${formatarMoeda(valor)}`}
-          </Botao>
-        </div>
-      </section>
+        </section>
+      )}
       <AbrirCaixa
         unidadeId={unidadeId}
         aberto={pedirCaixa}

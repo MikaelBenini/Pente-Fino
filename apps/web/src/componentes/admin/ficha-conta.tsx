@@ -797,6 +797,13 @@ function Conteudo({
               {acao === 'cancelar' && f.cobrancaAutomatica
                 ? 'Cancelar também para a cobrança automática no Asaas. '
                 : ''}
+              {acao === 'cancelar' && f.clubeOnlineAtivas > 0 ? (
+                <strong className="text-perigo-texto">
+                  {f.clubeOnlineAtivas === 1
+                    ? '1 cliente desta conta paga o clube online: a mensalidade dele para no Asaas e não volta se a conta for reativada. '
+                    : `${f.clubeOnlineAtivas} clientes desta conta pagam o clube online: as mensalidades deles param no Asaas e não voltam se a conta for reativada. `}
+                </strong>
+              ) : null}
               {acao === 'cortesia' || (acao === 'reativar' && proximo === 'cortesia')
                 ? 'Na cortesia a barbearia usa sem pagar; a cobrança começa no dia seguinte ao fim. '
                 : ''}

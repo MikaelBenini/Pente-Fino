@@ -90,14 +90,16 @@ export function TelaProdutos() {
                         </span>
                       )}
                     </td>
-                    <td className={`${td} text-right font-denso tabular-nums`}>
+                    <td className={`${td} text-right font-denso tabular-nums whitespace-nowrap`}>
                       {formatarMoeda(p.precoVenda)}
                     </td>
-                    <td className={`${td} text-right font-denso tabular-nums text-tinta-suave`}>
+                    <td
+                      className={`${td} text-right font-denso tabular-nums whitespace-nowrap text-tinta-suave`}
+                    >
                       {formatarMoeda(p.custo)}
                     </td>
                     {margem && (
-                      <td className={`${td} text-right font-denso tabular-nums`}>
+                      <td className={`${td} text-right font-denso tabular-nums whitespace-nowrap`}>
                         {formatarMoeda(p.precoVenda - p.custo)}
                       </td>
                     )}

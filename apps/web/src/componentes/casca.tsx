@@ -15,6 +15,8 @@ import {
   NOME_PLANO,
   RECURSO_DA_TELA,
   RECURSOS,
+  FUNCAO_DA_TELA,
+  FUNCOES,
   NOME_PRODUTO,
   produtoDaConta,
 } from '@pente-fino/shared';
@@ -258,7 +260,7 @@ export function Casca({ children }: { children: ReactNode }) {
               contexto.bloqueados?.some((i) => i.id === item.id) ? (
                 <ConhecerBasico tela={item.id} />
               ) : (
-                <SemAcesso />
+                <SemAcesso tela={item.id} />
               )
             ) : (
               children
@@ -283,8 +285,31 @@ const planoDaTela = (id: string) => {
   return r ? RECURSOS[r].desde : 'basico';
 };
 
-function SemAcesso() {
-  const { menu } = useApp();
+function SemAcesso({ tela }: { tela: ItemMenu['id'] }) {
+  const { menu, papeis, usuario } = useApp();
+  const funcao = FUNCAO_DA_TELA[tela];
+  // Função desligada não é falta de acesso: o dono descobre onde liga (I2).
+  if (
+    funcao &&
+    papeis.includes('dono') &&
+    usuario.licenca !== 'atendimento' &&
+    !(usuario.funcoes ?? []).includes(funcao)
+  )
+    return (
+      <EstadoVazio
+        icone={CircleSlash}
+        titulo="Esta função está desligada"
+        texto={`“${FUNCOES[funcao]}” vem desligada. Ligue em Configurações, no bloco Funções, e a tela aparece no menu.`}
+        acao={
+          <Link
+            href="/configuracoes"
+            className="font-semibold text-tinta underline underline-offset-4 hover:decoration-modulo"
+          >
+            Abrir Configurações
+          </Link>
+        }
+      />
+    );
   return (
     <EstadoVazio
       icone={CircleSlash}
@@ -1211,39 +1236,41 @@ function AvisoConfirmarEmail() {
       role="status"
       className="border-b border-borda bg-superficie-2 px-[max(1rem,env(safe-area-inset-left))] py-2 text-sm sm:px-8"
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <MailCheck aria-hidden className="size-4 shrink-0 text-aviso-texto" />
-        <span>
-          Confirme seu e-mail (<strong>{usuario.email}</strong>) para liberar a agenda, os convites
-          da equipe e o WhatsApp.
-        </span>
-        {estado === 'enviado' ? (
-          <span className="text-acao-texto">
-            Link enviado. Confira a caixa de entrada e o spam.
+      <div className="flex items-start gap-3">
+        <MailCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-aviso-texto" />
+        <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            Confirme seu e-mail (<strong>{usuario.email}</strong>) para liberar a agenda, os
+            convites da equipe e o WhatsApp.
           </span>
-        ) : (
-          <button
-            type="button"
-            disabled={estado === 'enviando'}
-            onClick={async () => {
-              setEstado('enviando');
-              try {
-                await api('auth/reenviar-confirmacao', { corpo: {} });
-                setEstado('enviado');
-              } catch {
-                setEstado('erro');
-              }
-            }}
-            className="min-h-9 font-semibold underline underline-offset-4 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-60"
-          >
-            {estado === 'enviando'
-              ? 'Enviando…'
-              : estado === 'erro'
-                ? 'Tentar de novo'
-                : 'Reenviar e-mail'}
-          </button>
-        )}
-      </p>
+          {estado === 'enviado' ? (
+            <span className="text-acao-texto">
+              Link enviado. Confira a caixa de entrada e o spam.
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={estado === 'enviando'}
+              onClick={async () => {
+                setEstado('enviando');
+                try {
+                  await api('auth/reenviar-confirmacao', { corpo: {} });
+                  setEstado('enviado');
+                } catch {
+                  setEstado('erro');
+                }
+              }}
+              className="min-h-9 font-semibold underline underline-offset-4 hover:text-tinta focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-60"
+            >
+              {estado === 'enviando'
+                ? 'Enviando…'
+                : estado === 'erro'
+                  ? 'Tentar de novo'
+                  : 'Reenviar e-mail'}
+            </button>
+          )}
+        </p>
+      </div>
     </div>
   );
 }

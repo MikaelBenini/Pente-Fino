@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-427 rotas em 62 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+428 rotas em 62 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -436,6 +436,7 @@
 
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
+| GET | `/exportacao/conta` | dono | Todos os dados da conta (ZIP com uma planilha por assunto) |
 | GET | `/exportacao` | GESTAO | Relatório do mês para o contador (CSV ou PDF) |
 
 ## fichas

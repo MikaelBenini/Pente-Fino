@@ -150,9 +150,6 @@ export class PasskeysService {
     return this.banco.naConta(passkey.contaId, async (tx) => {
       const usuario = await tx.usuario.findUnique({ where: { id: passkey.usuarioId } });
       if (!usuario?.ativo) throw naoConferiu();
-      const conta = await tx.conta.findUniqueOrThrow({ where: { id: passkey.contaId } });
-      if (conta.status === 'suspensa' || conta.status === 'cancelada')
-        throw Erros.semPermissao('Esta conta está suspensa. Fale com o suporte do Pente Fino.');
       let conferida;
       try {
         conferida = await verifyAuthenticationResponse({

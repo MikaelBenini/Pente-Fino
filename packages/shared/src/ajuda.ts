@@ -188,6 +188,22 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     ],
   },
   {
+    id: 'agendar-pelo-google',
+    titulo: 'Botão de agendar no Google e no Maps',
+    resumo: 'Quem acha [[o estabelecimento]] no Google marca o horário pelo seu link.',
+    categoria: 'Agenda e atendimento',
+    papeis: GESTAO,
+    rota: '/configuracoes?aba=link',
+    passos: [
+      'Em Configurações → Link e regras, ligue o link da unidade e copie.',
+      'Entre no Google com a conta que administra o seu Perfil da Empresa e pesquise o nome do negócio. Aparece o painel de edição do perfil (no celular, também pelo aplicativo Google Maps, na foto da conta → Seus perfis da empresa).',
+      'Toque em "Editar perfil" → "Contato" e procure o campo de links de agendamento. Em alguns ramos ele aparece como "Agendamentos" ou "Reservas" no próprio painel.',
+      'Cole o link, escolha como link preferido se o Google perguntar, e salve. O perfil precisa estar verificado, e o Google revisa o link: pode levar alguns dias para aparecer.',
+      'Não achou o campo? Nem todo ramo tem. Confira a categoria principal do perfil ou ponha o link no campo "Site".',
+      'Mais de uma unidade? Cada uma tem o próprio perfil no Google e o próprio link: cole o de cada uma no seu lugar.',
+    ],
+  },
+  {
     id: 'agenda',
     titulo: 'Agenda: marcar, mover, encaixe e falta',
     resumo: 'O dia de cada [[profissional]], com aviso automático ao cliente.',
@@ -398,7 +414,8 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Assinatura cancelada: os dados ficam 90 dias para exportação e depois são apagados. Antes, chega e-mail 15 e 3 dias antes.',
       'Teste grátis vencido sem nenhum pagamento: também é apagado 90 dias depois do fim do teste, com os mesmos avisos.',
       'Conta criada pelo site sem confirmar o e-mail: apagada em 7 dias, com aviso 2 dias antes.',
-      'Para levar os dados: em Financeiro, "Para o contador" baixa a planilha de cada mês; em Resultados do mês, o relatório em PDF; os dados de cada cliente saem pela ficha dele, em "Dados do cliente (LGPD)". Para uma cópia completa da conta, peça pelo chat da Ajuda antes do prazo.',
+      'Para levar tudo de uma vez: em Configurações → Baixar meus dados, um arquivo com uma planilha por assunto (clientes, agenda, comandas, despesas, clube e o resto). Funciona também com a conta cancelada, dentro dos 90 dias.',
+      'Para partes: em Financeiro, "Para o contador" baixa a planilha de cada mês; os dados de um cliente só saem pela ficha dele, em "Dados do cliente (LGPD)".',
     ],
     dica: 'Registros de cobrança e de acesso ficam pelo prazo que a lei pede, mesmo depois de apagar a conta. Detalhes na política de privacidade.',
   },
@@ -481,7 +498,7 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
   {
     pergunta: 'Posso levar meus dados se cancelar?',
     resposta:
-      'Sim. Os dados ficam disponíveis para exportação por 90 dias depois do cancelamento, com aviso por e-mail 15 e 3 dias antes de apagar. Atraso não apaga nada: só bloqueia os lançamentos.',
+      'Sim, a qualquer hora, em Configurações → Baixar meus dados. Eles ficam disponíveis por 90 dias depois do cancelamento, com aviso por e-mail 15 e 3 dias antes de apagar. Atraso não apaga nada: só bloqueia os lançamentos.',
     artigo: 'cancelar-e-exportar',
   },
   {
