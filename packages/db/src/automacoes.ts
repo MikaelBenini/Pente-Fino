@@ -182,8 +182,8 @@ export async function rodarAutomacoes(
       unidadeId: string,
       cliente: { id: string; nome: string; telefone: string },
       automacao: Automacao,
-      tipo: 'convite_retorno' | 'parabens' | 'aviso_clube',
-      valores: Partial<Record<'plano' | 'valor' | 'vencimento', string>> = {},
+      tipo: 'convite_retorno' | 'parabens' | 'aviso_clube' | 'cobranca_clube',
+      valores: Partial<Record<'plano' | 'valor' | 'vencimento' | 'link', string>> = {},
       depois: string[] = [],
     ) => {
       const u = await unidadeDoEnvio(unidadeId);
@@ -307,6 +307,8 @@ export async function rodarAutomacoes(
           status: 'ativa',
           avisoVencimentoEm: null,
           vencimento: { gt: dataBanco(hoje), lte: dataBanco(limite) },
+          // Quem assina pelo link já é cobrado pelo Asaas: o Pix do balcão cobraria duas vezes.
+          NOT: { assinaturaOnline: { status: 'ativa' } },
           cliente: { consentimentoMsg: true, telefone: { not: null } },
         },
         include: { cliente: true, itemClube: true },
@@ -335,6 +337,37 @@ export async function rodarAutomacoes(
         );
         if (enviou)
           await tx.adesaoClube.update({ where: { id: a.id }, data: { avisoVencimentoEm: agora } });
+      }
+
+      // Cobrança online que não passou (cartão recusado ou atrasada): o link para pagar, uma vez.
+      const falhas = await tx.assinaturaClubeOnline.findMany({
+        where: {
+          status: 'ativa',
+          falha: { not: null },
+          falhaAvisadaEm: null,
+          linkCobranca: { not: null },
+          adesao: { status: 'ativa' },
+          cliente: { consentimentoMsg: true, telefone: { not: null } },
+        },
+        include: { cliente: true, itemClube: true },
+      });
+      for (const f of falhas) {
+        const enviou = await enviar(
+          f.itemClube.unidadeId,
+          { id: f.cliente.id, nome: f.cliente.nome, telefone: f.cliente.telefone! },
+          'clube',
+          'cobranca_clube',
+          {
+            plano: f.itemClube.nome,
+            valor: formatarMoeda(f.itemClube.valor),
+            link: f.linkCobranca!,
+          },
+        );
+        if (enviou)
+          await tx.assinaturaClubeOnline.update({
+            where: { id: f.id },
+            data: { falhaAvisadaEm: agora },
+          });
       }
     }
     return [...unidades.values()]

@@ -17,10 +17,10 @@ export const MODELOS_CSV: Record<
     descricao: 'Um cliente por linha. Telefone com DDD; aniversário em DD/MM/AAAA.',
   },
   servicos: {
-    colunas: ['nome', 'categoria', 'duracao_min', 'custo_produto', 'extra', 'peso'],
-    exemplo: ['Corte', 'Cabelo', '30', '1,50', 'não', '1'],
+    colunas: ['nome', 'categoria', 'duracao_min', 'preco', 'custo_produto', 'extra', 'peso'],
+    exemplo: ['Corte', 'Cabelo', '30', '45,00', '1,50', 'não', '1'],
     descricao:
-      'Extra: sim ou não. Peso em atendimentos: principal 1, extra 0, combo soma os inclusos.',
+      'O preço vale em todas as unidades a partir de hoje. Extra: sim ou não. Peso em atendimentos: principal 1, extra 0, combo soma os inclusos.',
   },
   precos: {
     colunas: ['servico', 'unidade', 'valor'],
@@ -66,12 +66,58 @@ function normalizarCabecalho(c: string): string {
     .replace(/^_|_$/g, '');
 }
 
-/** Lê CSV com ";" ou "," (detecta pelo cabeçalho), aspas e quebras dentro de aspas. */
-export function lerCsv(texto: string): { colunas: string[]; linhas: Record<string, string>[] } {
+export interface Planilha {
+  colunas: string[];
+  linhas: Record<string, string>[];
+  /** Número, na planilha, da primeira linha de dados (para o relatório de erros). */
+  primeiraLinha: number;
+}
+
+/**
+ * Tabela (CSV ou Excel) → colunas e linhas. Pula título acima do cabeçalho ("Relatório de
+ * clientes") e dá nome próprio à coluna repetida (telefone, telefone_2).
+ */
+export function montarPlanilha(registros: readonly (readonly string[])[]): Planilha {
+  const cheias = registros
+    .map((celulas, i) => ({ celulas, numero: i + 1 }))
+    .filter((r) => r.celulas.some((c) => c.trim() !== ''));
+  const preenchidas = (r: { celulas: readonly string[] }) =>
+    r.celulas.filter((c) => c.trim() !== '').length;
+  const achado = cheias.findIndex((r) => preenchidas(r) >= 2);
+  const inicio = Math.max(0, achado);
+  const vistas = new Map<string, number>();
+  const colunas = (cheias[inicio]?.celulas ?? []).map((c, i) => {
+    const nome = normalizarCabecalho(c) || `coluna_${i + 1}`;
+    const n = (vistas.get(nome) ?? 0) + 1;
+    vistas.set(nome, n);
+    return n === 1 ? nome : `${nome}_${n}`;
+  });
+  const resto = cheias.slice(inicio + 1);
+  return {
+    colunas,
+    linhas: resto.map(({ celulas }) =>
+      Object.fromEntries(colunas.map((c, i) => [c, (celulas[i] ?? '').trim()])),
+    ),
+    primeiraLinha: resto[0]?.numero ?? 2,
+  };
+}
+
+/** Texto do arquivo: UTF-8 ou, se não for, o Windows-1252 dos sistemas antigos e do Excel. */
+export function decodificarTexto(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+/** Lê CSV com ";", "," ou tabulação (detecta sozinho), aspas e quebras dentro de aspas. */
+export function lerCsv(texto: string): Planilha {
   const limpo = texto.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  const primeira = limpo.split('\n', 1)[0] ?? '';
-  const sep =
-    (primeira.match(/;/g)?.length ?? 0) >= (primeira.match(/,/g)?.length ?? 0) ? ';' : ',';
+  // Pelas primeiras linhas, não só a primeira: pode haver um título acima do cabeçalho.
+  const amostra = limpo.split('\n', 5);
+  const conta = (sep: string) => Math.max(...amostra.map((l) => l.split(sep).length - 1));
+  const sep = [';', ',', '\t'].reduce((a, b) => (conta(b) > conta(a) ? b : a));
   const registros: string[][] = [];
   let campo = '';
   let registro: string[] = [];
@@ -99,17 +145,30 @@ export function lerCsv(texto: string): { colunas: string[]; linhas: Record<strin
     registro.push(campo);
     registros.push(registro);
   }
-  const [cabecalho = [], ...resto] = registros.filter((r) => r.some((c) => c.trim() !== ''));
-  const colunas = cabecalho.map(normalizarCabecalho);
-  return {
-    colunas,
-    linhas: resto.map((r) => Object.fromEntries(colunas.map((c, i) => [c, (r[i] ?? '').trim()]))),
-  };
+  return montarPlanilha(registros);
 }
 
-/** "25/12/1990" ou "1990-12-25" → "1990-12-25"; inválida → null. */
+/** "30", "30 min", "00:30", "1h", "1h30" ou "01:30:00" → minutos; não entendeu → null. */
+export function lerDuracao(texto: string): number | null {
+  const t = texto.trim().toLowerCase().replace(/\s+/g, '');
+  const min = /^(\d{1,3})(min|mins|minutos?|m)?$/.exec(t);
+  if (min) return Number(min[1]);
+  const hora = /^(\d{1,2})(?::|h|horas?)(\d{1,2})?(?::\d{2}|m|min|minutos?)?$/.exec(t);
+  if (hora && Number(hora[2] ?? 0) < 60) return Number(hora[1]) * 60 + Number(hora[2] ?? 0);
+  return null;
+}
+
+/**
+ * "25/12/1990" ou "1990-12-25" (com ou sem hora) e o número de dias do Excel → "1990-12-25";
+ * inválida → null.
+ */
 export function lerData(texto: string): string | null {
-  const t = texto.trim();
+  const t = texto.trim().replace(/[T ]\d{1,2}:\d{2}.*$/, '');
+  // Excel guarda a data como dias desde 30/12/1899.
+  if (/^\d{4,5}(\.0+)?$/.test(t) && Number(t) > 3000 && Number(t) < 80_000)
+    return new Date(Date.UTC(1899, 11, 30) + Math.trunc(Number(t)) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
   const br = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
   const [a, m, d] = br ? [br[3], br[2], br[1]] : iso ? [iso[1], iso[2], iso[3]] : [];
@@ -147,6 +206,8 @@ export type LinhaConvertida =
       custoProduto: number;
       ehExtra: boolean;
       pesoAtendimento: number;
+      /** Preço em todas as unidades a partir de hoje; null = define depois. */
+      preco: number | null;
     }
   | { tipo: 'precos'; servico: string; unidade: string; valor: number }
   | {
@@ -180,11 +241,15 @@ export function converterLinha(
   }
   if (tipo === 'servicos') {
     if (nome.length < 2) return erro('Nome do serviço vazio.');
-    const duracao = Number(l.duracao_min ?? l.duracao);
-    if (!Number.isInteger(duracao) || duracao < 5 || duracao > 600)
+    const duracao = lerDuracao(l.duracao_min ?? l.duracao ?? '');
+    if (duracao === null || duracao < 5 || duracao > 600)
       return erro(`Duração inválida: "${l.duracao_min ?? ''}". Use minutos (5 a 600).`);
     const custo = (l.custo_produto ?? '').trim() ? lerMoeda(l.custo_produto!) : 0;
     if (custo === null || custo < 0) return erro(`Custo inválido: "${l.custo_produto}". Ex.: 1,50`);
+    const precoTexto = (l.preco ?? '').trim();
+    const preco = precoTexto ? lerMoeda(precoTexto) : null;
+    if (precoTexto && (preco === null || preco < 0))
+      return erro(`Preço inválido: "${precoTexto}". Ex.: 45,00`);
     const extra = /^(s|sim|x|1|true|yes)$/i.test((l.extra ?? '').trim());
     const peso = (l.peso ?? '').trim() === '' ? (extra ? 0 : 1) : Number(l.peso);
     if (!Number.isInteger(peso) || peso < 0 || peso > 10)
@@ -199,6 +264,7 @@ export function converterLinha(
         custoProduto: custo,
         ehExtra: extra,
         pesoAtendimento: peso,
+        preco,
       },
     };
   }

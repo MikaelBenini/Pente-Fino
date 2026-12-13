@@ -13,6 +13,7 @@ import {
   rodapeDoSite,
   urlDeLinkValida,
   formatarMoeda,
+  POR_CICLO,
   linkDoMapa,
   quemFaz,
   servicosEmDestaque,
@@ -880,7 +881,7 @@ function PlanosDoClube({ dados }: { dados: SitePublico }) {
               {formatarMoeda(p.valor)}
               <span className="font-[family-name:var(--site-fonte-texto)] text-[1rem] text-[var(--site-tinta-suave)]">
                 {' '}
-                por mês
+                {POR_CICLO[p.ciclo]}
               </span>
             </p>
             {p.descricao && <p className="text-[var(--site-tinta-media)]">{p.descricao}</p>}

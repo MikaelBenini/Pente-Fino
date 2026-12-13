@@ -7,10 +7,15 @@ import {
   formatarMoeda,
   lerMoeda,
   NOME_TIPO_CLUBE,
-  somarMeses,
+  CICLOS_CLUBE,
+  NOME_CICLO_CLUBE,
+  POR_CICLO,
+  somarCiclos,
   TIPOS_ITEM_CLUBE,
   valorParaCampo,
+  vencimentoDepoisDaBaixa,
   type AdesaoDetalhe,
+  type CicloClube,
   type DataISO,
   type ItemClubeDetalhe,
   type ItemClubeEntrada,
@@ -24,6 +29,7 @@ import { Abas, Botao, Campo, Dialogo, EstadoVazio, Marcador, Selecao } from '@pe
 import { useQuery } from '@tanstack/react-query';
 import { Crown, Plus } from 'lucide-react';
 import QRCode from 'qrcode';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { useAcao, useServicos } from '@/lib/consultas';
@@ -35,6 +41,7 @@ import { SeletorMes } from '../indicadores';
 import { limitesDoMes, mesAtual } from '@/lib/periodo';
 import { BuscaCliente, type ClienteEscolhido } from './busca-cliente';
 import { ConviteSeFaltar } from '../convite-plano';
+import { AssinantesEmRisco } from './clube-risco';
 import { CompartilharPlano, PlanosSugeridos, ReceberOnline } from './clube-online';
 
 const chaveItens = ['clube', 'itens'] as const;
@@ -47,7 +54,9 @@ const useItensClube = () =>
 
 /** Clube da barbearia: assinantes (balcão) e planos (o dono cadastra). */
 export function TelaClube() {
-  const [aba, setAba] = useState('assinantes');
+  // O aviso de cobrança que não passou abre direto em "Em risco".
+  const abaDoLink = useSearchParams().get('aba');
+  const [aba, setAba] = useState(abaDoLink === 'risco' ? 'risco' : 'assinantes');
   const { papeis } = useApp();
   const gestao = papeis.some((p) => p === 'dono' || p === 'gestor');
   return (
@@ -60,6 +69,7 @@ export function TelaClube() {
         onTrocar={setAba}
         abas={[
           { id: 'assinantes', rotulo: 'Assinantes', conteudo: <Assinantes /> },
+          { id: 'risco', rotulo: 'Em risco', conteudo: <AssinantesEmRisco /> },
           { id: 'planos', rotulo: 'Planos', conteudo: <Planos /> },
           ...(gestao ? [{ id: 'resultado', rotulo: 'Resultado', conteudo: <Resultado /> }] : []),
           ...(papeis.includes('dono')
@@ -132,7 +142,7 @@ function Assinantes() {
                     <Ficha tom={TOM[a.situacao]}>{NOME_SITUACAO[a.situacao]}</Ficha>
                   </div>
                   <p className="text-sm text-tinta-suave">
-                    {a.plano.nome} · {formatarMoeda(a.plano.valor)} ·{' '}
+                    {a.plano.nome} · {formatarMoeda(a.plano.valor)} {POR_CICLO[a.plano.ciclo]} ·{' '}
                     {a.situacao === 'cancelada' ? 'era até' : 'vence'} {formatarData(a.vencimento)}
                   </p>
                   {a.situacao !== 'cancelada' && (
@@ -228,7 +238,7 @@ function NovaAdesao({ aberto, onFechar }: { aberto: boolean; onFechar: () => voi
             { valor: '', rotulo: ativos.length ? 'Escolha' : 'Cadastre um plano primeiro' },
             ...ativos.map((i) => ({
               valor: i.id,
-              rotulo: `${i.nome} · ${formatarMoeda(i.valor)} (${i.unidade})`,
+              rotulo: `${i.nome} · ${formatarMoeda(i.valor)} ${POR_CICLO[i.ciclo]} (${i.unidade})`,
             })),
           ]}
         />
@@ -237,7 +247,7 @@ function NovaAdesao({ aberto, onFechar }: { aberto: boolean; onFechar: () => voi
           rotulo="Início"
           type="date"
           value={inicio}
-          dica={`Vence em ${formatarData(somarMeses(inicio as DataISO, 1))}; a mensalidade renova o vencimento.`}
+          dica={`Vence em ${formatarData(somarCiclos(inicio as DataISO, 1, ativos.find((i) => i.id === itemId)?.ciclo))}; a mensalidade renova o vencimento.`}
           onChange={(e) => setInicio(e.target.value)}
         />
         {erro && <Aviso tom="erro">{erro}</Aviso>}
@@ -318,8 +328,8 @@ function Planos() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-tinta-suave">
-          O que o plano cobre entra na comanda sem cobrar e conta no uso do mês; o resto entra com
-          preço normal.
+          O que o plano cobre entra na comanda sem cobrar e conta no uso até renovar; o resto entra
+          com preço normal.
         </p>
         {dono && (
           <Botao onClick={() => setEditando('novo')}>
@@ -360,13 +370,16 @@ function Planos() {
                     {formatarMoeda(i.valor)}
                     <span className="font-sans text-sm text-tinta-suave">
                       {' '}
-                      por mês · {i.unidade}
+                      {POR_CICLO[i.ciclo]} · {i.unidade}
                     </span>
                   </p>
                   <ul className="text-sm">
                     {i.servicos.map((s) => (
                       <li key={s.servicoId}>
-                        {s.nome}: {s.quantidade === null ? 'à vontade' : `${s.quantidade}× no mês`}
+                        {s.nome}:{' '}
+                        {s.quantidade === null
+                          ? 'à vontade'
+                          : `${s.quantidade}× ${POR_CICLO[i.ciclo]}`}
                         {s.comissaoValorFixo !== null &&
                           ` · comissão fixa ${formatarMoeda(s.comissaoValorFixo)}`}
                       </li>
@@ -374,7 +387,7 @@ function Planos() {
                   </ul>
                   {i.limiteUsoMes !== null && (
                     <p className="text-sm text-tinta-suave">
-                      Até {i.limiteUsoMes} atendimentos no mês, somando tudo.
+                      Até {i.limiteUsoMes} atendimentos {POR_CICLO[i.ciclo]}, somando tudo.
                     </p>
                   )}
                   <p className="text-sm text-tinta-suave">
@@ -427,6 +440,7 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
   const [tipo, setTipo] = useState<TipoItemClube>(plano?.tipo ?? 'assinatura');
   const acesso = tipo === 'acesso';
   const [nome, setNome] = useState(plano?.nome ?? '');
+  const [ciclo, setCiclo] = useState<CicloClube>(plano?.ciclo ?? 'mensal');
   const [valor, setValor] = useState(plano ? valorParaCampo(plano.valor) : '');
   const [limite, setLimite] = useState(plano?.limiteUsoMes ? String(plano.limiteUsoMes) : '');
   const [ativo, setAtivo] = useState(plano?.ativo ?? true);
@@ -481,6 +495,7 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
               nome,
               descricao: null,
               valor: valorCentavos,
+              ciclo,
               limiteUsoMes: limite ? Number(limite) : null,
               ativo,
               servicos: (acesso ? [] : inclusos).map(([servicoId, l]) => ({
@@ -509,9 +524,16 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
             onChange={(e) => setTipo(e.target.value as TipoItemClube)}
             opcoes={tipos.map((t) => ({ valor: t, rotulo: NOME_TIPO_CLUBE[t] }))}
           />
+          <Selecao
+            id="plano-ciclo"
+            rotulo="Renova"
+            value={ciclo}
+            onChange={(e) => setCiclo(e.target.value as CicloClube)}
+            opcoes={CICLOS_CLUBE.map((c) => ({ valor: c, rotulo: NOME_CICLO_CLUBE[c] }))}
+          />
           <Campo
             id="plano-valor"
-            rotulo="Valor por mês (R$)"
+            rotulo={`Valor ${POR_CICLO[ciclo]} (R$)`}
             inputMode="decimal"
             value={valor}
             onChange={(e) => setValor(e.target.value)}
@@ -519,12 +541,14 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
           <Campo
             id="plano-limite"
             rotulo={
-              acesso ? 'Entradas no mês (opcional)' : 'Limite de atendimentos no mês (opcional)'
+              acesso
+                ? `Entradas ${POR_CICLO[ciclo]} (opcional)`
+                : `Limite de atendimentos ${POR_CICLO[ciclo]} (opcional)`
             }
             inputMode="numeric"
             dica={
               acesso
-                ? 'Quantos check-ins o plano dá por mês. Vazio = livre.'
+                ? 'Quantos check-ins o plano dá até renovar. Vazio = livre.'
                 : 'Somando todos os serviços. Vazio = só o limite de cada serviço.'
             }
             value={limite}
@@ -549,7 +573,7 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 font-semibold">Serviços que o plano cobre</legend>
             <p className="text-sm text-tinta-suave">
-              Vezes no mês vazio = à vontade. Comissão fixa vazia = o % do barbeiro sobre o preço de
+              Vezes vazio = à vontade. Comissão fixa vazia = o % do barbeiro sobre o preço de
               tabela.
             </p>
             {(servicos.data ?? [])
@@ -571,7 +595,7 @@ function FormPlano({ plano, onFechar }: { plano: ItemClubeDetalhe | null; onFech
                       <>
                         <Campo
                           id={`plano-qtd-${s.id}`}
-                          rotulo="Vezes no mês"
+                          rotulo={ciclo === 'mensal' ? 'Vezes no mês' : 'Vezes até renovar'}
                           inputMode="numeric"
                           value={l.quantidade}
                           onChange={(e) =>
@@ -650,6 +674,7 @@ function ReceberMensalidade({ adesao, onFechar }: { adesao: AdesaoDetalhe; onFec
   const [forma, setForma] = useState<(typeof FORMAS_MENSALIDADE)[number]>('pix');
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const hoje = dataLocal(new Date()) as DataISO;
   const baixa = useAcao(
     (f: string) =>
       api<{ vencimento: string }>(`clube/adesoes/${adesao.id}/pagamentos`, { corpo: { forma: f } }),
@@ -681,8 +706,8 @@ function ReceberMensalidade({ adesao, onFechar }: { adesao: AdesaoDetalhe; onFec
           >
             <p className="font-denso text-3xl tabular-nums">{formatarMoeda(m.data!.valor)}</p>
             <p className="text-sm text-tinta-suave">
-              Vencimento {formatarData(m.data!.vencimento)}. Depois da baixa, o plano renova por
-              mais um mês.
+              Vencimento {formatarData(m.data!.vencimento)}. A próxima fica para{' '}
+              {formatarData(vencimentoDepoisDaBaixa(m.data!.vencimento, hoje, adesao.plano.ciclo))}.
             </p>
             {forma === 'pix' &&
               (m.data!.copiaECola ? (

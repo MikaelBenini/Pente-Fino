@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSecao } from './secao';
 import { readFile } from 'node:fs/promises';
+import { excel } from './excel';
 
 // Etapa 6D nas telas: link público, cadastro + configuração guiada, importação, impressão e exportação.
 const SENHA = 'pentefino123';
@@ -261,6 +262,41 @@ test('dono importa clientes com prévia e relatório de erros', async ({ page },
   const previa = page.getByRole('region', { name: 'Prévia da importação' });
   await expect(previa).toContainText('2 linhas · 1 prontas · 1 com problema');
   await expect(previa.getByRole('row', { name: /3 Telefone inválido/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Importar 1 linha' }).click();
+  await expect(page.getByText('1 linha importada.')).toBeVisible();
+});
+
+test('planilha do Excel de outro sistema: reconhece as colunas e o dono confere', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'celular', 'importação no computador');
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/configuracoes');
+  await abrirSecao(page, 'Importar planilha');
+  const final = String(Date.now()).slice(-8);
+  await page.locator('#importar-arquivo').setInputFiles({
+    name: 'clientes.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: excel([
+      ['Relatório de clientes'],
+      ['Código', 'Nome do cliente', 'Celular', 'Nascimento'],
+      [1, `Migrada & Filha ${sufixo}`, Number(`119${final}`), 33232],
+      [2, `Sem Telefone ${sufixo}`, '123', ''],
+    ]),
+  });
+  await expect(page.getByRole('heading', { name: 'Confira as colunas' })).toBeVisible();
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('nome_do_cliente');
+  await expect(page.getByLabel('Telefone (opcional)')).toHaveValue('celular');
+  await expect(page.getByText(`Migrada & Filha ${sufixo}`)).toBeVisible();
+  // Sem o nome não dá para seguir.
+  await page.getByLabel('Nome', { exact: true }).selectOption('');
+  await expect(page.getByRole('button', { name: 'Conferir linhas' })).toBeDisabled();
+  await page.getByLabel('Nome', { exact: true }).selectOption('nome_do_cliente');
+  await page.getByRole('button', { name: 'Conferir linhas' }).click();
+  const previa = page.getByRole('region', { name: 'Prévia da importação' });
+  await expect(previa).toContainText('2 linhas · 1 prontas · 1 com problema');
+  // A linha do relatório é a da planilha, contando o título.
+  await expect(previa.getByRole('row', { name: /4 Telefone inválido/ })).toBeVisible();
   await page.getByRole('button', { name: 'Importar 1 linha' }).click();
   await expect(page.getByText('1 linha importada.')).toBeVisible();
 });

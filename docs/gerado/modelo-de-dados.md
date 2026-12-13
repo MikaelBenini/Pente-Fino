@@ -49,12 +49,12 @@
 | [LinkHorario](#linkhorario) | `link_horario` | 5 | sim | Link para o cliente ver, remarcar ou cancelar o próprio horário sem login (/horario?t=token). Guarda só o SHA-256 do token; um link novo substitui o anterior. |
 | [TokenAgendamento](#tokenagendamento) | `token_agendamento` | 8 | sim | Link do site mandado pelo bot (/agendar?u=slug&c=token): nome e telefone já preenchidos, sem dado pessoal na URL. Curto, de uso único e com validade; guarda só o hash. |
 | [InscricaoPush](#inscricaopush) | `inscricao_push` | 8 | sim | Aparelho que ligou as notificações no Perfil (push do PWA). Some quando o navegador avisa que a inscrição acabou (404/410) ou a pessoa desliga. |
-| [ItemClube](#itemclube) | `item_clube` | 11 | sim | Plano do clube numa unidade: assinatura (mensal), combo ou convênio. O valor é por ciclo. |
+| [ItemClube](#itemclube) | `item_clube` | 12 | sim | Plano do clube numa unidade: assinatura (mensal), combo ou convênio. O valor é por ciclo. |
 | [ItemClubeServico](#itemclubeservico) | `item_clube_servico` | 6 | sim | Serviço incluso no plano: quantas vezes por ciclo e, se o dono quiser, a comissão fixa dele. |
-| [AdesaoClube](#adesaoclube) | `adesao_clube` | 13 | sim | Cliente no plano: o ciclo vai do vencimento anterior (um mês antes) até o vencimento. |
+| [AdesaoClube](#adesaoclube) | `adesao_clube` | 13 | sim | Cliente no plano: o ciclo vai do vencimento anterior até o vencimento (item_clube.ciclo). |
 | [PagamentoClube](#pagamentoclube) | `pagamento_clube` | 15 | sim | Mensalidade do clube recebida no balcão (Pix da barbearia, dinheiro ou cartão) ou online. É receita do clube, separada da receita de serviço: entra no faturamento do mês no dia do pagamento (repasse ?? valor), numa linha própria, mas não nas comandas nem no desempenho por barbeiro. |
 | [RecebimentoOnline](#recebimentoonline) | `recebimento_online` | 10 | sim | Conta da barbearia para receber online (subconta do Asaas): o split manda a mensalidade direto para a carteira dela. A chave de API da subconta fica cifrada (PLATAFORMA_CHAVE). |
-| [AssinaturaClubeOnline](#assinaturaclubeonline) | `assinatura_clube_online` | 12 | sim | Assinatura do clube feita pelo link (cobrança recorrente no Asaas com split). A adesão nasce no primeiro pagamento e renova a cada mensalidade paga. |
+| [AssinaturaClubeOnline](#assinaturaclubeonline) | `assinatura_clube_online` | 17 | sim | Assinatura do clube feita pelo link (cobrança recorrente no Asaas com split). A adesão nasce no primeiro pagamento e renova a cada mensalidade paga. |
 | [ListaEspera](#listaespera) | `lista_espera` | 16 | sim | Lista de espera: o cliente quer um horário no dia, numa faixa, com um profissional (ou qualquer um). Quando vaga um horário que cabe, o bot oferece na ordem de chegada. |
 | [BloqueioRecorrente](#bloqueiorecorrente) | `bloqueio_recorrente` | 10 | sim | Bloqueio que repete toda semana (almoço de toda terça), de uma data até outra (ou sem fim). |
 | [Aviso](#aviso) | `aviso` | 11 | sim | Central de avisos (Etapa 15): o que cada pessoa precisa resolver, com histórico. Também vira notificação no celular para quem ligou o push. `chave` evita repetir o mesmo aviso. |
@@ -1503,6 +1503,7 @@ Tabela `item_clube`. Plano do clube numa unidade: assinatura (mensal), combo ou 
 | nome | String | sim |  |
 | descricao | String | não |  |
 | valor | Int | sim | Valor do ciclo (mensalidade), em centavos. |
+| ciclo | String | sim | mensal, quinzenal (a cada 2 semanas) ou semanal: de quanto em quanto tempo renova.; padrão "mensal" |
 | limiteUsoMes | Int | não | Usos no ciclo somando todos os serviços; null = só o limite de cada serviço.; coluna `limite_uso_mes` |
 | ativo | Boolean | sim | padrão true |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
@@ -1535,7 +1536,7 @@ Restrições: único (itemClubeId, servicoId) · índice (contaId).
 
 ### AdesaoClube
 
-Tabela `adesao_clube`. Cliente no plano: o ciclo vai do vencimento anterior (um mês antes) até o vencimento.
+Tabela `adesao_clube`. Cliente no plano: o ciclo vai do vencimento anterior até o vencimento (item_clube.ciclo).
 
 | Campo | Tipo | Obrigatório | Observação |
 | --- | --- | --- | --- |
@@ -1623,6 +1624,11 @@ Tabela `assinatura_clube_online`. Assinatura do clube feita pelo link (cobrança
 | status | String | sim | aguardando (sem pagamento), ativa ou cancelada.; padrão "aguardando" |
 | adesaoId | String | não | único; coluna `adesao_id` |
 | link | String | não | Página de pagamento da primeira mensalidade. |
+| falha | String | não | Cobrança que não passou: cartao_recusado ou nao_pagou; volta a nulo quando paga. |
+| falhaEm | DateTime | não | coluna `falha_em` |
+| falhaCobranca | String | não | Cobrança do Asaas que falhou e a página para pagar ou trocar o cartão.; coluna `falha_cobranca` |
+| linkCobranca | String | não | coluna `link_cobranca` |
+| falhaAvisadaEm | DateTime | não | Aviso ao assinante pelo bot (um por cobrança que falhou).; coluna `falha_avisada_em` |
 | taxaBp | Int | sim | Taxa da plataforma no momento da assinatura (o split no Asaas usa esta).; coluna `taxa_bp` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
@@ -2394,7 +2400,7 @@ Tabela `pedido_exclusao_instagram`. Pedido de exclusão de dados mandado pela Me
 | StatusBotConexao | desconectado, aguardando_qr, conectado, @@map("status_bot_conexao") |
 | StatusMenuBot | rascunho, publicado, arquivado, @@map("status_menu_bot") |
 | TipoToken | renovacao, redefinir_senha, convite, confirmar_email, @@map("tipo_token") |
-| TipoModeloMensagem | lembrete, confirmacao, retorno, aniversario, boas_vindas, fora_horario, nao_entendi, nao_entendi_de_novo, transferencia, encerramento, saida_avisos, volta_avisos, convite_avisos, pesquisa_atendimento, pesquisa_barbearia, pesquisa_comentario, pesquisa_obrigado, lembrete_primeiro, lembrete_segundo, atendente_sem_resposta, convite_google, convite_retorno, parabens, aviso_clube, @@map("tipo_modelo_mensagem") |
+| TipoModeloMensagem | lembrete, confirmacao, retorno, aniversario, boas_vindas, fora_horario, nao_entendi, nao_entendi_de_novo, transferencia, encerramento, saida_avisos, volta_avisos, convite_avisos, pesquisa_atendimento, pesquisa_barbearia, pesquisa_comentario, pesquisa_obrigado, lembrete_primeiro, lembrete_segundo, atendente_sem_resposta, convite_google, convite_retorno, parabens, aviso_clube, cobranca_clube, @@map("tipo_modelo_mensagem") |
 | DirecaoMensagem | entrada, saida, @@map("direcao_mensagem") |
 | StatusMensagem | recebida, pendente, enviada, falhou, descartada, @@map("status_mensagem") |
 | StatusAvaliacao | agendada, enviada, respondida, cancelada, @@map("status_avaliacao") |

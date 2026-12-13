@@ -5,8 +5,10 @@ import {
   custoDaHora,
   diasDeTrabalho,
   disponivelNaUnidade,
+  lerCicloClube,
   MESES_BASE_CUSTO_HORA,
   minutosDoProfissional,
+  valorPorMes,
   type ComissaoTipica,
   type CustoDaHora,
   type DataISO,
@@ -170,7 +172,8 @@ export async function planosDaMentoria(
     lista.push({
       id: p.id,
       nome: p.nome,
-      valor: p.valor,
+      // A simulação é por mês: o plano semanal ou quinzenal entra pelo que rende no mês.
+      valor: valorPorMes(p.valor, lerCicloClube(p.ciclo)),
       ativos,
       usoMedioMes: ativos > 0 && total > 0 ? Math.round((total / 3 / ativos) * 10) / 10 : null,
       servicos,

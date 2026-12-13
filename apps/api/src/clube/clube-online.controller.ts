@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   assinarClubeSchema,
   dadosRecebimentoSchema,
+  lerCicloClube,
   planosSugeridos,
   slugSchema,
   textoConviteClube,
@@ -100,7 +101,13 @@ export class ClubeOnlineController {
       const link = this.online.linkDoPlano(p.unidade.slug, p.id);
       return {
         link,
-        mensagem: textoConviteClube({ barbearia: conta.nome, plano: p.nome, valor: p.valor, link }),
+        mensagem: textoConviteClube({
+          barbearia: conta.nome,
+          plano: p.nome,
+          valor: p.valor,
+          ciclo: lerCicloClube(p.ciclo),
+          link,
+        }),
       };
     });
   }

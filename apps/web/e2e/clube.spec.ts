@@ -33,7 +33,7 @@ test('dono cria o plano e coloca um cliente novo; a lista mostra o que resta', a
     .getByRole('listitem')
     .filter({ hasText: plano });
   await expect(cartao).toContainText('R$ 99,90');
-  await expect(cartao).toContainText('Corte: 4× no mês');
+  await expect(cartao).toContainText('Corte: 4× por mês');
 
   await page.getByRole('tab', { name: 'Assinantes' }).click();
   await page.getByRole('button', { name: 'Novo assinante' }).click();
@@ -151,4 +151,59 @@ test('clube online: conta para receber, link pelo WhatsApp e assinatura pelo cli
   await dados.getByLabel('CPF').fill('529.982.247-25');
   await dados.getByRole('button', { name: /Assinar por R\$\s?119,90\/mês/ }).click();
   await expect(page).toHaveURL(/sandbox\.asaas\.com/);
+});
+
+test('em risco: previsão do mês e a mensagem pronta para quem venceu; plano semanal', async ({
+  page,
+}) => {
+  await entrar(page, 'dono@demo.pentefino.dev');
+  const marca = `${Date.now()}`.slice(-8);
+  const post = async (rota: string, data: object) => {
+    const r = await page.request.post(`/api/${rota}`, {
+      data,
+      headers: { origin: new URL(page.url()).origin },
+    });
+    expect(r.ok(), `${rota}: ${await r.text()}`).toBe(true);
+    return (await r.json()) as { id: string };
+  };
+  const servicos = (await (await page.request.get('/api/servicos')).json()) as {
+    id: string;
+    nome: string;
+    unidadeIds: string[];
+  }[];
+  const corte = servicos.find((s) => s.nome === 'Corte')!;
+  const plano = await post('clube/itens', {
+    unidadeId: corte.unidadeIds[0],
+    tipo: 'assinatura',
+    nome: `Semanal ${marca}`,
+    valor: 3000,
+    ciclo: 'semanal',
+    limiteUsoMes: null,
+    servicos: [{ servicoId: corte.id, quantidade: 1, comissaoValorFixo: null }],
+  });
+  const cliente = await post('clientes', { nome: `Risco ${marca}`, telefone: `119${marca}` });
+  const ha30 = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  await post('clube/adesoes', { clienteId: cliente.id, itemClubeId: plano.id, inicio: ha30 });
+
+  await page.goto('/clube?aba=risco');
+  await expect(
+    page.getByRole('heading', { name: 'Previsão de mensalidades neste mês' }),
+  ).toBeVisible();
+  const linha = page
+    .getByRole('list', { name: 'Assinantes em risco' })
+    .getByRole('listitem')
+    .filter({ hasText: `Risco ${marca}` });
+  await expect(linha).toContainText('Mensalidade vencida');
+  await expect(linha).toContainText('Parou de vir');
+  await expect(linha).toContainText('por semana');
+  // Vence 7 dias depois do início, e a tela mostra esse dia (não a véspera).
+  const venceu = new Date(Date.parse(`${ha30}T12:00:00Z`) + 7 * 86_400_000);
+  await expect(linha).toContainText(`venceu em ${venceu.toLocaleDateString('pt-BR')}`);
+  const href = await linha.getByRole('link', { name: /no WhatsApp/ }).getAttribute('href');
+  expect(href).toContain(`wa.me/55119${marca}?text=`);
+  expect(decodeURIComponent(href!)).toContain('venceu em');
+  if (process.env.FOTOS) {
+    const alvo = test.info().project.name;
+    await page.screenshot({ path: `${process.env.FOTOS}/risco-${alvo}.png`, fullPage: false });
+  }
 });

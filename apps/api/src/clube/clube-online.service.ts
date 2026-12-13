@@ -15,7 +15,10 @@ import {
   dataLocal,
   dividirRepasse,
   formatarMoeda,
+  falhaDoEvento,
+  lerCicloClube,
   lerConfiguracaoPublica,
+  somarCiclos,
   percentualDaBarbearia,
   somarMeses,
   textoInclui,
@@ -24,6 +27,7 @@ import {
   type ClubeParaAssinar,
   type DadosRecebimento,
   type DataISO,
+  type FalhaClube,
   type RecebimentoClube,
   type RecebimentoNaTela,
   variantesTelefone,
@@ -184,7 +188,10 @@ export class ClubeOnlineService {
           nome: p.nome,
           descricao: p.descricao,
           valor: p.valor,
-          inclui: p.servicos.map((s) => textoInclui(s.servico.nome, s.quantidade)),
+          ciclo: lerCicloClube(p.ciclo),
+          inclui: p.servicos.map((s) =>
+            textoInclui(s.servico.nome, s.quantidade, lerCicloClube(p.ciclo)),
+          ),
         })),
       };
     });
@@ -243,7 +250,7 @@ export class ClubeOnlineService {
       this.provedor.criarAssinatura({
         cliente: clienteAsaas.id,
         valor: plano.valor,
-        ciclo: 'mensal',
+        ciclo: lerCicloClube(plano.ciclo),
         vencimento: hoje,
         descricao: `${plano.nome} · ${u.nome}`,
         referencia,
@@ -282,11 +289,14 @@ export class ClubeOnlineService {
   }
 
   /**
-   * Mensalidade paga: cria a adesão (primeira) ou anda o vencimento um mês, e registra o
+   * Mensalidade paga: cria a adesão (primeira) ou anda o vencimento um ciclo, e registra o
    * pagamento com as taxas e o repasse. Repetido (mesma cobrança) não conta duas vezes.
    */
   async webhook(contaId: string, evento: string, p: PagamentoWebhook): Promise<string> {
-    if (!PAGO.has(evento) || !STATUS_PAGO.has(p.status) || !p.subscription) return 'ignorado';
+    if (!p.subscription) return 'ignorado';
+    const falha = falhaDoEvento(evento, p.status);
+    if (falha) return this.cobrancaFalhou(contaId, falha, p);
+    if (!PAGO.has(evento) || !STATUS_PAGO.has(p.status)) return 'ignorado';
     return this.banco.naConta(contaId, async (tx) => {
       const a = await tx.assinaturaClubeOnline.findUnique({
         where: { asaasAssinaturaId: p.subscription! },
@@ -297,6 +307,18 @@ export class ClubeOnlineService {
       const hoje = dataLocal(new Date()) as DataISO;
       const primeira = !a.adesaoId;
       const adesaoId = await this.renovarAdesao(tx, a, hoje);
+      // Pagou: sai da lista de risco (e a próxima falha avisa de novo).
+      if (a.falha)
+        await tx.assinaturaClubeOnline.update({
+          where: { id: a.id },
+          data: {
+            falha: null,
+            falhaEm: null,
+            falhaCobranca: null,
+            linkCobranca: null,
+            falhaAvisadaEm: null,
+          },
+        });
       const valor = centavos(p.value);
       const liquido = p.netValue != null ? centavos(p.netValue) : valor;
       // O Asaas informa quanto foi para a carteira da barbearia; sem isso, a mesma conta dele.
@@ -340,11 +362,62 @@ export class ClubeOnlineService {
     });
   }
 
+  /**
+   * Cartão recusado ou cobrança vencida de quem já é assinante: guarda o motivo e a página para
+   * pagar de novo, e avisa a equipe (uma vez por cobrança). Quem nunca pagou não é assinante.
+   */
+  private async cobrancaFalhou(
+    contaId: string,
+    falha: FalhaClube,
+    p: PagamentoWebhook,
+  ): Promise<string> {
+    return this.banco.naConta(contaId, async (tx) => {
+      const a = await tx.assinaturaClubeOnline.findUnique({
+        where: { asaasAssinaturaId: p.subscription! },
+        include: { itemClube: true, cliente: { select: { nome: true } } },
+      });
+      if (!a || a.status !== 'ativa') return 'ignorado';
+      // O aviso da falha pode chegar depois do pagamento da mesma cobrança.
+      if (await tx.pagamentoClube.findFirst({ where: { idExterno: p.id } })) return 'ignorado';
+      const mesma = a.falhaCobranca === p.id;
+      const link = p.invoiceUrl && /^https:\/\/\S+$/.test(p.invoiceUrl) ? p.invoiceUrl : null;
+      await tx.assinaturaClubeOnline.update({
+        where: { id: a.id },
+        data: {
+          // Recusado e depois vencido continua "cartão recusado": é o motivo que ajuda.
+          falha: mesma && a.falha === 'cartao_recusado' ? a.falha : falha,
+          falhaEm: mesma ? a.falhaEm : new Date(),
+          falhaCobranca: p.id,
+          linkCobranca: link,
+          ...(mesma ? {} : { falhaAvisadaEm: null }),
+        },
+      });
+      await gravarAviso(tx, contaId, a.itemClube.unidadeId, {
+        tipo: 'clube_atrasado',
+        titulo:
+          falha === 'cartao_recusado'
+            ? 'Cartão recusado no clube'
+            : 'Mensalidade do clube atrasada',
+        texto: `${a.cliente.nome}, ${a.itemClube.nome} (${formatarMoeda(centavos(p.value))}). Mande o link para pagar em Clube → Em risco.`,
+        link: '/clube?aba=risco',
+        chave: `clube_atrasado:${p.id}`,
+      });
+      return 'aplicado';
+    });
+  }
+
   private async renovarAdesao(
     tx: Transacao,
-    a: { id: string; clienteId: string; itemClubeId: string; adesaoId: string | null },
+    a: {
+      id: string;
+      clienteId: string;
+      itemClubeId: string;
+      adesaoId: string | null;
+      itemClube: { ciclo: string };
+    },
     hoje: DataISO,
   ): Promise<string> {
+    const ciclo = lerCicloClube(a.itemClube.ciclo);
     const atual = a.adesaoId
       ? await tx.adesaoClube.findUnique({ where: { id: a.adesaoId } })
       : null;
@@ -353,7 +426,7 @@ export class ClubeOnlineService {
       await tx.adesaoClube.update({
         where: { id: atual.id },
         data: {
-          vencimento: data(vencimentoDepoisDaBaixa(venc, hoje)),
+          vencimento: data(vencimentoDepoisDaBaixa(venc, hoje, ciclo)),
           status: 'ativa',
           avisoVencimentoEm: null,
         },
@@ -376,7 +449,7 @@ export class ClubeOnlineService {
         clienteId: a.clienteId,
         itemClubeId: a.itemClubeId,
         inicio: data(hoje),
-        vencimento: data(somarMeses(hoje, 1)),
+        vencimento: data(somarCiclos(hoje, 1, ciclo)),
       },
     });
     await tx.assinaturaClubeOnline.update({

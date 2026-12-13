@@ -106,6 +106,22 @@ com 10 dias trabalhados e R$ 12.000,00 faturados: projeção = 12.000 ÷ 10 × 2
   unidade**, ou um valor fixo definido pelo dono (`comissaoDoClube`). **(E5)** Corte de tabela
   R$ 50,00, regra 40%: R$ 20,00. Com valor fixo de R$ 15,00: R$ 15,00.
 
+- **De quanto em quanto tempo renova** (`item_clube.ciclo`): todo mês, a cada 2 semanas (14 dias) ou
+  toda semana. O vencimento, os usos e os check-ins andam pelo ciclo (`cicloDaAdesao`,
+  `somarCiclos`); o mensal mantém o dia do mês. Com assinante, o ciclo não muda. Nas somas por mês
+  ("Clube por mês", Mentoria), vale o que o plano rende num mês médio: semanal × 52 ÷ 12, quinzenal
+  × 26 ÷ 12 (`valorPorMes`). R$ 30,00 por semana = R$ 130,00 por mês.
+- **Cobrança online que não passou:** cartão recusado ou cobrança vencida no Asaas marca o
+  assinante (`falhaDoEvento`), avisa a equipe uma vez por cobrança e, com a automação do clube
+  ligada, manda ao assinante a página para pagar ou trocar o cartão. Pagou, sai. O plano só deixa de
+  cobrir no vencimento, como sempre.
+- **Em risco** (`riscoDoAssinante`): cobrança que não passou, mensalidade vencida ou sem vir há 30
+  dias (mensal), 28 (quinzenal) ou 21 (semanal), contados da última visita ou entrada, ou do início
+  do plano para quem ainda não veio.
+- **Previsão do mês** (`preverClube`) = mensalidades já recebidas + renovações de hoje até o fim do
+  mês de quem está em dia, pelo valor cheio. O atrasado aparece à parte e não entra na soma.
+- O aviso de renovação com o Pix do balcão não vai para quem assina pelo link (o Asaas já cobra).
+
 ## 5b. Pacotes de sessões (Fase 1d)
 
 Decisão do dono em 28/11/2026: **igual ao clube** (ADR 0016). Função "Pacotes" da conta (padrão na

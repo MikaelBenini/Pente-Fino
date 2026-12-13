@@ -269,6 +269,7 @@ enum TipoModeloMensagem {
   convite_retorno
   parabens
   aviso_clube
+  cobranca_clube
 
   @@map("tipo_modelo_mensagem")
 }
@@ -586,30 +587,30 @@ model Usuario {
   criadoEm           DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm       DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  conta                 Conta               @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  conta                 Conta                 @relation(fields: [contaId], references: [id], onDelete: Cascade)
   papeis                PapelUsuario[]
   profissionais         Profissional[]
   notasCliente          NotaCliente[]
-  agendamentosCriados   Agendamento[]       @relation("AgendamentoCriadoPor")
-  comandasFechadas      Comanda[]           @relation("ComandaFechadaPor")
-  comandasConfirmadas   Comanda[]           @relation("ComandaConfirmadaPor")
-  botMenusPublicados    BotMenu[]           @relation("BotMenuPublicadoPor")
+  agendamentosCriados   Agendamento[]         @relation("AgendamentoCriadoPor")
+  comandasFechadas      Comanda[]             @relation("ComandaFechadaPor")
+  comandasConfirmadas   Comanda[]             @relation("ComandaConfirmadaPor")
+  botMenusPublicados    BotMenu[]             @relation("BotMenuPublicadoPor")
   pagamentosRecebidos   Pagamento[]
-  caixasAbertos         CaixaDia[]          @relation("CaixaAbertoPor")
-  caixasFechados        CaixaDia[]          @relation("CaixaFechadoPor")
+  caixasAbertos         CaixaDia[]            @relation("CaixaAbertoPor")
+  caixasFechados        CaixaDia[]            @relation("CaixaFechadoPor")
   comissoesPagas        PagamentoComissao[]
   auditorias            Auditoria[]
-  assistenteAlteracoes AssistenteAlteracao[]
+  assistenteAlteracoes  AssistenteAlteracao[]
   tokenAcessos          TokenAcesso[]
   passkeys              Passkey[]
   assistente            AssistenteEquipe?
   inscricoesPush        InscricaoPush[]
-  avaliacoesTratadas    Avaliacao[]         @relation("AvaliacaoTratadaPor")
-  adesoesCriadas        AdesaoClube[]       @relation("AdesaoCriadaPor")
+  avaliacoesTratadas    Avaliacao[]           @relation("AvaliacaoTratadaPor")
+  adesoesCriadas        AdesaoClube[]         @relation("AdesaoCriadaPor")
   mensalidadesRecebidas PagamentoClube[]
   avisos                Aviso[]
-  mensagensEscritas     Mensagem[]          @relation("MensagemAutor")
-  eventosDeConversa     BotSessaoEvento[]   @relation("BotSessaoEventoAutor")
+  mensagensEscritas     Mensagem[]            @relation("MensagemAutor")
+  eventosDeConversa     BotSessaoEvento[]     @relation("BotSessaoEventoAutor")
 
   pacotesVendidos PacoteCliente[] @relation("PacoteVendidoPor")
   checkinsFeitos  CheckIn[]       @relation("CheckinFeitoPor")
@@ -1745,6 +1746,8 @@ model ItemClube {
   descricao    String?
   /// Valor do ciclo (mensalidade), em centavos.
   valor        Int
+  /// mensal, quinzenal (a cada 2 semanas) ou semanal: de quanto em quanto tempo renova.
+  ciclo        String        @default("mensal")
   /// Usos no ciclo somando todos os serviços; null = só o limite de cada serviço.
   limiteUsoMes Int?          @map("limite_uso_mes")
   ativo        Boolean       @default(true)
@@ -1782,7 +1785,7 @@ model ItemClubeServico {
   @@map("item_clube_servico")
 }
 
-/// Cliente no plano: o ciclo vai do vencimento anterior (um mês antes) até o vencimento.
+/// Cliente no plano: o ciclo vai do vencimento anterior até o vencimento (item_clube.ciclo).
 model AdesaoClube {
   id                 String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
   contaId            String       @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
@@ -1873,21 +1876,29 @@ model RecebimentoOnline {
 /// Assinatura do clube feita pelo link (cobrança recorrente no Asaas com split). A adesão nasce
 /// no primeiro pagamento e renova a cada mensalidade paga.
 model AssinaturaClubeOnline {
-  id                String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  contaId           String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
-  itemClubeId       String   @map("item_clube_id") @db.Uuid
-  clienteId         String   @map("cliente_id") @db.Uuid
-  asaasClienteId    String   @map("asaas_cliente_id")
-  asaasAssinaturaId String   @unique @map("asaas_assinatura_id")
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId           String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  itemClubeId       String    @map("item_clube_id") @db.Uuid
+  clienteId         String    @map("cliente_id") @db.Uuid
+  asaasClienteId    String    @map("asaas_cliente_id")
+  asaasAssinaturaId String    @unique @map("asaas_assinatura_id")
   /// aguardando (sem pagamento), ativa ou cancelada.
-  status            String   @default("aguardando")
-  adesaoId          String?  @unique @map("adesao_id") @db.Uuid
+  status            String    @default("aguardando")
+  adesaoId          String?   @unique @map("adesao_id") @db.Uuid
   /// Página de pagamento da primeira mensalidade.
   link              String?
+  /// Cobrança que não passou: cartao_recusado ou nao_pagou; volta a nulo quando paga.
+  falha             String?
+  falhaEm           DateTime? @map("falha_em") @db.Timestamptz(3)
+  /// Cobrança do Asaas que falhou e a página para pagar ou trocar o cartão.
+  falhaCobranca     String?   @map("falha_cobranca")
+  linkCobranca      String?   @map("link_cobranca")
+  /// Aviso ao assinante pelo bot (um por cobrança que falhou).
+  falhaAvisadaEm    DateTime? @map("falha_avisada_em") @db.Timestamptz(3)
   /// Taxa da plataforma no momento da assinatura (o split no Asaas usa esta).
-  taxaBp            Int      @map("taxa_bp")
-  criadoEm          DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm      DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  taxaBp            Int       @map("taxa_bp")
+  criadoEm          DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm      DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   conta     Conta        @relation(fields: [contaId], references: [id], onDelete: Cascade)
   itemClube ItemClube    @relation(fields: [itemClubeId], references: [id], onDelete: Restrict)

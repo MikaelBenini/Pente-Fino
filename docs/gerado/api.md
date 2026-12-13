@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-428 rotas em 62 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+429 rotas em 62 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -287,10 +287,11 @@
 | GET | `/clube/cliente/:clienteId` | dono,gestor,recepcao,profissional | O plano do cliente (ficha e comanda); null se não é assinante |
 | POST | `/clube/adesoes` | BALCAO | Colocar o cliente no plano (um plano ativo por cliente) |
 | GET | `/clube/relatorio` | dono,gestor | Se o clube dá lucro: mensalidades x comissões e produto, por plano |
+| GET | `/clube/retencao` | BALCAO | Assinantes em risco (cartão recusado, atrasado, sumido) e a previsão do mês |
 | GET | `/clube/pix` | dono,gestor | Pix da barbearia para as mensalidades (null = não cadastrado) |
 | PUT | `/clube/pix` | dono | Cadastrar a chave Pix que recebe as mensalidades |
 | GET | `/clube/adesoes/:id/mensalidade` | BALCAO | Valor, vencimento e o Pix copia e cola da mensalidade |
-| POST | `/clube/adesoes/:id/pagamentos` | BALCAO | Dar baixa na mensalidade: o vencimento anda um mês |
+| POST | `/clube/adesoes/:id/pagamentos` | BALCAO | Dar baixa na mensalidade: o vencimento anda um ciclo |
 | POST | `/clube/adesoes/:id/cancelar` | BALCAO | Cancelar a adesão, com motivo (o histórico fica) |
 
 ## cobranca

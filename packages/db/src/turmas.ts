@@ -27,6 +27,7 @@ import {
   type MotivoSemReserva,
   type OrigemReserva,
   type ReservaEntrada,
+  lerCicloClube,
 } from '@pente-fino/shared';
 import { checkinsDoCiclo } from './clube.js';
 import type { Prisma } from './generated/prisma/client.js';
@@ -54,7 +55,7 @@ export async function conferirPlanoDoAluno(
   const adesoes = await tx.adesaoClube.findMany({
     where: { clienteId, status: { not: 'cancelada' }, itemClube: { tipo: 'acesso', unidadeId } },
     orderBy: { vencimento: 'desc' },
-    include: { itemClube: { select: { limiteUsoMes: true } } },
+    include: { itemClube: { select: { limiteUsoMes: true, ciclo: true } } },
   });
   const paraConferir = [];
   for (const a of adesoes) {
@@ -64,7 +65,7 @@ export async function conferirPlanoDoAluno(
       status: a.status,
       vencimento,
       limite: a.itemClube.limiteUsoMes,
-      usadas: await checkinsDoCiclo(tx, a.id, vencimento),
+      usadas: await checkinsDoCiclo(tx, a.id, vencimento, lerCicloClube(a.itemClube.ciclo)),
     });
   }
   const conta = await tx.conta.findFirstOrThrow({ select: { checkinCarenciaDias: true } });

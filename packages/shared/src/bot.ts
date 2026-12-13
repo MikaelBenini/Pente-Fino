@@ -138,6 +138,7 @@ export const TIPOS_MENSAGEM_BOT = [
   'convite_retorno',
   'parabens',
   'aviso_clube',
+  'cobranca_clube',
 ] as const;
 export type TipoMensagemBot = (typeof TIPOS_MENSAGEM_BOT)[number];
 export type MensagensBot = Record<TipoMensagemBot, string>;
@@ -215,7 +216,12 @@ const MODELO_SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = {
   aviso_clube: {
     nome: 'Clube: aviso de vencimento',
     quando:
-      'Automação (Bot → Automações): 3 dias antes de renovar o plano, às 10 h. Logo depois vai o Pix copia e cola, se a chave estiver cadastrada. Use {plano}, {valor} e {vencimento}.',
+      'Automação (Bot → Automações): 3 dias antes de renovar o plano, às 10 h. Logo depois vai o Pix copia e cola, se a chave estiver cadastrada. Use {plano}, {valor} e {vencimento}. Quem assina pelo link não recebe: o Asaas já cobra.',
+  },
+  cobranca_clube: {
+    nome: 'Clube: cobrança que não passou',
+    quando:
+      'Automação (Bot → Automações): quando o cartão de quem assina pelo link é recusado ou a cobrança atrasa, às 10 h, uma vez por cobrança. Use {plano}, {valor} e {link} (a página para pagar ou trocar o cartão).',
   },
   parabens: {
     nome: 'Aniversário',
@@ -271,6 +277,8 @@ const MODELO_MENSAGENS_BOT: Readonly<MensagensBot> = {
     'Oi, {cliente}! Faz um tempinho que você não passa na {barbearia}. Bora marcar? Responda AGENDAR que eu te mostro os horários.',
   aviso_clube:
     'Oi, {cliente}! Seu plano {plano} na {barbearia} renova em {vencimento}: {valor}. Dá para pagar pelo Pix abaixo e mostrar o comprovante na recepção.',
+  cobranca_clube:
+    'Oi, {cliente}! A mensalidade do seu {plano} na {barbearia} ({valor}) não passou. Para continuar no plano, pague no Pix ou use outro cartão por aqui: {link}',
   parabens:
     'Feliz aniversário, {cliente}! 🎉 A equipe da {barbearia} deseja um dia incrível. Quando quiser marcar um horário, responda AGENDAR.',
   convite_google:

@@ -90,6 +90,7 @@ import {
   lerFluxoInstagram,
   textosDoDirect,
   type ModoBotInstagram,
+  lerCicloClube,
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -355,6 +356,7 @@ async function clubeNoBot(
     planos: planos.map((p) => ({
       nome: p.nome,
       valor: p.valor,
+      ciclo: lerCicloClube(p.ciclo),
       inclusos: p.servicos
         .map((s) =>
           s.quantidade === null
@@ -368,6 +370,7 @@ async function clubeNoBot(
           plano: d.plano.nome,
           vencimento: d.vencimento,
           emDia: d.situacao === 'ativa',
+          ciclo: d.plano.ciclo,
           restantes: d.restantes.map((r) => ({ servico: r.servico, restam: r.restam })),
         }
       : null,

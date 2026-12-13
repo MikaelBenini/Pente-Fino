@@ -446,6 +446,25 @@ describe('importação da planilha', () => {
     expect(denovo.erros[0].mensagem).toMatch(/já cadastrado/);
   });
 
+  it('serviço com preço na mesma planilha: vale em todas as unidades a partir de hoje', async () => {
+    const linhas = [{ nome: 'Luzes', duracao_min: '1h30', preco: 'R$ 120,00' }];
+    expect(
+      (await dono.post('/importacao/servicos', { linhas, simular: false }).expect(200)).body,
+    ).toMatchObject({ gravadas: 1, erros: [] });
+    const prisma = criarPrisma();
+    const { servico, unidades } = await naConta(prisma, cenario.contaId, async (tx) => ({
+      servico: await tx.servico.findFirstOrThrow({
+        where: { nome: 'Luzes' },
+        include: { precos: true },
+      }),
+      unidades: await tx.unidade.count(),
+    }));
+    await prisma.$disconnect();
+    expect(servico.duracaoMin).toBe(90);
+    expect(servico.precos).toHaveLength(unidades);
+    expect(servico.precos.every((p) => p.valor === 12_000)).toBe(true);
+  });
+
   it('serviços e depois preços pelo nome; barbeiro não importa', async () => {
     await dono
       .post('/importacao/servicos', {

@@ -7,6 +7,7 @@ import {
 import {
   caminhoAssinarClube,
   dataLocal,
+  lerCicloClube,
   textoInclui,
   fotosDoSite,
   horarioDaUnidade,
@@ -132,7 +133,10 @@ async function planosDoClube(
       nome: p.nome,
       descricao: p.descricao,
       valor: p.valor,
-      inclui: p.servicos.map((s) => textoInclui(s.servico.nome, s.quantidade)),
+      ciclo: lerCicloClube(p.ciclo),
+      inclui: p.servicos.map((s) =>
+        textoInclui(s.servico.nome, s.quantidade, lerCicloClube(p.ciclo)),
+      ),
     })),
   };
 }

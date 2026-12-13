@@ -90,6 +90,11 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
           'Serviços, preços, equipe e fotos, com temas. Sem pagar hospedagem; com domínio próprio, se quiser.',
       },
       {
+        nome: 'App no celular do cliente',
+        texto:
+          'A página de agendamento fica na tela do celular com o seu nome e a sua logo, sem loja de aplicativos.',
+      },
+      {
         nome: 'Avisos no WhatsApp',
         texto: 'Confirmação, lembrete e o link para remarcar ou cancelar.',
       },
@@ -324,7 +329,8 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
     itens: [
       {
         nome: 'Clube de assinatura',
-        texto: 'Planos, combos e convênios, com cobrança pelo link.',
+        texto:
+          'Planos por mês, por semana ou a cada 2 semanas, com cobrança pelo link. Mostra quem teve o cartão recusado ou parou de vir, para você chamar a tempo.',
         recurso: 'clube',
       },
       {
@@ -349,11 +355,12 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
     itens: [
       {
         nome: 'Importar planilha',
-        texto: 'Clientes, serviços e preços de uma planilha ou de outro sistema.',
+        texto:
+          'Traga clientes, serviços e preços do Excel ou de outro sistema. O Pente Fino reconhece as colunas e você confere antes.',
       },
       {
         nome: 'Seus dados, quando quiser',
-        texto: 'Clientes, comandas e despesas em planilha, a qualquer hora.',
+        texto: 'Baixe tudo em planilhas, num arquivo só, quando quiser.',
       },
       {
         nome: 'Dois negócios, um login',

@@ -12,10 +12,15 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Baixar meus dados:** em Configurações, o dono baixa um arquivo com uma planilha por assunto (clientes, agenda, comandas, pagamentos, despesas, clube, pacotes, avaliações e o resto). Funciona também com a conta cancelada, dentro dos 90 dias.
 - **A página de agendamento vira um app no celular do cliente**, com o nome e a logo do negócio, sem loja. Ela mostra os horários que o cliente marcou por aquele aparelho, para ver, remarcar ou cancelar.
 - **Reservar a vaga da turma pelo WhatsApp:** nova opção do menu do bot (com a função Turmas ligada): o aluno vê as aulas dos próximos 7 dias, reserva e cancela pela conversa.
+- **Clube → Em risco:** quem teve o cartão recusado, está com a mensalidade vencida ou parou de vir, com a mensagem pronta para o WhatsApp e o link para pagar ou trocar o cartão. No topo, a previsão de mensalidades do mês. A equipe recebe um aviso quando uma cobrança do link não passa.
+- **Planos do clube por semana ou a cada 2 semanas**, além do mensal, no balcão e no link.
+- **Trazer os dados de outro sistema:** a importação aceita Excel (.xlsx) e CSV, reconhece as colunas da planilha do outro sistema e mostra para conferir antes de gravar. Serviços podem vir com o preço na mesma planilha, e arquivos grandes (até 20 mil linhas) vão de uma vez.
 - **Ajuda: botão de agendar no Google e no Maps**, o passo a passo para pôr o link no Perfil da Empresa.
 
 ### Corrigido (13/12/2026)
 
+- **Vencimentos no dia certo:** o vencimento do clube, do pacote e da assinatura aparecia um dia antes em algumas telas.
+- **Quem assina o clube pelo link não recebe mais o Pix do balcão** no aviso de renovação: a cobrança já é feita pelo Asaas, e a pessoa poderia pagar duas vezes.
 - **Conta bloqueada ou cancelada volta a entrar para consultar e levar os dados**, como as telas e a política de privacidade já diziam. O login recusava a senha certa.
 - **Cancelar uma conta pela administração para também as mensalidades do clube** dos clientes dela no Asaas. A ficha mostra antes quantos clientes deixam de ser cobrados.
 

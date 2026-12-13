@@ -62,7 +62,7 @@ export interface ProvedorCobranca {
   criarAssinatura(d: {
     cliente: string;
     valor: number;
-    ciclo: 'mensal' | 'anual';
+    ciclo: 'mensal' | 'anual' | 'quinzenal' | 'semanal';
     vencimento: DataISO;
     descricao: string;
     referencia: string;
@@ -113,6 +113,13 @@ export class ErroCobranca extends Error {
 }
 
 const centavos = (reais: number) => Math.round(reais * 100);
+
+const CICLO_ASAAS = {
+  mensal: 'MONTHLY',
+  anual: 'YEARLY',
+  quinzenal: 'BIWEEKLY',
+  semanal: 'WEEKLY',
+} as const;
 
 interface PagamentoAsaas {
   id: string;
@@ -195,7 +202,7 @@ export class ProvedorAsaas implements ProvedorCobranca {
       billingType: 'UNDEFINED',
       value: d.valor / 100,
       nextDueDate: d.vencimento,
-      cycle: d.ciclo === 'anual' ? 'YEARLY' : 'MONTHLY',
+      cycle: CICLO_ASAAS[d.ciclo],
       description: d.descricao,
       externalReference: d.referencia,
       ...(d.split
@@ -381,6 +388,7 @@ export class ProvedorCobrancaFalso implements ProvedorCobranca {
   async criarAssinatura(d: Parameters<ProvedorCobranca['criarAssinatura']>[0]) {
     const id = `sub_falso_${this.rodada}_${++this.seq}`;
     this.splits.set(id, d.split);
+    this.ciclos.set(id, d.ciclo);
     this.assinaturas.set(id, [
       {
         id: `pay_falso_${this.rodada}_${++this.seq}`,
@@ -426,6 +434,7 @@ export class ProvedorCobrancaFalso implements ProvedorCobranca {
   }
 
   readonly splits = new Map<string, { walletId: string; percentual: number } | undefined>();
+  readonly ciclos = new Map<string, string>();
   readonly canceladas = new Set<string>();
   readonly subcontas = new Map<string, SituacaoRecebimento>();
 

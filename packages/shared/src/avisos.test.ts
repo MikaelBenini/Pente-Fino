@@ -156,6 +156,7 @@ describe('preferências de avisos', () => {
       'cliente_esperando',
       'contato_anuncio',
       'mensalidade_vencida',
+      'clube_atrasado',
     ]);
     expect(tiposDoPapel(['profissional'])).toEqual([]);
     expect(tiposDoPapel(['gestor'])).toEqual([
@@ -174,6 +175,7 @@ describe('preferências de avisos', () => {
       'mensalidade_vencida',
       'ia_limite',
       'instagram_postagem_falhou',
+      'clube_atrasado',
     ]);
   });
 

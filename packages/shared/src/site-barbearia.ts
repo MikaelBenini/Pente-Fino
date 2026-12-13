@@ -2,6 +2,7 @@
 // como numa loja virtual. O conteúdo editável fica aqui (esquema, conteúdo inicial e regras);
 // os dados vivos (serviços, preços, equipe, nota, horário) vêm do sistema na hora de mostrar.
 import { z } from 'zod';
+import type { CicloClube } from './clube.js';
 import {
   comVocabulario,
   comVocabularioEmTudo,
@@ -717,6 +718,7 @@ export interface SitePublico {
       nome: string;
       descricao: string | null;
       valor: number;
+      ciclo: CicloClube;
       inclui: string[];
     }[];
     link: string | null;

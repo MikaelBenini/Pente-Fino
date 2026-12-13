@@ -25,7 +25,14 @@ import {
   cancelarAdesaoSchema,
   dataLocal,
   itemClubeSchema,
-  somarMeses,
+  somarCiclos,
+  lerCicloClube,
+  preverClube,
+  riscoDoAssinante,
+  textoParaAssinante,
+  ultimoDiaDe,
+  type FalhaClube,
+  type RetencaoClube,
   type AdesaoClubeEntrada,
   type AdesaoDetalhe,
   type DataISO,
@@ -93,6 +100,7 @@ export class ClubeController {
         nome: i.nome,
         descricao: i.descricao,
         valor: i.valor,
+        ciclo: lerCicloClube(i.ciclo),
         limiteUsoMes: i.limiteUsoMes,
         ativo: i.ativo,
         servicos: i.servicos.map((s) => ({
@@ -156,6 +164,16 @@ export class ClubeController {
         throw Erros.requisicaoInvalida(
           'tipo',
           'Um plano de acesso não vira plano de serviços, nem o contrário. Crie outro.',
+        );
+      // O ciclo conta os usos e o vencimento de quem já está no plano (e a cobrança no Asaas).
+      if (
+        d.ciclo !== antes.ciclo &&
+        ((await tx.adesaoClube.count({ where: { itemClubeId: id } })) > 0 ||
+          (await tx.assinaturaClubeOnline.count({ where: { itemClubeId: id } })) > 0)
+      )
+        throw Erros.requisicaoInvalida(
+          'ciclo',
+          'Este plano já teve assinantes: a renovação não muda. Crie outro plano.',
         );
       await this.servicosNaUnidade(tx, servicos, d.unidadeId);
       await tx.itemClubeServico.deleteMany({ where: { itemClubeId: id } });
@@ -225,7 +243,8 @@ export class ClubeController {
         throw Erros.naoEncontrado('Cliente não encontrado.');
       if (await adesaoDoCliente(tx, d.clienteId))
         throw Erros.conflito('Este cliente já está num plano. Cancele o atual antes de trocar.');
-      const vencimento = d.vencimento ?? somarMeses(d.inicio as DataISO, 1);
+      const vencimento =
+        d.vencimento ?? somarCiclos(d.inicio as DataISO, 1, lerCicloClube(p.ciclo));
       if (vencimento <= d.inicio)
         throw Erros.requisicaoInvalida('vencimento', 'O vencimento precisa ser depois do início.');
       const a = await tx.adesaoClube.create({
@@ -316,6 +335,115 @@ export class ClubeController {
     });
   }
 
+  @Get('retencao')
+  @Papeis(...BALCAO)
+  @ApiOperation({
+    summary: 'Assinantes em risco (cartão recusado, atrasado, sumido) e a previsão do mês',
+  })
+  retencao(): Promise<RetencaoClube> {
+    const hoje = dataLocal(new Date()) as DataISO;
+    const inicioMes = `${hoje.slice(0, 7)}-01` as DataISO;
+    const fim = ultimoDiaDe(hoje.slice(0, 7)) as DataISO;
+    return this.banco.daConta(async (tx) => {
+      const doEscopo = { itemClube: filtroUnidade([...BALCAO]) };
+      const conta = await tx.conta.findFirstOrThrow({ select: { nome: true } });
+      const adesoes = await tx.adesaoClube.findMany({
+        where: { ...doEscopo, status: 'ativa' },
+        orderBy: { vencimento: 'asc' },
+        include: {
+          cliente: { select: { id: true, nome: true, telefone: true } },
+          itemClube: true,
+          assinaturaOnline: true,
+        },
+        take: 2000,
+      });
+      const clientes = adesoes.map((a) => a.clienteId);
+      const [visitas, entradas, pagos] = await Promise.all([
+        tx.comanda.groupBy({
+          by: ['clienteId'],
+          where: { clienteId: { in: clientes }, status: 'fechada' },
+          _max: { fechadaEm: true },
+        }),
+        tx.checkIn.groupBy({
+          by: ['clienteId'],
+          where: { clienteId: { in: clientes } },
+          _max: { dia: true },
+        }),
+        tx.pagamentoClube.aggregate({
+          where: { adesao: doEscopo, pagoEm: { gte: data(inicioMes), lte: data(fim) } },
+          _sum: { valor: true },
+        }),
+      ]);
+      const ultima = new Map<string, DataISO>();
+      const anotar = (id: string | null, dia: DataISO | null) => {
+        if (id && dia && dia > (ultima.get(id) ?? '')) ultima.set(id, dia);
+      };
+      for (const v of visitas)
+        anotar(v.clienteId, v._max.fechadaEm && (dataLocal(v._max.fechadaEm) as DataISO));
+      for (const e of entradas)
+        anotar(e.clienteId, (e._max.dia?.toISOString().slice(0, 10) as DataISO) ?? null);
+
+      const linhas = adesoes.map((a) => {
+        const online = a.assinaturaOnline?.status === 'ativa' ? a.assinaturaOnline : null;
+        return {
+          a,
+          online,
+          ciclo: lerCicloClube(a.itemClube.ciclo),
+          vencimento: a.vencimento.toISOString().slice(0, 10) as DataISO,
+        };
+      });
+      return {
+        previsao: preverClube({
+          recebido: pagos._sum.valor ?? 0,
+          adesoes: linhas.map((l) => ({
+            vencimento: l.vencimento,
+            valor: l.a.itemClube.valor,
+            ciclo: l.ciclo,
+          })),
+          hoje,
+          fim,
+        }),
+        emRisco: linhas.flatMap(({ a, online, ciclo, vencimento }) => {
+          const risco = riscoDoAssinante({
+            vencimento,
+            inicio: a.inicio.toISOString().slice(0, 10) as DataISO,
+            ultimaVisita: ultima.get(a.clienteId) ?? null,
+            falha: (online?.falha as FalhaClube | null | undefined) ?? null,
+            ciclo,
+            hoje,
+          });
+          const motivo = risco.motivos[0];
+          if (!motivo) return [];
+          const linkPagamento = online?.linkCobranca ?? null;
+          return [
+            {
+              adesaoId: a.id,
+              clienteId: a.cliente.id,
+              cliente: a.cliente.nome,
+              telefone: a.cliente.telefone,
+              plano: a.itemClube.nome,
+              valor: a.itemClube.valor,
+              ciclo,
+              vencimento,
+              ...risco,
+              linkPagamento,
+              mensagem: textoParaAssinante({
+                cliente: a.cliente.nome,
+                barbearia: conta.nome,
+                plano: a.itemClube.nome,
+                valor: a.itemClube.valor,
+                ciclo,
+                vencimento,
+                motivo,
+                linkPagamento,
+              }),
+            },
+          ];
+        }),
+      };
+    });
+  }
+
   @Get('pix')
   @Papeis('dono', 'gestor')
   @ApiOperation({ summary: 'Pix da barbearia para as mensalidades (null = não cadastrado)' })
@@ -379,7 +507,7 @@ export class ClubeController {
   @Papeis(...BALCAO)
   @Auditada()
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Dar baixa na mensalidade: o vencimento anda um mês' })
+  @ApiOperation({ summary: 'Dar baixa na mensalidade: o vencimento anda um ciclo' })
   async baixa(
     @Param('id', ParseUUIDPipe) id: string,
     @Corpo(baixaMensalidadeSchema) d: BaixaMensalidadeEntrada,
@@ -390,7 +518,7 @@ export class ClubeController {
       if (a.status === 'cancelada')
         throw Erros.conflito('Adesão cancelada. Coloque o cliente no plano de novo.');
       const atual = a.vencimento.toISOString().slice(0, 10) as DataISO;
-      const vencimento = vencimentoDepoisDaBaixa(atual, hoje);
+      const vencimento = vencimentoDepoisDaBaixa(atual, hoje, lerCicloClube(a.itemClube.ciclo));
       const valor = d.valor ?? a.itemClube.valor;
       await tx.pagamentoClube.create({
         data: {
