@@ -48,6 +48,9 @@ import {
   motivoDaFalha,
   lerFluxoInstagram,
   lerModoBotInstagram,
+  lerModoEtiqueta,
+  type PrivacidadeConversas,
+  type QuemRespondeEntrada,
   textosDoDirect,
   type ModoBotInstagram,
 } from '@pente-fino/shared';
@@ -260,6 +263,8 @@ export class BotService {
               }
             : null,
           soEtiqueta: u.botEtiqueta,
+          modoEtiqueta: lerModoEtiqueta(u.botEtiquetaModo),
+          privacidade: { dias: u.conversasDias, salvarContatos: u.botSalvarContatos },
         })),
         podeEditar: this.podeEditar(),
         escopo: {
@@ -553,8 +558,11 @@ export class BotService {
     });
   }
 
-  /** A quem o bot responde na unidade (ADR 0028): todos ou só quem tem a etiqueta. */
-  async salvarQuemResponde(unidadeId: string, etiquetaId: string | null): Promise<void> {
+  /** A quem o bot responde (ADR 0028): todos, só quem tem a etiqueta ou todos menos quem tem. */
+  async salvarQuemResponde(
+    unidadeId: string,
+    { etiquetaId, modo }: QuemRespondeEntrada,
+  ): Promise<void> {
     this.exigirDono();
     exigirUnidade(unidadeId, GESTAO);
     await this.banco.daConta(async (tx) => {
@@ -564,13 +572,36 @@ export class BotService {
         !(await tx.etiqueta.findUnique({ where: { id: etiquetaId }, select: { id: true } }))
       )
         throw Erros.naoEncontrado('Etiqueta não encontrada.');
-      await tx.unidade.update({ where: { id: u.id }, data: { botEtiquetaId: etiquetaId } });
+      await tx.unidade.update({
+        where: { id: u.id },
+        data: { botEtiquetaId: etiquetaId, botEtiquetaModo: modo },
+      });
       await auditar(tx, {
         entidade: 'unidade',
         entidadeId: u.id,
         acao: 'bot_quem_responde',
-        antes: { botEtiquetaId: u.botEtiquetaId },
-        depois: { botEtiquetaId: etiquetaId },
+        antes: { botEtiquetaId: u.botEtiquetaId, modo: u.botEtiquetaModo },
+        depois: { botEtiquetaId: etiquetaId, modo },
+      });
+    });
+  }
+
+  /** Prazo das conversas e cadastro de quem escreve (ADR 0029). A rotina apaga em até 15 minutos. */
+  async salvarPrivacidade(unidadeId: string, d: PrivacidadeConversas): Promise<void> {
+    this.exigirDono();
+    exigirUnidade(unidadeId, GESTAO);
+    await this.banco.daConta(async (tx) => {
+      const u = await this.unidade(tx, unidadeId);
+      await tx.unidade.update({
+        where: { id: u.id },
+        data: { conversasDias: d.dias, botSalvarContatos: d.salvarContatos },
+      });
+      await auditar(tx, {
+        entidade: 'unidade',
+        entidadeId: u.id,
+        acao: 'privacidade_conversas',
+        antes: { dias: u.conversasDias, salvarContatos: u.botSalvarContatos },
+        depois: d,
       });
     });
   }

@@ -79,6 +79,7 @@ export * from './clube-online.js';
 export * from './clube-retencao.js';
 export * from './nota-fiscal.js';
 export * from './limpeza.js';
+export * from './privacidade-conversas.js';
 export * from './dados-cliente.js';
 export * from './ajuda.js';
 export * from './painel.js';

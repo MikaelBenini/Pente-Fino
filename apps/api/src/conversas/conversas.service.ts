@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  apagarConversaDoContato,
   json,
   NOME_PADRAO_CLIENTE,
   mensagensDoBot,
@@ -31,7 +32,9 @@ import {
   directEmConversas,
   lerLugarDirect,
   lerModoBotInstagram,
+  lerModoEtiqueta,
 } from '@pente-fino/shared';
+import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
@@ -120,28 +123,42 @@ export class ConversasService {
         (
           await tx.unidade.findMany({
             where: { botEtiquetaId: { not: null } },
-            select: { id: true, botEtiqueta: { select: { id: true, nome: true } } },
+            select: {
+              id: true,
+              botEtiquetaModo: true,
+              botEtiqueta: { select: { id: true, nome: true } },
+            },
           })
-        ).map((u) => [u.id, u.botEtiqueta!]),
+        ).map((u) => [u.id, { ...u.botEtiqueta!, modo: lerModoEtiqueta(u.botEtiquetaModo) }]),
       );
       const comInstagram = new Set(instagrams.map((c) => c.unidadeId));
       const botNoDirect = new Map(
         instagrams.map((c) => [c.unidadeId, temBot ? lerModoBotInstagram(c.botModo) : 'desligado']),
       );
-      const sessoes = [...primeiro, ...recentes];
+      const achadas = [...primeiro, ...recentes];
       const marcados = new Set(
         limitadas.size
           ? (
               await tx.clienteEtiqueta.findMany({
                 where: {
                   etiquetaId: { in: [...limitadas.values()].map((e) => e.id) },
-                  clienteId: { in: sessoes.flatMap((s) => s.clienteId ?? []) },
+                  clienteId: { in: achadas.flatMap((s) => s.clienteId ?? []) },
                 },
                 select: { clienteId: true, etiquetaId: true },
               })
             ).map((x) => `${x.clienteId}:${x.etiquetaId}`)
           : [],
       );
+      // Contato pessoal (ADR 0029) não aparece, a não ser que esteja com a equipe.
+      const sessoes = achadas.filter((s) => {
+        const e = s.canal === 'whatsapp' ? limitadas.get(s.unidadeId) : undefined;
+        return !(
+          e?.modo === 'exceto' &&
+          marcados.has(`${s.clienteId}:${e.id}`) &&
+          !s.atendenteDesde &&
+          !lerSessao(s.sessao).comAtendente
+        );
+      });
       const ultimas = sessoes.length
         ? await tx.mensagem.findMany({
             where: {
@@ -342,7 +359,13 @@ export class ConversasService {
               : null,
           semEtiqueta: (() => {
             const e = s.canal === 'whatsapp' ? limitadas.get(s.unidadeId) : undefined;
-            return e && !marcados.has(`${s.clienteId}:${e.id}`) ? e : null;
+            return e?.modo === 'so' && !marcados.has(`${s.clienteId}:${e.id}`)
+              ? { id: e.id, nome: e.nome }
+              : null;
+          })(),
+          etiquetaPessoal: (() => {
+            const e = s.canal === 'whatsapp' ? limitadas.get(s.unidadeId) : undefined;
+            return e?.modo === 'exceto' ? { id: e.id, nome: e.nome } : null;
           })(),
           clienteId: s.clienteId,
           cliente: s.cliente?.nome ?? null,
@@ -559,15 +582,16 @@ export class ConversasService {
   }
 
   /**
-   * Põe no contato a etiqueta que libera o bot da unidade (ADR 0028). Quem ainda não está em
-   * Clientes é cadastrado com o nome do WhatsApp.
+   * Põe no contato a etiqueta da unidade: a que libera o bot (ADR 0028) ou a que marca o contato
+   * como pessoal (ADR 0029), e aí a conversa guardada é apagada. Quem ainda não está em Clientes é
+   * cadastrado com o nome do WhatsApp.
    */
   async etiquetar(id: string): Promise<{ ok: true }> {
     await this.banco.daConta(async (tx) => {
       const s = await this.sessao(tx, id);
       const u = await tx.unidade.findUnique({
         where: { id: s.unidadeId },
-        select: { botEtiquetaId: true },
+        select: { botEtiquetaId: true, botEtiquetaModo: true },
       });
       if (s.canal !== 'whatsapp' || !u?.botEtiquetaId)
         throw Erros.conflito('O bot desta unidade responde a todos: não falta etiqueta.');
@@ -588,6 +612,17 @@ export class ConversasService {
       await tx.clienteEtiqueta.createMany({
         data: [{ clienteId, etiquetaId: u.botEtiquetaId }],
         skipDuplicates: true,
+      });
+      if (lerModoEtiqueta(u.botEtiquetaModo) !== 'exceto') return;
+      const apagadas = await apagarConversaDoContato(tx, {
+        unidadeId: s.unidadeId,
+        telefones: variantesTelefone(s.telefone),
+      });
+      await auditar(tx, {
+        entidade: 'cliente',
+        entidadeId: clienteId,
+        acao: 'contato_pessoal',
+        depois: { mensagensApagadas: apagadas },
       });
     });
     return { ok: true };

@@ -26,14 +26,17 @@ const NOVA = 'nova';
 /** Nome da etiqueta nova, com Criar e Cancelar. Devolve a etiqueta criada. */
 export function NovaEtiqueta({
   id,
+  inicial = '',
   onCriada,
   onCancelar,
 }: {
   id: string;
+  /** Nome já sugerido no campo. */
+  inicial?: string;
   onCriada: (e: Etiqueta) => Promise<unknown> | void;
   onCancelar?: () => void;
 }) {
-  const [nome, setNome] = useState('');
+  const [nome, setNome] = useState(inicial);
   const [erro, setErro] = useState<string | null>(null);
   const criar = useAcao(
     (n: string) => api<Etiqueta>('etiquetas', { corpo: { nome: n } }),
@@ -162,6 +165,7 @@ function usoDaEtiqueta(e: EtiquetaDetalhe): string {
   return [
     `${e.clientes} ${e.clientes === 1 ? 'cliente' : 'clientes'}`,
     e.unidades.length ? `o bot só responde a ela em ${e.unidades.join(', ')}` : null,
+    e.unidadesExceto.length ? `o bot não responde a ela em ${e.unidadesExceto.join(', ')}` : null,
     e.temFluxo ? 'tem fluxo próprio no bot' : null,
   ]
     .filter(Boolean)

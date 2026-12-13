@@ -32,3 +32,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0026 | [Instagram como adicional: mensagens, bot e postagens](0026-instagram-adicional.md) | Aceita | 2026-12-11 |
 | 0027 | [Assistente do painel: pergunta e mudança com confirmação](0027-assistente-do-painel.md) | Aceita | 2026-12-12 |
 | 0028 | [Etiquetas de cliente: a quem o bot responde e fluxo por etiqueta](0028-etiquetas-de-cliente.md) | Aceita | 2026-12-13 |
+| 0029 | [Privacidade das conversas: contato pessoal, prazo de guarda e cadastro de quem escreve](0029-privacidade-das-conversas.md) | Aceita | 2026-12-13 |

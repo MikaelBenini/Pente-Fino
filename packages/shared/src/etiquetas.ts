@@ -17,6 +17,8 @@ export interface EtiquetaDetalhe extends Etiqueta {
   clientes: number;
   /** Unidades em que o bot só responde a quem tem esta etiqueta. */
   unidades: string[];
+  /** Unidades em que o bot nunca responde a quem tem esta etiqueta. */
+  unidadesExceto: string[];
   /** Tem fluxo próprio (rascunho ou publicado). */
   temFluxo: boolean;
 }
@@ -38,8 +40,20 @@ export const etiquetasDoClienteSchema = z.object({
 });
 export type EtiquetasDoClienteEntrada = z.infer<typeof etiquetasDoClienteSchema>;
 
-/** Quem o bot responde na unidade: nulo = todos. */
-export const quemRespondeSchema = z.object({ etiquetaId: idEtiqueta.nullable() });
+/** 'so' = o bot só responde a quem tem a etiqueta; 'exceto' = a todos, menos a quem tem. */
+export const MODOS_ETIQUETA = ['so', 'exceto'] as const;
+export type ModoEtiqueta = (typeof MODOS_ETIQUETA)[number];
+export const lerModoEtiqueta = (v: string | null | undefined): ModoEtiqueta =>
+  v === 'exceto' ? 'exceto' : 'so';
+
+/** A etiqueta sugerida para família e amigos. */
+export const ETIQUETA_PESSOAL = 'Pessoal';
+
+/** Quem o bot responde na unidade: etiqueta nula = todos. */
+export const quemRespondeSchema = z.object({
+  etiquetaId: idEtiqueta.nullable(),
+  modo: z.enum(MODOS_ETIQUETA).default('so'),
+});
 export type QuemRespondeEntrada = z.infer<typeof quemRespondeSchema>;
 
 const SESSAO_MS = 30 * 60_000;

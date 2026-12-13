@@ -57,7 +57,7 @@ describe('cadastro e uso nos clientes', () => {
     const c = (await recepcao.get(`/clientes/${clienteId}`).expect(200)).body as ClienteDetalhe;
     expect(c.etiquetas).toEqual([{ id: vip, nome: 'VIP' }]);
     expect(await lista()).toEqual([
-      { id: vip, nome: 'VIP', clientes: 1, unidades: [], temFluxo: false },
+      { id: vip, nome: 'VIP', clientes: 1, unidades: [], unidadesExceto: [], temFluxo: false },
     ]);
   });
 
@@ -85,7 +85,7 @@ describe('a quem o bot responde', () => {
       nome: 'VIP',
     });
     const r = await dono.delete(`/etiquetas/${vip}`).expect(409);
-    expect(JSON.stringify(r.body)).toContain('só responde');
+    expect(JSON.stringify(r.body)).toContain('A escolha de quem o bot responde');
   });
 
   it('contato sem cadastro em Conversas: um toque cadastra, põe a etiqueta e libera o bot', async () => {
@@ -123,6 +123,70 @@ describe('a quem o bot responde', () => {
     const c = ((await dono.get('/conversas').expect(200)).body as ListaConversas).conversas[0]!;
     expect(c.semEtiqueta).toBeNull();
     await dono.post(`/conversas/${c.id}/etiquetar`, {}).expect(409);
+  });
+});
+
+describe('todos, menos quem tem a etiqueta (ADR 0029)', () => {
+  const rota = () => `/bot/quem-responde/${a.unidadeA}`;
+  it('marcar como pessoal apaga a conversa, some de Conversas e fica na auditoria', async () => {
+    await dono.put(rota(), { etiquetaId: vip, modo: 'exceto' }).expect(204);
+    expect((await lista())[0]).toMatchObject({ unidades: [], unidadesExceto: ['Unidade A'] });
+    const telefone = '5511966660088';
+    const id = await naConta(prisma, a.contaId, async (tx) => {
+      await tx.mensagem.create({
+        data: {
+          unidadeId: a.unidadeA,
+          telefone,
+          direcao: 'entrada',
+          texto: 'Vem almoçar?',
+          status: 'recebida',
+        },
+      });
+      const s = await tx.botSessao.create({
+        data: {
+          unidadeId: a.unidadeA,
+          telefone,
+          contatoNome: 'Tia Lúcia',
+          sessao: { caminho: [], ultimaEm: new Date().toISOString(), comAtendente: false },
+        },
+      });
+      return s.id;
+    });
+    const conversas = async () =>
+      ((await recepcao.get('/conversas').expect(200)).body as ListaConversas).conversas;
+    expect((await conversas()).find((c) => c.id === id)).toMatchObject({
+      semEtiqueta: null,
+      etiquetaPessoal: { id: vip, nome: 'VIP' },
+    });
+    await recepcao.post(`/conversas/${id}/etiquetar`, {}).expect(200);
+    expect((await conversas()).some((c) => c.id === id)).toBe(false);
+    const ficou = await naConta(prisma, a.contaId, async (tx) => ({
+      mensagens: await tx.mensagem.count({ where: { telefone } }),
+      sessoes: await tx.botSessao.count({ where: { telefone } }),
+      marcado: await tx.clienteEtiqueta.count({
+        where: { etiquetaId: vip, cliente: { telefone } },
+      }),
+      auditoria: await tx.auditoria.findMany({ where: { acao: 'contato_pessoal' } }),
+    }));
+    expect(ficou).toMatchObject({ mensagens: 0, sessoes: 0, marcado: 1 });
+    expect(ficou.auditoria).toHaveLength(1);
+    expect(JSON.stringify(ficou.auditoria)).not.toContain('almoçar');
+    await dono.put(rota(), { etiquetaId: null }).expect(204);
+  });
+
+  it('prazo e cadastro: só o dono muda, só os prazos da lista', async () => {
+    const r = `/bot/privacidade/${a.unidadeA}`;
+    const estado = async () =>
+      ((await dono.get('/bot').expect(200)).body as EstadoBot).unidades.find(
+        (u) => u.id === a.unidadeA,
+      )?.privacidade;
+    expect(await estado()).toEqual({ dias: 90, salvarContatos: true });
+    await recepcao.put(r, { dias: 7, salvarContatos: false }).expect(403);
+    await dono.put(r, { dias: 15, salvarContatos: false }).expect(400);
+    await intruso.put(r, { dias: 0, salvarContatos: false }).expect(404);
+    await dono.put(r, { dias: 0, salvarContatos: false }).expect(204);
+    expect(await estado()).toEqual({ dias: 0, salvarContatos: false });
+    await dono.put(r, { dias: 90, salvarContatos: true }).expect(204);
   });
 });
 

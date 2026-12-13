@@ -48,7 +48,8 @@ test('etiqueta: do cliente ao bot, e de volta', async ({ page }, info) => {
   // O bot só para ela, na primeira unidade.
   await page.goto('/bot?aba=conexao');
   const quem = page.getByLabel('A quem o bot responde').first();
-  await quem.selectOption({ label: `Só quem tem a etiqueta ${nome}` });
+  await quem.selectOption({ label: 'Só quem tem uma etiqueta' });
+  await page.getByLabel('Responder só a quem tem').first().selectOption({ label: nome });
   await expect(page.getByText('1 cliente tem esta etiqueta.')).toBeVisible();
   await semFalhaGrave(page);
   await page.screenshot({ path: info.outputPath('bot.png'), fullPage: true });
@@ -58,6 +59,15 @@ test('etiqueta: do cliente ao bot, e de volta', async ({ page }, info) => {
   expect(sobra).toBeLessThanOrEqual(0);
   await quem.selectOption({ label: 'Todos que escreverem' });
   await expect(page.getByText('1 cliente tem esta etiqueta.')).toHaveCount(0);
+
+  // O contrário: todos, menos ela.
+  await quem.selectOption({ label: 'Todos, menos quem tem uma etiqueta' });
+  await page.getByLabel('Nunca responder a quem tem').first().selectOption({ label: nome });
+  await expect(page.getByText(/1 contato tem esta etiqueta e não recebe/)).toBeVisible();
+  await semFalhaGrave(page);
+  await page.screenshot({ path: info.outputPath('exceto.png'), fullPage: true });
+  await quem.selectOption({ label: 'Todos que escreverem' });
+  await expect(page.getByText(/1 contato tem esta etiqueta/)).toHaveCount(0);
 
   // O fluxo dela começa igual ao comum e só tem o menu e o teste.
   const escopo = page.getByLabel('Editando').filter({ visible: true });
@@ -100,4 +110,86 @@ test('Conversas: contato sem a etiqueta diz por que o bot está quieto', async (
     conversa.getByRole('button', { name: 'Cadastrar e pôr a etiqueta Cliente' }),
   ).toBeVisible();
   await expect(conversa.getByLabel('Responder')).toBeDisabled();
+});
+
+test('privacidade: prazo das conversas com confirmação e não cadastrar quem escreve', async ({
+  page,
+}, info) => {
+  await entrar(page);
+  // Nada é gravado: a conta de demonstração é dos dois projetos.
+  let salvo = { dias: 90, salvarContatos: true };
+  await page.route(/\/api\/bot\/privacidade\//, async (rota) => {
+    salvo = rota.request().postDataJSON();
+    await rota.fulfill({ status: 204 });
+  });
+  await page.route(/\/api\/bot(\?.*)?$/, async (rota) => {
+    const resposta = await rota.fetch();
+    const bot = await resposta.json();
+    bot.unidades[0].privacidade = salvo;
+    await rota.fulfill({ response: resposta, json: bot });
+  });
+  await page.goto('/bot?aba=conexao');
+  const prazo = page.getByLabel('Conversas do WhatsApp e do Direct').first();
+  const naoGuardar = 'Não guardar: apagar quando a conversa termina';
+  await prazo.selectOption({ label: naoGuardar });
+  const modal = page.getByRole('dialog', { name: 'Parar de guardar as conversas?' });
+  await expect(modal.getByText(/não dá para recuperar/)).toBeVisible();
+  await semFalhaGrave(page);
+  await page.screenshot({ path: info.outputPath('confirmar.png') });
+  await modal.getByRole('button', { name: 'Voltar' }).click();
+  await expect(prazo).toHaveValue('90');
+  await prazo.selectOption({ label: naoGuardar });
+  await modal.getByRole('button', { name: 'Parar de guardar' }).click();
+  await expect(page.getByText(/estão desligados nesta unidade/)).toBeVisible();
+  await page.getByLabel('Cadastrar em Clientes quem escrever para o bot').first().uncheck();
+  await expect(page.getByText(/Só entra em Clientes quem marcar/)).toBeVisible();
+  expect(salvo).toEqual({ dias: 0, salvarContatos: false });
+  await semFalhaGrave(page);
+  await page.screenshot({ path: info.outputPath('privacidade.png'), fullPage: true });
+  const sobra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sobra).toBeLessThanOrEqual(0);
+});
+
+test('Conversas: marcar contato pessoal e cadastrar quem não está em Clientes', async ({
+  page,
+}, info) => {
+  await entrar(page);
+  let marcou = false;
+  await page.route(/\/api\/conversas\/[^/]+\/etiquetar$/, async (rota) => {
+    marcou = true;
+    await rota.fulfill({ json: { ok: true } });
+  });
+  await page.route(/\/api\/conversas(\?.*)?$/, async (rota) => {
+    const resposta = await rota.fetch();
+    const lista = await resposta.json();
+    const c = {
+      ...lista.conversas[0],
+      canal: 'whatsapp',
+      instagram: null,
+      clienteId: null,
+      cliente: null,
+      contatoNome: 'Tia Lúcia',
+      conectado: true,
+      situacao: 'bot',
+      aguardandoDesde: null,
+      semEtiqueta: null,
+      etiquetaPessoal: { id: 'x', nome: 'Pessoal' },
+    };
+    await rota.fulfill({
+      response: resposta,
+      json: { ...lista, aguardando: 0, conversas: marcou ? [] : [c] },
+    });
+  });
+  await page.goto('/conversas');
+  await page.getByRole('region', { name: 'Recentes' }).getByRole('button').first().click();
+  const conversa = page.getByRole('region', { name: 'Conversa com Tia Lúcia' });
+  await expect(conversa.getByRole('button', { name: 'Cadastrar em Clientes' })).toBeVisible();
+  await semFalhaGrave(page);
+  await page.screenshot({ path: info.outputPath('conversa.png') });
+  await conversa.getByRole('button', { name: 'É contato pessoal' }).click();
+  await page.getByRole('button', { name: 'Apagar e não responder mais' }).click();
+  await expect(conversa).toHaveCount(0);
+  expect(marcou).toBe(true);
 });

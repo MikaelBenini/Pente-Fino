@@ -299,6 +299,31 @@ ordem alfabética.
 > responde e o texto não fica no sistema. Maria, sem a etiqueta, responde "1" ao lembrete: o horário
 > é confirmado.
 
+Também dá para fazer o contrário (ADR 0029): **todos, menos quem tem a etiqueta**. O contato com
+ela é pessoal: o bot não responde, nada é guardado (nem o que o dono escreve pelo celular) e ele não
+aparece em Conversas. As mesmas exceções valem.
+
+> **Exemplo:** o Centro responde a todos, menos a "Pessoal". Cliente novo escreve e é atendido na
+> hora. A tia escreve pela primeira vez e recebe o menu; o dono toca em "É contato pessoal", a
+> conversa é apagada e as próximas mensagens dela ficam só no celular.
+
+**Quanto tempo a conversa fica** (ADR 0029, `cortesDaGuarda`): por unidade, 90 dias (padrão), 30, 7
+ou não guardar, no WhatsApp e no Direct. Sem guardar, a conversa sai uma hora depois da última
+mensagem; se ficou com a equipe, em até 24 horas; lembrete, pesquisa e convite automático ficam
+desligados (`automaticasDesligadas`). Com 30 ou 7 dias, o lembrete só sai para quem escreveu dentro
+do prazo.
+
+> **Exemplo:** unidade em "não guardar". O cliente marca às 10:00 e a última mensagem é às 10:05: a
+> conversa sai na rotina seguinte às 11:05, e o horário continua na agenda. O lembrete da véspera não
+> sai.
+
+**Quem escreve entra em Clientes?** (ADR 0029, `bot_salvar_contatos`): sim, por padrão. Desligado,
+só entra quem marca horário, entra na lista de espera ou numa turma, responde a uma pergunta de
+"Perguntar e guardar" ou escolhe se quer avisos (RECEBER ou SAIR).
+
+> **Exemplo:** João pergunta o preço e some: não entra em Clientes. Ana pergunta e marca um corte:
+> entra.
+
 **Direct do Instagram em Conversas** (ADR 0026, I2): a mensagem do Direct entra em Conversas
 com o ícone do Instagram. Sem o bot ligado no Instagram, quem escreve fica "aguardando" a equipe
 desde a primeira mensagem. A equipe responde pelo painel só até 24 horas depois da última

@@ -263,7 +263,13 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       {
         nome: 'Só para quem você escolher',
         texto:
-          'Usa o WhatsApp pessoal? O bot responde só a quem tem a etiqueta, e cada etiqueta pode ter um menu próprio.',
+          'Usa o WhatsApp pessoal? Marque família e amigos e o bot fica quieto com eles, ou responda só a quem tem a etiqueta. Cada etiqueta pode ter um menu próprio.',
+        recurso: 'bot',
+      },
+      {
+        nome: 'Conversas pelo tempo que você quiser',
+        texto:
+          'Guarde por 90, 30 ou 7 dias, ou não guarde. E decida se quem escreve entra em Clientes.',
         recurso: 'bot',
       },
       {

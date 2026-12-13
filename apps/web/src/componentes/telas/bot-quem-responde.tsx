@@ -1,7 +1,8 @@
 'use client';
 
-// A quem o bot responde em cada unidade (ADR 0028): para quem usa o WhatsApp pessoal no negócio.
-import type { UnidadeDoBot } from '@pente-fino/shared';
+// A quem o bot responde em cada unidade (ADR 0028 e 0029): para quem usa o WhatsApp pessoal no
+// negócio.
+import { ETIQUETA_PESSOAL, type ModoEtiqueta, type UnidadeDoBot } from '@pente-fino/shared';
 import { Botao, ModalConfirmacao, Selecao } from '@pente-fino/ui';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -23,68 +24,120 @@ const NOVA = 'nova';
 
 export function QuemOBotResponde({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolean }) {
   const etiquetas = useEtiquetas();
+  // Escolheu "só quem tem" ou "menos quem tem" e ainda falta dizer a etiqueta.
+  const [escolhendo, setEscolhendo] = useState<ModoEtiqueta | null>(null);
   const [criando, setCriando] = useState(false);
   const [marcando, setMarcando] = useState(false);
   const [retorno, setRetorno] = useState<{ tom: 'sucesso' | 'erro'; texto: string } | null>(null);
   const salvar = useAcao(
-    (etiquetaId: string | null) =>
-      api(`bot/quem-responde/${u.id}`, { metodo: 'PUT', corpo: { etiquetaId } }),
+    (corpo: { etiquetaId: string | null; modo: ModoEtiqueta }) =>
+      api(`bot/quem-responde/${u.id}`, { metodo: 'PUT', corpo }),
     [chaveBot, chaveEtiquetas, chaveConversas],
   );
   const marcar = useAcao(
     (id: string) => api<{ clientes: number }>(`etiquetas/${id}/atendidos`, { corpo: {} }),
     [chaveEtiquetas, chavesOperacao.clientes, chaveConversas],
   );
-  const escolher = async (id: string | null) => {
+  const modo = escolhendo ?? (u.soEtiqueta ? u.modoEtiqueta : null);
+  // A etiqueta de agora só vale para a regra de agora: trocar de regra pede a etiqueta de novo.
+  const atualId = escolhendo ? '' : (u.soEtiqueta?.id ?? '');
+  const escolher = async (etiquetaId: string | null) => {
     setRetorno(null);
     try {
-      await salvar.mutateAsync(id);
+      await salvar.mutateAsync({ etiquetaId, modo: modo ?? 'so' });
+      setEscolhendo(null);
+      setCriando(false);
     } catch (e) {
       setRetorno({ tom: 'erro', texto: mensagemDe(e) });
     }
   };
-  const atual = etiquetas.data?.find((e) => e.id === u.soEtiqueta?.id);
+  const atual = etiquetas.data?.find((e) => e.id === atualId);
+  const parado = !podeEditar || salvar.isPending || !etiquetas.data;
   return (
     <div className="flex flex-col gap-3 border-t border-borda pt-4">
       <Selecao
         id={`quem-responde-${u.id}`}
         rotulo="A quem o bot responde"
         className="max-w-md"
-        value={u.soEtiqueta?.id ?? ''}
-        disabled={!podeEditar || salvar.isPending || !etiquetas.data}
-        dica="Usa o seu WhatsApp pessoal? Escolha uma etiqueta: o bot fica quieto com família e amigos."
+        value={modo ?? ''}
+        disabled={parado}
+        dica="Usa o seu WhatsApp pessoal? Separe família e amigos por uma etiqueta: o bot fica quieto com eles."
         onChange={(ev) => {
-          if (ev.target.value === NOVA) setCriando(true);
-          else void escolher(ev.target.value || null);
+          const v = ev.target.value as ModoEtiqueta | '';
+          setRetorno(null);
+          setCriando(false);
+          if (!v) {
+            setEscolhendo(null);
+            if (u.soEtiqueta) void escolher(null);
+          } else if (u.soEtiqueta && v === u.modoEtiqueta) setEscolhendo(null);
+          else setEscolhendo(v);
         }}
         opcoes={[
           { valor: '', rotulo: 'Todos que escreverem' },
-          ...(etiquetas.data ?? []).map((e) => ({
-            valor: e.id,
-            rotulo: `Só quem tem a etiqueta ${e.nome}`,
-          })),
-          { valor: NOVA, rotulo: 'Criar uma etiqueta…' },
+          { valor: 'exceto', rotulo: 'Todos, menos quem tem uma etiqueta' },
+          { valor: 'so', rotulo: 'Só quem tem uma etiqueta' },
         ]}
       />
+      {modo && !criando && (
+        <Selecao
+          id={`etiqueta-do-bot-${u.id}`}
+          rotulo={modo === 'exceto' ? 'Nunca responder a quem tem' : 'Responder só a quem tem'}
+          className="max-w-md"
+          value={atualId}
+          disabled={parado}
+          onChange={(ev) => {
+            if (ev.target.value === NOVA) setCriando(true);
+            else if (ev.target.value) void escolher(ev.target.value);
+          }}
+          opcoes={[
+            ...(atualId ? [] : [{ valor: '', rotulo: 'Escolha a etiqueta…' }]),
+            ...(etiquetas.data ?? []).map((e) => ({ valor: e.id, rotulo: e.nome })),
+            { valor: NOVA, rotulo: 'Criar uma etiqueta…' },
+          ]}
+        />
+      )}
+      {escolhendo && (
+        <p className="text-sm text-tinta-suave">
+          A mudança só vale depois que você escolher a etiqueta.
+        </p>
+      )}
       {criando && (
         <NovaEtiqueta
           id={`quem-responde-nova-${u.id}`}
+          inicial={
+            modo === 'exceto' &&
+            !etiquetas.data?.some((e) => e.nome.toLowerCase() === ETIQUETA_PESSOAL.toLowerCase())
+              ? ETIQUETA_PESSOAL
+              : ''
+          }
           onCancelar={() => setCriando(false)}
-          onCriada={async (e) => {
-            setCriando(false);
-            await escolher(e.id);
-          }}
+          onCriada={(e) => escolher(e.id)}
         />
       )}
-      {u.soEtiqueta && (
+      {atual && u.modoEtiqueta === 'exceto' && (
         <div className="flex flex-col gap-2 text-sm text-tinta-suave">
-          {atual && (
-            <p className="text-tinta">
-              {atual.clientes === 0
-                ? 'Ninguém tem esta etiqueta ainda: o bot não está respondendo a ninguém.'
-                : `${atual.clientes} ${atual.clientes === 1 ? 'cliente tem' : 'clientes têm'} esta etiqueta.`}
-            </p>
-          )}
+          <p className="text-tinta">
+            {atual.clientes === 0
+              ? 'Ninguém tem esta etiqueta ainda: o bot responde a todos.'
+              : `${atual.clientes} ${atual.clientes === 1 ? 'contato tem' : 'contatos têm'} esta etiqueta e não ${atual.clientes === 1 ? 'recebe' : 'recebem'} resposta do bot.`}
+          </p>
+          <p>
+            Quem escreve pela primeira vez ainda recebe o bot. Em{' '}
+            <Link href="/conversas" className="font-semibold underline underline-offset-4">
+              Conversas
+            </Link>
+            , abra a pessoa e toque em &quot;É contato pessoal&quot;: ela ganha a etiqueta, a
+            conversa guardada é apagada e as próximas mensagens não entram no sistema.
+          </p>
+        </div>
+      )}
+      {atual && u.modoEtiqueta === 'so' && (
+        <div className="flex flex-col gap-2 text-sm text-tinta-suave">
+          <p className="text-tinta">
+            {atual.clientes === 0
+              ? 'Ninguém tem esta etiqueta ainda: o bot não está respondendo a ninguém.'
+              : `${atual.clientes} ${atual.clientes === 1 ? 'cliente tem' : 'clientes têm'} esta etiqueta.`}
+          </p>
           <p>
             Quem escrever e não estiver em Clientes aparece em{' '}
             <Link href="/conversas" className="font-semibold underline underline-offset-4">

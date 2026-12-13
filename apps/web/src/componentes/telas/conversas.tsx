@@ -495,6 +495,15 @@ function Conversa({
     (e: ClienteEscolhido) => api(`conversas/${c.id}/vincular`, { corpo: clienteParaApi(e) }),
     [chaveConversas],
   );
+  const cadastrar = useAcao(
+    () =>
+      api(`conversas/${c.id}/vincular`, {
+        corpo: {
+          clienteNovo: { nome: c.contatoNome ?? 'Cliente do WhatsApp', telefone: c.telefone },
+        },
+      }),
+    [chaveConversas, chavesOperacao.clientes],
+  );
   const instagram = c.canal === 'instagram';
   const botNoDirect = c.instagram?.botModo ?? 'desligado';
   const temBot = instagram ? c.conectado && botNoDirect !== 'desligado' : !c.semEtiqueta;
@@ -504,6 +513,9 @@ function Conversa({
     () => api(`conversas/${c.id}/etiquetar`, { corpo: {} }),
     [chaveConversas, chaveEtiquetas, chavesOperacao.clientes],
   );
+  const [pessoal, setPessoal] = useState(false);
+  // WhatsApp sem cadastro: a unidade não põe em Clientes quem escreve (ADR 0029).
+  const podeCadastrar = !instagram && !c.clienteId && !semCadastro;
   const soForaDoHorario = instagram && botNoDirect === 'fora_do_horario';
   // Regras da Meta (ADR 0026): a equipe só responde até 24 horas da última mensagem do cliente.
   const janelaFechada = instagram && c.instagram?.podeResponder === false;
@@ -541,6 +553,26 @@ function Conversa({
                   {' · '}
                   <button type="button" className="underline" onClick={() => setVinculando(true)}>
                     {c.clienteId ? 'Trocar o cliente' : 'Vincular a um cliente'}
+                  </button>
+                </>
+              )}
+              {podeCadastrar && (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    className="underline"
+                    disabled={cadastrar.isPending}
+                    onClick={async () => {
+                      setErro(null);
+                      try {
+                        await cadastrar.mutateAsync(undefined);
+                      } catch (e) {
+                        setErro(mensagemDe(e));
+                      }
+                    }}
+                  >
+                    Cadastrar em Clientes
                   </button>
                 </>
               )}
@@ -607,6 +639,11 @@ function Conversa({
           {c.situacao !== 'bot' && temBot && (
             <Botao variante="secundario" onClick={() => setDevolver(true)}>
               <Bot aria-hidden className="size-4" /> Devolver ao bot
+            </Botao>
+          )}
+          {c.etiquetaPessoal && (
+            <Botao variante="fantasma" onClick={() => setPessoal(true)}>
+              É contato pessoal
             </Botao>
           )}
         </div>
@@ -731,6 +768,25 @@ function Conversa({
           <Send aria-hidden className="size-4" /> Enviar
         </Botao>
       </form>
+      <ModalConfirmacao
+        aberto={pessoal}
+        titulo={`${nomeDa(c)} é contato pessoal?`}
+        descricao={`Ganha a etiqueta ${c.etiquetaPessoal?.nome ?? ''}: o bot não responde mais, esta conversa é apagada do sistema e as próximas mensagens ficam só no celular. Para desfazer, tire a etiqueta em Clientes; a conversa apagada não volta.`}
+        textoConfirmar="Apagar e não responder mais"
+        tom="perigo"
+        carregando={etiquetar.isPending}
+        onCancelar={() => setPessoal(false)}
+        onConfirmar={async () => {
+          setErro(null);
+          try {
+            await etiquetar.mutateAsync(undefined);
+            onVoltar();
+          } catch (e) {
+            setErro(mensagemDe(e));
+          }
+          setPessoal(false);
+        }}
+      />
       <ModalConfirmacao
         aberto={devolver}
         titulo="Devolver a conversa ao bot?"

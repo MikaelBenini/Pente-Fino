@@ -2,6 +2,7 @@
 
 - **Status:** Aceita
 - **Data:** 2026-12-13
+- **Completada por:** [0029](0029-privacidade-das-conversas.md) ("todos, menos quem tem a etiqueta")
 
 ## Contexto
 

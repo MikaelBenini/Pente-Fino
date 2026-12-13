@@ -36,6 +36,11 @@ const esquema = z.object({
   EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
   EVOLUTION_API_KEY: z.string().default(''),
   /**
+   * Banco da Evolution (ADR 0029): a cópia que ela guarda das conversas sai nas unidades que
+   * escolheram não guardar. Sem ele (desenvolvimento), nada é apagado lá.
+   */
+  EVOLUTION_DATABASE_URL: z.string().startsWith('postgresql://').optional(),
+  /**
    * Pasta das fotos (a mesma da API): a foto do item sai daqui no WhatsApp. Em produção, o volume
    * das fotos montado só para leitura; em desenvolvimento, a pasta padrão da API.
    */
