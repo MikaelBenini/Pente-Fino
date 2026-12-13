@@ -230,6 +230,7 @@ com I2 e I3, porque não depende delas.
       ligado no Instagram (13/12/2026; sem mensagem de encerramento).
 - [x] Eco: a resposta pelo aplicativo do Instagram aparece "pelo celular"; o eco do que o painel
       mandou não duplica (comparado pelo texto: o id do eco não é o que a Meta devolve no envio).
+      Conversa começada pela conta no aplicativo também entra, com a equipe (13/12/2026).
 - [x] Conversas abre com o Instagram conectado mesmo em plano sem o bot (o Direct é do adicional).
 - [x] Testes de banco (Direct que chega, eco, janela, restrições), da API de ponta a ponta com o
       provedor falso e do envio na Meta (marca HUMAN_AGENT e limite).

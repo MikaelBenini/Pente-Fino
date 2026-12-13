@@ -145,6 +145,37 @@ describe('Direct que chega', () => {
     expect(saidas).toBe(1);
     expect((await sessao('223')).sessao).toMatchObject({ comAtendente: false });
   });
+
+  it('a conta começa a conversa pelo aplicativo: entra em Conversas, com a equipe', async () => {
+    await naMinhaConta((tx) =>
+      tx.instagramConexao.update({ where: { unidadeId }, data: { botModo: 'sempre' } }),
+    );
+    try {
+      await chega(mensagem('224', 'Oi! Vi que você tem uma barbearia.', { eco: true }));
+      const s = await sessao('224');
+      expect(s).toMatchObject({ canal: 'instagram', atendenteDesde: null });
+      expect(s.sessao).toMatchObject({ comAtendente: true });
+      // A resposta da pessoa também aparece, o bot fica quieto e o @usuario é buscado agora.
+      const r = await chega(mensagem('224', 'Oi, me conta mais'));
+      expect(r).toMatchObject({ novas: 1, saidas: [] });
+      expect(r.semNome).toEqual([{ sessaoId: s.id, contato: '224' }]);
+      const conversa = await naMinhaConta((tx) =>
+        tx.mensagem.findMany({
+          where: { unidadeId, telefone: 'ig:224' },
+          orderBy: { criadoEm: 'asc' },
+          select: { direcao: true, peloCelular: true },
+        }),
+      );
+      expect(conversa).toEqual([
+        { direcao: 'saida', peloCelular: true },
+        { direcao: 'entrada', peloCelular: false },
+      ]);
+    } finally {
+      await naMinhaConta((tx) =>
+        tx.instagramConexao.update({ where: { unidadeId }, data: { botModo: 'desligado' } }),
+      );
+    }
+  });
 });
 
 describe('resposta da equipe pelo painel', () => {
