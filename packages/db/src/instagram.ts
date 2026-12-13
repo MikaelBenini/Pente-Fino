@@ -105,11 +105,11 @@ export async function gravarDirectRecebido(
         const nosso =
           !!alvo &&
           doSistema.some((s) => partirTextoInstagram(s.texto).some((p) => textoDoEco(p) === alvo));
-        if (nosso || !antes) continue;
+        if (nosso) continue;
         await tx.mensagem.create({
           data: {
             unidadeId: job.unidadeId,
-            clienteId: antes.clienteId,
+            clienteId: antes?.clienteId ?? null,
             telefone,
             canal: 'instagram',
             direcao: 'saida',
@@ -120,14 +120,21 @@ export async function gravarDirectRecebido(
             peloCelular: true,
           },
         });
-        const sessao = (antes.sessao ?? {}) as Record<string, unknown>;
+        // A conta também pode ter começado a conversa pelo aplicativo (13/12/2026): como no
+        // WhatsApp, ela entra em Conversas com a equipe, e o bot não se mete na resposta.
+        const sessao = {
+          caminho: [],
+          erros: 0,
+          ...((antes?.sessao ?? {}) as Record<string, unknown>),
+          comAtendente: true,
+          ultimaEm: agora.toISOString(),
+        };
         await origemDaConversa(tx, 'instagram_respondeu');
-        await tx.botSessao.update({
-          where: { id: antes.id },
-          data: {
-            atendenteDesde: null,
-            sessao: { ...sessao, comAtendente: true, ultimaEm: agora.toISOString() },
-          },
+        // O @usuario a Meta só informa depois que a pessoa escreve: fica para a primeira resposta.
+        await tx.botSessao.upsert({
+          where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+          create: { unidadeId: job.unidadeId, telefone, canal: 'instagram', sessao },
+          update: { atendenteDesde: null, sessao },
         });
         continue;
       }
