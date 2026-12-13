@@ -27,6 +27,8 @@ export interface ContaNova {
   cupom: string | null;
   descontoBp: number;
   indicadoPor?: string | null;
+  /** Aberta a partir de uma conta interna (da própria equipe): nasce interna também. */
+  interna?: boolean;
   origem?: Prisma.InputJsonValue;
   aceiteTermos: string;
   dono: {
@@ -55,6 +57,7 @@ export async function criarContaComDono(
       automacoesContratadas: d.automacoesContratadas,
       agendaContratada: d.agendaContratada ?? false,
       indicadoPor: d.indicadoPor ?? null,
+      interna: d.interna ?? false,
       status: 'teste',
       testeAte: d.testeAte,
       precosDesde: new Date(`${dataLocal(new Date())}T00:00:00Z`),

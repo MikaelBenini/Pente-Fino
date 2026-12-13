@@ -41,7 +41,7 @@ Os termos do produto e o nome deles no código (que é em português).
 | Agenda adicional | `conta.agendaContratada`, `conta.agendaCortesia` | O que o Bot de WhatsApp soma para marcar horário (agenda, link público, marcar pela conversa); `temAgenda`, `agendaCobrada` (ADR 0021). |
 | Plano | `conta.plano` (`agenda`, `basico`, `pro`, `premium`) | A assinatura do Pente Fino que a conta paga, dentro da licença. |
 | Automações | `conta.automacoesContratadas` (e `conta.automacoes`, a configuração) | Adicional que libera bot, lista de espera, pesquisa e automações no Básico; no Agenda, só para quem já tinha (desde 27/11/2026). Já vêm no Pro, no Premium e no Bot de WhatsApp. |
-| Conta interna | `conta.interna` | Conta da própria equipe, fora das métricas e da cobrança. |
+| Conta interna | `conta.interna` | Conta da própria equipe, fora das métricas e da cobrança. Vale de uma vez para os negócios do mesmo e-mail, e o próximo já nasce interno. |
 | RLS | políticas `isolamento_conta` | Row Level Security do PostgreSQL, que filtra cada tabela pela conta da sessão. |
 | `naConta()` | `packages/db/src/index.ts` | Abre a transação já dentro da conta (define `app.conta_id`). |
 | Centavos | — | Todo dinheiro é inteiro em centavos (R$ 50,00 = 5000). |

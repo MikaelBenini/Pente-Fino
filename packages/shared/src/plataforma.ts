@@ -208,7 +208,12 @@ export type MudarTesteContaEntrada = z.infer<typeof mudarTesteContaSchema>;
 // Bloquear, desbloquear, cancelar, reativar, cortesia e início da cobrança: situacao-conta.ts.
 
 /** Marcar a conta como interna (ou desmarcar), com motivo na auditoria (admin R5). */
-export const contaInternaSchema = z.object({ interna: z.boolean(), motivo });
+export const contaInternaSchema = z.object({
+  interna: z.boolean(),
+  motivo,
+  /** Vale também para os outros negócios do mesmo dono (mesmo e-mail), de uma vez. */
+  mesmoDono: z.boolean().default(false),
+});
 export type ContaInternaEntrada = z.infer<typeof contaInternaSchema>;
 
 /** Trocar o WhatsApp do dono pela administração (pedido do dono em 20/11/2026). */
