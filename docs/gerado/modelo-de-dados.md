@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-82 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+83 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -34,7 +34,8 @@
 | [Despesa](#despesa) | `despesa` | 18 | sim | Unidade vazia = despesa da conta (rateio fica para os relatórios). |
 | [PagamentoComissao](#pagamentocomissao) | `pagamento_comissao` | 10 | sim |  |
 | [Meta](#meta) | `meta` | 9 | sim | O valor atual é calculado, não guardado. |
-| [Auditoria](#auditoria) | `auditoria` | 10 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
+| [Auditoria](#auditoria) | `auditoria` | 11 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
+| [AssistenteAlteracao](#assistentealteracao) | `assistente_alteracao` | 13 | sim | Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer. |
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
 | [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
@@ -169,6 +170,8 @@ erDiagram
   Servico |o--o{ Meta : "servico"
   Conta ||--o{ Auditoria : "conta"
   Usuario |o--o{ Auditoria : "usuario"
+  Conta ||--o{ AssistenteAlteracao : "conta"
+  Usuario ||--o{ AssistenteAlteracao : "usuario"
   Conta ||--o{ BotConexao : "conta"
   Unidade ||--o{ BotConexao : "unidade"
   Conta ||--o{ BotSessao : "conta"
@@ -367,6 +370,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | pagamentosComissao | PagamentoComissao[] | não | lista de PagamentoComissao |
 | metas | Meta[] | não | lista de Meta |
 | auditorias | Auditoria[] | não | lista de Auditoria |
+| assistenteAlteracoes | AssistenteAlteracao[] | não | lista de AssistenteAlteracao |
 | botConexoes | BotConexao[] | não | lista de BotConexao |
 | botMenus | BotMenu[] | não | lista de BotMenu |
 | modelosMensagem | ModeloMensagem[] | não | lista de ModeloMensagem |
@@ -529,6 +533,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | caixasFechados | CaixaDia[] | não | lista de CaixaDia |
 | comissoesPagas | PagamentoComissao[] | não | lista de PagamentoComissao |
 | auditorias | Auditoria[] | não | lista de Auditoria |
+| assistenteAlteracoes | AssistenteAlteracao[] | não | lista de AssistenteAlteracao |
 | tokenAcessos | TokenAcesso[] | não | lista de TokenAcesso |
 | passkeys | Passkey[] | não | lista de Passkey |
 | assistente | AssistenteEquipe | não | relação com AssistenteEquipe |
@@ -1141,11 +1146,36 @@ Tabela `auditoria`. Imutável: um gatilho recusa UPDATE e DELETE (migração "re
 | antes | Json | não |  |
 | depois | Json | não |  |
 | motivo | String | não |  |
+| origem | String | sim | usuario (pela tela) ou assistente (pelo assistente do painel, com a confirmação da pessoa).; padrão "usuario" |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | conta | Conta | sim | relação com Conta |
 | usuario | Usuario | não | relação com Usuario |
 
-Restrições: índice (contaId, entidade, entidadeId).
+Restrições: índice (contaId, entidade, entidadeId) · índice (contaId, criadoEm).
+
+### AssistenteAlteracao
+
+Tabela `assistente_alteracao`. Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| usuarioId | String | sim | coluna `usuario_id` |
+| tipo | String | sim |  |
+| resumo | String | sim |  |
+| linhas | Json | sim | O quadro conferido pela pessoa (rotulo, antes, depois). |
+| dados | Json | sim |  |
+| antes | Json | não | Como estava quando a proposta nasceu (para conferir antes de gravar e para desfazer). |
+| resultado | Json | não | O que a rota devolveu ao gravar (id da despesa, do bloqueio...). |
+| reforcada | Boolean | sim | padrão false |
+| estado | String | sim | padrão "pendente" |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| mudouEm | DateTime | não | coluna `mudou_em` |
+| conta | Conta | sim | relação com Conta |
+| usuario | Usuario | sim | relação com Usuario |
+
+Restrições: índice (contaId, criadoEm).
 
 ### BotConexao
 

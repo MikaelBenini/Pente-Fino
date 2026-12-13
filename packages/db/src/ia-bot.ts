@@ -38,7 +38,7 @@ import {
 import { cancelarPeloCliente } from './agenda.js';
 import { vagaDe } from './espera.js';
 import { gravarAviso } from './central-avisos.js';
-import { chaveDaConta, cifrar, decifrar } from './cifra.js';
+import { chaveDaConta, cifrar } from './cifra.js';
 import {
   contextoDaConversa,
   lerMenu,
@@ -48,7 +48,7 @@ import {
 } from './bot.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
-import { gastoESaldoDaIa, iaDisponivel } from './ia-conta.js';
+import { acessoDaIa, gastoESaldoDaIa } from './ia-conta.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -105,20 +105,15 @@ export async function contextoDaIa(
   },
 ): Promise<ContextoDaIa | { indisponivel: string }> {
   return naConta(prisma, d.contaId, async (tx) => {
-    const disp = await iaDisponivel(tx, d.agora);
+    const disp = await acessoDaIa(tx, d);
     if (!disp.pode) return { indisponivel: disp.motivo };
+    const { chave } = disp;
     const conta = await tx.conta.findFirstOrThrow({
-      select: { iaChaveCifrada: true, segmento: true, licenca: true, agendaContratada: true },
+      select: { segmento: true, licenca: true, agendaContratada: true },
     });
     // No Direct do Instagram (ADR 0026, I3) a IA não marca horário: preços, foto e a equipe.
     const instagram = igsidDoContato(d.telefone) !== null;
     const comAgenda = temAgenda(conta.licenca, conta.agendaContratada) && !instagram;
-    let chave: string | undefined;
-    if (disp.config.modo === 'chave_propria') {
-      if (!d.chavePlataforma || !conta.iaChaveCifrada) return { indisponivel: 'sem_chave' };
-      chave = decifrar(conta.iaChaveCifrada, chaveDaConta(d.chavePlataforma, d.contaId, 'ia'));
-    } else chave = d.chaveCreditos;
-    if (!chave) return { indisponivel: 'sem_chave' };
 
     const sessao = await tx.botSessao.findUnique({
       where: { unidadeId_telefone: { unidadeId: d.unidadeId, telefone: d.telefone } },
@@ -199,7 +194,7 @@ export async function contextoDaIa(
       unidadeId: d.unidadeId,
       clienteId: cliente.id,
       config: disp.config,
-      modo: disp.config.modo as 'chave_propria' | 'creditos',
+      modo: disp.modo,
       chave,
       sistema,
       historico: mensagens
@@ -498,13 +493,16 @@ export async function registrarUsoDaIa(
   prisma: PrismaClient,
   d: {
     contaId: string;
-    unidadeId: string;
+    /** Nula no assistente do painel (a pergunta é sobre o negócio, não de uma unidade). */
+    unidadeId: string | null;
     modo: 'chave_propria' | 'creditos';
     uso: UsoTokens;
     ferramentas: string[];
     limiteMensalCentavos: number;
     agora?: Date;
     cotacao?: number;
+    /** Como aparece no extrato dos créditos. */
+    descricao?: string;
   },
 ) {
   const agora = d.agora ?? new Date();
@@ -531,7 +529,7 @@ export async function registrarUsoDaIa(
         data: {
           tipo: 'consumo',
           valorMilesimos: -cobrado,
-          descricao: 'Resposta do assistente no WhatsApp',
+          descricao: d.descricao ?? 'Resposta do assistente no WhatsApp',
           usoIaId: uso.id,
           criadoEm: agora,
         },
@@ -540,7 +538,12 @@ export async function registrarUsoDaIa(
     const faixa = faixaDeAlertaIa(gastoMesCentavos, d.limiteMensalCentavos);
     if (!faixa) return { custo, cobrado, notificacoes: [] };
     const mes = dataLocal(agora).slice(0, 7);
-    const notificacoes = await gravarAviso(tx, d.contaId, d.unidadeId, {
+    // Pergunta do painel não é de uma unidade: o aviso vai para a gestão da primeira.
+    const unidadeId =
+      d.unidadeId ??
+      (await tx.unidade.findFirst({ where: { ativa: true }, orderBy: { criadoEm: 'asc' } }))?.id;
+    if (!unidadeId) return { custo, cobrado, notificacoes: [] };
+    const notificacoes = await gravarAviso(tx, d.contaId, unidadeId, {
       tipo: 'ia_limite',
       titulo:
         faixa === 100

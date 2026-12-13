@@ -143,6 +143,22 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     dica: 'O uso tem custo (créditos ou a sua chave) e um limite por mês, com aviso em 50%, 80% e 100%. Disponível onde o plano traz as Automações.',
   },
   {
+    id: 'assistente-painel',
+    titulo: 'Perguntar ao assistente sobre o negócio',
+    resumo: 'Responde com os seus números e prepara mudanças, que só valem quando você confirma.',
+    categoria: 'Dinheiro',
+    papeis: GESTAO,
+    rota: '/bot',
+    passos: [
+      'O dono liga em Bot → 2. Respostas → Assistente com IA, em "Usar também no painel, para a gestão?". Vem desligado.',
+      'Toque no botão do assistente, no topo do painel ao lado do sino, e pergunte: "Como está o mês?", "Qual serviço dá mais lucro?".',
+      'Para mudar um preço, uma despesa, uma folga, um bloqueio ou uma meta, peça por escrito. Ele mostra o antes e o depois.',
+      'Confira e toque em Confirmar. Quando mexe em dinheiro, marque antes "Conferi os valores". Sem confirmar, nada muda.',
+      'Arrependeu? Toque em Desfazer. As últimas mudanças ficam no próprio painel do assistente.',
+    ],
+    dica: 'Cada pessoa vê só o que já pode ver nas telas. O uso conta no mesmo limite do mês do assistente do bot.',
+  },
+  {
     id: 'transferir-atendente',
     titulo: 'Passar a conversa do bot para uma pessoa',
     resumo: 'Quando o cliente pede atendente, o bot para e a equipe responde pelo painel.',

@@ -335,6 +335,18 @@ desconectado" (central e celular), uma vez por token.
 - Alterações sensíveis (comanda fechada, preço, comissão, despesa) vão para a auditoria, com
   antes e depois.
 
+## 11a. Assistente do painel (Fase 4, IA5)
+
+Regras em `packages/shared/src/assistente-painel.ts`; decisão na
+[ADR 0027](decisoes/0027-assistente-do-painel.md).
+
+- Desligado por padrão. Só dono e gestor, com os dados que cada um já vê nas telas.
+- A IA nunca grava. Ela propõe, e a mesma pessoa confirma com o antes e o depois na frente.
+- Preço, despesa e qualquer proposta com mais de um item pedem também "Conferi os valores".
+- A proposta vale por 30 minutos. Se o valor mudou por outro caminho, a API recusa.
+- Exemplo: corte a R$ 50,00, pedido "aumente para R$ 55,00". O quadro mostra R$ 50,00 → R$ 55,00. Se
+  outra pessoa puser R$ 52,00 na tela Serviços antes da confirmação, a proposta é recusada.
+
 ## 11b. Saúde dos clientes (Fase 2, I8)
 
 Cartões em Resultados do mês, cada um com o que o número significa e, quando pede atenção, o que

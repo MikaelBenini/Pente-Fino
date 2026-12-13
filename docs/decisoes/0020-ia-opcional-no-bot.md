@@ -47,4 +47,4 @@ previa a IA opcional, com o menu como caminho principal e sem pagarmos o consumo
 - `docs/CLAUDE.md` troca "Nada de IA no produto" pelas regras desta ADR.
 - O custo de cada resposta sai da tabela de preço do provedor gravada em `PRECO_IA_USD_POR_MTOK` e
   de uma cotação do dólar: revisar quando o provedor mudar o preço.
-- A compra dos créditos (pagamento e margem) e o assistente do painel (IA5) vêm em seguida.
+- O assistente do painel (IA5) está na [ADR 0027](0027-assistente-do-painel.md).

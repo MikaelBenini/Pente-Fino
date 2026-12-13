@@ -115,6 +115,11 @@ export const configIaSchema = z.object({
     .min(500, { error: 'O limite mínimo é R$ 5,00.' })
     .max(500_000)
     .default(5_000),
+  /**
+   * Assistente do painel (IA5): dono e gestor perguntam sobre os próprios números. Desligado por
+   * padrão; usa a mesma chave ou os mesmos créditos e entra no mesmo limite do mês.
+   */
+  painel: z.boolean().default(false),
 });
 export type ConfigIa = z.infer<typeof configIaSchema>;
 

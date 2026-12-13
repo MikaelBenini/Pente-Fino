@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-423 rotas em 61 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+427 rotas em 62 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -110,6 +110,17 @@
 | GET | `/espera` | BALCAO | Lista de espera do dia na unidade, na ordem de chegada |
 | POST | `/espera` | BALCAO | Pôr o cliente na lista de espera do dia |
 | POST | `/espera/:id/cancelar` | BALCAO | Tirar da lista de espera |
+
+## assistente-painel
+
+`apps/api/src/assistente-painel/assistente-painel.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/assistente-painel` | GESTAO | Se o assistente do painel responde agora e as últimas alterações |
+| POST | `/assistente-painel/perguntas` | GESTAO | Perguntar ao assistente: responde com os dados que a pessoa vê e pode propor mudanças |
+| POST | `/assistente-painel/alteracoes/:id/recusar` | GESTAO | Recusar a proposta (nada muda) |
+| POST | `/assistente-painel/alteracoes/:id/:acao` | GESTAO | Confirmar, desfazer ou refazer uma alteração proposta (só quem pediu) |
 
 ## auth
 

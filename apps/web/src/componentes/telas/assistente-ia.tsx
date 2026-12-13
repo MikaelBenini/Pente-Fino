@@ -100,6 +100,7 @@ function Painel({ s }: { s: SituacaoIa }) {
   const [quando, setQuando] = useState<QuandoIa>(s.config.quando);
   const [horario, setHorario] = useState<HorarioIa>(s.config.horario);
   const [recado, setRecado] = useState(s.config.recado);
+  const [noPainel, setNoPainel] = useState<'sim' | 'nao'>(s.config.painel ? 'sim' : 'nao');
   const [ficha, setFicha] = useState<FichaIa>(s.config.ficha);
   const [limite, setLimite] = useState(valorParaCampo(s.config.limiteMensalCentavos));
   const [novaChave, setNovaChave] = useState('');
@@ -127,6 +128,7 @@ function Painel({ s }: { s: SituacaoIa }) {
         .filter((p) => p.pergunta || p.resposta),
     },
     limiteMensalCentavos: limiteCentavos ?? s.config.limiteMensalCentavos,
+    painel: noPainel === 'sim',
   };
   const ligado = usar === 'sim';
   const mudou = JSON.stringify(rascunho) !== JSON.stringify(s.config) || !!novaChave.trim();
@@ -269,6 +271,27 @@ function Painel({ s }: { s: SituacaoIa }) {
                   valor: 'aberto',
                   titulo: 'Só no horário de funcionamento',
                   detalhe: 'Fora do horário de funcionamento, o bot de sempre.',
+                },
+              ]}
+            />
+
+            <Pergunta
+              id="ia-painel"
+              titulo="Usar também no painel, para a gestão?"
+              desabilitada={!dono}
+              valor={noPainel}
+              onEscolher={setNoPainel}
+              opcoes={[
+                {
+                  valor: 'nao',
+                  titulo: 'Não, só com os clientes',
+                  detalhe: 'O assistente fica só na conversa do WhatsApp.',
+                },
+                {
+                  valor: 'sim',
+                  titulo: 'Sim, quero perguntar sobre o negócio',
+                  detalhe:
+                    'Um botão no topo do painel, para dono e gestor: “como está o mês?”, “quem está com a agenda vazia?”. Também prepara mudanças (preço, despesa, folga, meta), que só valem depois que você confirma. Para responder, os números do negócio vão para a Anthropic, sem telefone, e-mail nem documento de ninguém. Conta no mesmo limite do mês.',
                 },
               ]}
             />

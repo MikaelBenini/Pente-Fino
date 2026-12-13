@@ -9,6 +9,7 @@ import {
   schemaParaApi,
   testarChaveIa,
   traduzirErro,
+  usoDoModoEstrito,
 } from './index.js';
 
 const usage = { input_tokens: 100, output_tokens: 20 } as Anthropic.Usage;
@@ -232,5 +233,29 @@ describe('responderComIa', () => {
     expect(pedido.tools).toHaveLength(1);
     expect(JSON.stringify(pedido.tools)).not.toContain('maxItems');
     expect(pedido.tools![0]).toMatchObject({ name: 'marcar', strict: true });
+  });
+
+  it('com muitas ferramentas, as não estritas ficam fora dos limites e vão sem `strict`', async () => {
+    const consulta = (n: number) =>
+      ferramenta({
+        nome: `consulta_${n}`,
+        descricao: 'Consulta',
+        entrada: z.object({ unidadeId: z.uuid().nullable(), mes: z.string().optional() }),
+        estrita: false,
+        executar: async () => ({}),
+      });
+    const propor = ferramenta({
+      nome: 'propor',
+      descricao: 'Propõe',
+      entrada: z.object({ unidadeId: z.uuid().nullable(), motivo: z.string().optional() }),
+      executar: async () => ({}),
+    });
+    const todas = [...Array.from({ length: 25 }, (_, n) => consulta(n)), propor];
+    expect(usoDoModoEstrito(todas)).toEqual({ ferramentas: 1, opcionais: 1, unioes: 1 });
+    const ok = falso([msg([{ type: 'text', text: 'oi' }], 'end_turn')]);
+    await testarChaveIa('k', ok.cliente, todas);
+    const { tools } = ok.create.mock.calls[0]![0];
+    expect(tools![0]).not.toHaveProperty('strict');
+    expect(tools!.at(-1)).toMatchObject({ name: 'propor', strict: true });
   });
 });
