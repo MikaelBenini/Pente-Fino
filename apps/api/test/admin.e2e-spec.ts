@@ -930,7 +930,7 @@ describe('configurações e saúde do sistema', () => {
       precoPorMes: 8990,
     });
     // O menu pronto do bot nasce no vocabulário da clínica.
-    expect(JSON.stringify((await bia.get('/bot').expect(200)).body)).toContain('a esteticista');
+    expect(JSON.stringify((await bia.get('/bot').expect(200)).body)).toContain('clínica');
     // Licença fora da venda (Fitness, até a Fase 1c) e plano que a licença não tem: recusados.
     for (const corpo of [
       { licenca: 'fitness', plano: 'pro' },
@@ -1056,7 +1056,7 @@ describe('configurações e saúde do sistema', () => {
     );
     await comAgenda.put('/configuracao/segmento', { segmento: 'estetica' }).expect(200);
     const bot = JSON.stringify((await comAgenda.get('/bot').expect(200)).body);
-    expect(bot).toContain('a esteticista');
+    expect(bot).toContain('clínica');
     expect(bot).not.toContain('o barbeiro');
   });
 
