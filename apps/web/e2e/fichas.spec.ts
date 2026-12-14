@@ -44,6 +44,7 @@ test('fichas: ficha pronta, preencher, abrir e responder pelo link', async ({ pa
     await page.getByLabel(/Buscar/).fill(nome);
     await page.getByRole('button', { name: nome }).click();
     const ficha = page.getByRole('dialog', { name: nome });
+    await ficha.getByRole('tab', { name: /^Formulários/ }).click();
     await ficha.getByRole('button', { name: 'Preencher agora' }).click();
     const preencher = page.getByRole('dialog', { name: 'Preencher ficha' });
     const escolha = preencher.getByLabel('Ficha', { exact: true });
@@ -64,6 +65,7 @@ test('fichas: ficha pronta, preencher, abrir e responder pelo link', async ({ pa
     if (!(await ficha.isVisible())) await page.getByRole('button', { name: nome }).click();
 
     // O link para o cliente responder sozinho.
+    await ficha.getByRole('tab', { name: /^Formulários/ }).click();
     await ficha.getByRole('button', { name: 'Mandar link' }).click();
     await expect
       .poll(() =>
