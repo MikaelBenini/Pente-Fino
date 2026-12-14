@@ -225,10 +225,6 @@ describe('avisos da assinatura', () => {
         where: { id: contaAsaas },
         data: { asaasAssinaturaId: null, cancelaEm: d('2026-12-10') },
       });
-      const dono = await tx.usuario.create({
-        data: { nome: 'Caio Dono', email: `caio-${contaAsaas.slice(0, 8)}@teste.dev` },
-      });
-      await tx.papelUsuario.create({ data: { usuarioId: dono.id, papel: 'dono' } });
     });
     const lida = () => naConta(app, contaAsaas, (tx) => tx.conta.findFirstOrThrow());
     expect(await em('2026-12-10')).toEqual([]);
