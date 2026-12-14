@@ -5,6 +5,8 @@
 // dinheiro pede também a marcação de que os valores foram conferidos. Só aparece ligado pelo dono.
 import {
   type AlteracaoDoAssistente,
+  type AtalhoDoAssistente,
+  type EstadoAgendaGoogle,
   HISTORICO_ASSISTENTE_PAINEL,
   PERGUNTA_ASSISTENTE_MAXIMO,
   type RespostaAssistente,
@@ -14,6 +16,7 @@ import {
 import { Botao, cn } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, SendHorizontal, Sparkles, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { Aviso } from './aviso';
@@ -54,6 +57,7 @@ interface Fala {
   de: 'cliente' | 'bot';
   texto: string;
   propostas?: AlteracaoDoAssistente[];
+  atalhos?: AtalhoDoAssistente[];
 }
 
 export function PainelAssistente() {
@@ -78,19 +82,27 @@ export function PainelAssistente() {
     setErro(null);
     setTexto('');
     setPensando(true);
-    const historico = falas
-      .slice(-HISTORICO_ASSISTENTE_PAINEL)
-      .map((f) => ({ de: f.de, texto: f.texto.slice(0, 4_000) }));
+    const historico = falas.slice(-HISTORICO_ASSISTENTE_PAINEL).map((f) => ({
+      de: f.de,
+      // A IA só recebe texto: sem isto, não saberia o que já propôs.
+      texto: [f.texto, ...(f.propostas ?? []).map((p) => `[proposta na tela: ${p.resumo}]`)]
+        .join('\n')
+        .slice(0, 4_000),
+    }));
     setFalas((f) => [...f, { de: 'cliente', texto: t }]);
     try {
       const r = await api<RespostaAssistente>('assistente-painel/perguntas', {
         corpo: {
           texto: t,
           historico,
+          telas: menu.map((i) => i.id),
           unidadeId: unidadeAtiva && unidadeAtiva !== 'todas' ? unidadeAtiva : null,
         },
       });
-      setFalas((f) => [...f, { de: 'bot', texto: r.texto, propostas: r.propostas }]);
+      setFalas((f) => [
+        ...f,
+        { de: 'bot', texto: r.texto, propostas: r.propostas, atalhos: r.atalhos },
+      ]);
     } catch (e) {
       // A pergunta volta para o campo: nada do que foi escrito se perde.
       setFalas((f) => f.slice(0, -1));
@@ -115,7 +127,7 @@ export function PainelAssistente() {
             Assistente
           </h2>
           <p className="text-sm text-tinta-suave">
-            Responde com os seus números. Confira antes de decidir.
+            Responde, abre a tela certa e prepara mudanças. Só você confirma.
           </p>
         </div>
         <button
@@ -162,12 +174,19 @@ export function PainelAssistente() {
               {f.propostas?.map((p) => (
                 <Alteracao key={p.id} inicial={p} />
               ))}
+              {!!f.atalhos?.length && (
+                <div className="flex flex-wrap gap-2">
+                  {f.atalhos.map((x) => (
+                    <BotaoAtalho key={x.id} atalho={x} />
+                  ))}
+                </div>
+              )}
             </li>
           ))}
         </ol>
       )}
       <p aria-live="polite" className="mt-2 min-h-5 text-sm text-tinta-suave">
-        {pensando ? 'Consultando os seus números…' : ''}
+        {pensando ? 'Um instante, estou consultando o sistema…' : ''}
       </p>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
 
@@ -226,6 +245,39 @@ export function PainelAssistente() {
   );
 }
 
+/** Abre a tela certa. A Agenda Google vai direto ao login do Google, sem passar pelo Perfil. */
+function BotaoAtalho({ atalho }: { atalho: AtalhoDoAssistente }) {
+  const router = useRouter();
+  const aqui = usePathname();
+  const [indo, setIndo] = useState(false);
+  const abrir = async () => {
+    if (atalho.id === 'agenda_google') {
+      setIndo(true);
+      try {
+        const g = await api<EstadoAgendaGoogle>('me/agenda-google');
+        if (g.conectada?.status !== 'conectado') {
+          const { url } = await api<{ url: string }>('me/agenda-google/entrar', { corpo: {} });
+          window.location.assign(url);
+          return;
+        }
+      } catch {
+        // Sem o login, o Perfil mostra o motivo.
+      }
+      setIndo(false);
+    }
+    document.getElementById(ID)?.hidePopover();
+    // Na mesma tela, a aba do endereço só vale ao carregar de novo.
+
+    if (aqui === atalho.rota.split(/[?#]/)[0]) window.location.assign(atalho.rota);
+    else router.push(atalho.rota);
+  };
+  return (
+    <Botao type="button" variante="secundario" carregando={indo} onClick={() => void abrir()}>
+      {atalho.rotulo}
+    </Botao>
+  );
+}
+
 const SITUACAO: Record<AlteracaoDoAssistente['estado'], string> = {
   pendente: 'Esperando você confirmar',
   executando: 'Gravando. Se demorar, confira na tela dela.',
@@ -279,7 +331,7 @@ function Alteracao({
         : a.estado === 'desfeita'
           ? ('refazer' as const)
           : null;
-  const podeAgir = a.minha && acao !== null;
+  const podeAgir = a.minha && acao !== null && (acao === 'confirmar' || a.desfazivel);
 
   return (
     <section
@@ -315,6 +367,21 @@ function Alteracao({
           </div>
         ))}
       </dl>
+      {a.link && (
+        <a
+          href={a.link.url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
+        >
+          {a.link.rotulo}
+        </a>
+      )}
+      {podeAgir && acao === 'confirmar' && !a.desfazivel && (
+        <p className="text-sm text-tinta-suave">
+          Depois de confirmar, não dá para desfazer por aqui.
+        </p>
+      )}
       {podeAgir && a.reforcada && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input
@@ -323,7 +390,7 @@ function Alteracao({
             onChange={(e) => setConferido(e.target.checked)}
             className="size-5 accent-[var(--modulo)]"
           />
-          Conferi os valores
+          Conferi tudo
         </label>
       )}
       {erro && <Aviso tom="erro">{erro}</Aviso>}

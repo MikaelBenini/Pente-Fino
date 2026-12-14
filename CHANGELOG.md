@@ -9,6 +9,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
+- **O assistente do painel faz mais:** peça por escrito e ele prepara serviços, produtos, convites da equipe, clientes, horários (marcar, remarcar e cancelar), expediente, perguntas antes de marcar e mensagens do bot. Ele pergunta o que faltar, mostra como vai ficar, e nada muda sem você confirmar. O que não dá para desfazer é avisado antes.
+- **O assistente abre a tela certa:** "quero conectar a Agenda Google" ou "como conecto o WhatsApp?" traz o botão na própria conversa.
 - **Etiquetas do WhatsApp Business:** em Bot → Conexão, marque as etiquetas do seu WhatsApp Business que o sistema deve usar. Quem já tem a etiqueta no celular entra em Clientes com ela, sem precisar falar com o bot, e as mudanças feitas no celular chegam em até um minuto.
 - **Perguntas antes de marcar:** em Configurações → Link e regras, monte quantas perguntas quiser (escrita, sim ou não, uma ou várias opções), para todos os serviços ou só alguns. O cliente responde na conversa do WhatsApp, uma por vez, ou só no link de agendamento, e depois escolhe o horário. As respostas aparecem no horário, na comanda e na ficha do cliente.
 - **Você decide o que o bot escreve:** em Bot → Respostas → Mensagens prontas, cada mensagem da conversa pode ser editada ou desligada, inclusive as que eram fixas ("Digite 0 para ver o menu", "Anotado", "Por nada", a resposta a áudio e o aviso de bot pausado). A tela ficou separada por assunto.

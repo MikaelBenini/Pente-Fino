@@ -3,6 +3,7 @@
 - **Status:** Aceita
 - **Data:** 2026-12-12
 - **Completa:** ADR 0020 (IA opcional no bot), etapa IA5 da Fase 4
+- **Completada por:** ADR 0033 (cliente, equipe, agenda e bot entram; nem toda proposta é estrita)
 
 ## Contexto
 

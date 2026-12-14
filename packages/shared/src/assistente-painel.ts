@@ -3,8 +3,11 @@
 // alterações saem sempre das rotas da API, com o login de quem perguntou; aqui só há regra pura.
 import { z } from 'zod';
 import { formatarData, formatarMoeda } from './formatacao.js';
+import { type IdMenu, ITENS_MENU } from './menu.js';
+import type { Papel } from './papeis.js';
+import { perguntasAgendamentoSchema } from './perguntas-agendamento.js';
 
-export const PERGUNTA_ASSISTENTE_MAXIMO = 600;
+export const PERGUNTA_ASSISTENTE_MAXIMO = 1_500;
 /** Mensagens da conversa que vão junto (a conversa fica só na tela; o servidor não a guarda). */
 export const HISTORICO_ASSISTENTE_PAINEL = 10;
 /** Voltas de ferramenta por pergunta (consulta, cruza e responde). */
@@ -26,6 +29,8 @@ export const perguntaAssistenteSchema = z.object({
     .array(z.object({ de: z.enum(['cliente', 'bot']), texto: z.string().max(4_000) }))
     .max(HISTORICO_ASSISTENTE_PAINEL)
     .default([]),
+  /** As telas do menu de quem pergunta: o assistente só oferece botão para elas. */
+  telas: z.array(z.string().max(30)).max(60).default([]),
 });
 export type PerguntaAssistente = z.infer<typeof perguntaAssistenteSchema>;
 
@@ -38,6 +43,19 @@ export const TIPOS_ALTERACAO = [
   'bloqueio',
   'dia',
   'meta',
+  'servicos_novos',
+  'servico',
+  'produto_novo',
+  'cliente_novo',
+  'convite',
+  'horario_novo',
+  'horario_mudar',
+  'horario_cancelar',
+  'expediente',
+  'funcionamento',
+  'perguntas',
+  'bot_mensagens',
+  'bot_ligar',
 ] as const;
 export type TipoAlteracao = (typeof TIPOS_ALTERACAO)[number];
 
@@ -54,6 +72,19 @@ const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const mes = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const centavos = z.number().int().min(0).max(100_000_000);
+
+const turnos = z
+  .array(
+    z.object({
+      diaSemana: z.number().int().min(0).max(6),
+      inicioMin: z.number().int().min(0).max(1440),
+      fimMin: z.number().int().min(0).max(1440),
+    }),
+  )
+  .max(28);
+/** O que se liga e desliga no bot pelo assistente. */
+export const CHAVES_DO_BOT = ['pesquisa', 'fotos', 'retorno', 'aniversario'] as const;
+export type ChaveDoBot = (typeof CHAVES_DO_BOT)[number];
 
 /** O que cada alteração guarda para fazer, desfazer e refazer. */
 export const DADOS_ALTERACAO = {
@@ -93,6 +124,85 @@ export const DADOS_ALTERACAO = {
     servicoId: z.uuid().nullable(),
     objetivo: z.number().int().min(1).max(1_000_000_000),
   }),
+  servicos_novos: z.object({
+    itens: z
+      .array(
+        z.object({
+          nome: z.string().trim().min(2).max(80),
+          duracaoMin: z.number().int().min(5).max(600),
+          preco: centavos,
+          custoProduto: centavos,
+          ehExtra: z.boolean(),
+          categoria: z.string().trim().max(40),
+          descricao: z.string().trim().max(300),
+        }),
+      )
+      .min(1)
+      .max(20),
+    unidadeIds: z.array(z.uuid()).min(1).max(200),
+  }),
+  servico: z.object({
+    servicoId: z.uuid(),
+    muda: z.object({
+      nome: z.string().trim().min(2).max(80).optional(),
+      duracaoMin: z.number().int().min(5).max(600).optional(),
+      descricao: z.string().trim().max(300).optional(),
+      ativo: z.boolean().optional(),
+    }),
+  }),
+  produto_novo: z.object({
+    nome: z.string().trim().min(2).max(80),
+    precoVenda: centavos,
+    custo: centavos,
+    unidadeIds: z.array(z.uuid()).min(1).max(200),
+  }),
+  cliente_novo: z.object({
+    nome: z.string().trim().min(2).max(120),
+    telefone: z.string().max(20).nullable(),
+  }),
+  convite: z.object({
+    nome: z.string().trim().min(2).max(120),
+    email: z.email(),
+    telefone: z.string().max(20).nullable(),
+    papel: z.enum(['dono', 'gestor', 'recepcao', 'profissional']),
+    unidadeId: z.uuid().nullable(),
+    /** Só para quem atende: a comissão, em pontos-base. */
+    comissaoServicoBp: z.number().int().min(0).max(10_000),
+    comissaoProdutoBp: z.number().int().min(0).max(10_000),
+  }),
+  horario_novo: z.object({
+    unidadeId: z.uuid(),
+    profissionalId: z.uuid(),
+    clienteId: z.uuid().nullable(),
+    clienteNovo: z
+      .object({ nome: z.string().trim().min(2).max(120), telefone: z.string().max(20).nullable() })
+      .nullable(),
+    dia,
+    hora,
+    servicoIds: z.array(z.uuid()).min(1).max(10),
+  }),
+  horario_mudar: z.object({
+    agendamentoId: z.uuid(),
+    unidadeId: z.uuid(),
+    diaDeAntes: dia,
+    dia,
+    hora,
+    profissionalId: z.uuid(),
+    avisarCliente: z.boolean(),
+  }),
+  horario_cancelar: z.object({
+    agendamentoId: z.uuid(),
+    comandaId: z.uuid(),
+    unidadeId: z.uuid(),
+    dia,
+    motivo: z.string().trim().min(3).max(200),
+    avisarCliente: z.boolean(),
+  }),
+  expediente: z.object({ profissionalId: z.uuid(), turnos }),
+  funcionamento: z.object({ unidadeId: z.uuid(), turnos }),
+  perguntas: perguntasAgendamentoSchema,
+  bot_mensagens: z.object({ mensagens: z.record(z.string().max(40), z.string().max(1_000)) }),
+  bot_ligar: z.object({ chave: z.enum(CHAVES_DO_BOT), ligado: z.boolean() }),
 } as const satisfies Record<TipoAlteracao, z.ZodType>;
 export type DadosAlteracao<T extends TipoAlteracao = TipoAlteracao> = z.infer<
   (typeof DADOS_ALTERACAO)[T]
@@ -111,7 +221,24 @@ export interface LinhaAlteracao {
  * conferiu os valores, além do botão. A API recusa sem isso.
  */
 export const pedeConferencia = (tipo: TipoAlteracao, linhas: number): boolean =>
-  tipo === 'preco' || tipo === 'despesa' || tipo === 'despesa_paga' || linhas > 1;
+  COM_CONFERENCIA.includes(tipo) || linhas > 1;
+
+/** Dinheiro e acesso de gente ao sistema. */
+const COM_CONFERENCIA: readonly TipoAlteracao[] = [
+  'preco',
+  'despesa',
+  'despesa_paga',
+  'servicos_novos',
+  'produto_novo',
+  'convite',
+];
+
+/**
+ * O que não volta com um botão: o cliente cadastrado sai pela ficha dele, o convite já foi enviado
+ * e o cliente já pode ter sido avisado do cancelamento. A tela diz isso antes de confirmar.
+ */
+const SEM_DESFAZER: readonly TipoAlteracao[] = ['cliente_novo', 'convite', 'horario_cancelar'];
+export const podeDesfazer = (tipo: TipoAlteracao): boolean => !SEM_DESFAZER.includes(tipo);
 
 export interface AlteracaoDoAssistente {
   id: string;
@@ -125,6 +252,10 @@ export interface AlteracaoDoAssistente {
   quem: string;
   /** Só quem pediu confirma, desfaz e refaz. */
   minha: boolean;
+  /** Falso: depois de confirmada, não há botão de desfazer. */
+  desfazivel: boolean;
+  /** Só na resposta de quem confirmou (não fica guardado): mandar o convite pelo WhatsApp. */
+  link?: { rotulo: string; url: string };
 }
 
 export const confirmarAlteracaoSchema = z.object({
@@ -135,6 +266,210 @@ export const confirmarAlteracaoSchema = z.object({
 export interface RespostaAssistente {
   texto: string;
   propostas: AlteracaoDoAssistente[];
+  /** Botões que abrem a tela certa, logo abaixo da resposta. */
+  atalhos: AtalhoDoAssistente[];
+}
+
+// ─── Botões para as telas ─────────────────────────────────────────────────
+
+interface TelaDoAssistente {
+  rotulo: string;
+  rota: string;
+  /** Tela do menu a que pertence; nula = todo mundo abre (Perfil). */
+  menu: IdMenu | null;
+  soDono?: true;
+  /** Para a IA escolher. */
+  serve: string;
+}
+
+/** Tudo que o assistente sabe abrir. Endereço novo precisa existir em `apps/web/src/app/(app)`. */
+export const TELAS_DO_ASSISTENTE = {
+  agenda_google: {
+    rotulo: 'Conectar a Agenda Google',
+    rota: '/perfil#titulo-google',
+    menu: null,
+    serve: 'conectar ou desconectar a própria Agenda Google',
+  },
+  notificacoes: {
+    rotulo: 'Ativar notificações',
+    rota: '/perfil#titulo-notificacoes',
+    menu: null,
+    serve: 'ligar as notificações neste aparelho e escolher os avisos',
+  },
+  senha: {
+    rotulo: 'Trocar a senha',
+    rota: '/perfil#titulo-senha',
+    menu: null,
+    serve: 'trocar a senha',
+  },
+  whatsapp: {
+    rotulo: 'Conectar o WhatsApp',
+    rota: '/bot?aba=conexao',
+    menu: 'bot',
+    serve:
+      'conectar o número do WhatsApp pelo QR Code, escolher a quem o bot responde, usar as etiquetas do WhatsApp Business, prazo das conversas',
+  },
+  bot_respostas: {
+    rotulo: 'Editar as respostas do bot',
+    rota: '/bot?aba=respostas',
+    menu: 'bot',
+    serve: 'montar o menu de opções do bot, palavras-chave, foto ou PDF na resposta',
+  },
+  bot_testar: {
+    rotulo: 'Testar o bot',
+    rota: '/bot?aba=testar',
+    menu: 'bot',
+    serve: 'conversar com o bot como se fosse um cliente',
+  },
+  instagram: {
+    rotulo: 'Conectar o Instagram',
+    rota: '/instagram?aba=conta',
+    menu: 'instagram',
+    soDono: true,
+    serve: 'conectar a conta do Instagram e ligar o bot no Direct',
+  },
+  instagram_postagens: {
+    rotulo: 'Criar uma postagem',
+    rota: '/instagram?aba=postagens',
+    menu: 'instagram',
+    serve: 'criar ou agendar postagem no Instagram',
+  },
+  link_agendamento: {
+    rotulo: 'Abrir Link e regras',
+    rota: '/configuracoes?aba=link',
+    menu: 'configuracoes',
+    serve:
+      'link de agendamento, regras de horário (antecedência, cancelamento) e perguntas antes de marcar',
+  },
+  unidades: {
+    rotulo: 'Abrir Unidades',
+    rota: '/configuracoes?aba=unidades',
+    menu: 'configuracoes',
+    serve: 'endereço, telefone e nova unidade',
+  },
+  calendario: {
+    rotulo: 'Abrir o calendário',
+    rota: '/configuracoes?aba=calendario',
+    menu: 'configuracoes',
+    serve: 'folgas e feriados do ano',
+  },
+  assinatura: {
+    rotulo: 'Abrir Assinatura',
+    rota: '/configuracoes?aba=assinatura',
+    menu: 'configuracoes',
+    soDono: true,
+    serve: 'plano, faturas, pagar, trocar de plano ou cancelar',
+  },
+  importar: {
+    rotulo: 'Importar planilha',
+    rota: '/configuracoes?aba=importar',
+    menu: 'configuracoes',
+    soDono: true,
+    serve: 'trazer clientes, serviços ou histórico de uma planilha',
+  },
+  equipe: {
+    rotulo: 'Abrir Equipe',
+    rota: '/equipe',
+    menu: 'equipe',
+    serve: 'comissão, salário, acessos, desativar alguém',
+  },
+  servicos: {
+    rotulo: 'Abrir Serviços',
+    rota: '/servicos',
+    menu: 'servicos',
+    serve: 'foto do serviço, preço livre e o resto do catálogo',
+  },
+  produtos: { rotulo: 'Abrir Produtos', rota: '/produtos', menu: 'produtos', serve: 'produtos' },
+  clube: {
+    rotulo: 'Abrir o Clube',
+    rota: '/clube',
+    menu: 'clube',
+    serve: 'planos de assinatura dos clientes',
+  },
+  pacotes: {
+    rotulo: 'Abrir Pacotes',
+    rota: '/pacotes',
+    menu: 'pacotes',
+    serve: 'criar e vender pacotes de sessões',
+  },
+  fichas: {
+    rotulo: 'Abrir Fichas',
+    rota: '/fichas',
+    menu: 'fichas',
+    serve: 'ficha de saúde (anamnese), com as respostas cifradas',
+  },
+  turmas: { rotulo: 'Abrir Turmas', rota: '/turmas', menu: 'turmas', serve: 'turmas e vagas' },
+  pagina: {
+    rotulo: 'Abrir Minha página',
+    rota: '/pagina',
+    menu: 'pagina',
+    serve: 'site e visual da página de agendamento',
+  },
+  agenda: { rotulo: 'Abrir a Agenda', rota: '/agenda', menu: 'agenda', serve: 'ver a agenda' },
+  comandas: {
+    rotulo: 'Abrir Comandas',
+    rota: '/comandas',
+    menu: 'comandas',
+    serve: 'lançar, receber e fechar comanda',
+  },
+  caixa: {
+    rotulo: 'Abrir o Caixa',
+    rota: '/caixa',
+    menu: 'caixa',
+    serve: 'abrir e fechar o caixa do dia',
+  },
+  clientes: {
+    rotulo: 'Abrir Clientes',
+    rota: '/clientes',
+    menu: 'clientes',
+    serve: 'ficha, etiquetas e dados do cliente',
+  },
+  conversas: {
+    rotulo: 'Abrir Conversas',
+    rota: '/conversas',
+    menu: 'conversas',
+    serve: 'responder clientes no WhatsApp',
+  },
+  financeiro: {
+    rotulo: 'Abrir o Financeiro',
+    rota: '/financeiro',
+    menu: 'financeiro',
+    serve: 'despesas e fluxo de caixa',
+  },
+  resultados: {
+    rotulo: 'Abrir Resultados',
+    rota: '/resultados',
+    menu: 'resultados',
+    serve: 'os números do mês em detalhe',
+  },
+  ajuda: {
+    rotulo: 'Abrir a Ajuda',
+    rota: '/ajuda',
+    menu: 'ajuda',
+    serve: 'passo a passo e falar com o suporte',
+  },
+} as const satisfies Record<string, TelaDoAssistente>;
+export type IdTelaAssistente = keyof typeof TELAS_DO_ASSISTENTE;
+
+export interface AtalhoDoAssistente {
+  id: IdTelaAssistente;
+  rotulo: string;
+  rota: string;
+}
+
+/** As telas que a pessoa pode abrir: pelo papel e, quando o painel manda, pelo menu dela. */
+export function telasDoAssistente(
+  papeis: readonly Papel[],
+  menu: readonly string[],
+): IdTelaAssistente[] {
+  const doPapel = new Set(
+    ITENS_MENU.filter((i) => i.papeis.some((p) => papeis.includes(p))).map((i) => i.id as string),
+  );
+  return (Object.keys(TELAS_DO_ASSISTENTE) as IdTelaAssistente[]).filter((id) => {
+    const t: TelaDoAssistente = TELAS_DO_ASSISTENTE[id];
+    if (t.soDono && !papeis.includes('dono')) return false;
+    return !t.menu || (doPapel.has(t.menu) && (!menu.length || menu.includes(t.menu)));
+  });
 }
 
 export type MotivoSemAssistente =
@@ -218,6 +553,8 @@ export function sugestoesDoAssistente(dono: boolean, financeiro: boolean): strin
       ? ['Como está o mês comparado com o anterior?', 'Onde estou perdendo dinheiro?']
       : ['Como está a agenda desta semana?']),
     'Quem está com a agenda mais vazia hoje?',
-    ...(dono ? ['O que mudou no sistema esta semana, e quem mudou?'] : []),
+    ...(dono
+      ? ['Quero criar um serviço', 'O que mudou no sistema esta semana, e quem mudou?']
+      : []),
   ];
 }

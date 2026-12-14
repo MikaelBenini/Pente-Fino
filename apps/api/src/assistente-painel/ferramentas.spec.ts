@@ -1,4 +1,5 @@
 import { LIMITES_MODO_ESTRITO, usoDoModoEstrito } from '@pente-fino/ia';
+import { vocabulario } from '@pente-fino/shared';
 import { ferramentasDoPainel } from './ferramentas.js';
 
 // A IA falsa dos testes não recusa pedido grande; a API recusa (400) e o assistente inteiro para.
@@ -9,11 +10,14 @@ describe('ferramentas do assistente do painel', () => {
       dono,
       mudancas: async () => [],
       propor: async () => {},
+      vocabulario: vocabulario('barbearia'),
+      papeis: [dono ? 'dono' : 'gestor'],
+      telas: [],
+      oferecer: () => {},
     });
     const uso = usoDoModoEstrito(f);
     for (const k of ['ferramentas', 'opcionais', 'unioes'] as const)
       expect(uso[k]).toBeLessThanOrEqual(LIMITES_MODO_ESTRITO[k]);
-    // O que muda algo continua com o formato forçado.
-    expect(f.filter((x) => x.nome.startsWith('propor_') && x.estrita === false)).toEqual([]);
+    expect(new Set(f.map((x) => x.nome)).size).toBe(f.length);
   });
 });

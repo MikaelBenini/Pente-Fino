@@ -1220,5 +1220,6 @@ O trabalho depois do lançamento, para o sistema seguir estável e crescer.
 - [ ] Sinal por Pix no agendamento pelo link e pelo bot, para horários disputados — **para o futuro** (2026-11-08: sem necessidade agora)
 - [x] Google Agenda: espelhar a agenda do profissional (pedido do dono em 2026-12-13; ADR 0030; feito: Perfil → Agenda Google, cada pessoa com a sua conta; calendário próprio do sistema com os próximos 60 dias e, se ligar, os compromissos do Google fecham a agenda daqui. `packages/google-agenda`, rotina de minuto em minuto no worker. Aparece quando o dono puser as chaves do Google Cloud no servidor)
 - [x] Perguntas antes de marcar (pedido do dono em 2026-12-14; ADR 0031; feito: Configurações → Link e regras, na conversa do WhatsApp ou só no link; respostas no horário, na comanda e na ficha do cliente)
+- [x] Assistente do painel que faz mais (pedido do dono em 2026-12-14; ADR 0033; feito: serviços, produtos, convites, clientes, horários, expediente, perguntas e mensagens do bot, sempre com confirmação, e botões que abrem a tela certa)
 - [ ] Importação do histórico da planilha (comandas antigas), com conferência — antes, definir com o dono o modelo da planilha (colunas e formato)
 - [ ] Revisar os preços a cada 6 meses com a tabela de mercado do documento principal
