@@ -62,7 +62,7 @@ export class ImportacaoController {
         (await tx.unidade.findMany()).map((u) => [u.nome.toLowerCase(), u.id]),
       );
       const servicos = new Map(
-        (await tx.servico.findMany()).map((s) => [s.nome.toLowerCase(), s.id]),
+        (await tx.servico.findMany({ where: { excluidoEm: null } })).map((s) => [s.nome.toLowerCase(), s.id]),
       );
       const vistos = new Set<string>();
       for (const v of validas) {

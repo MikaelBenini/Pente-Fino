@@ -79,6 +79,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Informe nome, duração e o custo de produto (o material gasto em cada atendimento): é ele que separa faturamento de lucro.',
       'Marque se é extra (um adicional feito junto com o serviço principal) ou principal. O peso em atendimentos diz quanto o serviço conta nos indicadores.',
       'Defina o preço em cada unidade e a data a partir de quando vale. Mudar o preço depois nunca altera atendimentos antigos.',
+      'Parou de oferecer? Abra o serviço e desmarque "Ativo" (dá para voltar) ou toque em "Excluir serviço" (não volta). O histórico e os relatórios continuam.',
     ],
     dica: 'Só aparecem no link de agendamento os serviços com preço na unidade.',
   },

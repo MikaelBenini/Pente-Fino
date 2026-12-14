@@ -47,7 +47,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] PR 2: proteção dos números de WhatsApp (aquecimento, ritmo, "digitando...", repetida, pausa por risco)
   - [x] PR 3: Licença Atendimento com o menu enxuto e o plano Agenda sem Automações para quem assina a partir de agora
   - [x] PR 4: duas contas com um login só (menu "Seus outros negócios", "Abrir outro negócio") e 20% na segunda conta
-  - [ ] Uma fatura só para quem tem dois negócios (ideia aprovada pelo dono em 14/12/2026): o desenho e as 4 perguntas estão na [ADR 0034](decisoes/0034-fatura-unica.md), espera o "ok" antes de começar
+  - [x] Uma fatura só para quem tem dois negócios: recusada pelo dono em 14/12/2026, as cobranças ficam separadas ([ADR 0034](decisoes/0034-fatura-unica.md))
   - [x] A licença nas métricas e na lista de contas da administração
   - [x] Páginas de vendas por licença (Fase 5; feito em 12/12/2026), cada uma com o link de cadastro da licença
   - [x] IA com créditos pré-pagos como complemento de todas as licenças, inclusive Atendimento (Fase 4) (a chave dos créditos está na administração desde 12/12/2026)

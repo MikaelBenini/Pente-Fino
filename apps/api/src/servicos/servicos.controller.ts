@@ -12,7 +12,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Prisma } from '@pente-fino/db';
+import { Prisma, usadasDoPacote, type Transacao } from '@pente-fino/db';
 import {
   dataLocal,
   envioFotoSchema,
@@ -108,6 +108,38 @@ function conferirFaixa(regra: {
   if (erro) throw Erros.validacao([{ campo: 'precoMinimo', mensagem: erro }]);
 }
 
+/** Cliente que já pagou (clube ou pacote) não pode ficar sem o serviço: diz o que resolver antes. */
+async function conferirUsoDoServico(tx: Transacao, servicoId: string): Promise<void> {
+  const planos = await tx.itemClube.findMany({
+    where: {
+      servicos: { some: { servicoId } },
+      OR: [{ ativo: true }, { adesoes: { some: { canceladaEm: null } } }],
+    },
+    select: { nome: true },
+  });
+  if (planos.length)
+    throw Erros.conflito(
+      `Este serviço está no clube (${planos.map((p) => p.nome).join(', ')}). Tire o serviço do plano antes de excluir.`,
+    );
+  const aVenda = await tx.pacote.findMany({
+    where: { servicoId, ativo: true },
+    select: { nome: true },
+  });
+  if (aVenda.length)
+    throw Erros.conflito(
+      `Este serviço está em pacotes à venda (${aVenda.map((p) => p.nome).join(', ')}). Desative o pacote antes de excluir.`,
+    );
+  const vendidos = await tx.pacoteCliente.findMany({
+    where: { servicoId, canceladoEm: null, validoAte: { gte: data(dataLocal(new Date())) } },
+    select: { id: true, sessoes: true },
+  });
+  for (const v of vendidos)
+    if ((await usadasDoPacote(tx, v.id)) < v.sessoes)
+      throw Erros.conflito(
+        'Há clientes com sessões deste serviço para usar, já pagas. Exclua quando os pacotes deles terminarem, ou só desative.',
+      );
+}
+
 function nomeRepetido(e: unknown): never {
   if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
     throw Erros.conflito('Já existe um serviço com esse nome.');
@@ -129,7 +161,10 @@ export class ServicosController {
   @ApiOperation({ summary: 'Catálogo de serviços (custo só para dono e gestor)' })
   async listar(): Promise<ServicoDetalhe[]> {
     const servicos = await this.banco.daConta((tx) =>
-      tx.servico.findMany({ orderBy: [{ ativo: 'desc' }, { nome: 'asc' }] }),
+      tx.servico.findMany({
+        where: { excluidoEm: null },
+        orderBy: [{ ativo: 'desc' }, { nome: 'asc' }],
+      }),
     );
     const custo = podeVerCusto();
     return servicos.map((s) => paraDetalhe(s, custo));
@@ -196,7 +231,7 @@ export class ServicosController {
   ): Promise<ServicoDetalhe> {
     return this.banco
       .daConta(async (tx) => {
-        const antes = await tx.servico.findUnique({ where: { id } });
+        const antes = await tx.servico.findUnique({ where: { id, excluidoEm: null } });
         if (!antes) throw Erros.naoEncontrado('Serviço não encontrado.');
         conferirFaixa({
           precoLivre: dados.precoLivre ?? antes.precoLivre,
@@ -220,6 +255,29 @@ export class ServicosController {
       .catch(nomeRepetido);
   }
 
+  @Delete('servicos/:id')
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Excluir serviço: sai de todas as telas; histórico, relatórios e horários já marcados ficam',
+  })
+  async excluir(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    const foto = await this.banco.daConta(async (tx) => {
+      const antes = await tx.servico.findUnique({ where: { id, excluidoEm: null } });
+      if (!antes) throw Erros.naoEncontrado('Serviço não encontrado.');
+      await conferirUsoDoServico(tx, id);
+      // Sem unidade, nenhum catálogo, cópia ou plano consegue usar de novo.
+      await tx.servico.update({
+        where: { id },
+        data: { excluidoEm: new Date(), ativo: false, unidadeIds: [], fotoId: null },
+      });
+      await auditar(tx, { entidade: 'servico', entidadeId: id, acao: 'excluir', antes });
+      return antes.fotoId;
+    });
+    if (foto) await apagarFoto(this.config.fotosDir, foto);
+  }
+
   @Post('servicos/:id/foto')
   @Papeis('dono')
   @Auditada()
@@ -232,7 +290,7 @@ export class ServicosController {
     @Corpo(envioFotoSchema) envio: EnvioFoto,
   ): Promise<ServicoDetalhe> {
     const existe = await this.banco.daConta((tx) =>
-      tx.servico.findUnique({ where: { id }, select: { id: true } }),
+      tx.servico.findUnique({ where: { id, excluidoEm: null }, select: { id: true } }),
     );
     if (!existe) throw Erros.naoEncontrado('Serviço não encontrado.');
     const foto = await processarFoto(envio.dados);
@@ -297,7 +355,7 @@ export class ServicosController {
     const dia = consulta.data ?? dataLocal(new Date());
     const precos = await this.banco.daConta((tx) =>
       tx.precoServico.findMany({
-        where: filtroUnidade(TODOS),
+        where: { ...filtroUnidade(TODOS), servico: { excluidoEm: null } },
         orderBy: { vigenciaInicio: 'desc' },
       }),
     );
@@ -357,7 +415,7 @@ export class ServicosController {
       const servicos = new Set(precos.map((p) => p.servicoId));
       const unidades = new Set(precos.map((p) => p.unidadeId));
       const [nServ, nUni] = await emSequencia([
-        tx.servico.count({ where: { id: { in: [...servicos] } } }),
+        tx.servico.count({ where: { id: { in: [...servicos] }, excluidoEm: null } }),
         tx.unidade.count({ where: { id: { in: [...unidades] } } }),
       ]);
       if (nServ !== servicos.size || nUni !== unidades.size)

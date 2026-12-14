@@ -109,6 +109,16 @@ test('dono cadastra serviço e grava o preço pela tabela', async ({ page }, inf
   await page.reload();
   await page.getByRole('tab', { name: 'Tabela de preços' }).click();
   await expect(page.getByLabel(`Centro (R$), ${nome}`)).toHaveValue('85,00');
+
+  // Excluir: sai da lista, e o nome fica livre para um serviço novo.
+  await page.getByRole('tab', { name: 'Catálogo' }).click();
+  await page.getByRole('button', { name: `Editar ${nome}` }).click();
+  await edicao.getByRole('button', { name: 'Excluir serviço…' }).click();
+  await page
+    .getByRole('dialog', { name: `Excluir ${nome}?` })
+    .getByRole('button', { name: 'Excluir serviço', exact: true })
+    .click();
+  await expect(page.getByRole('button', { name: `Editar ${nome}` })).toHaveCount(0);
 });
 
 test('dono adiciona barbeiro novo e recebe o link do WhatsApp', async ({ page }, info) => {

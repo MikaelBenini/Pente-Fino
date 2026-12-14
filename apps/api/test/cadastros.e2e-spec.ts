@@ -304,6 +304,49 @@ describe('serviços e preços', () => {
       })
       .expect(403);
   });
+
+  it('excluir: só o dono; some das telas, libera o nome e respeita o clube', async () => {
+    const dono = await como(app, cenario.emails.dono);
+    const novo = () =>
+      dono.post('/servicos', {
+        nome: 'Para excluir',
+        duracaoMin: 30,
+        custoProduto: 0,
+        ehExtra: false,
+        pesoAtendimento: 1,
+      });
+    const { id } = (await novo().expect(201)).body as { id: string };
+    const precos = [{ servicoId: id, unidadeId: cenario.unidadeA, valor: 3000 }];
+    await dono.post('/precos', { vigenciaInicio: hoje, precos }).expect(201);
+    const plano = {
+      unidadeId: cenario.unidadeA,
+      tipo: 'assinatura',
+      nome: 'Plano que usa',
+      valor: 9900,
+      limiteUsoMes: null,
+      servicos: [{ servicoId: id, quantidade: 2, comissaoValorFixo: null }],
+    };
+    const planoId = (await dono.post('/clube/itens', plano).expect(201)).body.id as string;
+
+    const gestor = await como(app, cenario.emails.gestor);
+    await gestor.delete(`/servicos/${id}`).expect(403);
+    const recusa = await dono.delete(`/servicos/${id}`).expect(409);
+    expect(JSON.stringify(recusa.body)).toContain('Plano que usa');
+
+    await dono.put(`/clube/itens/${planoId}`, { ...plano, ativo: false }).expect(200);
+    await dono.delete(`/servicos/${id}`).expect(204);
+    await dono.delete(`/servicos/${id}`).expect(404);
+    await dono.patch(`/servicos/${id}`, { ativo: true }).expect(404);
+    await dono.post('/precos', { vigenciaInicio: hoje, precos }).expect(404);
+    const ids = ((await dono.get('/servicos')).body as { id: string }[]).map((s) => s.id);
+    expect(ids).not.toContain(id);
+    const tabela = (await dono.get('/precos')).body as { vigentes: { servicoId: string }[] };
+    expect(tabela.vigentes.map((p) => p.servicoId)).not.toContain(id);
+    // O nome fica livre para um serviço novo.
+    const outro = (await novo().expect(201)).body as { id: string };
+    expect(outro.id).not.toBe(id);
+    await dono.delete(`/servicos/${outro.id}`).expect(204);
+  });
 });
 
 describe('profissionais', () => {

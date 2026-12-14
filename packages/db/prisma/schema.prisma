@@ -855,6 +855,8 @@ model Servico {
   ehExtra         Boolean  @default(false) @map("eh_extra")
   pesoAtendimento Int      @default(1) @map("peso_atendimento")
   ativo           Boolean  @default(true)
+  /// Excluído pelo dono: some de todas as telas, mas a linha fica para o histórico e os relatórios.
+  excluidoEm      DateTime? @map("excluido_em") @db.Timestamptz(3)
   /// Química e afins: o valor é digitado na comanda; a tabela vira o valor sugerido.
   precoLivre      Boolean  @default(false) @map("preco_livre")
   /// Faixa do preço livre, em centavos (null = sem limite).
@@ -874,7 +876,8 @@ model Servico {
 
   pacotes Pacote[]
 
-  @@unique([contaId, nome])
+  /// O nome é único entre os não excluídos (índice parcial `servico_conta_id_nome_key`, na migração).
+  @@index([contaId])
   @@index([unidadeIds], type: Gin)
   @@map("servico")
 }

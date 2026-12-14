@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
+- **Excluir serviço:** em Serviços, abra o serviço e toque em "Excluir serviço". Ele sai da lista, da agenda, do bot e do site, e o nome fica livre. Horários já marcados, histórico e relatórios continuam. Se estiver no clube, num pacote à venda ou com sessões já pagas por clientes, o sistema avisa o que resolver antes.
 - **A Agenda Google agora vale nos dois sentidos:** mover um horário no Google remarca no sistema, e apagar cancela, em até 3 minutos, com o aviso de sempre ao cliente. Se o novo horário estiver ocupado ou fora do expediente, o evento volta ao lugar e quem mexeu recebe o motivo. Apagar mais de 5 de uma vez não cancela nada.
 - **O assistente do painel faz mais:** peça por escrito e ele prepara serviços, produtos, convites da equipe, clientes, horários (marcar, remarcar e cancelar), expediente, perguntas antes de marcar e mensagens do bot. Ele pergunta o que faltar, mostra como vai ficar, e nada muda sem você confirmar. O que não dá para desfazer é avisado antes.
 - **O assistente abre a tela certa:** "quero conectar a Agenda Google" ou "como conecto o WhatsApp?" traz o botão na própria conversa.
