@@ -19,9 +19,11 @@ export function valorDoInstagram(
   licenca: Licenca,
   contas: number,
   periodo: keyof PrecoPlano = 'mensal',
+  /** O preço da tabela que a conta contratou. */
+  preco: PrecoPlano = PRECO_INSTAGRAM,
 ): number {
   if (contas <= 0 || instagramIncluso(plano, licenca)) return 0;
-  return contas * PRECO_INSTAGRAM[periodo];
+  return contas * preco[periodo];
 }
 
 /** Se o Instagram entra na cobrança: há conta conectada e o plano não o traz. */

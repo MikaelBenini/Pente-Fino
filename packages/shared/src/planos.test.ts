@@ -7,6 +7,7 @@ import {
   lerCupons,
   lerTabelasPreco,
   TABELA_PADRAO,
+  TABELA_ATUAL,
   tabelaVigente,
   diasRestantesTeste,
   incluiRecurso,
@@ -208,11 +209,52 @@ describe('tabelas de preço com vigência', () => {
   };
 
   it('a tabela do lançamento é sempre a base; lixo e datas repetidas não entram', () => {
-    expect(lerTabelasPreco(null)).toEqual([TABELA_PADRAO]);
+    expect(lerTabelasPreco(null)).toEqual([TABELA_PADRAO, TABELA_ATUAL]);
     expect(lerTabelasPreco([nova, { desde: 'x' }, { ...nova }]).map((t) => t.desde)).toEqual([
       TABELA_PADRAO.desde,
+      TABELA_ATUAL.desde,
       '2027-01-01',
     ]);
+  });
+
+  it('bot a R$ 79,99 desde 15/12/2026; quem assinou antes continua em R$ 49,90', () => {
+    const tabelas = lerTabelasPreco(null);
+    const bot = (data: string | null, ciclo: 'mensal' | 'anual' = 'mensal', numeros = 1) =>
+      precoPorMes('agenda', ciclo, numeros, tabelaVigente(tabelas, data), false, 'atendimento');
+    expect(bot(null)).toBe(4990);
+    expect(bot('2026-12-14')).toBe(4990);
+    expect(bot('2026-12-15')).toBe(7999);
+    expect(bot('2026-12-15', 'anual')).toBe(6690);
+    expect(bot('2026-12-15', 'mensal', 2)).toBe(7999 + 2990);
+    // Os outros produtos não mudam.
+    expect(precoPorMes('pro', 'mensal', 1, tabelaVigente(tabelas, '2026-12-15'))).toBe(14990);
+  });
+
+  it('preço mudado antes do bot continua valendo; a cadastrada no mesmo dia fica no lugar', () => {
+    const antes = lerTabelasPreco([{ ...nova, desde: '2026-12-14' }]);
+    const naData = tabelaVigente(antes, '2026-12-20');
+    expect(naData.planos.pro.mensal).toBe(15990);
+    expect(naData.bot.numero.mensal).toBe(7999);
+    const propria = {
+      ...TABELA_ATUAL,
+      bot: { ...TABELA_ATUAL.bot, numero: { mensal: 8999, anualPorMes: 7990 } },
+    };
+    expect(tabelaVigente(lerTabelasPreco([propria]), '2026-12-15').bot.numero.mensal).toBe(8999);
+  });
+
+  it('estética, tatuagem, Instagram e os adicionais do bot saem da tabela', () => {
+    const t = {
+      ...TABELA_ATUAL,
+      estetica: { ...TABELA_ATUAL.estetica, pro: { mensal: 18990, anualPorMes: 15990 } },
+      bot: { ...TABELA_ATUAL.bot, agenda: { mensal: 1500, anualPorMes: 1250 } },
+      instagram: { mensal: 1200, anualPorMes: 1000 },
+    };
+    expect(precoPorMes('pro', 'mensal', 1, t, false, 'estetica')).toBe(18990);
+    expect(precoPorMes('pro', 'mensal', 1, t, false, 'tatuagem')).toBe(12990);
+    expect(precoPorMes('agenda', 'mensal', 1, t, false, 'atendimento', true)).toBe(7999 + 1500);
+    expect(valorDaCobranca('basico', 'mensal', 1, t, 0, false, 'barbearia', false, 2)).toBe(
+      7990 + 2 * 1200,
+    );
   });
 
   it('cada conta paga pela tabela da data em que contratou', () => {

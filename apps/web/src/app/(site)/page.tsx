@@ -1,10 +1,10 @@
 import {
   DIAS_TESTE,
   formatarMoeda,
-  PRECO_AGENDA_ATENDIMENTO,
   INSTAGRAM_LIBERADO,
   PRECO_INSTAGRAM,
   precoPorMes,
+  TABELA_ATUAL,
 } from '@pente-fino/shared';
 import {
   Bot,
@@ -36,10 +36,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-const PRECO_BOT = formatarMoeda(
-  precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento'),
-);
-const PRECO_AGENDA = formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal);
+const PRECO_BOT = formatarMoeda(TABELA_ATUAL.bot.numero.mensal);
+const PRECO_AGENDA = formatarMoeda(TABELA_ATUAL.bot.agenda.mensal);
 const PRECO_SISTEMA = formatarMoeda(precoPorMes('agenda', 'mensal'));
 const PRECO_BASICO = formatarMoeda(precoPorMes('basico', 'mensal'));
 const CADASTRO_BOT = 'licenca=atendimento&plano=agenda';

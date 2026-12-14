@@ -19,6 +19,7 @@ import {
 } from '@pente-fino/shared';
 import { Botao, Campo, Selecao } from '@pente-fino/ui';
 import { useState } from 'react';
+import { useTabelaPrecos } from '@/lib/consultas';
 import { api, ErroApi } from '@/lib/api';
 import { guardarNegocio } from '@/lib/sessao';
 import { Aviso } from '../aviso';
@@ -30,6 +31,7 @@ export function TelaOutroNegocio() {
   const [nome, setNome] = useState('');
   const [produto, setProduto] = useState<Produto>('barbearia');
   const { licenca, segmento } = licencaDoProduto(produto);
+  const tabela = useTabelaPrecos();
   const [plano, setPlano] = useState<PlanoConta>('basico');
   const [erro, setErro] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
@@ -43,7 +45,7 @@ export function TelaOutroNegocio() {
     );
 
   const planos = PLANOS_DA_LICENCA[licenca];
-  const cheio = precoPorMes(plano, 'mensal', 1, undefined, false, licenca);
+  const cheio = precoPorMes(plano, 'mensal', 1, tabela, false, licenca);
   const comDesconto = aplicarDesconto(cheio, DESCONTO_SEGUNDA_CONTA_BP);
 
   const mudarProduto = (p: Produto) => {

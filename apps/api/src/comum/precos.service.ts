@@ -5,7 +5,7 @@ import {
   lerCupons,
   dataLocal,
   lerConfiguracaoPublica,
-  TABELA_PADRAO,
+  lerTabelasPreco,
   tabelaVigente,
   type TabelaPrecosPlanos,
 } from '@pente-fino/shared';
@@ -28,7 +28,7 @@ export class PrecosService {
     if (this.guardadas && this.guardadas.ate > Date.now()) return this.guardadas.tabelas;
     const tabelas = await configuracaoDoSistema(this.banco.prisma)
       .then((c) => lerConfiguracaoPublica(c).tabelasPreco)
-      .catch(() => [TABELA_PADRAO]);
+      .catch(() => lerTabelasPreco(null));
     this.guardadas = { ate: Date.now() + RELER_MS, tabelas };
     return tabelas;
   }

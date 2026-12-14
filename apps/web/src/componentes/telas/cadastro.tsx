@@ -32,7 +32,6 @@ import {
   textoEconomiaAnual,
   valorDaCobranca,
   type CadastroContaEntrada,
-  PRECO_AGENDA_ATENDIMENTO,
 } from '@pente-fino/shared';
 import { Botao, Campo, cn, Selecao } from '@pente-fino/ui';
 import { Check } from 'lucide-react';
@@ -232,7 +231,7 @@ export function FormularioCadastro() {
         // lance por valor do Google Ads. Só sai com a tag carregada e o aceite de cookies.
         const valor =
           aplicarDesconto(
-            precoPorMes(dados.plano, dados.ciclo, 1, tabela),
+            precoPorMes(dados.plano, dados.ciclo, 1, tabela, automacoes, licenca, agenda),
             cupomAtivo?.descontoBp,
           ) / 100;
         const conversao = {
@@ -383,7 +382,9 @@ export function FormularioCadastro() {
                 {cupomAtivo && descontoDe(plano) > 0 ? `, com o cupom ${cupomAtivo.codigo}` : ''}.
                 Só se você assinar.
               </span>
-              <span className="block text-tinta-suave">{textoLimitesDoPlano(plano, licenca)}</span>
+              <span className="block text-tinta-suave">
+                {textoLimitesDoPlano(plano, licenca, tabela)}
+              </span>
             </p>
             <button
               type="button"
@@ -471,7 +472,7 @@ export function FormularioCadastro() {
                     </span>
                   )}
                   <span className="text-sm text-tinta-suave">
-                    {textoLimitesDoPlano(p, licenca)}
+                    {textoLimitesDoPlano(p, licenca, tabela)}
                   </span>
                 </span>
               </label>
@@ -507,9 +508,7 @@ export function FormularioCadastro() {
               <span className="flex flex-col">
                 <span className="font-semibold">
                   Agenda (adicional), mais{' '}
-                  {formatarMoeda(
-                    PRECO_AGENDA_ATENDIMENTO[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'],
-                  )}
+                  {formatarMoeda(tabela.bot.agenda[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'])}
                   /mês
                 </span>
                 <span className="text-sm text-tinta-suave">

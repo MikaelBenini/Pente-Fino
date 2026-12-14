@@ -10,6 +10,7 @@ import {
   PROFISSIONAIS_POR_NUMERO_ATENDIMENTO,
   type Licenca,
 } from './licencas.js';
+import { PRECO_INSTAGRAM } from './instagram.js';
 
 // Limites dos planos (CLAUDE.md e docs/, seção 7). A API aplica; a tela explica.
 
@@ -49,9 +50,13 @@ export function nomeDoPlano(plano: PlanoConta, licenca: Licenca): string {
  * Bot de WhatsApp mostrava "Agenda · 1 unidade, até 2 profissionais", os limites do plano Agenda
  * das outras licenças).
  */
-export function textoLimitesDoPlano(plano: PlanoConta, licenca: Licenca = 'barbearia'): string {
+export function textoLimitesDoPlano(
+  plano: PlanoConta,
+  licenca: Licenca = 'barbearia',
+  tabela: TabelaPrecosPlanos = TABELA_ATUAL,
+): string {
   if (licenca === 'atendimento')
-    return `1 número de WhatsApp, até ${PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais (outro número por mais R$ ${(PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal / 100).toFixed(2).replace('.', ',')}/mês)`;
+    return `1 número de WhatsApp, até ${PROFISSIONAIS_POR_NUMERO_ATENDIMENTO} profissionais (outro número por mais R$ ${(tabela.bot.numeroExtra.mensal / 100).toFixed(2).replace('.', ',')}/mês)`;
   if (plano === 'premium') return 'Várias unidades · profissionais ilimitados';
   const l = LIMITES_PLANO[plano];
   return `${l.unidades} unidade, até ${l.profissionais} profissionais`;
@@ -204,9 +209,22 @@ export function descontoQueVale(plano: PlanoConta, automacoes: boolean, desconto
 
 // ─── Tabelas de preço com vigência (Etapa 15.1) ───────────────────────────
 
-/** Uma tabela de preços que vale a partir de uma data (a administração cadastra novas). */
+/** Licenças com tabela própria; Barbearia e Beleza usam `planos`. */
+export const LICENCAS_COM_TABELA = ['estetica', 'tatuagem'] as const;
+
+/**
+ * Uma tabela de preços que vale a partir de uma data (a administração cadastra novas). Tudo o que
+ * se vende está aqui (pedido do dono em 14/12/2026: o bot, a estética e a tatuagem ficavam fixos no
+ * código, e mudar o preço mexeria também em quem já assinou).
+ */
 export interface TabelaPrecosPlanos {
   desde: string;
+  /** Bot de WhatsApp (Licença Atendimento): o número, cada número a mais e a Agenda adicional. */
+  bot: { numero: PrecoPlano; numeroExtra: PrecoPlano; agenda: PrecoPlano };
+  estetica: Record<PlanoConta, PrecoPlano>;
+  tatuagem: Record<PlanoConta, PrecoPlano>;
+  /** Por conta do Instagram conectada (incluído no Pro e no Premium). */
+  instagram: PrecoPlano;
   planos: Record<PlanoConta, PrecoPlano>;
   unidadeExtra: PrecoPlano;
   automacoes: PrecoPlano;
@@ -218,6 +236,24 @@ export const TABELA_PADRAO: TabelaPrecosPlanos = {
   planos: { ...PRECOS_PLANO },
   unidadeExtra: { ...PRECO_UNIDADE_EXTRA },
   automacoes: { ...PRECO_AUTOMACOES },
+  bot: {
+    numero: PRECOS_LICENCA.atendimento.agenda!,
+    numeroExtra: PRECO_NUMERO_EXTRA_ATENDIMENTO,
+    agenda: PRECO_AGENDA_ATENDIMENTO,
+  },
+  estetica: PRECOS_LICENCA.estetica as Record<PlanoConta, PrecoPlano>,
+  tatuagem: PRECOS_LICENCA.tatuagem as Record<PlanoConta, PrecoPlano>,
+  instagram: PRECO_INSTAGRAM,
+};
+
+/**
+ * Bot de WhatsApp a R$ 79,99 (decisão do dono em 14/12/2026). Quem já assinou continua com o preço
+ * que contratou. O anual guarda a proporção dos outros planos (R$ 66,90 por mês).
+ */
+export const TABELA_ATUAL: TabelaPrecosPlanos = {
+  ...TABELA_PADRAO,
+  desde: '2026-12-15',
+  bot: { ...TABELA_PADRAO.bot, numero: { mensal: 7999, anualPorMes: 6690 } },
 };
 
 const precoPlanoSchema = z
@@ -230,6 +266,12 @@ const precoPlanoSchema = z
     error: 'O anual por mês não pode passar do mensal.',
     path: ['anualPorMes'],
   });
+const tabelaDaLicencaSchema = z.object({
+  agenda: precoPlanoSchema,
+  basico: precoPlanoSchema,
+  pro: precoPlanoSchema,
+  premium: precoPlanoSchema,
+});
 export const tabelaPrecosPlanosSchema = z.object({
   desde: z.iso.date({ error: 'Data inválida.' }),
   planos: z.object({
@@ -241,10 +283,17 @@ export const tabelaPrecosPlanosSchema = z.object({
   }),
   unidadeExtra: precoPlanoSchema,
   automacoes: precoPlanoSchema.default(PRECO_AUTOMACOES),
+  // Tabelas gravadas antes de 14/12/2026 não têm o resto: valem os preços de fábrica.
+  bot: z
+    .object({ numero: precoPlanoSchema, numeroExtra: precoPlanoSchema, agenda: precoPlanoSchema })
+    .default(() => TABELA_ATUAL.bot),
+  estetica: tabelaDaLicencaSchema.default(() => TABELA_ATUAL.estetica),
+  tatuagem: tabelaDaLicencaSchema.default(() => TABELA_ATUAL.tatuagem),
+  instagram: precoPlanoSchema.default(() => TABELA_ATUAL.instagram),
 });
 
-/** Tabelas guardadas, em ordem de vigência, sempre com a do lançamento como base. */
-export function lerTabelasPreco(json: unknown): TabelaPrecosPlanos[] {
+/** As tabelas que a administração cadastrou (sem as que vêm com o sistema). */
+export function tabelasCadastradas(json: unknown): TabelaPrecosPlanos[] {
   const lista = Array.isArray(json) ? json : [];
   const validas = lista
     .map((t) => tabelaPrecosPlanosSchema.safeParse(t))
@@ -252,7 +301,23 @@ export function lerTabelasPreco(json: unknown): TabelaPrecosPlanos[] {
     .map((r) => r.data)
     .filter((t) => t.desde > TABELA_PADRAO.desde);
   const porData = new Map(validas.map((t) => [t.desde, t]));
-  return [TABELA_PADRAO, ...[...porData.values()].sort((x, y) => x.desde.localeCompare(y.desde))];
+  return [...porData.values()].sort((x, y) => x.desde.localeCompare(y.desde));
+}
+
+/**
+ * Todas as tabelas, em ordem de vigência: a do lançamento, a do preço novo do bot e as cadastradas.
+ * A do bot só muda o bot: se a administração mudou outro preço antes dela, o preço continua. Uma
+ * cadastrada na mesma data vale no lugar dela.
+ */
+export function lerTabelasPreco(json: unknown): TabelaPrecosPlanos[] {
+  const cadastradas = tabelasCadastradas(json);
+  const antes = cadastradas.filter((t) => t.desde < TABELA_ATUAL.desde);
+  const depois = cadastradas.filter((t) => t.desde >= TABELA_ATUAL.desde);
+  const doBot =
+    depois[0]?.desde === TABELA_ATUAL.desde
+      ? []
+      : [{ ...(antes.at(-1) ?? TABELA_PADRAO), desde: TABELA_ATUAL.desde, bot: TABELA_ATUAL.bot }];
+  return [TABELA_PADRAO, ...antes, ...doBot, ...depois];
 }
 
 /** A tabela que vale numa data (a mais recente que começou até ela). */
@@ -274,17 +339,22 @@ export function precoPorMes(
   unidades = 1,
   tabela: TabelaPrecosPlanos = TABELA_PADRAO,
   automacoes = false,
-  /** Licença da conta (ADR 0015): Barbearia e Beleza usam a tabela; as demais, PRECOS_LICENCA. */
+  /** Licença da conta (ADR 0015): cada uma com os preços dela na tabela. */
   licenca: Licenca = 'barbearia',
   /** Agenda adicional cobrada (só na Licença Atendimento, ADR 0021). */
   agenda = false,
 ): number {
   const chave = ciclo === 'mensal' ? 'mensal' : 'anualPorMes';
   if (licenca !== 'barbearia' && licenca !== 'beleza') {
-    const base = PRECOS_LICENCA[licenca][plano] ?? tabela.planos[plano];
+    const base =
+      licenca === 'atendimento'
+        ? tabela.bot.numero
+        : licenca === 'fitness'
+          ? (PRECOS_LICENCA.fitness[plano] ?? tabela.planos[plano])
+          : tabela[licenca][plano];
     const extrasLicenca =
       licenca === 'atendimento'
-        ? Math.max(0, unidades - 1) * PRECO_NUMERO_EXTRA_ATENDIMENTO[chave]
+        ? Math.max(0, unidades - 1) * tabela.bot.numeroExtra[chave]
         : plano === 'premium'
           ? Math.max(0, unidades - 1) * tabela.unidadeExtra[chave]
           : 0;
@@ -292,7 +362,7 @@ export function precoPorMes(
       automacoes && automacoesAParte(plano) && !automacoesIncluidasNaLicenca(licenca)
         ? tabela.automacoes[chave]
         : 0;
-    const comAgenda = licenca === 'atendimento' && agenda ? PRECO_AGENDA_ATENDIMENTO[chave] : 0;
+    const comAgenda = licenca === 'atendimento' && agenda ? tabela.bot.agenda[chave] : 0;
     return base[chave] + extrasLicenca + aParte + comAgenda;
   }
   const extras = plano === 'premium' ? Math.max(0, unidades - 1) : 0;

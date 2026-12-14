@@ -12,7 +12,7 @@ import {
   mascararEmail,
   normalizarIp,
 } from './configuracao-sistema.js';
-import { DIAS_TESTE, TABELA_PADRAO, VERSAO_TERMOS } from './planos.js';
+import { DIAS_TESTE, TABELA_ATUAL, TABELA_PADRAO, VERSAO_TERMOS } from './planos.js';
 import { NOTA_FISCAL_PADRAO } from './nota-fiscal.js';
 
 describe('configurações do sistema', () => {
@@ -28,7 +28,7 @@ describe('configurações do sistema', () => {
       avisoGeral: null,
       teste: { dias: DIAS_TESTE, versaoTermos: VERSAO_TERMOS },
       modelosEmail: {},
-      tabelasPreco: [TABELA_PADRAO],
+      tabelasPreco: [TABELA_PADRAO, TABELA_ATUAL],
       clubeOnline: { taxaBp: 100 },
       notaFiscal: NOTA_FISCAL_PADRAO,
       contatoSite: { whatsapp: WHATSAPP_COMERCIAL_PADRAO },

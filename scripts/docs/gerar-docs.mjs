@@ -254,12 +254,15 @@ async function gerarPlanosEMenu() {
   p += `\nUnidade extra (Premium): ${reais(sh.PRECO_UNIDADE_EXTRA.mensal)} por mês (${reais(sh.PRECO_UNIDADE_EXTRA.anualPorMes)} no anual). `;
   p += `Automações à parte nos planos ${sh.PLANOS_COM_AUTOMACOES_A_PARTE.map((x) => sh.NOME_PLANO[x]).join(' e ')}: ${reais(sh.PRECO_AUTOMACOES.mensal)} por mês (${reais(sh.PRECO_AUTOMACOES.anualPorMes)} no anual), destravam ${sh.RECURSOS_DAS_AUTOMACOES.join(', ')}; no Agenda, só para quem já tinha (desde 27/11/2026 quem quer só o bot assina o Bot de WhatsApp, a Licença Atendimento, \`podeContratarAutomacoes\`). `;
   p += `Teste grátis: ${sh.DIAS_TESTE} dias.\n\n`;
-  p += `## Preço por licença (ADR 0015)\n\nFonte: \`packages/shared/src/licencas.ts\`. Barbearia e Beleza usam a tabela acima (com vigência); as demais, a tabela da licença. Mensal / anual por mês.\n\n`;
+  p += `## Preço por licença (ADR 0015)\n\nFonte: \`TABELA_ATUAL\` em \`packages/shared/src/planos.ts\`. Todos têm vigência e mudam em Administração → Planos e preços. Mensal / anual por mês.\n\n`;
   p += `| Licença | Para quem | À venda | ${sh.PLANOS.map((x) => sh.NOME_PLANO[x]).join(' | ')} |\n| --- | --- | --- | ${sh.PLANOS.map(() => '---').join(' | ')} |\n`;
   for (const lic of sh.LICENCAS) {
     const celulas = sh.PLANOS.map((pl) => {
       if (!sh.PLANOS_DA_LICENCA[lic].includes(pl)) return '—';
-      const preco = sh.PRECOS_LICENCA[lic]?.[pl] ?? sh.PRECOS_PLANO[pl];
+      const preco =
+        lic === 'atendimento'
+          ? sh.TABELA_ATUAL.bot.numero
+          : (sh.TABELA_ATUAL[lic]?.[pl] ?? sh.PRECOS_LICENCA[lic]?.[pl] ?? sh.PRECOS_PLANO[pl]);
       return `${reais(preco.mensal)} / ${reais(preco.anualPorMes)}`;
     });
     p += `| ${sh.NOME_LICENCA[lic]} | ${celula(sh.PARA_QUEM_LICENCA[lic])} | ${sh.LICENCAS_A_VENDA.includes(lic) ? 'sim' : 'não'} | ${celulas.join(' | ')} |\n`;

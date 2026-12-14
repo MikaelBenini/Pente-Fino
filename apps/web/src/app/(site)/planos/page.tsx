@@ -1,11 +1,9 @@
 import {
   DIAS_TESTE,
   formatarMoeda,
-  PRECO_AGENDA_ATENDIMENTO,
   INSTAGRAM_LIBERADO,
   PRECO_INSTAGRAM,
-  PRECOS_LICENCA,
-  precoPorMes,
+  TABELA_ATUAL,
   textoEconomiaAnual,
 } from '@pente-fino/shared';
 import { Bot, Check } from 'lucide-react';
@@ -21,7 +19,7 @@ import { LinkCadastro, OfertaLancamento } from '@/componentes/site/oferta-lancam
 
 export const metadata: Metadata = {
   title: 'Planos e preços',
-  description: `Bot de WhatsApp para qualquer negócio por ${formatarMoeda(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento'))}/mês e o sistema completo para barbearia e beleza a partir de R$ 10/mês. ${DIAS_TESTE} dias grátis, sem cartão e sem fidelidade.`,
+  description: `Bot de WhatsApp para qualquer negócio por ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}/mês e o sistema completo para barbearia e beleza a partir de R$ 10/mês. ${DIAS_TESTE} dias grátis, sem cartão e sem fidelidade.`,
   alternates: { canonical: '/planos' },
 };
 
@@ -46,7 +44,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
-    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, com as Automações (mais R$ 10 por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês por número.`,
+    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, com as Automações (mais R$ 10 por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)} por mês por número.`,
   },
   {
     pergunta: 'Preciso pagar hospedagem ou domínio para ter o site?',
@@ -83,9 +81,7 @@ function jsonLd() {
       {
         '@type': 'Offer',
         name: 'Bot de WhatsApp',
-        price: (precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento') / 100).toFixed(
-          2,
-        ),
+        price: (TABELA_ATUAL.bot.numero.mensal / 100).toFixed(2),
         priceCurrency: 'BRL',
       },
     ],
@@ -128,7 +124,7 @@ export default function Pagina() {
               qualquer negócio
             </h2>
             <p className="font-denso text-4xl font-bold tabular-nums">
-              {formatarMoeda(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento'))}
+              {formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}
               <span className="font-sans text-base font-normal text-tinta-suave">
                 {' '}
                 por mês, por número de WhatsApp
@@ -149,7 +145,7 @@ export default function Pagina() {
             </ul>
             <p className="text-sm text-tinta-suave">
               Atende com horário marcado? Some a Agenda por mais{' '}
-              {formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)}/mês.
+              {formatarMoeda(TABELA_ATUAL.bot.agenda.mensal)}/mês.
             </p>
           </div>
           <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>

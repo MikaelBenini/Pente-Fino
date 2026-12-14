@@ -4,10 +4,8 @@ import {
   type Ciclo,
   DIAS_TESTE,
   formatarMoeda,
-  PRECO_AGENDA_ATENDIMENTO,
   INSTAGRAM_LIBERADO,
-  PRECO_INSTAGRAM,
-  PRECOS_LICENCA,
+  TABELA_ATUAL,
   textoLimitesDoPlano,
   NOME_PLANO,
   PLANOS,
@@ -42,7 +40,7 @@ const DESTAQUES: Record<PlanoConta, readonly string[]> = {
     'Agenda online e link de agendamento',
     'Site do negócio, sem pagar hospedagem',
     'Avisos no WhatsApp do negócio',
-    `Só o bot? Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês`,
+    `Só o bot? Bot de WhatsApp, ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)} por mês`,
   ],
   basico: [
     'Agenda online, comanda e caixa',
@@ -108,7 +106,7 @@ function FaixaAgenda({
           Plano {NOME_PLANO.agenda}: {limiteTexto('agenda')}.{' '}
           {DESTAQUES.agenda.slice(0, 3).join(', ')}.
           {!compacto &&
-            ` Quer só o bot que responde no WhatsApp, sem comanda nem caixa? O Bot de WhatsApp sai por ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês; para ele marcar horário pela conversa, some a Agenda (mais ${formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)}).`}
+            ` Quer só o bot que responde no WhatsApp, sem comanda nem caixa? O Bot de WhatsApp sai por ${formatarMoeda(tabela.bot.numero.mensal)} por mês; para ele marcar horário pela conversa, some a Agenda (mais ${formatarMoeda(tabela.bot.agenda.mensal)}).`}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
@@ -334,7 +332,7 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
       {!compacto && (
         <AvisosEAutomacoes
           preco={tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
-          precoInstagram={PRECO_INSTAGRAM[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
+          precoInstagram={tabela.instagram[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
         />
       )}
     </div>

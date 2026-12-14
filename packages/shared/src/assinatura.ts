@@ -195,6 +195,8 @@ export interface AssinaturaDetalhe {
   precoPorMes: number;
   /** Tabela de preços de hoje (para assinar agora). */
   tabelaPrecos: TabelaPrecosPlanos;
+  /** A tabela que a conta contratou: os adicionais dela saem por este preço. */
+  tabelaContratada: TabelaPrecosPlanos;
   /** Desconto do cupom da conta (pontos-base) e o código. */
   descontoBp: number;
   cupom: string | null;
@@ -285,7 +287,13 @@ export function valorDaCobranca(
       precoPorMes(plano, ciclo, Math.max(1, unidades), tabela, comAutomacoes, licenca, agenda),
       descontoQueVale(plano, comAutomacoes || incluidas, descontoBp),
     ) +
-    valorDoInstagram(plano, licenca, instagramContas, ciclo === 'anual' ? 'anualPorMes' : 'mensal');
+    valorDoInstagram(
+      plano,
+      licenca,
+      instagramContas,
+      ciclo === 'anual' ? 'anualPorMes' : 'mensal',
+      tabela?.instagram,
+    );
   return ciclo === 'anual' ? porMes * 12 : porMes;
 }
 

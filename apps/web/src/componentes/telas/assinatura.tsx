@@ -7,7 +7,6 @@ import {
   formatarMoeda,
   formatarPercentualBp,
   OFERTA_LANCAMENTO,
-  PRECO_AGENDA_ATENDIMENTO,
   textoVagasOferta,
   NOME_PLANO,
   NOME_SITUACAO_ASSINATURA,
@@ -15,6 +14,7 @@ import {
   proximaCobrancaSemFatura,
   documentoValido,
   PRECO_AUTOMACOES,
+  TABELA_ATUAL,
   automacoesAParte,
   podeContratarAutomacoes,
   automacoesIncluidasNaLicenca,
@@ -214,7 +214,16 @@ export function Assinatura() {
             {PLANOS_DA_LICENCA[d.licenca].length > 1 && (
               <MudarPlano atual={d.plano} automacoesAtual={d.automacoes} licenca={d.licenca} />
             )}
-            {d.agenda && <AgendaAdicional agenda={d.agenda} ciclo={d.ciclo} />}
+            {d.agenda && (
+              <AgendaAdicional
+                agenda={d.agenda}
+                preco={formatarMoeda(
+                  (d.tabelaContratada?.bot ?? TABELA_ATUAL.bot).agenda[
+                    d.ciclo === 'anual' ? 'anualPorMes' : 'mensal'
+                  ],
+                )}
+              />
+            )}
 
             <section aria-labelledby="titulo-faturas" className="flex flex-col gap-3">
               <h2 id="titulo-faturas" className="text-xl font-semibold">
@@ -661,19 +670,16 @@ function ConferirPagamento() {
  */
 function AgendaAdicional({
   agenda,
-  ciclo,
+  preco,
 }: {
   agenda: { contratada: boolean; cortesia: boolean };
-  ciclo: 'mensal' | 'anual';
+  preco: string;
 }) {
   const [confirmar, setConfirmar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const mudar = useAcao(
     (contratar: boolean) => api('conta/assinatura/agenda', { metodo: 'PUT', corpo: { contratar } }),
     [chaveAssinatura, ['auth', 'eu']],
-  );
-  const preco = formatarMoeda(
-    PRECO_AGENDA_ATENDIMENTO[ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
   );
   async function aplicar(contratar: boolean) {
     setConfirmar(false);

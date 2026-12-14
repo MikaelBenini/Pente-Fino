@@ -49,7 +49,7 @@ import {
   type Cupom,
   type CupomNaTela,
   dataLocal,
-  lerTabelasPreco,
+  tabelasCadastradas,
   tabelaPrecosPlanosSchema,
   type TabelaPrecosPlanos,
   lerConfiguracaoPublica,
@@ -791,7 +791,7 @@ export class AdminConfigController {
       throw Erros.validacao([
         { campo: 'desde', mensagem: 'A tabela vale a partir de hoje ou de uma data futura.' },
       ]);
-    const guardadas = lerTabelasPreco(await this.valor('precos')).slice(1);
+    const guardadas = tabelasCadastradas(await this.valor('precos'));
     const vigentes = guardadas.filter((x) => x.desde < hoje && x.desde !== t.desde);
     const futuras = guardadas.filter((x) => x.desde >= hoje && x.desde !== t.desde);
     await this.gravar('precos', [...vigentes, ...futuras, t], a, ip);
@@ -808,7 +808,7 @@ export class AdminConfigController {
   ): Promise<void> {
     if (!(desde > dataLocal(new Date())))
       throw Erros.conflito('Só dá para desistir de uma tabela que ainda não começou a valer.');
-    const guardadas = lerTabelasPreco(await this.valor('precos')).slice(1);
+    const guardadas = tabelasCadastradas(await this.valor('precos'));
     await this.gravar(
       'precos',
       guardadas.filter((x) => x.desde !== desde),

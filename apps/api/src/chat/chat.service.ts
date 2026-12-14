@@ -29,6 +29,7 @@ import { contasDaPlataforma, faturasDaPlataforma } from '@pente-fino/db';
 import { BancoPlataforma } from '../admin/banco-plataforma.js';
 import { gerarTokenOpaco, hashToken } from '../auth/tokens.js';
 import { Erros } from '../comum/erros.js';
+import { PrecosService } from '../comum/precos.service.js';
 import { EmailsService } from '../emails/emails.service.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import { Filas } from '../filas/filas.module.js';
@@ -60,6 +61,7 @@ export class ChatService {
     @Inject(EmailsService) private readonly emails: EmailsService,
     @Inject(CONFIGURACAO) private readonly config: Configuracao,
     @Inject(Filas) private readonly filas: Filas,
+    @Inject(PrecosService) private readonly precos: PrecosService,
   ) {}
 
   /** Push no celular de quem atende o chat (uma notificação por conversa, a mais nova por cima). */
@@ -355,13 +357,14 @@ export class ChatService {
     const salvo = await this.db.configuracaoPlataforma.findUnique({
       where: { chave: 'respostas_chat' },
     });
+    const tabela = await this.precos.vigente(dataLocal(new Date()));
     const personalizadas = respostasChatSchema.safeParse(salvo?.valor).data ?? null;
     return respostasProntasDoChat(
       {
         diasTeste: DIAS_TESTE,
-        basico: formatarMoeda(precoPorMes('basico', 'mensal')),
-        pro: formatarMoeda(precoPorMes('pro', 'mensal')),
-        premium: formatarMoeda(precoPorMes('premium', 'mensal')),
+        basico: formatarMoeda(precoPorMes('basico', 'mensal', 1, tabela)),
+        pro: formatarMoeda(precoPorMes('pro', 'mensal', 1, tabela)),
+        premium: formatarMoeda(precoPorMes('premium', 'mensal', 1, tabela)),
       },
       personalizadas,
     );

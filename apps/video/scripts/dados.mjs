@@ -5,16 +5,16 @@ import { writeFile } from 'node:fs/promises';
 import {
   DIAS_TESTE,
   formatarMoeda,
-  PRECO_AGENDA_ATENDIMENTO,
   precoPorMes,
+  TABELA_ATUAL,
 } from '../../../packages/shared/dist/index.js';
 
 const dados = {
   diasTeste: DIAS_TESTE,
   basicoMensal: formatarMoeda(precoPorMes('basico', 'mensal')),
   // Vitrine (04/12/2026): o bot de WhatsApp para qualquer negócio e a Agenda adicional.
-  botMensal: formatarMoeda(precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento')),
-  agendaAdicional: formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal),
+  botMensal: formatarMoeda(TABELA_ATUAL.bot.numero.mensal),
+  agendaAdicional: formatarMoeda(TABELA_ATUAL.bot.agenda.mensal),
 };
 await writeFile(
   new URL('../src/dados.json', import.meta.url),

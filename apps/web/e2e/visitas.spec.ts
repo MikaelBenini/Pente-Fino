@@ -128,7 +128,7 @@ test('o cartão "a partir de" abre no plano anunciado; sem ramo, o cadastro perg
   await expect(page.getByLabel('Nome da barbearia')).toBeVisible();
   await page.getByLabel('Tipo de negócio').selectOption('atendimento');
   await expect(page.getByLabel('Nome do negócio')).toBeVisible();
-  await expect(page.getByText(/R\$\s49,90\/mês/).first()).toBeVisible();
+  await expect(page.getByText(/R\$\s(79,99|49,90)\/mês/).first()).toBeVisible();
   await page.getByLabel('Tipo de negócio').selectOption('salao');
   await expect(page.getByLabel('Nome do salão')).toBeVisible();
 });

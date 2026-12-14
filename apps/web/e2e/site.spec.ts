@@ -98,7 +98,13 @@ for (const r of [
     preco: 'R$ 69,90',
     licenca: 'tatuagem',
   },
-  { caminho: '/bot-de-whatsapp', h1: /Bot de WhatsApp/, preco: 'R$ 49,90', licenca: 'atendimento' },
+  {
+    caminho: '/bot-de-whatsapp',
+    h1: /Bot de WhatsApp/,
+    // O preço novo do bot vale desde 15/12/2026 (ADR 0035), no horário de São Paulo.
+    preco: Date.now() < Date.parse('2026-12-15T00:00:00-03:00') ? 'R$ 49,90' : 'R$ 79,99',
+    licenca: 'atendimento',
+  },
 ])
   test(`${r.caminho}: preço da licença, cadastro no ramo certo e sem rolar para o lado`, async ({
     page,
@@ -199,7 +205,7 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
   await expect(page.getByText(/bot está em construção/)).toHaveCount(0);
   await expect(page.getByText(/Está incluso no Pro e no Premium; no Básico/)).toBeAttached();
   // O bot sozinho é o Bot de WhatsApp (não "Licença Atendimento"), e marcar exige a Agenda.
-  await expect(page.getByText(/Bot de WhatsApp, R\$ 49,90 por mês por número/)).toBeAttached();
+  await expect(page.getByText(/Bot de WhatsApp, R\$ 79,99 por mês por número/)).toBeAttached();
   await expect(page.getByText(/Licença Atendimento/)).toHaveCount(0);
   await expect(page.getByText('economize até R$ 504/ano').first()).toBeVisible();
   const ld = JSON.parse(
