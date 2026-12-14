@@ -4,8 +4,7 @@
 import {
   DIAS_TESTE,
   formatarMoeda,
-  PRECO_AGENDA_ATENDIMENTO,
-  PRECO_NUMERO_EXTRA_ATENDIMENTO,
+  TABELA_ATUAL,
   type Licenca,
   type PlanoConta,
   type Recurso,
@@ -83,7 +82,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
           texto: 'Marcado: escova, sexta às 14:30, com a Marina. Um dia antes eu lembro você.',
         },
       ],
-      nota: 'O bot que marca pela conversa vem no Pro e no Premium; no Básico, com as Automações.',
+      nota: 'O bot que marca pela conversa vem no Pro e no Premium; no Básico, contratado à parte.',
     },
     dia: {
       titulo: 'Um dia no salão, do primeiro horário ao caixa',
@@ -209,7 +208,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
             'Marcado: limpeza de pele, quinta às 15:30.\nAntes de vir, responda umas perguntas rapidinho pelo link.',
         },
       ],
-      nota: 'O bot que marca pela conversa vem no Pro e no Premium; no Básico, com as Automações.',
+      nota: 'O bot que marca pela conversa vem no Pro e no Premium; no Básico, contratado à parte.',
     },
     dia: {
       titulo: 'A jornada de uma cliente, do agendamento à última sessão',
@@ -328,7 +327,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
         { de: 'cliente', texto: 'uma raposa fine line, uns 12 cm, preto' },
         { de: 'bot', texto: 'Anotado. O tatuador responde por aqui com o valor e os horários.' },
       ],
-      nota: 'O bot vem no Pro e no Premium; no Básico, com as Automações.',
+      nota: 'O bot vem no Pro e no Premium; no Básico, contratado à parte.',
     },
     dia: {
       titulo: 'Uma tatuagem, do orçamento à comissão',
@@ -502,7 +501,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
             'Entra só no que o menu não entende, com um limite de gasto por mês que você define.',
         },
         {
-          titulo: `Agenda por mais ${formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)} por mês`,
+          titulo: `Agenda por mais ${formatarMoeda(TABELA_ATUAL.bot.agenda.mensal)} por mês`,
           texto: 'Atende com hora marcada? O cliente marca pela conversa e recebe o lembrete.',
         },
       ],
@@ -515,7 +514,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
       },
       {
         pergunta: 'Posso ter mais de um número?',
-        resposta: `Pode. Cada número a mais custa ${formatarMoeda(PRECO_NUMERO_EXTRA_ATENDIMENTO.mensal)} por mês, e cada um pode ter o próprio menu.`,
+        resposta: `Pode. Cada número a mais custa ${formatarMoeda(TABELA_ATUAL.bot.numeroExtra.mensal)} por mês, e cada um pode ter o próprio menu.`,
       },
       {
         pergunta: 'Serve para restaurante e loja?',

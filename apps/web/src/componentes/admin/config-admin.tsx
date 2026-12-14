@@ -19,20 +19,15 @@ import {
   type ChaveModeloEmail,
   type ModeloEmailNaTela,
   formatarData,
-  lerMoeda,
-  type TabelaPrecosPlanos,
   type CupomNaTela,
   type EventoDaAuditoria,
   type PublicoAviso,
   mascararTelefone,
-  NOME_PLANO,
-  PLANOS,
   TEXTO_MOTIVO_RECUSA,
   avisoGeralSchema,
   configClubeOnlineSchema,
   configTesteSchema,
   cupomSchema,
-  tabelaPrecosPlanosSchema,
 } from '@pente-fino/shared';
 import { Abas, Botao, Campo, CampoTexto, ModalConfirmacao, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,7 +41,7 @@ import { FaixaAvisoGeral } from '../faixa-aviso-geral';
 import { PublicoDoAviso, publicoLimpo, useAlcanceDoAviso } from './publico-aviso';
 import { LimpezaNaSaude } from './limpeza-admin';
 import { NotaFiscalAdmin, NotasNaSaude } from './nota-fiscal-admin';
-import { useTabelasAdmin } from './precos-admin';
+import { PrecosAdmin } from './tabela-precos-admin';
 import { RespostasChatAdmin } from './respostas-chat-admin';
 import { ResultadoCupons } from './resultado-cupons';
 import { deCampoSeguro, paraCampo } from '@/lib/campo-data-hora';
@@ -130,7 +125,10 @@ export function ConfiguracoesAdmin({ onIrPara }: { onIrPara: (aba: string) => vo
           id: 'comercial',
           rotulo: 'Comercial',
           conteudo: coluna(
-            <PrecosAdmin key="precos" onIrPara={onIrPara} />,
+            <PrecosAdmin
+              key="precos"
+              historico={<HistoricoDaConfiguracao acao="configurar_precos" onIrPara={onIrPara} />}
+            />,
             <CuponsAdmin key="cupons" onIrPara={onIrPara} />,
             comConfig((c) => <TesteGratis key="teste" c={c} />),
           ),
@@ -1562,8 +1560,6 @@ function EditorModelo({ m }: { m: ModeloEmailNaTela }) {
   );
 }
 
-const reais = (centavos: number) => (centavos / 100).toFixed(2).replace('.', ',');
-
 /** Admin U8: as últimas mudanças (da auditoria), com o link para ver todas lá. */
 function HistoricoDaConfiguracao({
   acao,
@@ -1601,307 +1597,6 @@ function HistoricoDaConfiguracao({
         Ver o histórico na auditoria
       </button>
     </div>
-  );
-}
-
-/** Linha de preço "R$ 79,90 · anual 66,90". */
-const precoTexto = (p: { mensal: number; anualPorMes: number }) =>
-  `R$ ${reais(p.mensal)} · anual ${reais(p.anualPorMes)}`;
-
-/** Planos e preços: as tabelas (a em vigor primeiro) e a nova tabela sob demanda. */
-export function PrecosAdmin({ onIrPara }: { onIrPara: (aba: string) => void }) {
-  const cliente = useQueryClient();
-  const { consulta, vigente } = useTabelasAdmin();
-  const [nova, setNova] = useState(false);
-  const atualizar = async () => {
-    await cliente.invalidateQueries({ queryKey: ['admin', 'precos'] });
-    await cliente.invalidateQueries({ queryKey: ['admin', 'auditoria'] });
-  };
-  const linhas = (t: TabelaPrecosPlanos) => [
-    ...PLANOS.map((p) => ({ rotulo: NOME_PLANO[p], valor: precoTexto(t.planos[p]) })),
-    { rotulo: 'Unidade extra', valor: precoTexto(t.unidadeExtra) },
-    { rotulo: 'Automações', valor: precoTexto(t.automacoes) },
-  ];
-  return (
-    <section aria-labelledby="titulo-precos" className={cartao}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id="titulo-precos" className="text-lg font-semibold">
-          Planos e preços
-        </h2>
-        {!nova && (
-          <Botao variante="secundario" onClick={() => setNova(true)}>
-            Nova tabela
-          </Botao>
-        )}
-      </div>
-      <p className="text-sm text-tinta-suave">
-        Uma tabela nova vale a partir da data escolhida para quem assina ou troca de plano. Quem já
-        assinou continua pagando a tabela que contratou.
-      </p>
-      <HistoricoDaConfiguracao acao="configurar_precos" onIrPara={onIrPara} />
-      <Estado consulta={consulta}>
-        {() => {
-          const { tabelas, hoje } = consulta.data!;
-          const atual = vigente()!;
-          // A em vigor primeiro, depois as futuras e as antigas.
-          const ordem = [...tabelas].sort((x, y) =>
-            x.desde === atual.desde
-              ? -1
-              : y.desde === atual.desde
-                ? 1
-                : y.desde.localeCompare(x.desde),
-          );
-          const selo = (t: TabelaPrecosPlanos) =>
-            t.desde === atual.desde ? (
-              <Ficha tom="acao">Em vigor</Ficha>
-            ) : t.desde > hoje ? (
-              <Ficha tom="aviso">Futura</Ficha>
-            ) : null;
-          const desistir = (t: TabelaPrecosPlanos) =>
-            t.desde > hoje && (
-              <Botao
-                variante="fantasma"
-                onClick={async () => {
-                  await adminApi(`configuracoes/precos/${t.desde}`, { metodo: 'DELETE' });
-                  await atualizar();
-                }}
-              >
-                Desistir
-              </Botao>
-            );
-          return (
-            <>
-              {nova && (
-                <NovaTabela
-                  base={atual}
-                  hoje={hoje}
-                  onFechar={() => setNova(false)}
-                  onSalvo={async () => {
-                    await atualizar();
-                    setNova(false);
-                  }}
-                />
-              )}
-              {/* Celular: um cartão por tabela, sem rolagem lateral. */}
-              <ul aria-label="Tabelas de preço" className="flex flex-col gap-3 md:hidden">
-                {ordem.map((t) => (
-                  <li
-                    key={t.desde}
-                    className="flex flex-col gap-2 rounded-md border border-borda p-3"
-                  >
-                    <p className="flex flex-wrap items-center gap-2 font-semibold tabular-nums">
-                      Vale desde {formatarData(`${t.desde}T12:00:00Z`)} {selo(t)}
-                    </p>
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                      {linhas(t).map((l) => (
-                        <Fragment key={l.rotulo}>
-                          <dt className="text-tinta-suave">{l.rotulo}</dt>
-                          <dd className="tabular-nums">{l.valor}</dd>
-                        </Fragment>
-                      ))}
-                    </dl>
-                    {desistir(t)}
-                  </li>
-                ))}
-              </ul>
-              <div className="hidden md:block">
-                <Tabela rotulo="Tabelas de preço">
-                  <thead>
-                    <tr className="border-b border-borda">
-                      {['Vale desde', ...linhas(atual).map((l) => l.rotulo), ''].map((c) => (
-                        <th key={c} scope="col" className={th}>
-                          {c}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ordem.map((t) => (
-                      <tr key={t.desde} className="border-b border-borda">
-                        <th scope="row" className={`${td} font-semibold tabular-nums`}>
-                          {formatarData(`${t.desde}T12:00:00Z`)}
-                          <span className="ml-2">{selo(t)}</span>
-                        </th>
-                        {linhas(t).map((l) => (
-                          <td key={l.rotulo} className={`${td} tabular-nums`}>
-                            {l.valor}
-                          </td>
-                        ))}
-                        <td className={td}>{desistir(t)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Tabela>
-              </div>
-            </>
-          );
-        }}
-      </Estado>
-    </section>
-  );
-}
-
-const CAMPOS_PRECO = [
-  ...PLANOS.map((p) => ({ chave: p, caminho: `planos.${p}`, rotulo: NOME_PLANO[p] })),
-  { chave: 'extra', caminho: 'unidadeExtra', rotulo: 'Unidade extra' },
-  { chave: 'automacoes', caminho: 'automacoes', rotulo: 'Automações' },
-] as const;
-
-/**
- * Nova tabela de preços: valor em reais validado no campo (reteste de 07/12/2026: "abc" deixava
- * salvar) e confirmação com o valor atual, o novo, a vigência e quem é afetado.
- */
-function NovaTabela({
-  base,
-  hoje,
-  onFechar,
-  onSalvo,
-}: {
-  base: TabelaPrecosPlanos;
-  hoje: string;
-  onFechar: () => void;
-  onSalvo: () => Promise<void>;
-}) {
-  const precoDe = (chave: string) =>
-    chave === 'extra'
-      ? base.unidadeExtra
-      : chave === 'automacoes'
-        ? base.automacoes
-        : base.planos[chave as (typeof PLANOS)[number]];
-  const [desde, setDesde] = useState(hoje);
-  const [valores, setValores] = useState(() => {
-    const v: Record<string, string> = {};
-    for (const c of CAMPOS_PRECO) {
-      v[`${c.chave}.mensal`] = reais(precoDe(c.chave).mensal);
-      v[`${c.chave}.anualPorMes`] = reais(precoDe(c.chave).anualPorMes);
-    }
-    return v;
-  });
-  const [confirmando, setConfirmando] = useState(false);
-  const [enviando, setEnviando] = useState(false);
-  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
-
-  const lidos = Object.fromEntries(
-    Object.entries(valores).map(([k, v]) => [k, lerMoeda(v)]),
-  ) as Record<string, number | null>;
-  const plano = (chave: string) => ({
-    mensal: lidos[`${chave}.mensal`] ?? 0,
-    anualPorMes: lidos[`${chave}.anualPorMes`] ?? 0,
-  });
-  const corpo = {
-    desde,
-    planos: Object.fromEntries(PLANOS.map((p) => [p, plano(p)])),
-    unidadeExtra: plano('extra'),
-    automacoes: plano('automacoes'),
-  };
-  const doEsquema = errosPorCampo(tabelaPrecosPlanosSchema, corpo);
-  const erros: Record<string, string> = {};
-  if (desde < hoje) erros.desde = 'Escolha hoje ou uma data futura.';
-  else if (doEsquema.desde) erros.desde = doEsquema.desde;
-  for (const c of CAMPOS_PRECO)
-    for (const tipo of ['mensal', 'anualPorMes'] as const) {
-      const k = `${c.chave}.${tipo}`;
-      const e =
-        lidos[k] === null ? 'Digite em reais, ex.: 79,90.' : doEsquema[`${c.caminho}.${tipo}`];
-      if (e) erros[k] = e;
-    }
-  const primeiro = Object.values(erros)[0] ?? null;
-  const mudancas = CAMPOS_PRECO.filter((c) => {
-    const a = precoDe(c.chave);
-    const n = plano(c.chave);
-    return a.mensal !== n.mensal || a.anualPorMes !== n.anualPorMes;
-  });
-
-  const campo = (k: string, rotulo: string) => (
-    <Campo
-      key={k}
-      id={`preco-${k.replace('.', '-')}`}
-      rotulo={rotulo}
-      inputMode="decimal"
-      value={valores[k] ?? ''}
-      erro={erros[k]}
-      onChange={(e) => setValores((v) => ({ ...v, [k]: e.target.value }))}
-    />
-  );
-
-  async function salvar() {
-    setEnviando(true);
-    setErroEnvio(null);
-    try {
-      await adminApi('configuracoes/precos', { metodo: 'PUT', corpo });
-      setConfirmando(false);
-      await onSalvo();
-    } catch (e) {
-      setErroEnvio(mensagemDe(e));
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <form
-      aria-label="Nova tabela de preços"
-      className="flex flex-col gap-3 rounded-md border border-borda-forte p-3"
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <h3 className="font-semibold">Nova tabela</h3>
-      <p className="text-sm text-tinta-suave">Valores em reais. Começa com a tabela em vigor.</p>
-      <div className="w-48">
-        <Campo
-          id="preco-desde"
-          rotulo="Vale a partir de"
-          type="date"
-          min={hoje}
-          value={desde}
-          erro={erros.desde}
-          onChange={(e) => setDesde(e.target.value)}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {CAMPOS_PRECO.flatMap((c) => [
-          campo(`${c.chave}.mensal`, `${c.rotulo} mensal (R$)`),
-          campo(`${c.chave}.anualPorMes`, `${c.rotulo} anual, por mês (R$)`),
-        ])}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Botao disabled={!!primeiro || mudancas.length === 0} onClick={() => setConfirmando(true)}>
-          Revisar e salvar
-        </Botao>
-        <Botao variante="fantasma" onClick={onFechar}>
-          Cancelar
-        </Botao>
-      </div>
-      {(primeiro || mudancas.length === 0) && (
-        <p className="text-sm text-tinta-suave" role="status">
-          Para salvar: {primeiro ?? 'mude pelo menos um preço.'}
-        </p>
-      )}
-      <ModalConfirmacao
-        aberto={confirmando}
-        titulo="Salvar a nova tabela?"
-        textoConfirmar="Salvar tabela"
-        carregando={enviando}
-        onCancelar={() => setConfirmando(false)}
-        onConfirmar={() => void salvar()}
-        descricao={
-          <span className="flex flex-col gap-2">
-            <span>
-              Vale a partir de <strong>{formatarData(`${desde}T12:00:00Z`)}</strong> para quem
-              assinar ou trocar de plano. Quem já assinou continua com a tabela que contratou.
-            </span>
-            <span className="flex flex-col gap-1">
-              {mudancas.map((c) => (
-                <span key={c.chave} className="tabular-nums">
-                  <strong>{c.rotulo}:</strong> {precoTexto(precoDe(c.chave))} →{' '}
-                  {precoTexto(plano(c.chave))}
-                </span>
-              ))}
-            </span>
-            {erroEnvio && <span className="text-perigo-texto">{erroEnvio}</span>}
-          </span>
-        }
-      />
-    </form>
   );
 }
 

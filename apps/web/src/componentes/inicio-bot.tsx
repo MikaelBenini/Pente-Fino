@@ -3,15 +3,10 @@
 // Início da licença Atendimento sem a Agenda (reteste de 05/12/2026): o painel mostrava
 // calendário, "Agenda ocupada" e o link de agendamento, que esta conta não tem. Aqui ficam o
 // WhatsApp, as conversas e o que o cliente consegue fazer; a Agenda aparece só como adicional.
-import {
-  dataLocal,
-  formatarMoeda,
-  formatarNumero,
-  PRECO_AGENDA_ATENDIMENTO,
-} from '@pente-fino/shared';
+import { dataLocal, formatarMoeda, formatarNumero } from '@pente-fino/shared';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useConversas } from '@/lib/consultas';
+import { useConversas, useTabelaPrecos } from '@/lib/consultas';
 import { useApp } from './contexto-app';
 import { Estado } from './pagina';
 
@@ -49,6 +44,7 @@ const TAREFAS: { href: string; titulo: string; texto: string }[] = [
 ];
 
 export function InicioBot() {
+  const precoAgenda = useTabelaPrecos().bot.agenda.mensal;
   const { unidadeAtiva, papeis } = useApp();
   const conversas = useConversas(unidadeAtiva ?? 'todas');
   const hoje = dataLocal(new Date());
@@ -119,9 +115,7 @@ export function InicioBot() {
         className="flex flex-col gap-2 rounded-lg border border-dashed border-borda-forte bg-superficie p-4"
       >
         <p className="text-sm text-tinta-suave">Adicional, não incluído no seu plano</p>
-        <p className="font-semibold">
-          Agenda: {formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)} por mês
-        </p>
+        <p className="font-semibold">Agenda: {formatarMoeda(precoAgenda)} por mês</p>
         <p className="text-tinta-suave">
           Com ela, o bot marca horário pela conversa, o cliente recebe lembrete e você ganha o link
           de agendamento.

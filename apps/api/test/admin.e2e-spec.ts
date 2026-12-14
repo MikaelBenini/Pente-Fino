@@ -950,7 +950,7 @@ describe('configurações e saúde do sistema', () => {
         .expect(400);
   });
 
-  it('Licença Atendimento: R$ 49,90 com o bot; Agenda novo não contrata as Automações', async () => {
+  it('Licença Atendimento: preço da tabela do dia; Agenda novo não contrata as Automações', async () => {
     const cadastrar = async (email: string, extra: object) => {
       await http()
         .post('/publico/contas')
@@ -979,7 +979,7 @@ describe('configurações e saúde do sistema', () => {
     });
     expect((await atendimento.get('/conta/assinatura').expect(200)).body).toMatchObject({
       licenca: 'atendimento',
-      precoPorMes: 4990,
+      precoPorMes: (await http().get('/publico/precos').expect(200)).body.bot.numero.mensal,
     });
     expect((await atendimento.get('/conta/situacao').expect(200)).body.automacoes).toBe(true);
     // ADR 0021: o bot atende qualquer negócio; a Agenda é adicional (R$ 10 a mais).
@@ -1435,6 +1435,12 @@ describe('tabelas de preço com vigência', () => {
     // Trocar de plano é contrato novo: o valor novo vem da tabela de hoje.
     const previa = (await nina.get('/conta/plano/previa?plano=premium').expect(200)).body;
     expect(previa).toMatchObject({ valorAtual: 19990, valorNovo: 29990 });
+
+    // Bot, estética e tatuagem também estão na tabela (14/12/2026).
+    const completa = (await http().get('/publico/precos').expect(200)).body;
+    const bot = { ...completa.bot, numero: { mensal: 8999, anualPorMes: 7490 } };
+    await req('put', '/admin/configuracoes/precos', { ...completa, bot }).expect(204);
+    expect((await http().get('/publico/precos').expect(200)).body.bot.numero.mensal).toBe(8999);
 
     // Tabela futura dá para desistir; a que já vale, não.
     const amanha = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);

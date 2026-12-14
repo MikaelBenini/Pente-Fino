@@ -183,10 +183,13 @@ function QualquerNegocio() {
           fontWeight: 600,
           fontSize: 58,
           color: COR.suave,
+          textAlign: 'center',
         }}
       >
         Bot de WhatsApp: <span style={{ color: COR.texto }}>{dados.botMensal}</span> por mês, por
-        número. Sem custo por mensagem.
+        número.
+        <br />
+        Sem custo por mensagem.
       </div>
     </AbsoluteFill>
   );

@@ -83,7 +83,7 @@ stateDiagram-v2
 
 ## Bot de WhatsApp (qualquer negócio)
 
-1. O cadastro vem de `/cadastro?licenca=atendimento&plano=agenda`: "Bot de WhatsApp", R$ 49,90
+1. O cadastro vem de `/cadastro?licenca=atendimento&plano=agenda`: "Bot de WhatsApp", R$ 79,99
    por número, com a opção de somar a **Agenda** (mais R$ 10,00).
 2. A conta começa no segmento "outro" e o menu enxuto: Início, Clientes, Bot, Conversas,
    Configurações e Ajuda. Os primeiros passos são conectar o WhatsApp e montar o menu.

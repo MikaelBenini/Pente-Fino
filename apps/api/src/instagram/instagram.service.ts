@@ -7,7 +7,6 @@ import {
   lerFluxoInstagram,
   lerLugarDirect,
   lerModoBotInstagram,
-  PRECO_INSTAGRAM,
   type EstadoInstagram,
   type ResultadoLoginInstagram,
   type RetornoInstagramEntrada,
@@ -19,6 +18,7 @@ import { CobrancaService } from '../cobranca/cobranca.service.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
+import { PrecosService } from '../comum/precos.service.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import type { Redis } from 'ioredis';
 import { REDIS } from '../filas/filas.module.js';
@@ -33,6 +33,7 @@ export class InstagramService {
     @Inject(PROVEDOR_INSTAGRAM) private readonly provedor: ProvedorInstagram,
     @Inject(CobrancaService) private readonly cobranca: CobrancaService,
     @Inject(REDIS) private readonly redis: Redis,
+    @Inject(PrecosService) private readonly precos: PrecosService,
   ) {}
 
   private readonly logger = new Logger('Instagram');
@@ -49,6 +50,7 @@ export class InstagramService {
           plano: true,
           licenca: true,
           ciclo: true,
+          precosDesde: true,
           instagramDirectEm: true,
           instagramFluxo: true,
         },
@@ -56,13 +58,16 @@ export class InstagramService {
       fluxoPublicado:
         (await tx.botMenu.count({ where: { canal: 'instagram', status: 'publicado' } })) > 0,
     }));
+    const tabela = await this.precos.vigente(conta.precosDesde);
     const incluso = instagramIncluso(conta.plano, conta.licenca);
     return {
       webhook: { url: webhookUrl, pronto: !!appSecret && !!webhookToken },
       loginPronto: this.urlDoLogin('') !== null,
       preco: {
         incluso,
-        porConta: incluso ? 0 : PRECO_INSTAGRAM[conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
+        porConta: incluso
+          ? 0
+          : tabela.instagram[conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
       },
       directEm: lerLugarDirect(conta.instagramDirectEm),
       fluxo: lerFluxoInstagram(conta.instagramFluxo),

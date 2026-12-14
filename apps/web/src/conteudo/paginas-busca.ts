@@ -1,7 +1,7 @@
 // Site N1: uma página por termo dos anúncios e da busca do Google. O texto fica aqui, a página
 // é desenhada por componentes/site/pagina-busca.tsx. Regras: frases curtas, números de barbearia,
 // nada que o plano não entregue (o selo sai de RECURSOS, a mesma regra da API).
-import type { Recurso } from '@pente-fino/shared';
+import { formatarMoeda, TABELA_ATUAL, type Recurso } from '@pente-fino/shared';
 import type { TELAS } from '@/componentes/site/vitrine';
 import type { Pergunta } from '@/componentes/site/perguntas';
 
@@ -115,7 +115,7 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       {
         titulo: 'Bot e lista de espera, se quiser',
         texto:
-          'No Pro e no Premium (ou no Básico com as Automações), o bot responde e marca pela conversa, e o horário que vaga vai para quem está na lista de espera.',
+          'No Pro e no Premium (ou no Básico com o bot à parte), o bot responde e marca pela conversa, e o horário que vaga vai para quem está na lista de espera.',
       },
     ],
     perguntas: [
@@ -374,8 +374,7 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       },
       {
         pergunta: 'Tem custo por mensagem?',
-        resposta:
-          'Não. O bot está incluso nos planos Pro e Premium; no Básico, com as Automações (mais R$ 10 por mês).',
+        resposta: `Não. O bot está incluso nos planos Pro e Premium; no Básico, é contratado à parte (mais ${formatarMoeda(TABELA_ATUAL.automacoes.mensal)} por mês).`,
       },
       {
         pergunta: 'E se o cliente quiser falar com uma pessoa?',

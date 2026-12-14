@@ -141,7 +141,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'O assistente só mostra horários livres, marca, remarca e cancela pelo telefone de quem escreveu; quando não sabe, chama a equipe em Conversas do bot.',
       'Para saber se está ligado, abra a mesma tela: a opção marcada em "Usar o assistente com IA?" é a que vale. No 4. Testar, converse fora do menu para ver como ele responde.',
     ],
-    dica: 'O uso tem custo (créditos ou a sua chave) e um limite por mês, com aviso em 50%, 80% e 100%. Disponível onde o plano traz as Automações.',
+    dica: 'O uso tem custo (créditos ou a sua chave) e um limite por mês, com aviso em 50%, 80% e 100%. Disponível no Pro, no Premium, no Bot de WhatsApp e no Básico com o Bot que marca sozinho.',
   },
   {
     id: 'assistente-painel',

@@ -67,7 +67,7 @@ describe('recursos por plano', () => {
     // O WhatsApp conecta em todo plano (avisos do agendamento); o bot, só com as Automações.
     const conectar = await dono.post(`/bot/conexao/${a.unidadeA}`, {});
     expect(conectar.body?.erro?.codigo).not.toBe('recurso_do_plano');
-    expect(bloqueado(await dono.put('/bot/menu', {}))).toMatch(/vem com as Automações/);
+    expect(bloqueado(await dono.put('/bot/menu', {}))).toMatch(/Bot que marca sozinho/);
   });
 
   // Relatório de produção (30/11/2026): do Agenda para o Premium não aparecia o botão nem o preço.

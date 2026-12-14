@@ -1,20 +1,21 @@
 'use client';
 
 import {
+  type Ciclo,
   nomeDoPlano,
   dataLocal,
   formatarData,
   formatarMoeda,
   formatarPercentualBp,
   OFERTA_LANCAMENTO,
-  PRECO_AGENDA_ATENDIMENTO,
   textoVagasOferta,
   NOME_PLANO,
   NOME_SITUACAO_ASSINATURA,
   NOME_STATUS_FATURA,
   proximaCobrancaSemFatura,
   documentoValido,
-  PRECO_AUTOMACOES,
+  NOME_ADICIONAL_BOT,
+  TABELA_ATUAL,
   automacoesAParte,
   podeContratarAutomacoes,
   automacoesIncluidasNaLicenca,
@@ -96,7 +97,7 @@ export function Assinatura() {
                   </span>
                 </p>
                 {d.automacoes && automacoesAParte(d.plano) && (
-                  <p className="text-sm text-tinta-suave">Com as Automações</p>
+                  <p className="text-sm text-tinta-suave">Com o {NOME_ADICIONAL_BOT}</p>
                 )}
                 {d.instagram.contas > 0 && (
                   <p className="text-sm text-tinta-suave">
@@ -212,9 +213,25 @@ export function Assinatura() {
 
             {/* Licença Atendimento: um plano só, nada para trocar (ADR 0015). */}
             {PLANOS_DA_LICENCA[d.licenca].length > 1 && (
-              <MudarPlano atual={d.plano} automacoesAtual={d.automacoes} licenca={d.licenca} />
+              <MudarPlano
+                atual={d.plano}
+                automacoesAtual={d.automacoes}
+                licenca={d.licenca}
+                ciclo={d.ciclo ?? 'mensal'}
+                tabela={d.tabelaPrecos}
+                tabelaContratada={d.tabelaContratada ?? d.tabelaPrecos}
+              />
             )}
-            {d.agenda && <AgendaAdicional agenda={d.agenda} ciclo={d.ciclo} />}
+            {d.agenda && (
+              <AgendaAdicional
+                agenda={d.agenda}
+                preco={formatarMoeda(
+                  (d.tabelaContratada?.bot ?? TABELA_ATUAL.bot).agenda[
+                    d.ciclo === 'anual' ? 'anualPorMes' : 'mensal'
+                  ],
+                )}
+              />
+            )}
 
             <section aria-labelledby="titulo-faturas" className="flex flex-col gap-3">
               <h2 id="titulo-faturas" className="text-xl font-semibold">
@@ -661,19 +678,16 @@ function ConferirPagamento() {
  */
 function AgendaAdicional({
   agenda,
-  ciclo,
+  preco,
 }: {
   agenda: { contratada: boolean; cortesia: boolean };
-  ciclo: 'mensal' | 'anual';
+  preco: string;
 }) {
   const [confirmar, setConfirmar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const mudar = useAcao(
     (contratar: boolean) => api('conta/assinatura/agenda', { metodo: 'PUT', corpo: { contratar } }),
     [chaveAssinatura, ['auth', 'eu']],
-  );
-  const preco = formatarMoeda(
-    PRECO_AGENDA_ATENDIMENTO[ciclo === 'anual' ? 'anualPorMes' : 'mensal'],
   );
   async function aplicar(contratar: boolean) {
     setConfirmar(false);
@@ -747,10 +761,16 @@ function MudarPlano({
   atual,
   automacoesAtual,
   licenca,
+  ciclo,
+  tabela,
+  tabelaContratada,
 }: {
   atual: PlanoConta;
   automacoesAtual: boolean;
   licenca: Licenca;
+  ciclo: Ciclo;
+  tabela: TabelaPrecosPlanos;
+  tabelaContratada: TabelaPrecosPlanos;
 }) {
   // Agenda e Básico: o mesmo plano aparece para ligar ou desligar as Automações.
   const incluidas = automacoesIncluidasNaLicenca(licenca);
@@ -775,7 +795,7 @@ function MudarPlano({
     [chaveAssinatura],
   );
   const p = previa.data;
-  const nomeNovo = `${nomeDoPlano(para, licenca)}${automacoes ? ' com as Automações' : ''}`;
+  const nomeNovo = `${nomeDoPlano(para, licenca)}${automacoes ? ` com o ${NOME_ADICIONAL_BOT}` : ''}`;
 
   async function aplicar() {
     setConfirmar(false);
@@ -831,6 +851,12 @@ function MudarPlano({
         <CaixaAutomacoes
           id="mudar-automacoes"
           marcada={comAutomacoes}
+          // Quem já tem e fica no plano paga o que contratou; trocar de plano é contrato novo.
+          preco={
+            (automacoesAtual && para === atual ? tabelaContratada : tabela).automacoes[
+              ciclo === 'anual' ? 'anualPorMes' : 'mensal'
+            ]
+          }
           onMudar={(v) => {
             setComAutomacoes(v);
             setFeito(null);
@@ -895,15 +921,15 @@ function MudarPlano({
           >
             {para === atual
               ? automacoes
-                ? 'Ligar as Automações'
-                : 'Desligar as Automações'
+                ? `Ligar o ${NOME_ADICIONAL_BOT}`
+                : `Desligar o ${NOME_ADICIONAL_BOT}`
               : `Mudar para o ${nomeNovo}`}
           </Botao>
         </div>
       )}
       <ModalConfirmacao
         aberto={confirmar}
-        titulo={para === atual ? 'Desligar as Automações?' : `Mudar para o ${nomeNovo}?`}
+        titulo={para === atual ? `Desligar o ${NOME_ADICIONAL_BOT}?` : `Mudar para o ${nomeNovo}?`}
         descricao={`A conta deixa de usar ${p?.perdas.length ?? 0} ${p?.perdas.length === 1 ? 'recurso' : 'recursos'} agora mesmo. O que já foi lançado continua guardado e volta quando subir de plano.`}
         textoConfirmar={para === atual ? 'Desligar' : `Mudar para o ${nomeNovo}`}
         carregando={trocar.isPending}
@@ -922,13 +948,13 @@ function CaixaAutomacoes({
   id,
   marcada,
   onMudar,
-  preco = PRECO_AUTOMACOES.mensal,
+  preco,
   className,
 }: {
   id: string;
   marcada: boolean;
   onMudar: (v: boolean) => void;
-  preco?: number;
+  preco: number;
   className?: string;
 }) {
   return (
@@ -947,9 +973,11 @@ function CaixaAutomacoes({
         className="mt-1 size-4 accent-modulo"
       />
       <span className="flex flex-col gap-0.5">
-        <span className="font-semibold">Automações, mais {formatarMoeda(preco)} por mês</span>
+        <span className="font-semibold">
+          {NOME_ADICIONAL_BOT}, mais {formatarMoeda(preco)} por mês
+        </span>
         <span className="text-sm text-tinta-suave">
-          O bot que responde e marca pela conversa, a lista de espera, a pesquisa depois do
+          Responde no WhatsApp e marca pela conversa, com a lista de espera, a pesquisa depois do
           atendimento, o convite de retorno de quem sumiu e a mensagem de aniversário.
         </span>
       </span>

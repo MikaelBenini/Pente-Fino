@@ -1,7 +1,7 @@
 'use client';
 
 // Os planos da licença na página do ramo: nome, preço (mensal e anual), limite e o cadastro já com a
-// licença certa. Beleza usa a tabela vigente da administração; as outras, PRECOS_LICENCA.
+// licença certa. Beleza usa a tabela vigente da administração; as outras, os preços delas na mesma tabela.
 import {
   DIAS_TESTE,
   formatarMoeda,
@@ -51,7 +51,7 @@ export function PlanosDoRamo({ licenca, segmento }: { licenca: Licenca; segmento
             <p className="text-sm text-tinta-suave">ou {preco(p, 'anual')}/mês no plano anual</p>
           </div>
           {licenca !== 'atendimento' && <p>{PARA_QUE[p]}</p>}
-          <p className="text-sm text-tinta-suave">{textoLimitesDoPlano(p, licenca)}</p>
+          <p className="text-sm text-tinta-suave">{textoLimitesDoPlano(p, licenca, tabela)}</p>
           <LinkCadastro
             extra={extraDoCadastro(licenca, segmento, p)}
             variante={p === 'pro' || planos.length === 1 ? 'acao' : 'contorno'}

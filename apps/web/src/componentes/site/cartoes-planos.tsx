@@ -4,10 +4,9 @@ import {
   type Ciclo,
   DIAS_TESTE,
   formatarMoeda,
-  PRECO_AGENDA_ATENDIMENTO,
   INSTAGRAM_LIBERADO,
-  PRECO_INSTAGRAM,
-  PRECOS_LICENCA,
+  NOME_ADICIONAL_BOT,
+  TABELA_ATUAL,
   textoLimitesDoPlano,
   NOME_PLANO,
   PLANOS,
@@ -42,7 +41,6 @@ const DESTAQUES: Record<PlanoConta, readonly string[]> = {
     'Agenda online e link de agendamento',
     'Site do negócio, sem pagar hospedagem',
     'Avisos no WhatsApp do negócio',
-    `Só o bot? Bot de WhatsApp, ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês`,
   ],
   basico: [
     'Agenda online, comanda e caixa',
@@ -84,11 +82,9 @@ const NOS_CARTOES = PLANOS.filter((p) => p !== 'agenda');
 function FaixaAgenda({
   ciclo,
   tabela,
-  compacto,
 }: {
   ciclo: Ciclo;
   tabela: ReturnType<typeof useTabelaPrecos>;
-  compacto: boolean;
 }) {
   const preco = precoPorMes('agenda', ciclo, 1, tabela);
   return (
@@ -105,14 +101,11 @@ function FaixaAgenda({
           Só precisa da agenda?
         </h3>
         <p className="text-tinta-suave">
-          Plano {NOME_PLANO.agenda}: {limiteTexto('agenda')}.{' '}
-          {DESTAQUES.agenda.slice(0, 3).join(', ')}.
-          {!compacto &&
-            ` Quer só o bot que responde no WhatsApp, sem comanda nem caixa? O Bot de WhatsApp sai por ${formatarMoeda(PRECOS_LICENCA.atendimento.agenda!.mensal)} por mês; para ele marcar horário pela conversa, some a Agenda (mais ${formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal)}).`}
+          Plano {NOME_PLANO.agenda}: {limiteTexto('agenda')}. {DESTAQUES.agenda.join(', ')}.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <p className="flex items-baseline gap-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-4">
+        <p className="flex items-baseline gap-1 whitespace-nowrap">
           <span className="font-denso text-4xl font-bold tabular-nums">{formatarMoeda(preco)}</span>
           <span className="text-tinta-suave">/mês</span>
         </p>
@@ -258,7 +251,7 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
         })}
       </ul>
 
-      <FaixaAgenda ciclo={ciclo} tabela={tabela} compacto={compacto} />
+      <FaixaAgenda ciclo={ciclo} tabela={tabela} />
 
       {!compacto && (
         <section
@@ -332,9 +325,9 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
         </p>
       )}
       {!compacto && (
-        <AvisosEAutomacoes
+        <AvisosEBot
           preco={tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
-          precoInstagram={PRECO_INSTAGRAM[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
+          precoInstagram={tabela.instagram[ciclo === 'mensal' ? 'mensal' : 'anualPorMes']}
         />
       )}
     </div>
@@ -342,10 +335,10 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
 }
 
 /**
- * Revisão de 16/11/2026: avisos (todo plano), bot que marca pela conversa e o adicional das
- * Automações lado a lado, para ninguém confundir lembrete com bot.
+ * Revisão de 16/11/2026: avisos (todo plano), bot e Instagram lado a lado, para ninguém confundir
+ * lembrete com bot. Desde 14/12/2026 o bot e as Automações são uma coisa só aqui.
  */
-function AvisosEAutomacoes({ preco, precoInstagram }: { preco: number; precoInstagram: number }) {
+function AvisosEBot({ preco, precoInstagram }: { preco: number; precoInstagram: number }) {
   const colunas = [
     {
       titulo: 'Avisos no WhatsApp',
@@ -354,16 +347,10 @@ function AvisosEAutomacoes({ preco, precoInstagram }: { preco: number; precoInst
         'Confirmação do agendamento e lembrete antes do horário, pelo número do negócio. O cliente confirma pelo próprio lembrete.',
     },
     {
-      titulo: 'Bot que marca pela conversa',
-      quem: 'Pro e Premium; no Básico, com as Automações; ou o Bot de WhatsApp com a Agenda',
+      titulo: NOME_ADICIONAL_BOT,
+      quem: `Já vem no Pro e no Premium; no Básico, mais ${formatarMoeda(preco)} por mês`,
       texto:
-        'O cliente escreve e o bot responde pelo menu que você monta: vê preços e horários e marca o horário sozinho. Assistente com IA opcional.',
-    },
-    {
-      titulo: 'Automações',
-      quem: `Adicional de ${formatarMoeda(preco)} por mês no Básico; já vêm no Pro, no Premium e no Bot de WhatsApp`,
-      texto:
-        'Liberam o bot, a lista de espera, a pesquisa depois do atendimento, o retorno de quem sumiu, o aniversário e o aviso do clube.',
+        'O cliente escreve e o bot responde pelo menu que você monta: mostra preços e horários e marca. Junto vêm a lista de espera, a pesquisa depois do atendimento, o retorno de quem sumiu e o aniversário. Assistente com IA opcional.',
     },
     {
       // ADR 0026: incluso no Pro e no Premium, por conta conectada nos outros.
@@ -374,11 +361,11 @@ function AvisosEAutomacoes({ preco, precoInstagram }: { preco: number; precoInst
     },
   ];
   return (
-    <section aria-labelledby="avisos-automacoes" className="flex flex-col gap-4">
-      <h2 id="avisos-automacoes" className="text-center text-xl font-semibold">
-        Avisos, bot, Automações e Instagram: o que vem em cada um
+    <section aria-labelledby="avisos-bot" className="flex flex-col gap-4">
+      <h2 id="avisos-bot" className="text-center text-xl font-semibold">
+        Avisos, bot e Instagram: o que vem em cada plano
       </h2>
-      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-3 md:grid-cols-3">
         {colunas.map((c) => (
           <li
             key={c.titulo}

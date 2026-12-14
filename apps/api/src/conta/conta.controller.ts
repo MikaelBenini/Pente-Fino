@@ -144,6 +144,7 @@ export class ContaController {
         [...lista]
           .filter((f) => f.status === 'aberta' || f.status === 'recusada')
           .sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0] ?? null;
+      const contratada = await this.precos.vigente(conta.precosDesde);
       return {
         estado: await estadoAssinatura(tx),
         plano: conta.plano,
@@ -165,7 +166,7 @@ export class ContaController {
               conta.plano,
               conta.ciclo,
               Math.max(1, unidades),
-              await this.precos.vigente(conta.precosDesde),
+              contratada,
               conta.automacoesContratadas,
               conta.licenca,
               agendaCobrada(conta),
@@ -181,7 +182,10 @@ export class ContaController {
             conta.licenca,
             instagram,
             conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal',
+            contratada.instagram,
           ),
+        // A tabela que a conta contratou (os adicionais dela).
+        tabelaContratada: contratada,
         descontoBp: conta.descontoBp,
         cupom: conta.cupom,
         // Para assinar agora: a tabela de hoje.

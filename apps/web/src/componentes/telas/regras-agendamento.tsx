@@ -1,11 +1,16 @@
 'use client';
 
-import { REGRAS_AGENDAMENTO_PADRAO, type RegrasAgendamento } from '@pente-fino/shared';
+import {
+  formatarMoeda,
+  NOME_ADICIONAL_BOT,
+  REGRAS_AGENDAMENTO_PADRAO,
+  type RegrasAgendamento,
+} from '@pente-fino/shared';
 import { Botao, CampoQuantidade, Marcador, Selecao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
-import { useAcao } from '@/lib/consultas';
+import { useAcao, useTabelaPrecos } from '@/lib/consultas';
 import { useTemRecurso } from '@/lib/plano';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
@@ -68,6 +73,7 @@ function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: Regras
   const [f, setF] = useState(inicial);
   // Agenda e Básico sem as Automações: o bot não responde, então avisa na hora.
   const temBot = useTemRecurso('bot');
+  const precoDoBot = useTabelaPrecos().automacoes.mensal;
   const [lembrete1, setLembrete1] = useState(inicial.lembretesHoras[0] ?? null);
   const [lembrete2, setLembrete2] = useState(inicial.lembretesHoras[1] ?? null);
   const [erro, setErro] = useState<string | null>(null);
@@ -201,8 +207,9 @@ function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: Regras
           </p>
           {f.pelaConversa && temBot === false && (
             <Aviso tom="aviso">
-              Agendar pela conversa usa o bot, que vem com as Automações (mais R$ 10 por mês) ou do
-              Pro em diante. Sem elas, o cliente recebe só os avisos do horário.{' '}
+              Agendar pela conversa usa o bot, que vem no Pro em diante ou, no Básico, com o{' '}
+              {NOME_ADICIONAL_BOT} (mais {formatarMoeda(precoDoBot)} por mês). Sem ele, o cliente
+              recebe só os avisos do horário.{' '}
               <a href="/configuracoes?aba=assinatura" className="font-semibold underline">
                 Ver a assinatura
               </a>

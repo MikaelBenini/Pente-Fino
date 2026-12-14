@@ -488,7 +488,7 @@ export const TEXTO_SEM_ASSISTENTE: Readonly<Record<MotivoSemAssistente, string>>
   limite_do_mes:
     'O limite de gasto do mês foi atingido. O dono pode aumentar em Bot → Assistente com IA.',
   conta_parada: 'A conta está só para consulta. Regularize a assinatura para usar o assistente.',
-  plano: 'O assistente com IA vem com as Automações, no Pro e no Premium.',
+  plano: 'O assistente com IA vem no Pro, no Premium e no Básico com o Bot que marca sozinho.',
 };
 
 /** Compara o valor de agora com o de quando a proposta nasceu (ordem das chaves não importa). */

@@ -32,7 +32,7 @@ import {
   textoEconomiaAnual,
   valorDaCobranca,
   type CadastroContaEntrada,
-  PRECO_AGENDA_ATENDIMENTO,
+  NOME_ADICIONAL_BOT,
 } from '@pente-fino/shared';
 import { Botao, Campo, cn, Selecao } from '@pente-fino/ui';
 import { Check } from 'lucide-react';
@@ -232,7 +232,7 @@ export function FormularioCadastro() {
         // lance por valor do Google Ads. Só sai com a tag carregada e o aceite de cookies.
         const valor =
           aplicarDesconto(
-            precoPorMes(dados.plano, dados.ciclo, 1, tabela),
+            precoPorMes(dados.plano, dados.ciclo, 1, tabela, automacoes, licenca, agenda),
             cupomAtivo?.descontoBp,
           ) / 100;
         const conversao = {
@@ -383,7 +383,9 @@ export function FormularioCadastro() {
                 {cupomAtivo && descontoDe(plano) > 0 ? `, com o cupom ${cupomAtivo.codigo}` : ''}.
                 Só se você assinar.
               </span>
-              <span className="block text-tinta-suave">{textoLimitesDoPlano(plano, licenca)}</span>
+              <span className="block text-tinta-suave">
+                {textoLimitesDoPlano(plano, licenca, tabela)}
+              </span>
             </p>
             <button
               type="button"
@@ -471,7 +473,7 @@ export function FormularioCadastro() {
                     </span>
                   )}
                   <span className="text-sm text-tinta-suave">
-                    {textoLimitesDoPlano(p, licenca)}
+                    {textoLimitesDoPlano(p, licenca, tabela)}
                   </span>
                 </span>
               </label>
@@ -486,13 +488,13 @@ export function FormularioCadastro() {
               />
               <span className="flex flex-col">
                 <span className="font-semibold">
-                  Automações, mais{' '}
+                  {NOME_ADICIONAL_BOT}, mais{' '}
                   {formatarMoeda(tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'])}
                   /mês
                 </span>
                 <span className="text-sm text-tinta-suave">
-                  O bot que responde e marca pela conversa, a lista de espera, a pesquisa depois do
-                  atendimento, o retorno de quem sumiu e o aniversário.
+                  Responde no WhatsApp e marca pela conversa, com a lista de espera, a pesquisa
+                  depois do atendimento, o retorno de quem sumiu e o aniversário.
                 </span>
               </span>
             </label>
@@ -507,9 +509,7 @@ export function FormularioCadastro() {
               <span className="flex flex-col">
                 <span className="font-semibold">
                   Agenda (adicional), mais{' '}
-                  {formatarMoeda(
-                    PRECO_AGENDA_ATENDIMENTO[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'],
-                  )}
+                  {formatarMoeda(tabela.bot.agenda[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'])}
                   /mês
                 </span>
                 <span className="text-sm text-tinta-suave">
@@ -542,7 +542,7 @@ export function FormularioCadastro() {
             {ciclo === 'anual'
               ? `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por ano (${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda) / 12)}/mês)`
               : `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por mês`}
-            {automacoes && automacoesAParte(plano) ? ', com as Automações' : ''}
+            {automacoes && automacoesAParte(plano) ? `, com o ${NOME_ADICIONAL_BOT}` : ''}
             {agenda ? ', com a Agenda' : ''}
             {cupomAtivo && descontoDe(plano) > 0
               ? `. Cupom ${cupomAtivo.codigo} aplicado: ${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto.`

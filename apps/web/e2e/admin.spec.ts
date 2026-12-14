@@ -244,11 +244,30 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
 
   // Comercial: preços em vigor primeiro; nova tabela valida o valor em reais.
   const precos = page.getByRole('region', { name: 'Planos e preços' });
-  await expect(precos.getByRole('table', { name: 'Tabelas de preço' })).toContainText('Em vigor');
-  await expect(precos.getByRole('form', { name: 'Nova tabela de preços' })).toHaveCount(0);
-  await precos.getByRole('button', { name: 'Nova tabela' }).click();
-  const novaTabela = precos.getByRole('form', { name: 'Nova tabela de preços' });
-  await novaTabela.getByLabel('Pro mensal (R$)').fill('abc');
+  // Um bloco por produto, com tudo o que se vende (pedido do dono em 14/12/2026).
+  await expect(precos.getByText(/^Em vigor desde/)).toBeVisible();
+  for (const nome of [
+    'Bot de WhatsApp',
+    'Barbearia, salão e unhas',
+    'Clínica de estética',
+    'Tatuagem e piercing',
+    'Adicionais',
+  ])
+    await expect(precos.getByRole('table', { name: nome })).toBeVisible();
+  await precos.screenshot({ path: info.outputPath('precos.png') });
+  await expect(precos.getByRole('form', { name: 'Mudar preços' })).toHaveCount(0);
+  await precos.getByRole('button', { name: 'Mudar preços' }).click();
+  const novaTabela = precos.getByRole('form', { name: 'Mudar preços' });
+  const bot = novaTabela.getByLabel('Bot de WhatsApp, 1 número de WhatsApp, mensal (R$)');
+  await bot.fill('89,99');
+  await expect(novaTabela.getByRole('status')).toHaveText('1 preço mudou.');
+  await precos.screenshot({ path: info.outputPath('precos-editar.png') });
+  await novaTabela.getByRole('button', { name: 'Revisar e salvar' }).click();
+  const revisao = page.getByRole('dialog', { name: 'Salvar os preços novos?' });
+  await expect(revisao).toContainText('Bot de WhatsApp, 1 número de WhatsApp (mensal)');
+  await expect(revisao).toContainText('89,99');
+  await revisao.getByRole('button', { name: 'Voltar' }).click();
+  await bot.fill('abc');
   await expect(novaTabela.getByText('Digite em reais, ex.: 79,90.').first()).toBeVisible();
   await expect(novaTabela.getByRole('button', { name: 'Revisar e salvar' })).toBeDisabled();
   await novaTabela.getByRole('button', { name: 'Cancelar' }).click();
@@ -372,6 +391,7 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
 
   // Histórico de preços leva à auditoria filtrada.
   await area('Comercial');
+  await precos.getByText('Mudanças anteriores').click();
   await precos.getByRole('button', { name: 'Ver o histórico na auditoria' }).click();
   await expect(page).toHaveURL(/#auditoria\?acao=configurar_precos$/);
   await expect(page.getByRole('combobox', { name: 'Ação', exact: true })).toHaveValue(

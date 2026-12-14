@@ -56,7 +56,7 @@ import type {
   ProdutoDetalhe,
 } from '@pente-fino/shared';
 import {
-  TABELA_PADRAO,
+  TABELA_ATUAL,
   recursoDaConta,
   type Recurso,
   type PlanoConta,
@@ -544,11 +544,13 @@ export const useAvisos = () =>
     refetchInterval: 60_000,
   });
 
-/** Preços dos planos que valem hoje (site e cadastro); até carregar, a tabela do lançamento. */
+/** Preços dos planos que valem hoje (site e cadastro); até carregar, a que vem com o sistema. */
 export const useTabelaPrecos = () =>
   useQuery({
     queryKey: ['publico', 'precos'],
     queryFn: () => api<TabelaPrecosPlanos>('publico/precos'),
-    placeholderData: TABELA_PADRAO,
+    // Resposta de uma versão anterior da API: completa com o que falta.
+    select: (t) => ({ ...TABELA_ATUAL, ...t }),
+    placeholderData: TABELA_ATUAL,
     staleTime: 5 * 60_000,
-  }).data ?? TABELA_PADRAO;
+  }).data ?? TABELA_ATUAL;

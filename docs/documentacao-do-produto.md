@@ -122,10 +122,10 @@ sua):
 | Pro | R$ 149,90 | R$ 124,90 | 1 unidade, até 10 profissionais |
 | Premium | R$ 249,90 | R$ 207,90 | profissionais ilimitados, 1 unidade incluída |
 | Unidade extra (Premium) | R$ 99,90 | R$ 82,90 | por unidade |
-| Automações (Básico) | R$ 10,00 | R$ 8,25 | bot que marca pela conversa, lista de espera, pesquisa, retorno e aniversário; no Agenda, só para quem já tinha (desde 27/11/2026) |
+| Bot que marca sozinho (Básico) | R$ 30,00 | R$ 24,90 | desde 15/12/2026 (quem assinou antes segue em R$ 10,00): bot que marca pela conversa, lista de espera, pesquisa, retorno e aniversário; no Agenda, só para quem já tinha (desde 27/11/2026) |
 
-O **Bot de WhatsApp** (Licença Atendimento) é vendido à parte: R$ 49,90 por mês por número de
-WhatsApp (anual R$ 41,90), com as Automações incluídas, até 3 profissionais por número e outro
+O **Bot de WhatsApp** (Licença Atendimento) é vendido à parte: R$ 79,99 por mês por número de
+WhatsApp (anual R$ 66,90; quem assinou até 14/12/2026 segue em R$ 49,90), com as Automações incluídas, até 3 profissionais por número e outro
 número por R$ 29,90. A **Agenda** é adicional, por R$ 10,00 por mês (anual R$ 8,25): sem ela, o
 bot mostra produtos e preços, recebe pedidos e passa para a equipe, mas não marca horário.
 

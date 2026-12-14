@@ -10,8 +10,9 @@ import {
   NOME_PLANO,
   nomeDoPlano,
   oQueOPlanoJaTem,
-  PRECO_AUTOMACOES,
-  PRECOS_PLANO,
+  NOME_ADICIONAL_BOT,
+  type PlanoConta,
+  precoPorMes,
   RECURSO_DA_TELA,
   RECURSOS,
   RECURSOS_DAS_AUTOMACOES,
@@ -24,7 +25,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { chaveAssinatura, useSituacaoConta } from '@/lib/consultas';
+import { chaveAssinatura, useSituacaoConta, useTabelaPrecos } from '@/lib/consultas';
 import { useVocabulario } from '@/lib/vocabulario';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
@@ -107,6 +108,7 @@ export function TelaConhecer() {
 
 export function ConhecerBasico({ tela }: { tela: IdMenu }) {
   const { papeis, menu, bloqueados, usuario } = useApp();
+  const tabela = useTabelaPrecos();
   const v = useVocabulario();
   const situacao = useSituacaoConta().data;
   const cliente = useQueryClient();
@@ -135,6 +137,8 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
     }
   }
 
+  const precoDe = (p: PlanoConta) => precoPorMes(p, 'mensal', 1, tabela, false, usuario.licenca);
+
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <CabecalhoPagina
@@ -153,8 +157,8 @@ export function ConhecerBasico({ tela }: { tela: IdMenu }) {
         </ul>
         <p className="text-tinta-suave">
           {doBasico
-            ? `O Básico custa ${formatarMoeda(PRECOS_PLANO.basico.mensal)} por mês e traz a agenda, a comanda, o caixa, as despesas e as comissões.`
-            : `O ${NOME_PLANO[planoDaTela]} custa ${formatarMoeda(PRECOS_PLANO[planoDaTela].mensal)} por mês.${comAutomacoes ? ` No Básico, vem com as Automações (mais ${formatarMoeda(PRECO_AUTOMACOES.mensal)} por mês).` : ''}`}{' '}
+            ? `O Básico custa ${formatarMoeda(precoDe('basico'))} por mês e traz a agenda, a comanda, o caixa, as despesas e as comissões.`
+            : `O ${NOME_PLANO[planoDaTela]} custa ${formatarMoeda(precoDe(planoDaTela))} por mês.${comAutomacoes ? ` No Básico, vem com o ${NOME_ADICIONAL_BOT} (mais ${formatarMoeda(tabela.automacoes.mensal)} por mês).` : ''}`}{' '}
           O que você já tem continua igual.
         </p>
         {situacao && (

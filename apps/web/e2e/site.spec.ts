@@ -9,8 +9,14 @@ test('página inicial: os produtos, as telas em slides e o teste do bot', async 
   await expect(
     page.getByRole('heading', { level: 1, name: /Seu WhatsApp responde sozinho/ }),
   ).toBeVisible();
-  for (const nome of ['Bot de WhatsApp', 'Sistema para barbearia', 'Beleza, estética e tatuagem'])
-    await expect(page.getByRole('heading', { level: 3, name: nome })).toBeVisible();
+  // ADR 0036: cada público vê só o seu produto.
+  const produto = (name: string) => page.getByRole('heading', { level: 3, name });
+  await expect(produto('Bot de WhatsApp')).toBeVisible();
+  await expect(produto('Sistema para barbearia')).toBeHidden();
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
+  await expect(produto('Sistema para barbearia')).toBeVisible();
+  await expect(produto('Beleza, estética e tatuagem')).toBeVisible();
+  await expect(produto('Bot de WhatsApp')).toBeHidden();
   const slides = page.getByRole('region', { name: 'Telas do sistema' });
   await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeDisabled();
   await slides.getByRole('button', { name: 'Ir para: Agenda do dia' }).click();
@@ -50,6 +56,13 @@ test('planos: anual, calculadora do Premium e cadastro com plano escolhido', asy
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // Anual é o padrão: Pro a R$ 124,90/mês.
   await expect(page.getByText('R$ 124,90').first()).toBeVisible();
+  // ADR 0036: quem quer só o bot não vê os planos do sistema.
+  const planoDoBot = page.getByRole('region', { name: /Bot de WhatsApp, para qualquer negócio/ });
+  await expect(planoDoBot).toBeHidden();
+  await page.getByRole('radio', { name: /Responder no WhatsApp/ }).check();
+  await expect(planoDoBot).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'O que vem em cada plano' })).toBeHidden();
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   await page.getByRole('radio', { name: 'Mensal' }).click();
   await expect(page.getByText('R$ 149,90').first()).toBeVisible();
   // Premium mensal com 2 unidades: 249,90 + 99,90; com 3: + 99,90.
@@ -98,7 +111,13 @@ for (const r of [
     preco: 'R$ 69,90',
     licenca: 'tatuagem',
   },
-  { caminho: '/bot-de-whatsapp', h1: /Bot de WhatsApp/, preco: 'R$ 49,90', licenca: 'atendimento' },
+  {
+    caminho: '/bot-de-whatsapp',
+    h1: /Bot de WhatsApp/,
+    // O preço novo do bot vale desde 15/12/2026 (ADR 0035), no horário de São Paulo.
+    preco: Date.now() < Date.parse('2026-12-15T00:00:00-03:00') ? 'R$ 49,90' : 'R$ 79,99',
+    licenca: 'atendimento',
+  },
 ])
   test(`${r.caminho}: preço da licença, cadastro no ramo certo e sem rolar para o lado`, async ({
     page,
@@ -199,7 +218,7 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
   await expect(page.getByText(/bot está em construção/)).toHaveCount(0);
   await expect(page.getByText(/Está incluso no Pro e no Premium; no Básico/)).toBeAttached();
   // O bot sozinho é o Bot de WhatsApp (não "Licença Atendimento"), e marcar exige a Agenda.
-  await expect(page.getByText(/Bot de WhatsApp, R\$ 49,90 por mês por número/)).toBeAttached();
+  await expect(page.getByText(/Bot de WhatsApp, R\$ 79,99 por mês por número/)).toBeAttached();
   await expect(page.getByText(/Licença Atendimento/)).toHaveCount(0);
   await expect(page.getByText('economize até R$ 504/ano').first()).toBeVisible();
   const ld = JSON.parse(
@@ -586,6 +605,7 @@ test('vitrine: ver tudo do sistema leva aos recursos; comparação nova sem nota
   page,
 }) => {
   await page.goto('/');
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   await page.getByRole('link', { name: 'Ver tudo do sistema' }).click();
   await expect(page).toHaveURL(/\/recursos$/);
   await expect(

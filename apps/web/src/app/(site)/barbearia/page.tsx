@@ -89,7 +89,7 @@ const DORES = [
   {
     dor: 'O WhatsApp não para: todo mundo querendo marcar.',
     solucao:
-      'O cliente marca sozinho pelo link de agendamento. Com as Automações, o bot responde e marca pela conversa.',
+      'O cliente marca sozinho pelo link de agendamento. No Pro e no Premium, ou no Básico com o bot à parte, ele também marca pela conversa.',
   },
   {
     dor: 'Cliente que falta e cadeira vazia.',
@@ -194,7 +194,7 @@ const COMPARATIVO: {
     planilha: false,
   },
   {
-    // P4: o bot vem incluso no Pro e no Premium; no Básico, com as Automações (selo).
+    // P4: o bot vem incluso no Pro e no Premium; no Básico, à parte (selo).
     recurso: 'Bot de WhatsApp que agenda, sem custo por mensagem',
     nos: true,
     plano: 'bot',

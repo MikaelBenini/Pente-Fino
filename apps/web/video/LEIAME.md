@@ -84,3 +84,6 @@ topo de abas do computador, copiadas como `public/telas/v-*.webp`.
 Para o site, o mesmo processo de antes (MP4 crf 26, WebM VP9 crf 38, capa do quadro 9 s) com o
 ffmpeg que vem no Remotion (`node_modules/@remotion/compositor-linux-x64-gnu/ffmpeg`, sem filtros:
 o vídeo já sai em 30 fps). Substituiu `apps/web/public/video/apresentacao.*`.
+
+**14/12/2026:** exportado de novo com o bot a R$ 79,99 (`npm run dados`; ADR 0035) e a frase do preço
+centralizada. Mesma duração e mesmo roteiro.

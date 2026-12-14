@@ -5,8 +5,10 @@
 // - Muitas faltas no mês sugerem as Automações (lembrete com confirmação e lista de espera).
 // - "Experimentar 7 dias": o Básico liberado por uma semana, uma vez por conta.
 import {
+  NOME_ADICIONAL_BOT,
   PRECO_AUTOMACOES,
   PRECOS_PLANO,
+  TABELA_ATUAL,
   temRecurso,
   type PlanoConta,
   type Recurso,
@@ -92,7 +94,7 @@ export function conviteDoInicio(d: {
     return {
       tipo: 'automacoes',
       titulo: `${resumo.faltas} faltas este mês`,
-      texto: `Com as Automações, o cliente recebe o lembrete e confirma pelo WhatsApp, e o horário que vaga vai para quem está na lista de espera. Mais ${formatarMoeda(PRECO_AUTOMACOES.mensal)} por mês.`,
+      texto: `No Básico com o ${NOME_ADICIONAL_BOT}, o cliente confirma ou remarca na conversa, e o horário que vaga vai para quem está na lista de espera. ${formatarMoeda(TABELA_ATUAL.planos.basico.mensal + TABELA_ATUAL.automacoes.mensal)} por mês.`,
     };
   if (d.diasDeConta >= 30 && resumo.atendidos > 0)
     return {
@@ -105,7 +107,7 @@ export function conviteDoInicio(d: {
     return {
       tipo: 'conta',
       titulo: 'Já pensou no Básico?',
-      texto: `Agenda com as Automações sai ${formatarMoeda(PRECOS_PLANO.agenda.mensal + PRECO_AUTOMACOES.mensal)} por mês. O Básico custa ${formatarMoeda(PRECOS_PLANO.basico.mensal)} e traz tudo: a agenda, o caixa, a comanda e o quanto sobra no fim do mês (as Automações continuam à parte).`,
+      texto: `Agenda com o ${NOME_ADICIONAL_BOT} sai ${formatarMoeda(PRECOS_PLANO.agenda.mensal + PRECO_AUTOMACOES.mensal)} por mês. O Básico custa ${formatarMoeda(PRECOS_PLANO.basico.mensal)} e traz tudo: a agenda, o caixa, a comanda e o quanto sobra no fim do mês (o bot continua à parte, por mais ${formatarMoeda(TABELA_ATUAL.automacoes.mensal)}).`,
     };
   return null;
 }
