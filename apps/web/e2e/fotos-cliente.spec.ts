@@ -35,6 +35,7 @@ test('fotos: enviar na ficha do cliente, ver a miniatura e abrir', async ({ page
     await page.getByRole('button', { name: nome }).click();
     const ficha = page.getByRole('dialog', { name: nome });
 
+    await ficha.getByRole('tab', { name: /otos$/ }).click();
     await ficha.locator('input[type=file]').setInputFiles({
       name: 'antes.png',
       mimeType: 'image/png',

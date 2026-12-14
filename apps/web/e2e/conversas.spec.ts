@@ -50,7 +50,7 @@ test('recepção vê o aviso, abre a conversa de quem pediu atendente e lê as m
   const nome = (await conversa.getByRole('heading', { level: 2 }).textContent())!.trim();
   await conversa.getByRole('button', { name: 'Ver cliente' }).click();
   const ficha = page.getByRole('dialog', { name: nome });
-  await expect(ficha.getByRole('heading', { name: 'Histórico' })).toBeVisible();
+  await expect(ficha.getByRole('tab', { name: 'Histórico' })).toBeVisible();
   await expect(ficha.getByRole('button', { name: 'Mandar mensagem' })).toHaveCount(0);
   await ficha.getByRole('button', { name: 'Fechar' }).first().click();
   await expect(page).toHaveURL(/\/conversas$/);

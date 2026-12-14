@@ -14,6 +14,7 @@ import {
   type FichaAberta,
   type FichaResumo,
   type FotoClienteResumo,
+  type Funcao,
   type MomentoFoto,
   MOMENTOS_FOTO,
   NOME_MOMENTO_FOTO,
@@ -23,7 +24,7 @@ import {
   type ClienteDetalhe,
   type ClienteResumo,
 } from '@pente-fino/shared';
-import { Abas, Botao, Campo, Dialogo, EstadoVazio, Selecao } from '@pente-fino/ui';
+import { Abas, type Aba, Botao, Campo, Dialogo, EstadoVazio, Selecao } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarPlus,
@@ -36,7 +37,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import {
   chavesOperacao,
@@ -394,15 +395,6 @@ export function FichaCliente({
   semConversa?: boolean;
 }) {
   const cliente = useCliente(id);
-  const { papeis } = useApp();
-  const veConversa = papeis.some((p) => p === 'dono' || p === 'gestor' || p === 'recepcao');
-  const [nota, setNota] = useState('');
-  const [erro, setErro] = useState<string | null>(null);
-  const [editando, setEditando] = useState(false);
-  const anotar = useAcao(
-    (texto: string) => api(`clientes/${id}/notas`, { corpo: { texto } }),
-    [chavesOperacao.clientes],
-  );
   const c = cliente.data;
   const sumiu = cliente.error instanceof ErroApi && cliente.error.status === 404;
   return (
@@ -422,175 +414,9 @@ export function FichaCliente({
         <CadastroNaoEncontrado onFechar={onFechar} />
       ) : (
         <Estado consulta={cliente}>
+          {/* Com a chave, outro cliente começa no Resumo e sem a anotação do anterior. */}
           {() => (
-            <div className="flex flex-col gap-6">
-              {veConversa && (
-                <Botao
-                  variante="secundario"
-                  className="self-start"
-                  onClick={() => setEditando(true)}
-                >
-                  Editar dados
-                </Botao>
-              )}
-              {editando && <EditarCliente cliente={c!} onFechar={() => setEditando(false)} />}
-              {veConversa && <EtiquetasDoCliente cliente={c!} />}
-              <ClubeDoCliente clienteId={c!.id} />
-              <FrequenciaDoCliente clienteId={c!.id} />
-              <PacotesDoCliente clienteId={c!.id} />
-              <FichasDoCliente cliente={c!} />
-              <FotosDoCliente clienteId={c!.id} />
-              <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                    Telefone
-                  </dt>
-                  <dd className="font-denso text-lg tabular-nums">
-                    {c!.telefoneOculto
-                      ? 'Oculto'
-                      : c!.telefone
-                        ? formatarTelefone(c!.telefone)
-                        : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                    Aniversário
-                  </dt>
-                  <dd>
-                    {c!.aniversario ? formatarData(`${c!.aniversario}T12:00:00Z`).slice(0, 5) : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                    Origem
-                  </dt>
-                  <dd>
-                    {c!.origemLead === 'bot'
-                      ? 'WhatsApp (bot)'
-                      : c!.origemLead === 'anuncio'
-                        ? 'Anúncio (WhatsApp)'
-                        : (c!.origemLead ?? '—')}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                    Avisos pelo WhatsApp
-                  </dt>
-                  <dd>
-                    {c!.consentimentoMsg
-                      ? 'Recebe'
-                      : c!.consentimentoEm
-                        ? 'Não recebe'
-                        : 'Ainda não escolheu'}
-                    {c!.consentimentoEm && (
-                      <span className="block text-sm text-tinta-suave">
-                        desde {formatarData(c!.consentimentoEm)}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              <section className="flex flex-col gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                  Anotações
-                </h3>
-                <form
-                  method="post"
-                  noValidate
-                  className="flex flex-col gap-2 sm:flex-row sm:items-end"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    setErro(null);
-                    if (nota.trim().length < 2) return;
-                    try {
-                      await anotar.mutateAsync(nota.trim());
-                      setNota('');
-                    } catch (er) {
-                      setErro(mensagemDe(er));
-                    }
-                  }}
-                >
-                  <div className="flex-1">
-                    <Campo
-                      id="cliente-nota"
-                      rotulo="Nova anotação"
-                      placeholder="Prefere degradê baixo, pele sensível…"
-                      value={nota}
-                      onChange={(e) => setNota(e.target.value)}
-                    />
-                  </div>
-                  <Botao type="submit" variante="secundario" carregando={anotar.isPending}>
-                    Anotar
-                  </Botao>
-                </form>
-                {erro && <Aviso tom="erro">{erro}</Aviso>}
-                <ul className="flex flex-col gap-2">
-                  {c!.notas.map((n) => (
-                    <li key={n.id} className="rounded-md border border-borda px-3 py-2">
-                      <p>{n.texto}</p>
-                      <p className="text-sm text-tinta-suave">
-                        {n.autor ?? 'Equipe'} · {formatarDataHora(n.criadoEm)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              {!!c!.respostasDoCliente?.length && (
-                <section className="flex flex-col gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                    Respostas antes de marcar
-                  </h3>
-                  <ul className="flex flex-col gap-2">
-                    {c!.respostasDoCliente.map((r) => (
-                      <li key={r.inicio} className="rounded-md border border-borda px-3 py-2">
-                        <p className="mb-2 text-sm font-semibold">
-                          Horário de {formatarDataHora(r.inicio)}
-                        </p>
-                        <ListaDeRespostas respostas={r.respostas} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {veConversa && !semConversa && (
-                <ConversaWhatsapp clienteId={id!} nome={c!.nome} telefone={c!.telefone ?? null} />
-              )}
-              <section className="flex flex-col gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-                  Histórico
-                </h3>
-                {c!.historico.length === 0 ? (
-                  <p className="text-tinta-suave">Nenhum atendimento fechado ainda.</p>
-                ) : (
-                  <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
-                    {c!.historico.map((h) => (
-                      <li key={h.comandaId}>
-                        <Link
-                          href={`/comandas?id=${h.comandaId}`}
-                          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-superficie-2"
-                        >
-                          <span>
-                            <span className="block font-semibold">
-                              {h.servicos.join(' + ') || 'Atendimento'}
-                            </span>
-                            <span className="block text-sm text-tinta-suave">
-                              {formatarData(h.fechadaEm)} · {h.profissional} · {h.unidade}
-                            </span>
-                          </span>
-                          <span className="font-denso text-lg tabular-nums">
-                            {formatarMoeda(h.total)}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-              {papeis.includes('dono') && c!.nome !== NOME_CLIENTE_REMOVIDO && (
-                <DadosClienteLgpd clienteId={c!.id} nome={c!.nome} onApagado={onFechar} />
-              )}
-            </div>
+            <SecoesDaFicha key={c!.id} cliente={c!} semConversa={semConversa} onFechar={onFechar} />
           )}
         </Estado>
       )}
@@ -598,46 +424,327 @@ export function FichaCliente({
   );
 }
 
-/** Conversa do WhatsApp com o cliente, como no celular: cliente à esquerda, barbearia à direita. */
-function ConversaWhatsapp({
+/**
+ * A ficha por assunto (revisão das telas de 14/12/2026): contato e edição sempre no topo, e as
+ * mesmas seções em todos os negócios. Some só a que a conta não usa ou a pessoa não pode ver.
+ */
+function SecoesDaFicha({
+  cliente: c,
+  semConversa,
+  onFechar,
+}: {
+  cliente: ClienteDetalhe;
+  semConversa: boolean;
+  onFechar: () => void;
+}) {
+  const { usuario, papeis } = useApp();
+  const balcao = papeis.some((p) => p !== 'profissional');
+  const tem = (funcao: Funcao) => usuario.funcoes?.includes(funcao) ?? false;
+  const [aba, setAba] = useState('resumo');
+  const [editando, setEditando] = useState(false);
+  const [mandando, setMandando] = useState(false);
+  // Fica aqui, e não na seção: trocar de seção não apaga o que já foi escrito.
+  const [nota, setNota] = useState('');
+  const respostas = c.respostasDoCliente ?? [];
+  const formularios = tem('anamnese') || respostas.length > 0;
+  const fotos = tem('fotos');
+  const soBot = usuario.licenca === 'atendimento';
+
+  const abas: Aba[] = [
+    {
+      id: 'resumo',
+      rotulo: 'Resumo',
+      conteudo: (
+        <div className="flex flex-col gap-6">
+          <ClubeDoCliente clienteId={c.id} />
+          <FrequenciaDoCliente clienteId={c.id} />
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Dado rotulo="Aniversário">
+              {c.aniversario ? formatarData(`${c.aniversario}T12:00:00Z`).slice(0, 5) : '—'}
+            </Dado>
+            <Dado rotulo="Origem">
+              {c.origemLead === 'bot'
+                ? 'WhatsApp (bot)'
+                : c.origemLead === 'anuncio'
+                  ? 'Anúncio (WhatsApp)'
+                  : (c.origemLead ?? '—')}
+            </Dado>
+            <Dado rotulo="Avisos pelo WhatsApp">
+              {c.consentimentoMsg
+                ? 'Recebe'
+                : c.consentimentoEm
+                  ? 'Não recebe'
+                  : 'Ainda não escolheu'}
+              {c.consentimentoEm && (
+                <span className="block text-sm text-tinta-suave">
+                  desde {formatarData(c.consentimentoEm)}
+                </span>
+              )}
+            </Dado>
+          </dl>
+          {balcao && <EtiquetasDoCliente cliente={c} />}
+          <AnotacoesDoCliente cliente={c} nota={nota} onNota={setNota} />
+        </div>
+      ),
+    },
+  ];
+  if (!soBot || usuario.agenda !== false || c.historico.length > 0)
+    abas.push({
+      id: 'historico',
+      rotulo: 'Histórico',
+      conteudo: <HistoricoDoCliente historico={c.historico} abreComanda={!soBot} />,
+    });
+  if (tem('pacotes'))
+    abas.push({
+      id: 'pacotes',
+      rotulo: 'Pacotes',
+      conteudo: <PacotesDoCliente clienteId={c.id} />,
+    });
+  if (formularios || fotos)
+    abas.push({
+      id: 'formularios',
+      rotulo: formularios ? (fotos ? 'Formulários e fotos' : 'Formulários') : 'Fotos',
+      conteudo: (
+        <div className="flex flex-col gap-6">
+          <FichasDoCliente cliente={c} />
+          {respostas.length > 0 && <RespostasAntesDeMarcar respostas={respostas} />}
+          <FotosDoCliente clienteId={c.id} />
+        </div>
+      ),
+    });
+  if (balcao && !semConversa)
+    abas.push({
+      id: 'conversa',
+      rotulo: 'Conversa',
+      conteudo: <ConversaWhatsapp clienteId={c.id} />,
+    });
+  if (papeis.includes('dono') && c.nome !== NOME_CLIENTE_REMOVIDO)
+    abas.push({
+      id: 'privacidade',
+      rotulo: 'Privacidade',
+      conteudo: <DadosClienteLgpd clienteId={c.id} nome={c.nome} onApagado={onFechar} />,
+    });
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-denso text-xl tabular-nums">
+          <span className="sr-only">Telefone: </span>
+          {c.telefoneOculto
+            ? 'Telefone oculto'
+            : c.telefone
+              ? formatarTelefone(c.telefone)
+              : 'Sem telefone'}
+        </p>
+        {balcao && (
+          <div className="flex flex-wrap gap-2">
+            {!semConversa && (
+              <Botao variante="secundario" onClick={() => setMandando(true)}>
+                <MessageCircle aria-hidden className="size-4" /> Mandar mensagem
+              </Botao>
+            )}
+            <Botao variante="secundario" onClick={() => setEditando(true)}>
+              Editar dados
+            </Botao>
+          </div>
+        )}
+      </div>
+      {tem('pacotes') && (
+        <SaldoDosPacotes clienteId={c.id} onVer={() => setAba('pacotes')} aberta={aba} />
+      )}
+      <Abas rotulo="Ficha do cliente" atual={aba} onTrocar={setAba} abas={abas} />
+      {editando && <EditarCliente cliente={c} onFechar={() => setEditando(false)} />}
+      <MandarMensagem
+        aberto={mandando}
+        onFechar={() => setMandando(false)}
+        clienteId={c.id}
+        nome={c.nome}
+        telefone={c.telefone ?? null}
+        textoInicial={`Olá, ${c.nome.split(' ')[0]}! `}
+      />
+    </div>
+  );
+}
+
+function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-tinta-suave">{rotulo}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/** No topo da ficha: quanto resta e até quando vale, sem precisar abrir a seção Pacotes. */
+function SaldoDosPacotes({
   clienteId,
-  nome,
-  telefone,
+  aberta,
+  onVer,
 }: {
   clienteId: string;
-  nome: string;
-  telefone: string | null;
+  aberta: string;
+  onVer: () => void;
 }) {
-  const mensagens = useMensagensCliente(clienteId, true);
-  const [mandar, setMandar] = useState(false);
+  const pacotes = usePacotesDoCliente(clienteId, true);
+  const ativos = (pacotes.data ?? []).filter((p) => p.situacao === 'ativo');
+  if (ativos.length === 0 || aberta === 'pacotes') return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-acao-texto/50 px-3 py-1">
+      <ul aria-label="Saldo dos pacotes" className="flex flex-col py-1">
+        {ativos.map((p) => (
+          <li key={p.id}>
+            <span className="font-semibold">{p.nome}:</span> {textoDoSaldo(p)}
+          </li>
+        ))}
+      </ul>
+      <Botao variante="fantasma" onClick={onVer}>
+        Ver pacotes
+      </Botao>
+    </div>
+  );
+}
+
+function AnotacoesDoCliente({
+  cliente,
+  nota,
+  onNota,
+}: {
+  cliente: ClienteDetalhe;
+  nota: string;
+  onNota: (texto: string) => void;
+}) {
+  const [erro, setErro] = useState<string | null>(null);
+  const anotar = useAcao(
+    (texto: string) => api(`clientes/${cliente.id}/notas`, { corpo: { texto } }),
+    [chavesOperacao.clientes],
+  );
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
-          WhatsApp
-        </h3>
-        <Botao variante="secundario" onClick={() => setMandar(true)}>
-          <MessageCircle aria-hidden className="size-4" /> Mandar mensagem
+      <h3 className="text-lg font-semibold">Anotações</h3>
+      <form
+        method="post"
+        noValidate
+        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setErro(null);
+          if (nota.trim().length < 2) return;
+          try {
+            await anotar.mutateAsync(nota.trim());
+            onNota('');
+          } catch (er) {
+            setErro(mensagemDe(er));
+          }
+        }}
+      >
+        <div className="flex-1">
+          <Campo
+            id="cliente-nota"
+            rotulo="Nova anotação"
+            placeholder="Uma preferência, um cuidado…"
+            value={nota}
+            onChange={(e) => onNota(e.target.value)}
+          />
+        </div>
+        <Botao type="submit" variante="secundario" carregando={anotar.isPending}>
+          Anotar
         </Botao>
-      </div>
-      <MandarMensagem
-        aberto={mandar}
-        onFechar={() => setMandar(false)}
-        clienteId={clienteId}
-        nome={nome}
-        telefone={telefone}
-        textoInicial={`Olá, ${nome.split(' ')[0]}! `}
-      />
-      <Estado consulta={mensagens}>
-        {() =>
-          mensagens.data!.length === 0 ? (
-            <p className="text-tinta-suave">Nenhuma conversa pelo WhatsApp ainda.</p>
-          ) : (
-            <ListaMensagens mensagens={mensagens.data!} className="max-h-80" />
-          )
-        }
-      </Estado>
+      </form>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      <ul className="flex flex-col gap-2">
+        {cliente.notas.map((n) => (
+          <li key={n.id} className="rounded-md border border-borda px-3 py-2">
+            <p>{n.texto}</p>
+            <p className="text-sm text-tinta-suave">
+              {n.autor ?? 'Equipe'} · {formatarDataHora(n.criadoEm)}
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
+  );
+}
+
+function RespostasAntesDeMarcar({
+  respostas,
+}: {
+  respostas: ClienteDetalhe['respostasDoCliente'];
+}) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-lg font-semibold">Respostas antes de marcar</h3>
+      <ul className="flex flex-col gap-2">
+        {respostas.map((r) => (
+          <li key={r.inicio} className="rounded-md border border-borda px-3 py-2">
+            <p className="mb-2 text-sm font-semibold">Horário de {formatarDataHora(r.inicio)}</p>
+            <ListaDeRespostas respostas={r.respostas} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Os atendimentos fechados. `abreComanda` só onde a conta tem a tela de Comandas. */
+function HistoricoDoCliente({
+  historico,
+  abreComanda,
+}: {
+  historico: ClienteDetalhe['historico'];
+  abreComanda: boolean;
+}) {
+  if (historico.length === 0)
+    return <p className="text-tinta-suave">Nenhum atendimento fechado ainda.</p>;
+  const classe = 'flex flex-wrap items-center justify-between gap-2 px-3 py-2';
+  return (
+    <ul
+      aria-label="Atendimentos do cliente"
+      className="flex flex-col divide-y divide-borda rounded-md border border-borda"
+    >
+      {historico.map((h) => {
+        const linha = (
+          <>
+            <span>
+              <span className="block font-semibold">{h.servicos.join(' + ') || 'Atendimento'}</span>
+              <span className="block text-sm text-tinta-suave">
+                {formatarData(h.fechadaEm)} · {h.profissional} · {h.unidade}
+              </span>
+            </span>
+            <span className="font-denso text-lg tabular-nums">{formatarMoeda(h.total)}</span>
+          </>
+        );
+        return (
+          <li key={h.comandaId}>
+            {abreComanda ? (
+              <Link
+                href={`/comandas?id=${h.comandaId}`}
+                className={`${classe} hover:bg-superficie-2`}
+              >
+                {linha}
+              </Link>
+            ) : (
+              <div className={classe}>{linha}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Conversa do WhatsApp com o cliente, como no celular: cliente à esquerda, equipe à direita. */
+function ConversaWhatsapp({ clienteId }: { clienteId: string }) {
+  const mensagens = useMensagensCliente(clienteId, true);
+  return (
+    <Estado consulta={mensagens}>
+      {() =>
+        mensagens.data!.length === 0 ? (
+          <p className="text-tinta-suave">Nenhuma conversa pelo WhatsApp ainda.</p>
+        ) : (
+          <ListaMensagens mensagens={mensagens.data!} className="max-h-80" />
+        )
+      }
+    </Estado>
   );
 }
 
@@ -816,16 +923,13 @@ function ClubeDoCliente({ clienteId }: { clienteId: string }) {
       <p className="text-sm text-tinta-suave">
         {a.situacao === 'ativa' ? 'Renova em' : 'Vencido desde'} {formatarData(a.vencimento)}
         {a.situacao === 'ativa' &&
+          a.restantes.length > 0 &&
           ` · ${a.restantes.map((r) => (r.restam === null ? `${r.servico} à vontade` : `${r.servico}: restam ${r.restam}`)).join(' · ')}`}
       </p>
     </div>
   );
 }
 
-/**
- * Na ficha: os pacotes de sessões do cliente com o saldo (Fase 1d). Só com a função ligada; o
- * balcão vende dali e cancela com motivo.
- */
 /**
  * Na ficha: a frequência do aluno pelo check-in (Fase 1c, A3). Só com a função ligada e para o
  * balcão; as 8 barras são as últimas 8 semanas, da mais antiga à desta.
@@ -883,32 +987,37 @@ function FrequenciaDoCliente({ clienteId }: { clienteId: string }) {
   );
 }
 
-function PacotesDoCliente({ clienteId }: { clienteId: string }) {
-  const { usuario, papeis } = useApp();
-  const ligada = usuario.funcoes?.includes('pacotes') ?? false;
-  const balcao = papeis.some((p) => p !== 'profissional');
-  const [vendendo, setVendendo] = useState(false);
-  const [cancelando, setCancelando] = useState<PacoteDoCliente | null>(null);
-  const lista = useQuery({
+const usePacotesDoCliente = (clienteId: string, ligada: boolean) =>
+  useQuery({
     queryKey: ['pacotes-cliente', clienteId],
     queryFn: () => api<PacoteDoCliente[]>(`pacotes/cliente/${clienteId}`),
     enabled: ligada,
   });
-  if (!ligada) return null;
+
+const textoDoSaldo = (p: PacoteDoCliente) =>
+  `restam ${p.saldo} de ${p.sessoes} · vale até ${formatarData(p.validoAte)}`;
+
+/**
+ * Na ficha: os pacotes de sessões do cliente com o saldo (Fase 1d). Só com a função ligada; o
+ * balcão vende dali e cancela com motivo.
+ */
+function PacotesDoCliente({ clienteId }: { clienteId: string }) {
+  const { papeis } = useApp();
+  const balcao = papeis.some((p) => p !== 'profissional');
+  const [vendendo, setVendendo] = useState(false);
+  const [cancelando, setCancelando] = useState<PacoteDoCliente | null>(null);
+  const lista = usePacotesDoCliente(clienteId, true);
   const pacotes = lista.data ?? [];
-  if (pacotes.length === 0 && !balcao) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-borda p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold">Pacotes</p>
-        {balcao && (
-          <Botao variante="secundario" onClick={() => setVendendo(true)}>
-            Vender pacote
-          </Botao>
-        )}
-      </div>
+    <div className="flex flex-col gap-3">
+      {balcao && (
+        <Botao variante="secundario" className="self-start" onClick={() => setVendendo(true)}>
+          Vender pacote
+        </Botao>
+      )}
+      {lista.isError && <Aviso tom="erro">{mensagemDe(lista.error)}</Aviso>}
       {pacotes.length === 0 ? (
-        <p className="text-sm text-tinta-suave">Nenhum pacote comprado.</p>
+        lista.isSuccess && <p className="text-tinta-suave">Nenhum pacote comprado.</p>
       ) : (
         <ul className="flex flex-col gap-2" aria-label="Pacotes do cliente">
           {pacotes.map((p) => (
@@ -916,7 +1025,7 @@ function PacotesDoCliente({ clienteId }: { clienteId: string }) {
               <span>
                 <span className="font-semibold">{p.nome}</span>
                 {p.situacao === 'ativo'
-                  ? ` · restam ${p.saldo} de ${p.sessoes} · vale até ${formatarData(p.validoAte)}`
+                  ? ` · ${textoDoSaldo(p)}`
                   : ` · ${p.usadas} de ${p.sessoes} usadas`}
               </span>
               <span className="flex items-center gap-2">
@@ -1010,11 +1119,10 @@ function FichasDoCliente({ cliente }: { cliente: ClienteDetalhe }) {
   if (!ligada) return null;
   const fichas = lista.data?.fichas ?? [];
   const ativos = (modelos.data ?? []).filter((m) => m.ativo);
-  if (fichas.length === 0 && !balcao) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-borda p-3">
+    <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold">Fichas</p>
+        <h3 className="text-lg font-semibold">Fichas</h3>
         {balcao && ativos.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <Botao variante="secundario" onClick={() => setPreenchendo(true)}>
@@ -1081,7 +1189,7 @@ function FichasDoCliente({ cliente }: { cliente: ClienteDetalhe }) {
           textoInicial={`Olá, ${cliente.nome.split(' ')[0]}! Para agilizar o seu atendimento, responda estas perguntas rapidinho (vale por 7 dias): ${link}`}
         />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -1213,9 +1321,9 @@ function FotosDoCliente({ clienteId }: { clienteId: string }) {
   const fotos = lista.data?.fotos ?? [];
   const podeVer = lista.data?.podeVer ?? false;
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-borda p-3">
+    <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="font-semibold">Fotos</p>
+        <h3 className="text-lg font-semibold">Fotos</h3>
         <div className="flex flex-wrap items-end gap-2">
           <Selecao
             id={`foto-momento-${clienteId}`}
@@ -1317,6 +1425,6 @@ function FotosDoCliente({ clienteId }: { clienteId: string }) {
           </div>
         </Dialogo>
       )}
-    </div>
+    </section>
   );
 }
