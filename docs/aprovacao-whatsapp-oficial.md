@@ -11,6 +11,14 @@ do servidor.
 | 6. Testar e gravar os vídeos | Você | Cerca de 1 hora |
 | 7. Pedir a análise | A Meta responde | Cerca de 1 dia, segundo ela; pode passar disso |
 
+## Situação
+
+- [x] Empresa já verificada no portfólio "nossopentefino" (14/12/2026). A Meta não ofereceu criar outro
+      portfólio, então o WhatsApp ficou junto do Instagram e dos anúncios: começar com poucos clientes.
+- [x] Aplicativo "Seu pente fino Whats" criado, separado do aplicativo do Instagram.
+- [x] Login do Facebook para Empresas e configuração do Embedded Signup.
+- [ ] Da etapa 4 em diante.
+
 ## Antes de começar
 
 - [ ] CNPJ com nome, endereço e telefone iguais aos do documento, e o cartão CNPJ em PDF.
@@ -65,7 +73,7 @@ Não use o aplicativo do Instagram: a análise dele está em andamento e não de
 
 ## 4. Pôr as chaves no servidor
 
-No `.env` da VPS, na pasta `infra`:
+No servidor, `cd /opt/barbearia && nano .env`, no fim do arquivo:
 
 ```
 WHATSAPP_APP_ID=          (id do aplicativo da etapa 2)
@@ -75,11 +83,7 @@ WHATSAPP_OFICIAL_WEBHOOK_TOKEN= (crie com: openssl rand -hex 32)
 WHATSAPP_OFICIAL_LIBERADO=      (o seu e-mail de login no Pente Fino)
 ```
 
-Depois rode:
-
-```
-docker compose --env-file .env -f docker-compose.prod.yml up -d api worker
-```
+Depois rode `./atualizar.sh`.
 
 Com o seu e-mail na lista, só você vê a opção.
 
