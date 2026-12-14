@@ -34,6 +34,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (14/12/2026)
 
+- **Abas no computador:** tocar numa aba logo depois de deixar um campo com erro (por exemplo, o CPF na Assinatura) não fazia nada, porque o aviso do campo empurrava a tela. Agora a aba abre no primeiro toque.
 - **Site: o botão leva ao que foi anunciado.** Na página inicial, o cartão "a partir de R$ 10,00" abria o cadastro no plano Pro; agora abre no plano Agenda, e o cartão diz o que só entra no Básico. "Ativar desconto" e "Testar grátis" mantêm o ramo da página (na de estética, o cadastro abre para estética), e quem chega sem ramo escolhe o tipo de negócio no cadastro.
 - **Site: o desconto de lançamento diz onde vale:** Bot de WhatsApp e sistema do Básico em diante. Antes dizia "em qualquer plano", e o plano Agenda não entra.
 - **Administração → Visitas:** "Viu os planos" conta só quem teve os preços na tela ou abriu a página de planos (antes, toda ida ao cadastro somava um). Novo quadro "Como chegaram ao cadastro", com o botão e a página de onde a pessoa veio, ou "Direto".
