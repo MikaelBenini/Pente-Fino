@@ -32,6 +32,10 @@ const esquema = z.object({
   APP_URL: z.url().transform((u) => u.replace(/\/$/, '')),
   /** Instagram adicional (ADR 0026): renovação diária dos tokens; falso nos testes. */
   INSTAGRAM_PROVEDOR: z.enum(['meta', 'falso']).default('meta'),
+  /** Agenda Google (ADR 0030): as chaves do aplicativo; sem elas, nada é sincronizado. */
+  GOOGLE_AGENDA_PROVEDOR: z.enum(['google', 'falso']).default('google'),
+  GOOGLE_AGENDA_CLIENT_ID: z.string().trim().default(''),
+  GOOGLE_AGENDA_CLIENT_SECRET: z.string().trim().default(''),
   WHATSAPP_PROVEDOR: z.enum(['evolution', 'falso']).default('evolution'),
   EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
   EVOLUTION_API_KEY: z.string().default(''),

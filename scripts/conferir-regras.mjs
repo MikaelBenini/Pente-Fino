@@ -180,6 +180,24 @@ for (const a of textosFixos())
       });
 }
 
+// 8. Agenda Google (ADR 0030): o Google só é chamado de dentro de packages/google-agenda.
+for (const p of arquivos(
+  ['apps/api/src', 'apps/web/src', 'apps/worker/src', 'packages/db/src', 'packages/shared/src'],
+  (f) => /\.(tsx?|mjs|js)$/.test(f) && !ehTeste(f),
+))
+  ler(p)
+    .split('\n')
+    .forEach((linha, i) => {
+      if (
+        /googleapis\.com\/(calendar|auth)|oauth2\.googleapis\.com|accounts\.google\.com/.test(linha)
+      )
+        falhar(
+          'Chamada à Agenda Google fora de packages/google-agenda',
+          `${rel(p)}:${i + 1}`,
+          'use o ProvedorAgendaGoogle (@pente-fino/google-agenda): permissões, limites e erros ficam num lugar só',
+        );
+    });
+
 if (falhas.length) {
   console.error(`\n${falhas.length} regra(s) do docs/CLAUDE.md quebrada(s):\n`);
   for (const f of falhas)
@@ -187,5 +205,5 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  'Regras do docs/CLAUDE.md: tudo certo (WhatsApp do cliente, telefone, RLS, IA, centavos, vocabulário, Instagram).',
+  'Regras do docs/CLAUDE.md: tudo certo (WhatsApp do cliente, telefone, RLS, IA, centavos, vocabulário, Instagram, Agenda Google).',
 );

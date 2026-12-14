@@ -64,6 +64,12 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] L2 e L3: uma página por ramo, com a rotina, o preço da licença e o cadastro no ramo certo (12/12/2026)
   - [ ] L1: nome para os outros ramos (decisão do dono; enquanto isso, "Pente Fino" para tudo)
 
+## Agenda Google (pedido do dono em 13/12/2026, [ADR 0030](decisoes/0030-agenda-google.md))
+
+- [x] Código: conectar no Perfil, horários no Google e compromissos que fecham a agenda
+- [ ] **Dono:** criar o projeto no Google Cloud, pôr as duas chaves no servidor, publicar e pedir a verificação (passos em [producao.md](producao.md))
+- [ ] Com as chaves: testar com uma conta de verdade, escrever o artigo da Ajuda e anunciar em `/recursos`
+
 ## Instagram adicional (pedido do dono em 11/12/2026)
 
 Plano em [plano-instagram.md](plano-instagram.md), decisão na

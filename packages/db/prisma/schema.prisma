@@ -455,6 +455,9 @@ model Conta {
 
   fotosClientes FotoCliente[]
 
+  agendasGoogle       AgendaGoogle[]
+  agendaGoogleEventos AgendaGoogleEvento[]
+
   @@map("conta")
 }
 
@@ -632,6 +635,8 @@ model Usuario {
 
   fotosEnviadas FotoCliente[] @relation("FotoClienteEnviadaPor")
 
+  agendaGoogle AgendaGoogle?
+
   @@unique([contaId, email])
   @@index([contaId])
   @@index([email])
@@ -784,6 +789,8 @@ model BloqueioAgenda {
   inicio         DateTime @db.Timestamptz(3)
   fim            DateTime @db.Timestamptz(3)
   motivo         String?
+  /// Veio da Agenda Google (ADR 0030): a sincronização cria e tira.
+  doGoogle       Boolean  @default(false) @map("do_google")
   criadoEm       DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm   DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
@@ -2785,4 +2792,52 @@ model PedidoExclusaoInstagram {
   concluidoEm DateTime? @map("concluido_em") @db.Timestamptz(3)
 
   @@map("pedido_exclusao_instagram")
+}
+
+/// Agenda Google de uma pessoa (ADR 0030): cada um conecta a própria conta, no Perfil.
+model AgendaGoogle {
+  id             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId        String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  usuarioId      String    @unique @map("usuario_id") @db.Uuid
+  /// Token de renovação cifrado com a chave da conta; nunca devolvido.
+  tokenCifrado   String    @map("token_cifrado")
+  /// O calendário que o sistema criou na conta Google; nulo até a primeira sincronização.
+  calendarioId   String?   @map("calendario_id")
+  /// conectado ou desconectado (a pessoa tirou o acesso no Google).
+  status         String    @default("conectado")
+  /// Os compromissos do Google fecham o horário aqui.
+  ocupar         Boolean   @default(false)
+  /// A pessoa liberou a leitura dos períodos ocupados no login.
+  podeOcupar     Boolean   @default(false) @map("pode_ocupar")
+  ocupadoLidoEm  DateTime? @map("ocupado_lido_em") @db.Timestamptz(3)
+  sincronizadaEm DateTime? @map("sincronizada_em") @db.Timestamptz(3)
+  /// Por que a última sincronização não terminou.
+  erro           String?
+  conectadaEm    DateTime  @default(now()) @map("conectada_em") @db.Timestamptz(3)
+
+  conta   Conta                @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  usuario Usuario              @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  eventos AgendaGoogleEvento[]
+
+  @@index([contaId])
+  @@map("agenda_google")
+}
+
+/// O que já foi para o Google: compara com a agenda e envia só o que mudou.
+model AgendaGoogleEvento {
+  id             String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId        String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  agendaGoogleId String   @map("agenda_google_id") @db.Uuid
+  /// O id do agendamento sem os traços.
+  eventoId       String   @map("evento_id")
+  /// O que apareceu no Google da última vez (horário, título e descrição).
+  marca          String
+  fim            DateTime @db.Timestamptz(3)
+
+  conta        Conta        @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  agendaGoogle AgendaGoogle @relation(fields: [agendaGoogleId], references: [id], onDelete: Cascade)
+
+  @@unique([agendaGoogleId, eventoId])
+  @@index([contaId])
+  @@map("agenda_google_evento")
 }

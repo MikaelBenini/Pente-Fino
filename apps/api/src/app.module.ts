@@ -108,6 +108,11 @@ import { BotService } from './bot/bot.service.js';
 import { provedorWhatsApp } from './whatsapp/provedor.js';
 import { WebhooksController } from './whatsapp/webhooks.controller.js';
 import { WebhookInstagramController } from './instagram/webhook-instagram.controller.js';
+import { AgendaGoogleController } from './agenda-google/agenda-google.controller.js';
+import {
+  AgendaGoogleService,
+  provedorAgendaGoogle,
+} from './agenda-google/agenda-google.service.js';
 import { InstagramController } from './instagram/instagram.controller.js';
 import { PostagensInstagramController } from './instagram/postagens.controller.js';
 import { PostagensInstagramService } from './instagram/postagens.service.js';
@@ -241,6 +246,7 @@ export class ComumModule {}
     ConversasController,
     WebhooksController,
     WebhookInstagramController,
+    AgendaGoogleController,
     InstagramController,
     PostagensInstagramController,
     WebhookAsaasController,
@@ -309,6 +315,8 @@ export class ComumModule {}
     { provide: RESPONDER_IA, useValue: responderComIa },
     provedorCobranca,
     provedorWhatsApp,
+    provedorAgendaGoogle,
+    AgendaGoogleService,
     provedorInstagram,
     InstagramService,
     PostagensInstagramService,

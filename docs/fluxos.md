@@ -148,3 +148,12 @@ Equipe do Pente Fino (papéis admin, vendedor e suporte): contas e funil, vendas
 e notas fiscais, chat com clientes e visitantes, saúde do sistema (filas, WhatsApp, backup,
 webhooks recusados), configurações (preços, textos, teste grátis) e acesso de suporte quando a
 barbearia libera.
+
+## Agenda Google
+
+1. Em Perfil, quem atende toca em "Conectar a Agenda Google", entra na conta e libera as permissões.
+2. O Google devolve para `/perfil/google`; a API confere que é a mesma pessoa e guarda o acesso
+   cifrado.
+3. O worker cria o calendário "Pente Fino" e, de minuto em minuto, leva o que mudou.
+4. Se a pessoa ligou "Fechar meu horário aqui", os compromissos dela viram bloqueio na agenda.
+5. Se o Google encerrar o acesso, só ela recebe o aviso para conectar de novo.

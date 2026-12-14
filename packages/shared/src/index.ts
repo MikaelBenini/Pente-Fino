@@ -119,3 +119,4 @@ export * from './instagram.js';
 export * from './regras-instagram.js';
 export * from './postagem-instagram.js';
 export * from './etiquetas.js';
+export * from './agenda-google.js';

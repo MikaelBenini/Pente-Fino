@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-85 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+87 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -17,7 +17,7 @@
 | [Passkey](#passkey) | `passkey` | 13 | sim | Passkey do usuário (entrar com a digital ou o rosto do celular, pedido do dono em 15/11). Só a chave pública fica aqui; o segredo nunca sai do aparelho. |
 | [Profissional](#profissional) | `profissional` | 11 | sim | Barbeiro é cadastro, não coluna: um usuário pode atender em mais de uma unidade. |
 | [HorarioProfissional](#horarioprofissional) | `horario_profissional` | 8 | sim | Expediente semanal. Minutos desde a meia-noite, no fuso da unidade. |
-| [BloqueioAgenda](#bloqueioagenda) | `bloqueio_agenda` | 8 | sim | Almoço, folga, compromisso: tira o horário da agenda. |
+| [BloqueioAgenda](#bloqueioagenda) | `bloqueio_agenda` | 9 | sim | Almoço, folga, compromisso: tira o horário da agenda. |
 | [RegraComissao](#regracomissao) | `regra_comissao` | 9 | sim | Percentual (pontos-base) ou valor fixo, nunca os dois. Vale a partir de vigencia_inicio. |
 | [Servico](#servico) | `servico` | 18 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
 | [PrecoProfissional](#precoprofissional) | `preco_profissional` | 8 | sim | Uma linha por mudança de preço. O preço vigente é a maior vigência até a data. Preço próprio do barbeiro para um serviço (o barbeiro muda no perfil dele). Vale quando marcam com ele e na comanda dele; valor nulo a partir de uma data = volta para o preço da unidade. |
@@ -93,6 +93,8 @@
 | [InstagramPostagem](#instagrampostagem) | `instagram_postagem` | 17 | sim | Postagem no Instagram (ADR 0026, I4): rascunho, agendada, publicando, publicada ou falhou. "Publicar agora" é uma agendada para este minuto. O worker pega a que chegou em `proximaEm`. |
 | [InstagramFoto](#instagramfoto) | `instagram_foto` | 7 | sim | Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg), já na proporção que o Instagram aceita. Sem postagem = enviada e ainda não usada (apagada depois de um dia). |
 | [PedidoExclusaoInstagram](#pedidoexclusaoinstagram) | `pedido_exclusao_instagram` | 6 | não | Pedido de exclusão de dados mandado pela Meta (ADR 0026, I5). Sem conta: vem com o id da pessoa na Meta, apagado quando o pedido termina. O código abre a página de acompanhamento. |
+| [AgendaGoogle](#agendagoogle) | `agenda_google` | 12 | sim | Agenda Google de uma pessoa (ADR 0030): cada um conecta a própria conta, no Perfil. |
+| [AgendaGoogleEvento](#agendagoogleevento) | `agenda_google_evento` | 6 | sim | O que já foi para o Google: compara com a agenda e envia só o que mudou. |
 
 ## Relações
 
@@ -298,6 +300,10 @@ erDiagram
   Unidade ||--o{ InstagramPostagem : "unidade"
   Conta ||--o{ InstagramFoto : "conta"
   InstagramPostagem |o--o{ InstagramFoto : "postagem"
+  Conta ||--o{ AgendaGoogle : "conta"
+  Usuario ||--o{ AgendaGoogle : "usuario"
+  Conta ||--o{ AgendaGoogleEvento : "conta"
+  AgendaGoogle ||--o{ AgendaGoogleEvento : "agendaGoogle"
 ```
 
 ## Campos por entidade
@@ -423,6 +429,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
 | fotosClientes | FotoCliente[] | não | lista de FotoCliente |
+| agendasGoogle | AgendaGoogle[] | não | lista de AgendaGoogle |
+| agendaGoogleEventos | AgendaGoogleEvento[] | não | lista de AgendaGoogleEvento |
 
 ### Unidade
 
@@ -565,6 +573,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | fichasPreenchidas | FichaCliente[] | não | lista de FichaCliente |
 | leiturasFicha | LeituraFicha[] | não | lista de LeituraFicha |
 | fotosEnviadas | FotoCliente[] | não | lista de FotoCliente |
+| agendaGoogle | AgendaGoogle | não | relação com AgendaGoogle |
 
 Restrições: único (contaId, email) · índice (contaId) · índice (email).
 
@@ -702,6 +711,7 @@ Tabela `bloqueio_agenda`. Almoço, folga, compromisso: tira o horário da agenda
 | inicio | DateTime | sim |  |
 | fim | DateTime | sim |  |
 | motivo | String | não |  |
+| doGoogle | Boolean | sim | Veio da Agenda Google (ADR 0030): a sincronização cria e tira.; padrão false; coluna `do_google` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
@@ -2420,6 +2430,47 @@ Tabela `pedido_exclusao_instagram`. Pedido de exclusão de dados mandado pela Me
 | encontrou | Boolean | sim | Havia conversa ou conexão com esse id.; padrão false |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | concluidoEm | DateTime | não | coluna `concluido_em` |
+
+### AgendaGoogle
+
+Tabela `agenda_google`. Agenda Google de uma pessoa (ADR 0030): cada um conecta a própria conta, no Perfil.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| usuarioId | String | sim | único; coluna `usuario_id` |
+| tokenCifrado | String | sim | Token de renovação cifrado com a chave da conta; nunca devolvido.; coluna `token_cifrado` |
+| calendarioId | String | não | O calendário que o sistema criou na conta Google; nulo até a primeira sincronização.; coluna `calendario_id` |
+| status | String | sim | conectado ou desconectado (a pessoa tirou o acesso no Google).; padrão "conectado" |
+| ocupar | Boolean | sim | Os compromissos do Google fecham o horário aqui.; padrão false |
+| podeOcupar | Boolean | sim | A pessoa liberou a leitura dos períodos ocupados no login.; padrão false; coluna `pode_ocupar` |
+| ocupadoLidoEm | DateTime | não | coluna `ocupado_lido_em` |
+| sincronizadaEm | DateTime | não | coluna `sincronizada_em` |
+| erro | String | não | Por que a última sincronização não terminou. |
+| conectadaEm | DateTime | sim | padrão now(); coluna `conectada_em` |
+| conta | Conta | sim | relação com Conta |
+| usuario | Usuario | sim | relação com Usuario |
+| eventos | AgendaGoogleEvento[] | não | lista de AgendaGoogleEvento |
+
+Restrições: índice (contaId).
+
+### AgendaGoogleEvento
+
+Tabela `agenda_google_evento`. O que já foi para o Google: compara com a agenda e envia só o que mudou.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| agendaGoogleId | String | sim | coluna `agenda_google_id` |
+| eventoId | String | sim | O id do agendamento sem os traços.; coluna `evento_id` |
+| marca | String | sim | O que apareceu no Google da última vez (horário, título e descrição). |
+| fim | DateTime | sim |  |
+| conta | Conta | sim | relação com Conta |
+| agendaGoogle | AgendaGoogle | sim | relação com AgendaGoogle |
+
+Restrições: único (agendaGoogleId, eventoId) · índice (contaId).
 
 ## Enums
 

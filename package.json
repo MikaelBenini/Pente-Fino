@@ -23,7 +23,7 @@
     "db:seed": "pnpm --filter @pente-fino/db db:seed",
     "admin:criar": "pnpm --filter @pente-fino/db admin:criar",
     "db:studio": "pnpm --filter @pente-fino/db db:studio",
-    "test:db": "pnpm --filter @pente-fino/db test:db",
+    "test:db": "pnpm --workspace-concurrency=1 --filter @pente-fino/db --filter @pente-fino/worker test:db",
     "test:e2e": "pnpm --filter @pente-fino/api test:e2e",
     "carga": "node scripts/carga.mjs",
     "build": "turbo run build",

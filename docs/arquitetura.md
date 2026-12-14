@@ -62,6 +62,7 @@ flowchart LR
 | `packages/db` | Prisma + PostgreSQL | `schema.prisma`, migrações SQL (com RLS, gatilhos e funções `SECURITY DEFINER` da plataforma), seed de demonstração e a lógica que roda direto no banco (bot, lembretes, avaliação, push, plataforma). |
 | `packages/shared` | TypeScript puro | Esquemas zod (entrada da API e formulários), tipos de resposta e **todas as regras de cálculo**, com teste unitário. Usado pela API, pelo worker e pelo front. Consumido pela versão compilada (`dist`). |
 | `packages/ui` | Componentes React | Botão, campo, diálogo, marcador, abas, tabela editável etc. Tokens de cor em `apps/web/src/app/globals.css`. |
+| `packages/google-agenda` | Provedor da Agenda Google | Interface `ProvedorAgendaGoogle` com o Google de verdade e um falso (testes); único lugar que chama o Google (ADR 0030). |
 | `packages/whatsapp` | Provedor de WhatsApp | Interface `ProvedorWhatsApp` com a Evolution API (produção) e um provedor falso (testes); leitura dos webhooks (`lerWebhookEvolution`). |
 | `apps/video` | Remotion | Vídeos da marca (fora do produto). |
 | `infra/` | Docker Compose, Caddy, scripts | Instalação, deploy, backup, restauração, vigia e diagnóstico. |
@@ -81,6 +82,7 @@ flowchart LR
 
 | Fila | Processador | O que faz |
 | --- | --- | --- |
+| `agenda-google` | `agenda-google.processor.ts` | De minuto em minuto e ao conectar: leva os horários de quem atende para a conta Google dele e traz os períodos ocupados. |
 | `whatsapp-entrada` | `whatsapp.processor.ts` | Cada mensagem recebida, em ordem (uma por vez): o motor do bot responde, agenda e muda o estado da conversa. Também lembretes, pesquisa, oferta da lista de espera e avisos com atraso. |
 | `whatsapp-rotinas` | `whatsapp.processor.ts` | Rotinas que passam por todas as contas (automações, avisos da equipe, cobrança manual). |
 | `whatsapp-saida` | `whatsapp.processor.ts` | Envio pela Evolution API, com intervalo mínimo por número; segura automático de madrugada (22h às 7h). |
@@ -106,6 +108,7 @@ flowchart LR
 
 | Integração | Uso | Onde |
 | --- | --- | --- |
+| Google Calendar API | Horários no calendário de quem atende e períodos ocupados | `packages/google-agenda`, worker, `apps/api/src/agenda-google` |
 | Evolution API (WhatsApp não oficial, QR Code) | Bot, lembretes e avisos; um número por unidade | `packages/whatsapp`, `packages/db/src/bot.ts`, worker |
 | Asaas | Assinatura do sistema, subconta da barbearia e clube online com split, nota fiscal | `apps/api/src/cobranca`, `apps/api/src/clube` |
 | SMTP | E-mails | worker `emails` |

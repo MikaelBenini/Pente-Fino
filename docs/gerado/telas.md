@@ -2,7 +2,7 @@
 
 # Telas
 
-94 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+95 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
@@ -40,7 +40,8 @@
 | `/outro-negocio` | TelaOutroNegocio (`componentes/telas/outro-negocio.tsx`) | `apps/web/src/app/(app)/outro-negocio/page.tsx` |
 | `/pacotes` | TelaPacotes (`componentes/telas/pacotes.tsx`) | `apps/web/src/app/(app)/pacotes/page.tsx` |
 | `/pagina` | TelaMinhaPagina (`componentes/telas/minha-pagina.tsx`) | `apps/web/src/app/(app)/pagina/page.tsx` |
-| `/perfil` | AssistenteEquipe (`componentes/assistente-equipe.tsx`) | `apps/web/src/app/(app)/perfil/page.tsx` |
+| `/perfil` | AgendaGoogle (`componentes/agenda-google.tsx`) | `apps/web/src/app/(app)/perfil/page.tsx` |
+| `/perfil/google` | RetornoAgendaGoogle (`componentes/telas/agenda-google-retorno.tsx`) | `apps/web/src/app/(app)/perfil/google/page.tsx` |
 | `/produtos` | TelaProdutos (`componentes/telas/produtos.tsx`) | `apps/web/src/app/(app)/produtos/page.tsx` |
 | `/rede` | na própria página | `apps/web/src/app/(app)/rede/page.tsx` |
 | `/relatorio` | na própria página | `apps/web/src/app/(app)/relatorio/page.tsx` |

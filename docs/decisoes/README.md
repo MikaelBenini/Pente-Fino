@@ -33,3 +33,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0027 | [Assistente do painel: pergunta e mudança com confirmação](0027-assistente-do-painel.md) | Aceita | 2026-12-12 |
 | 0028 | [Etiquetas de cliente: a quem o bot responde e fluxo por etiqueta](0028-etiquetas-de-cliente.md) | Aceita | 2026-12-13 |
 | 0029 | [Privacidade das conversas: contato pessoal, prazo de guarda e cadastro de quem escreve](0029-privacidade-das-conversas.md) | Aceita | 2026-12-13 |
+| 0030 | [Agenda Google: os horários no celular e os compromissos que fecham a agenda](0030-agenda-google.md) | Aceita | 2026-12-13 |

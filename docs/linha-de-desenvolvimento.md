@@ -1217,6 +1217,6 @@ O trabalho depois do lançamento, para o sistema seguir estável e crescer.
 - [ ] Estoque completo: baixa do produto gasto no serviço, estoque mínimo, fornecedores e compras
 - [ ] Fidelidade: pontos ou cashback por visita, resgate na comanda
 - [ ] Sinal por Pix no agendamento pelo link e pelo bot, para horários disputados — **para o futuro** (2026-11-08: sem necessidade agora)
-- [ ] Google Agenda: espelhar a agenda do profissional
+- [x] Google Agenda: espelhar a agenda do profissional (pedido do dono em 2026-12-13; ADR 0030; feito: Perfil → Agenda Google, cada pessoa com a sua conta; calendário próprio do sistema com os próximos 60 dias e, se ligar, os compromissos do Google fecham a agenda daqui. `packages/google-agenda`, rotina de minuto em minuto no worker. Aparece quando o dono puser as chaves do Google Cloud no servidor)
 - [ ] Importação do histórico da planilha (comandas antigas), com conferência — antes, definir com o dono o modelo da planilha (colunas e formato)
 - [ ] Revisar os preços a cada 6 meses com a tabela de mercado do documento principal

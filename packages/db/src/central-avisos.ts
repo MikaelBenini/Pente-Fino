@@ -80,6 +80,17 @@ export async function gravarAviso(
   aviso: AvisoNovo,
 ): Promise<TrabalhoNotificacao[]> {
   const ids = destinatariosDoAviso(aviso.tipo, await pessoasDaUnidade(tx, unidadeId));
+  return gravarAvisoPara(tx, contaId, unidadeId, ids, aviso);
+}
+
+/** O aviso para pessoas certas, sem passar pela regra de quem recebe. */
+async function gravarAvisoPara(
+  tx: Tx,
+  contaId: string,
+  unidadeId: string,
+  ids: string[],
+  aviso: AvisoNovo,
+): Promise<TrabalhoNotificacao[]> {
   if (ids.length === 0) return [];
   const criados = await tx.aviso.createManyAndReturn({
     data: ids.map((usuarioId) => ({
@@ -118,6 +129,30 @@ export async function gravarAviso(
       url: linkDoAviso({ ...aviso, unidadeId }) ?? '/avisos',
       etiqueta: `aviso-${c.id}`,
     }));
+}
+
+/** Agenda Google (ADR 0030): marca a conexão como caída e avisa só quem conectou. */
+export async function avisarAgendaGoogleCaiu(
+  tx: Tx,
+  contaId: string,
+  conexaoId: string,
+): Promise<TrabalhoNotificacao[]> {
+  const c = await tx.agendaGoogle.findUnique({ where: { id: conexaoId } });
+  if (!c || c.status !== 'conectado') return [];
+  await tx.agendaGoogle.update({ where: { id: c.id }, data: { status: 'desconectado' } });
+  const p = await tx.profissional.findFirst({
+    where: { usuarioId: c.usuarioId, ativo: true },
+    select: { unidadeId: true },
+  });
+  if (!p) return [];
+  return gravarAvisoPara(tx, contaId, p.unidadeId, [c.usuarioId], {
+    tipo: 'agenda_google_caiu',
+    titulo: 'Agenda Google desconectada',
+    texto:
+      'O Google encerrou o acesso e os horários pararam de ir para lá. Conecte de novo no Perfil.',
+    link: '/perfil',
+    chave: `agenda_google_caiu:${c.id}:${c.conectadaEm.toISOString()}`,
+  });
 }
 
 /** Contas para a rotina dos avisos (a lista sai sem entrar em nenhuma conta). */
