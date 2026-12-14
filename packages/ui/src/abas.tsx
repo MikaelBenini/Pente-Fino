@@ -59,6 +59,11 @@ export function Abas({
               aria-selected={ativa}
               aria-controls={`${base}-painel-${a.id}`}
               tabIndex={ativa ? 0 : -1}
+              // Já no aperto do mouse: sair de um campo com erro mostra o aviso, a tela desce e o
+              // clique (que só conta ao soltar) se perdia.
+              onMouseDown={(e) => {
+                if (e.button === 0) onTrocar(a.id);
+              }}
               onClick={() => onTrocar(a.id)}
               className={cn(
                 '-mb-px min-h-11 shrink-0 border-b-2 px-4 font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foco',
