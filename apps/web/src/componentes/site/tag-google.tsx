@@ -2,6 +2,7 @@
 
 import Script from 'next/script';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { lugarDoBotao } from './medicao-visita';
 import { capturarOrigem, promoverOrigem } from '@/lib/origem';
 
 /** Contêiner do Google Tag Manager (Google Ads). Público: aparece no HTML de qualquer forma. */
@@ -58,16 +59,7 @@ export function TagGoogle() {
       if (!a) return;
       const href = a.getAttribute('href') ?? '';
       if (!href.startsWith('/cadastro')) return;
-      const secao = a.closest('section');
-      const posicao = a.closest('header')
-        ? 'topo'
-        : a.closest('footer')
-          ? 'rodape'
-          : ((a as HTMLElement).dataset.posicao ??
-            secao?.getAttribute('aria-labelledby') ??
-            secao?.id ??
-            'pagina');
-      eventoGoogle('click_cta', { posicao, destino: href.split('?')[0] });
+      eventoGoogle('click_cta', { posicao: lugarDoBotao(a), destino: href.split('?')[0] });
     };
     document.addEventListener('click', aoClicar, true);
     return () => document.removeEventListener('click', aoClicar, true);

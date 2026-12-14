@@ -11,6 +11,8 @@
 // sendBeacon: o navegador do Instagram fecha sem esperar, e o lote de 5 s se perdia (07/12/2026).
 import {
   alvoDoClique,
+  CHEGADA_DIRETA,
+  CHEGADA_SEM_BOTAO,
   MARCAS_ROLAGEM,
   MARCAS_TEMPO,
   origemCurta,
@@ -24,6 +26,7 @@ import { useEffect, useRef } from 'react';
 const SESSAO_ID = 'pf-visita';
 const SESSAO_ORIGEM = 'pf-visita-origem';
 const SESSAO_NOVA = 'pf-visita-nova';
+const SESSAO_CHEGADA = 'pf-visita-chegada';
 const JA_VEIO = 'pf-ja-veio';
 
 declare global {
@@ -78,6 +81,29 @@ function dadosDaVisita(): Omit<LoteVisita, 'eventos'> {
 /** O caminho como o servidor aceita (letras, números, -, _ e /), sem o resto do endereço. */
 const caminho = (p: string) => (p.replace(/[^\w\-/]/g, '-') || '/').slice(0, 120);
 
+/** Onde fica o botão: a marca `data-posicao`, o topo, o rodapé ou a seção da página. */
+export function lugarDoBotao(el: Element): string {
+  const marcado = el.closest<HTMLElement>('[data-posicao]')?.dataset.posicao;
+  if (marcado) return marcado;
+  if (el.closest('header')) return 'topo';
+  if (el.closest('footer')) return 'rodape';
+  const secao = el.closest('section');
+  return secao?.getAttribute('aria-labelledby') || secao?.id || 'pagina';
+}
+
+/** De onde a pessoa veio para o cadastro: o botão clicado, o site (sem o botão) ou direto. */
+function chegadaAoCadastro(): string {
+  const botao = lerSessao(SESSAO_CHEGADA);
+  if (botao) return botao;
+  try {
+    if (document.referrer && new URL(document.referrer).origin === location.origin)
+      return CHEGADA_SEM_BOTAO;
+  } catch {
+    // Endereço estranho: conta como direto.
+  }
+  return CHEGADA_DIRETA;
+}
+
 /** Manda o lote: sendBeacon quando a página está saindo (sobrevive ao fechar); fetch no resto. */
 function mandar(lote: LoteVisita, saindo: boolean) {
   const corpo = JSON.stringify(lote);
@@ -108,7 +134,17 @@ export function medirCadastro(etapa: EtapaCadastro) {
     if (lerSessao(chave)) return;
     gravarSessao(chave, '1');
     mandar(
-      { ...dadosDaVisita(), eventos: [{ tipo: 'cadastro', pagina: '/cadastro', valor: etapa }] },
+      {
+        ...dadosDaVisita(),
+        eventos: [
+          {
+            tipo: 'cadastro',
+            pagina: '/cadastro',
+            valor: etapa,
+            ...(etapa === 'abriu' ? { de: chegadaAoCadastro() } : {}),
+          },
+        ],
+      },
       false,
     );
   } catch {
@@ -149,6 +185,11 @@ export function MedicaoVisita() {
       if (!el) return;
       const alvo = alvoDoClique(el.getAttribute('href'), (el as HTMLElement).dataset.medir);
       if (!alvo) return;
+      if (alvo === 'cadastro')
+        gravarSessao(
+          SESSAO_CHEGADA,
+          `${lugarDoBotao(el).replace(/[^\w-]/g, '-')} ${caminho(location.pathname)}`.slice(0, 120),
+        );
       fila.current.push({ tipo: 'clique', pagina: caminho(location.pathname), valor: alvo });
       agendar.current();
     };
@@ -217,7 +258,20 @@ export function MedicaoVisita() {
           agendar.current();
         }
     }, 1000);
+    // Os preços na tela de verdade: um terço da altura da janela dentro do bloco, sem clique.
+    const precos = document.querySelectorAll('[data-medir-vista="planos"]');
+    const olho = new IntersectionObserver(
+      (vistos) => {
+        if (!vistos.some((x) => x.isIntersecting)) return;
+        olho.disconnect();
+        fila.current.push({ tipo: 'vista', pagina, valor: 'planos' });
+        agendar.current();
+      },
+      { rootMargin: '0px 0px -33% 0px' },
+    );
+    precos.forEach((p) => olho.observe(p));
     return () => {
+      olho.disconnect();
       clearTimeout(inicio);
       clearInterval(relogio);
       window.removeEventListener('scroll', aoRolarComCalma);

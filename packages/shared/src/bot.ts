@@ -436,7 +436,7 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
       {
         id: 'agendar',
         rotulo: 'Agendar horário',
-        resposta: 'Para agendar, escolha o serviço, [[o profissional]] e o horário por aqui:',
+        resposta: 'Para agendar, escolha o serviço e o horário por aqui:',
         acao: 'agendar',
         submenu: null,
       },
@@ -504,7 +504,7 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
         'horário livre',
         'encaixe',
       ],
-      resposta: 'Para agendar, escolha o serviço, [[o profissional]] e o horário por aqui:',
+      resposta: 'Para agendar, escolha o serviço e o horário por aqui:',
       acao: 'agendar',
     },
     {

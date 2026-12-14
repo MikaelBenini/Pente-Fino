@@ -3,6 +3,7 @@ import {
   alvoDoClique,
   loteVisitaSchema,
   origemCurta,
+  rotuloDaChegada,
   resumirVisitas,
   visitasPorDia,
   type VisitaResumida,
@@ -54,12 +55,38 @@ describe('resumirVisitas', () => {
     ]);
     expect(r.cadastro).toEqual({ abriu: 3, comecou: 2, tentou: 2, concluiu: 1 });
     expect(r.funil.slice(3).map((e) => [e.etapa, e.visitas])).toEqual([
-      ['Viu os planos', 3],
+      ['Viu os planos', 0], // ir ao cadastro não é ver os planos (14/12/2026)
       ['Foi ao cadastro', 3],
       ['Começou a preencher', 2],
       ['Tentou criar a conta', 2],
       ['Criou a conta', 1],
     ]);
+  });
+
+  it('viu os planos: só quem teve os preços na tela ou abriu a página de planos', () => {
+    const r = resumirVisitas([
+      v({ viuPlanos: true }),
+      v({ viuPlanos: true, cliques: ['planos'] }),
+      v({ cliques: ['planos'] }),
+      v({ cliques: ['cadastro'], cadastro: ['abriu'] }),
+    ]);
+    expect(r.funil.find((e) => e.etapa === 'Viu os planos')!.visitas).toBe(3);
+  });
+
+  it('chegadas ao cadastro por botão, da maior para a menor', () => {
+    const r = resumirVisitas([
+      v({ cadastro: ['abriu'], chegada: 'topo /' }),
+      v({ cadastro: ['abriu'], chegada: 'direto' }),
+      v({ cadastro: ['abriu'], chegada: 'direto' }),
+      v({ chegada: null }),
+    ]);
+    expect(r.chegadas).toEqual([
+      { de: 'direto', visitas: 2 },
+      { de: 'topo /', visitas: 1 },
+    ]);
+    expect(rotuloDaChegada('direto')).toBe('Direto, sem passar pelo site');
+    expect(rotuloDaChegada('topo /')).toBe('Topo do site, na página inicial');
+    expect(rotuloDaChegada('faixa-oferta /planos')).toBe('Faixa da oferta, em /planos');
   });
 
   it('sem visitas, tudo zero', () => {

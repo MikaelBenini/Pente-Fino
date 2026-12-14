@@ -149,6 +149,7 @@ export function PaginaDeRamo({ pagina: p }: { pagina: PaginaRamo }) {
 
       <section
         id="planos"
+        data-medir-vista="planos"
         aria-labelledby="titulo-planos"
         className="scroll-mt-20 border-y border-borda bg-superficie/40"
       >

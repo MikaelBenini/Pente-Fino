@@ -102,11 +102,11 @@ describe('marcadores em objetos (menu e mensagens do bot)', () => {
 describe('bot pronto no vocabulário do segmento', () => {
   it('barbearia continua com o texto de sempre; estética fala de esteticista e clínica', () => {
     expect(MENU_BOT_PADRAO.menu.opcoes[0]!.resposta).toBe(
-      'Para agendar, escolha o serviço, o barbeiro e o horário por aqui:',
+      'Para agendar, escolha o serviço e o horário por aqui:',
     );
     const e = vocabulario('estetica');
     expect(menuBotPadrao(e).menu.opcoes[0]!.resposta).toBe(
-      'Para agendar, escolha o serviço, a esteticista e o horário por aqui:',
+      'Para agendar, escolha o serviço e o horário por aqui:',
     );
     expect(mensagensBotPadrao(e).pesquisa_barbearia).toContain('para a clínica (ambiente');
     expect(sobreMensagemBot(e).pesquisa_barbearia.nome).toBe('Pesquisa: nota da clínica');

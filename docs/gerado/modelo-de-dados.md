@@ -74,7 +74,7 @@
 | [ExecucaoLimpeza](#execucaolimpeza) | `execucao_limpeza` | 7 | não | Execuções da rotina diária de limpeza (Etapa 15.4): quanto saiu de cada tipo. Fora do RLS das barbearias (não pertence a uma conta); o worker grava e a administração lê. |
 | [FotoSite](#fotosite) | `foto_site` | 7 | sim | Foto do site da barbearia (seção 7, lote 7c). O arquivo fica no disco do servidor (FOTOS_DIR/<id>-640.webp e -1600.webp, já sem os dados da câmera); aqui, de quem é e o tamanho. |
 | [EnderecoAntigo](#enderecoantigo) | `endereco_antigo` | 6 | sim | Endereço que a unidade deixou de usar (lote 7d): o link de agendamento (/b/<slug>) ou o site (/s/<slug>). Quem chega pelo antigo é levado ao atual; nada impresso ou divulgado quebra. |
-| [EventoVisitaSite](#eventovisitasite) | `evento_visita_site` | 8 | não | O que o visitante faz na página de vendas (pedido do dono em 13/11): um evento anônimo por entrada, marca de rolagem ou clique. Sem dado pessoal; tabela só da administração. |
+| [EventoVisitaSite](#eventovisitasite) | `evento_visita_site` | 9 | não | O que o visitante faz na página de vendas (pedido do dono em 13/11): um evento anônimo por entrada, marca de rolagem ou clique. Sem dado pessoal; tabela só da administração. |
 | [DepoimentoSite](#depoimentosite) | `depoimento_site` | 11 | não | Depoimentos da página de vendas (pedido do dono em 14/11). Tabela só da administração. |
 | [Indicador](#indicador) | `indicador` | 11 | sim | Indique e ganhe (pedido do dono em 14/11): quem indica, cliente ou não. Tabela só da administração; o painel do indicador abre pelo link secreto (só o hash fica aqui). |
 | [ComissaoIndicacao](#comissaoindicacao) | `comissao_indicacao` | 11 | sim | Uma comissão por fatura paga da indicada (o gatilho da migração "indique_e_ganhe" cria). |
@@ -2043,9 +2043,10 @@ Tabela `evento_visita_site`. O que o visitante faz na página de vendas (pedido 
 | visitaId | String | sim | coluna `visita_id` |
 | novo | Boolean | não | true = primeira visita neste navegador; null = sem aceite de cookies. |
 | origem | String | não | utm_source, "google ads" ou o domínio de origem; null = direto. |
-| tipo | String | sim | "entrada", "rolagem" ou "clique". |
+| tipo | String | sim | "entrada", "rolagem", "tempo", "clique", "vista" ou "cadastro". |
 | pagina | String | sim |  |
 | valor | String | não | Rolagem: 25, 50, 75 ou 100; clique: o alvo (planos, cadastro, whatsapp, video, chat). |
+| de | String | não | Na etapa "abriu" do cadastro: o botão e a página de onde a pessoa veio ("topo /planos"). |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 
 Restrições: índice (criadoEm) · índice (visitaId).

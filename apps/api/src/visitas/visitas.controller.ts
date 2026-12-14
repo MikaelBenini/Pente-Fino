@@ -40,6 +40,7 @@ export class VisitasService {
         tipo: e.tipo,
         pagina: e.pagina,
         valor: 'valor' in e ? String(e.valor) : null,
+        de: 'de' in e ? (e.de ?? null) : null,
       })),
     });
   }
@@ -60,6 +61,8 @@ export class VisitasService {
         ficou: number | null;
         cliques: string[] | null;
         cadastro: string[] | null;
+        viu_planos: boolean | null;
+        chegada: string | null;
       }[]
     >`
       SELECT min(criado_em) AS inicio,
@@ -68,7 +71,9 @@ export class VisitasService {
              max(CASE WHEN tipo = 'rolagem' THEN valor::int END) AS rolou,
              max(CASE WHEN tipo = 'tempo' THEN valor::int END) AS ficou,
              array_agg(DISTINCT valor) FILTER (WHERE tipo = 'clique') AS cliques,
-             array_agg(DISTINCT valor) FILTER (WHERE tipo = 'cadastro') AS cadastro
+             array_agg(DISTINCT valor) FILTER (WHERE tipo = 'cadastro') AS cadastro,
+             bool_or(valor = 'planos' AND tipo = 'vista') AS viu_planos,
+             max(de) AS chegada
         FROM evento_visita_site
        WHERE criado_em >= ${desde}
        GROUP BY visita_id`;
@@ -80,6 +85,8 @@ export class VisitasService {
       ficou: l.ficou ?? 0,
       cliques: l.cliques ?? [],
       cadastro: l.cadastro ?? [],
+      viuPlanos: l.viu_planos ?? false,
+      chegada: l.chegada,
     }));
     const inicioHoje = instanteLocal(hoje, 0).getTime();
     return {
@@ -100,7 +107,7 @@ export class VisitasPublicoController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary:
-      'Eventos anônimos da visita à página de vendas (entrada, rolagem, tempo, clique, cadastro)',
+      'Eventos anônimos da visita à página de vendas (entrada, rolagem, tempo, clique, vista, cadastro)',
   })
   registrar(@Corpo(loteVisitaSchema) d: LoteVisita): Promise<void> {
     return this.visitas.registrar(d);

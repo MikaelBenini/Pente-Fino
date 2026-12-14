@@ -2373,11 +2373,13 @@ model EventoVisitaSite {
   novo     Boolean?
   /// utm_source, "google ads" ou o domínio de origem; null = direto.
   origem   String?
-  /// "entrada", "rolagem" ou "clique".
+  /// "entrada", "rolagem", "tempo", "clique", "vista" ou "cadastro".
   tipo     String
   pagina   String
   /// Rolagem: 25, 50, 75 ou 100; clique: o alvo (planos, cadastro, whatsapp, video, chat).
   valor    String?
+  /// Na etapa "abriu" do cadastro: o botão e a página de onde a pessoa veio ("topo /planos").
+  de       String?
   criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
 
   @@index([criadoEm])
