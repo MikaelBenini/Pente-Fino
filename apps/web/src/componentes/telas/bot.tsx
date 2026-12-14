@@ -2003,13 +2003,31 @@ export function PassosParaConectar() {
   );
 }
 
+/** O risco vem antes do QR Code: há relatos de bloqueio só de ler (dono, 14/12/2026; ADR 0006). */
+function RiscoDoNumero() {
+  return (
+    <Aviso tom="aviso">
+      <p className="font-semibold">Antes de conectar: o WhatsApp pode bloquear o número.</p>
+      <p className="mt-1">
+        A conexão é por QR Code, não pela API oficial, e o WhatsApp não autoriza esse tipo de
+        conexão. O Pente Fino toma cuidados que diminuem o risco, mas não acabam com ele.
+      </p>
+      <ul className="mt-1 list-disc pl-5">
+        <li>Não conecte um número que você não pode perder, nem conta com selo verificado.</li>
+        <li>Chip recém-comprado corre mais risco: use um número que já tenha algum uso.</li>
+        <li>Antes, faça o backup das conversas no celular.</li>
+      </ul>
+    </Aviso>
+  );
+}
+
 function Conexao({ e }: { e: EstadoBot }) {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <p className="text-tinta-suave">
         Cada unidade usa um número de WhatsApp próprio, conectado por QR Code como o WhatsApp Web.
-        Sem custo por mensagem e sem aprovação da Meta. O melhor é um número só da unidade; se for o
-        seu pessoal, escolha abaixo a quem o bot responde.
+        Sem custo por mensagem. O melhor é um número só da unidade; se for o seu pessoal, escolha
+        abaixo a quem o bot responde.
       </p>
       <ul className="animar-escalonado flex flex-col gap-3">
         {e.unidades.map((u) => (
@@ -2017,8 +2035,8 @@ function Conexao({ e }: { e: EstadoBot }) {
         ))}
       </ul>
       <Aviso tom="info">
-        Para não arriscar o número, o bot só responde quem escreveu, espaça as mensagens e nunca
-        manda nada em massa.
+        Para diminuir o risco de bloqueio, o bot espaça as mensagens, respeita um limite por dia e
+        nunca manda nada em massa.
       </Aviso>
       {e.unidades.some((u) => u.instagram) && (
         <p className="text-tinta-suave">
@@ -2225,6 +2243,8 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
 
       {conectado && c.protecao && <ProtecaoDoNumeroBloco p={c.protecao} unidadeId={u.id} />}
 
+      {!conectado && podeEditar && <RiscoDoNumero />}
+
       {c.status === 'aguardando_qr' && aberta && (
         <div className="flex flex-col items-start gap-4 sm:flex-row">
           <div className="grid size-56 shrink-0 place-items-center rounded-md border border-borda bg-white p-2">
@@ -2251,8 +2271,8 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
               avisa quando conectar.
             </p>
             <p className="text-sm text-tinta-suave">
-              Use um chip só para o bot. Número novo começa com poucas mensagens automáticas por dia
-              e vai subindo em duas semanas: é assim que o WhatsApp confia no número.
+              Número que acabou de conectar começa com poucas mensagens automáticas por dia e vai
+              subindo em duas semanas, para diminuir o risco de bloqueio.
             </p>
             {c.teste && (
               <Ficha tom="aviso">WhatsApp de teste: este QR Code não conecta de verdade</Ficha>

@@ -115,6 +115,27 @@ const SECOES: readonly SecaoLegal[] = [
     ),
   },
   {
+    id: 'whatsapp',
+    titulo: 'WhatsApp conectado por QR Code',
+    conteudo: (
+      <ul>
+        <li>
+          O bot e os avisos usam o número que você conecta por QR Code. Essa conexão não é a API
+          oficial do WhatsApp, e o WhatsApp não a autoriza: ele pode restringir ou bloquear o
+          número, por um tempo ou de vez, mesmo sem uso indevido.
+        </li>
+        <li>
+          O Pente Fino limita e espaça as mensagens automáticas para diminuir esse risco, mas não
+          garante que o bloqueio não aconteça nem consegue desfazê-lo: a decisão é do WhatsApp.
+        </li>
+        <li>
+          Você escolhe qual número conectar e pode desconectar quando quiser. Não conecte um número
+          que não pode perder.
+        </li>
+      </ul>
+    ),
+  },
+  {
     id: 'dados-dos-clientes',
     titulo: 'Dados dos clientes da barbearia',
     conteudo: (

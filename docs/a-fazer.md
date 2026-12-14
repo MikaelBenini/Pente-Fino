@@ -31,6 +31,11 @@ e Resumo do dia ficam como estão.
 - [ ] Bot → Conexão: ligar a etiqueta "cliente" e ver as pessoas em Clientes em até um minuto (#381)
 - [ ] Assistente do painel com pedidos de verdade, anotando o que ele entender errado (#383)
 
+## WhatsApp: risco de bloqueio (dono, 14/12/2026)
+
+- [x] Aviso antes do QR Code, na Ajuda e nos termos
+- [ ] **API oficial como opção:** proposta em [plano-whatsapp-oficial.md](plano-whatsapp-oficial.md), espera a aprovação do dono
+
 ## Agendamento (auditoria de 06/12/2026)
 
 - [ ] **Reserva pela capacidade da unidade** (sala, cadeira ou equipamento), com a recepção definindo quem atende depois: proposta em [ADR 0023](decisoes/0023-reserva-por-capacidade.md), espera a aprovação do dono antes de começar

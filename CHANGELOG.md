@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
+- **Aviso do risco antes de conectar o WhatsApp:** a tela de conexão, a Ajuda e os termos dizem que o WhatsApp pode bloquear um número conectado por QR Code e qual número não conectar. Na Ajuda, o que fazer se o número for bloqueado.
 - **Cancelar a assinatura sem falar com ninguém:** em Configurações → Assinatura, em "Plano e alterações". Vale só para aquele negócio: a cobrança para na hora, você usa tudo até o fim do período pago e pode desfazer até lá, com o mesmo preço. Depois, o sistema fica só para consulta e os dados ficam guardados por 90 dias. Quem volta é só assinar de novo. O dono recebe a confirmação por e-mail.
 - **Excluir serviço:** em Serviços, abra o serviço e toque em "Excluir serviço". Ele sai da lista, da agenda, do bot e do site, e o nome fica livre. Horários já marcados, histórico e relatórios continuam. Se estiver no clube, num pacote à venda ou com sessões já pagas por clientes, o sistema avisa o que resolver antes.
 - **A Agenda Google agora vale nos dois sentidos:** mover um horário no Google remarca no sistema, e apagar cancela, em até 3 minutos, com o aviso de sempre ao cliente. Se o novo horário estiver ocupado ou fora do expediente, o evento volta ao lugar e quem mexeu recebe o motivo. Apagar mais de 5 de uma vez não cancela nada.
