@@ -138,12 +138,16 @@ export async function prazosDaCopia(
         id: true,
         conversasDias: true,
         botEtiquetaId: true,
-        botConexao: { select: { instancia: true } },
+        botConexao: { select: { instancia: true, provedor: true } },
       },
     }),
   );
   return unidades.map((u) => ({
-    instancia: u.botConexao?.instancia ?? instanciaDaUnidade(u.id),
+    // Na API oficial, o que houver de cópia na Evolution é de antes, com o nome da unidade.
+    instancia:
+      u.botConexao && u.botConexao.provedor !== 'oficial'
+        ? u.botConexao.instancia
+        : instanciaDaUnidade(u.id),
     horas: horasDaCopia(u.conversasDias, u.botEtiquetaId !== null),
   }));
 }

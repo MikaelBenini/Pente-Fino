@@ -28,6 +28,8 @@ export interface NumeroOficial {
   telefoneId: string;
   /** Só dígitos. */
   numero: string;
+  /** Continua no aplicativo WhatsApp Business do celular (coexistência). */
+  noCelular: boolean;
 }
 export interface AplicativoWhatsapp {
   id: string;
@@ -89,7 +91,13 @@ const enviada = z.object({ messages: z.array(z.object({ id: z.string().min(1) })
 const comId = z.object({ id: z.string().min(1) });
 const comToken = z.object({ access_token: z.string().min(1) });
 const numerosDaConta = z.object({
-  data: z.array(z.object({ id: z.string().min(1), display_phone_number: z.string().min(1) })),
+  data: z.array(
+    z.object({
+      id: z.string().min(1),
+      display_phone_number: z.string().min(1),
+      is_on_biz_app: z.boolean().optional(),
+    }),
+  ),
 });
 const modelosDaConta = z.object({
   data: z.array(
@@ -196,12 +204,16 @@ export class WhatsappOficialMeta implements WhatsappOficial {
 
   async numeros(wabaId: string, token: string): Promise<NumeroOficial[]> {
     const r = numerosDaConta.safeParse(
-      await this.pedir(`${so(wabaId)}/phone_numbers?fields=id,display_phone_number`, token),
+      await this.pedir(
+        `${so(wabaId)}/phone_numbers?fields=id,display_phone_number,is_on_biz_app`,
+        token,
+      ),
     );
     if (!r.success) throw new ErroWhatsappOficial('outro');
     return r.data.data.map((n) => ({
       telefoneId: n.id,
       numero: n.display_phone_number.replace(/\D/g, ''),
+      noCelular: n.is_on_biz_app === true,
     }));
   }
 
@@ -423,7 +435,7 @@ export class WhatsappOficialFalso implements WhatsappOficial {
   }
   async numeros(_wabaId: string, token: string): Promise<NumeroOficial[]> {
     const numero = token.replace('token-', '');
-    return [{ telefoneId: `9${numero}`, numero }];
+    return [{ telefoneId: `9${numero}`, numero, noCelular: true }];
   }
   async assinarWebhook(wabaId: string): Promise<void> {
     this.assinados.add(wabaId);

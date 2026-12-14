@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   apagarConversaDoContato,
+  janelaOficialAberta,
+  TEXTO_FORA_DAS_24H,
   json,
   NOME_PADRAO_CLIENTE,
   mensagensDoBot,

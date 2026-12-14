@@ -1,0 +1,380 @@
+'use client';
+
+// WhatsApp pela API oficial da Meta (ADR 0038): a escolha ao lado do QR Code, a janela da Meta e,
+// depois de ligado, o gasto do mês e os modelos.
+import {
+  formatarMoeda,
+  NOME_SITUACAO_MODELO,
+  RESPOSTAS_GRATIS_MES,
+  TARIFA_META_BR,
+  type ConexaoBot,
+  type ConexaoOficial,
+  type JanelaDaMeta,
+  type TipoConexaoWhatsapp,
+} from '@pente-fino/shared';
+import { Botao } from '@pente-fino/ui';
+import { useMutation } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { api, ErroApi } from '@/lib/api';
+import { Aviso } from '../aviso';
+import { Ficha } from '../pagina';
+
+const GERENCIADOR = 'https://business.facebook.com/wa/manage/home/';
+/** A tarifa tem mais casas que o centavo; na tela, arredonda. */
+const tarifa = (t: number) => formatarMoeda(Math.round(t / 100));
+
+const JEITOS: { v: TipoConexaoWhatsapp; t: string; d: string }[] = [
+  {
+    v: 'qr',
+    t: 'QR Code',
+    d: 'Sem custo por mensagem. O WhatsApp não autoriza este tipo de conexão e pode bloquear o número.',
+  },
+  {
+    v: 'oficial',
+    t: 'API oficial da Meta',
+    d: 'Conexão autorizada, com botões e listas para o cliente tocar. A Meta cobra por mensagem, no seu cartão.',
+  },
+];
+
+export function ComoConectar({
+  nome,
+  valor,
+  onTrocar,
+}: {
+  nome: string;
+  valor: TipoConexaoWhatsapp;
+  onTrocar: (v: TipoConexaoWhatsapp) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 font-semibold">Como conectar</legend>
+      {JEITOS.map((j) => (
+        <label key={j.v} className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input
+            type="radio"
+            name={nome}
+            checked={valor === j.v}
+            onChange={() => onTrocar(j.v)}
+            className="mt-1 size-5 shrink-0 accent-[var(--modulo)]"
+          />
+          <span>
+            <span className="font-medium">{j.t}</span>
+            <span className="block text-sm text-tinta-suave">{j.d}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+interface Facebook {
+  init(d: { appId: string; version: string; xfbml: boolean }): void;
+  login(
+    retorno: (r: { authResponse?: { code?: string } | null }) => void,
+    d: Record<string, unknown>,
+  ): void;
+}
+const facebook = () => (window as unknown as { FB?: Facebook }).FB;
+
+/** O programa da Meta só carrega quando o dono escolhe esta opção. */
+function carregarFacebook(j: JanelaDaMeta): Promise<void> {
+  const iniciar = () => facebook()!.init({ appId: j.appId, version: j.versao, xfbml: false });
+  if (facebook()) {
+    iniciar();
+    return Promise.resolve();
+  }
+  return new Promise((ok, falhou) => {
+    const s = document.createElement('script');
+    s.src = 'https://connect.facebook.net/pt_BR/sdk.js';
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.onload = () => {
+      if (!facebook()) return falhou(new Error('sem FB'));
+      iniciar();
+      ok();
+    };
+    s.onerror = () => {
+      s.remove();
+      falhou(new Error('bloqueado'));
+    };
+    document.head.append(s);
+  });
+}
+
+interface Escolhido {
+  wabaId: string;
+  telefoneId?: string;
+}
+
+/** O que a janela da Meta conta enquanto está aberta. Null = não é dela. */
+export function lerAvisoDaJanela(
+  origem: string,
+  dados: unknown,
+): { escolhido: Escolhido } | { erro: string } | null {
+  let dominio: string;
+  try {
+    const u = new URL(origem);
+    if (u.protocol !== 'https:') return null;
+    dominio = u.hostname;
+  } catch {
+    return null;
+  }
+  if (dominio !== 'facebook.com' && !dominio.endsWith('.facebook.com')) return null;
+  let d: { type?: unknown; event?: unknown; data?: Record<string, unknown> } | null;
+  try {
+    d = typeof dados === 'string' ? JSON.parse(dados) : (dados as typeof d);
+  } catch {
+    return null;
+  }
+  if (d?.type !== 'WA_EMBEDDED_SIGNUP') return null;
+  const texto = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+  const wabaId = texto(d.data?.waba_id);
+  if (wabaId) {
+    const telefoneId = texto(d.data?.phone_number_id);
+    return { escolhido: { wabaId, ...(telefoneId ? { telefoneId } : {}) } };
+  }
+  if (d.event === 'CANCEL' && d.data?.error_message)
+    return { erro: `A Meta parou no meio: ${texto(d.data.error_message)}` };
+  return null;
+}
+
+export function ApiOficial({
+  unidadeId,
+  janela,
+  onConectar,
+}: {
+  unidadeId: string;
+  janela: JanelaDaMeta;
+  onConectar: (c: ConexaoBot) => void;
+}) {
+  const [pronto, setPronto] = useState(janela.teste);
+  const [esperando, setEsperando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const escolhido = useRef<Escolhido | null>(null);
+  const codigo = useRef<string | null>(null);
+  const erroDaMeta = useRef<string | null>(null);
+
+  const conectar = useMutation<ConexaoBot, Error, { codigo: string } & Escolhido>({
+    mutationFn: (corpo) =>
+      api<ConexaoBot>(`bot/conexao/${unidadeId}/oficial`, { metodo: 'POST', corpo }),
+    onSuccess: onConectar,
+    onError: (e) =>
+      setErro(e instanceof ErroApi ? e.message : 'Não foi possível conectar. Tente de novo.'),
+    onSettled: () => setEsperando(false),
+  });
+  const { mutate } = conectar;
+
+  useEffect(() => {
+    if (janela.teste) return;
+    let vivo = true;
+    carregarFacebook(janela)
+      .then(() => vivo && setPronto(true))
+      .catch(
+        () =>
+          vivo &&
+          setErro(
+            'A janela da Meta não carregou. Desligue o bloqueador de anúncios nesta página e recarregue.',
+          ),
+      );
+    return () => {
+      vivo = false;
+    };
+  }, [janela]);
+
+  // O código e a conta chegam por caminhos diferentes, em qualquer ordem.
+  const tentar = useRef(() => {});
+  useEffect(() => {
+    tentar.current = () => {
+      if (!codigo.current || !escolhido.current) return;
+      const d = { codigo: codigo.current, ...escolhido.current };
+      codigo.current = null;
+      escolhido.current = null;
+      mutate(d);
+    };
+  }, [mutate]);
+
+  useEffect(() => {
+    const ouvir = (ev: MessageEvent) => {
+      const r = lerAvisoDaJanela(ev.origin, ev.data);
+      if (!r) return;
+      if ('erro' in r) {
+        erroDaMeta.current = r.erro;
+        return;
+      }
+      escolhido.current = r.escolhido;
+      tentar.current();
+    };
+    window.addEventListener('message', ouvir);
+    return () => window.removeEventListener('message', ouvir);
+  }, []);
+
+  const abrir = () => {
+    setErro(null);
+    codigo.current = null;
+    escolhido.current = null;
+    erroDaMeta.current = null;
+    setEsperando(true);
+    if (janela.teste) {
+      const numero = `55119${String(Date.now()).slice(-8)}`;
+      mutate({ codigo: `codigo-${numero}`, wabaId: `7${numero}` });
+      return;
+    }
+    facebook()!.login(
+      (r) => {
+        const c = r.authResponse?.code;
+        if (!c) {
+          setEsperando(false);
+          setErro(erroDaMeta.current ?? 'A janela da Meta foi fechada antes de terminar.');
+          return;
+        }
+        codigo.current = c;
+        tentar.current();
+        // Terminou sem dizer qual conta: sem isto, o botão ficaria carregando para sempre.
+        setTimeout(() => {
+          if (codigo.current !== c) return;
+          codigo.current = null;
+          setEsperando(false);
+          setErro(
+            'A Meta não informou qual número você escolheu. Abra a janela de novo e vá até o fim.',
+          );
+        }, 10_000);
+      },
+      {
+        config_id: janela.configId,
+        response_type: 'code',
+        override_default_response_type: true,
+        extras: {
+          setup: {},
+          featureType: 'whatsapp_business_app_onboarding',
+          sessionInfoVersion: '3',
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="text-sm">
+        <p className="font-semibold">Antes de começar, tenha em mãos:</p>
+        <ul className="mt-1 list-disc pl-5">
+          <li>
+            o celular com o aplicativo <strong>WhatsApp Business</strong> atualizado, com o número
+            da unidade (o WhatsApp comum não serve);
+          </li>
+          <li>a sua conta do Facebook, com o perfil da empresa;</li>
+          <li>um cartão para cadastrar na Meta.</li>
+        </ul>
+      </div>
+      <div className="text-sm">
+        <p className="font-semibold">O que a Meta cobra</p>
+        <p className="mt-1">
+          As primeiras {RESPOSTAS_GRATIS_MES.toLocaleString('pt-BR')} respostas do mês são grátis.
+          Depois, cerca de {tarifa(TARIFA_META_BR.conversa)} por resposta ou lembrete e{' '}
+          {tarifa(TARIFA_META_BR.marketing)} por mensagem de divulgação (retorno e aniversário). A
+          cobrança é da Meta, direto no seu cartão; o Pente Fino não cobra nada a mais.
+        </p>
+      </div>
+      <div className="text-sm">
+        <p className="font-semibold">O que muda</p>
+        <ul className="mt-1 list-disc pl-5">
+          <li>O número continua funcionando no celular, com as conversas.</li>
+          <li>
+            Passadas 24 horas da última mensagem do cliente, o sistema só manda avisos com texto
+            aprovado pela Meta, que não dá para editar. A equipe responde pelo celular.
+          </li>
+          <li>As etiquetas do WhatsApp Business deixam de chegar ao sistema.</li>
+          <li>O Pix da mensalidade do clube não sai sozinho fora dessas 24 horas.</li>
+        </ul>
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {esperando && !janela.teste && (
+        <p role="status" className="text-sm text-tinta-suave">
+          Termine os passos na janela da Meta. Esta tela avisa quando conectar.
+        </p>
+      )}
+      {janela.teste && <Ficha tom="aviso">Meta de teste: não conecta de verdade</Ficha>}
+      <div>
+        <Botao carregando={esperando} disabled={!pronto} onClick={abrir}>
+          Conectar com a Meta
+        </Botao>
+      </div>
+    </div>
+  );
+}
+
+export function PainelOficial({ o }: { o: ConexaoOficial }) {
+  const faltam = o.modelos.filter((m) => m.situacao !== 'aprovado').length;
+  return (
+    <div className="flex flex-col gap-3">
+      {o.problema && (
+        <Aviso tom="erro">
+          <p className="font-semibold">{o.problema}</p>
+          <a
+            href={GERENCIADOR}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 inline-block font-semibold underline underline-offset-4"
+          >
+            Abrir o Gerenciador do WhatsApp
+          </a>
+        </Aviso>
+      )}
+      <div className="text-sm">
+        <p>
+          API oficial da Meta. Gasto estimado neste mês:{' '}
+          <span className="font-denso font-semibold tabular-nums">
+            {formatarMoeda(o.gasto.centavos)}
+          </span>
+        </p>
+        <p className="text-tinta-suave">
+          {o.gasto.respostas} respostas, {o.gasto.avisos} avisos e {o.gasto.marketing} de
+          divulgação. O valor certo e o cartão ficam no{' '}
+          <a
+            href={GERENCIADOR}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline underline-offset-4"
+          >
+            Gerenciador do WhatsApp
+          </a>
+          .
+        </p>
+      </div>
+      <details className="text-sm">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          {faltam
+            ? `Textos dos avisos: ${faltam} de ${o.modelos.length} ainda sem aprovação da Meta`
+            : 'Textos dos avisos: todos aprovados pela Meta'}
+        </summary>
+        <p className="mb-2 text-tinta-suave">
+          Saem quando passaram 24 horas da última mensagem do cliente. A Meta costuma analisar em
+          até um dia.
+        </p>
+        <ul className="flex flex-col divide-y divide-borda">
+          {o.modelos.map((m) => (
+            <li key={m.tipo} className="flex flex-col gap-1 py-3">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{m.nome}</span>
+                <Ficha
+                  tom={
+                    m.situacao === 'aprovado'
+                      ? 'acao'
+                      : m.situacao === 'recusado' || m.situacao === 'pausado'
+                        ? 'perigo'
+                        : 'neutro'
+                  }
+                >
+                  {m.situacao === 'nao_enviado'
+                    ? 'Ainda não enviado'
+                    : NOME_SITUACAO_MODELO[m.situacao]}
+                </Ficha>
+                {m.marketing && <Ficha tom="neutro">Divulgação</Ficha>}
+              </span>
+              <span className="whitespace-pre-line text-tinta-suave">{m.texto}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}

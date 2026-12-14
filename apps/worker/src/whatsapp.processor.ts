@@ -149,7 +149,7 @@ export function processadorDeSaida(
     /** Lê o PDF do menu (FOTOS_DIR/<id>.pdf); null = arquivo não existe. */
     lerPdf?: (id: string) => Promise<Buffer | null>;
     /** API oficial (ADR 0038): a Meta e a chave que abre o acesso de cada unidade. */
-    oficial?: { meta: WhatsappOficial; chavePlataforma: string };
+    oficial?: { meta: WhatsappOficial; chavePlataforma: Buffer };
   } = {},
 ) {
   return async (job: Job<TrabalhoWhatsappSaida>, token?: string): Promise<'enviada' | 'pulada'> => {
@@ -879,7 +879,7 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       processadorDeSaida(this.banco.prisma, provedor, {
         oficial: {
           meta: criarWhatsappOficial(this.config),
-          chavePlataforma: this.config.PLATAFORMA_CHAVE,
+          chavePlataforma: Buffer.from(this.config.PLATAFORMA_CHAVE, 'base64'),
         },
         relogio,
         lerFoto: (id) => lerFotoDoItem(this.config.FOTOS_DIR, id),

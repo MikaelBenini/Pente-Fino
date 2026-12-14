@@ -30,6 +30,7 @@ import type { HistoricoNaConversa } from './cliente-na-conversa.js';
 import type { Etiqueta, ModoEtiqueta } from './etiquetas.js';
 import type { PrivacidadeConversas } from './privacidade-conversas.js';
 import type { FluxoInstagram, ModoBotInstagram } from './instagram.js';
+import type { SituacaoModelo, TipoModelo } from './modelos-whatsapp.js';
 
 const acao = z.enum(ACOES_BOT).nullable();
 const id = z.string().trim().min(1).max(40);
@@ -237,6 +238,7 @@ export interface UnidadeDoBot {
   linkGoogle: string | null;
   conexao: {
     status: StatusConexaoWhatsapp;
+    tipo: TipoConexaoWhatsapp;
     numero: string | null;
     /** Caiu sem ninguém pedir: o painel avisa até reconectar. */
     caiuEm: string | null;
@@ -278,8 +280,6 @@ export interface ConexaoBot {
   tipo: TipoConexaoWhatsapp;
   /** Só na API oficial. */
   oficial?: ConexaoOficial | null;
-  /** O que a janela da Meta precisa; nulo = a API oficial não está liberada para esta pessoa. */
-  oficialDisponivel?: JanelaDaMeta | null;
 }
 
 export type TipoConexaoWhatsapp = 'qr' | 'oficial';
@@ -490,6 +490,8 @@ export interface EstadoBot {
   fluxoInstagram: FluxoInstagram;
   /** O que impede o bot de funcionar bem em cada unidade (aparece antes de publicar). */
   avisos: AvisoDoBot[];
+  /** API oficial (ADR 0038): o que a janela da Meta precisa; nulo = não liberada para esta pessoa. */
+  janelaOficial: JanelaDaMeta | null;
 }
 
 export interface EscopoBot {

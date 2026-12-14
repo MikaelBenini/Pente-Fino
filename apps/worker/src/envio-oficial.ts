@@ -2,7 +2,7 @@
 import { chaveDaConta, decifrar, type EnvioOficial } from '@pente-fino/db';
 import type { CredencialOficial, Enviado, WhatsappOficial } from '@pente-fino/whatsapp';
 
-export function credencialDe(e: EnvioOficial, chavePlataforma: string): CredencialOficial {
+export function credencialDe(e: EnvioOficial, chavePlataforma: Buffer): CredencialOficial {
   return {
     telefoneId: e.telefoneId,
     wabaId: e.wabaId,
@@ -12,7 +12,7 @@ export function credencialDe(e: EnvioOficial, chavePlataforma: string): Credenci
 
 export async function enviarPelaOficial(
   meta: WhatsappOficial,
-  chavePlataforma: string,
+  chavePlataforma: Buffer,
   d: {
     oficial: EnvioOficial;
     telefone: string;

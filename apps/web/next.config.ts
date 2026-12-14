@@ -20,12 +20,13 @@ const codespace =
 const CSP = [
   "default-src 'self'",
   // Google Tag Manager / Google Ads (só carregam no site público, com Consent Mode).
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com",
+  // connect.facebook.net: janela da Meta para ligar o WhatsApp pela API oficial (ADR 0038).
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://connect.facebook.net",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.doubleclick.net https://www.google.com https://www.googleadservices.com https://pagead2.googlesyndication.com",
-  "frame-src 'self' https://www.googletagmanager.com https://*.doubleclick.net",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.doubleclick.net https://www.google.com https://www.googleadservices.com https://pagead2.googlesyndication.com https://*.facebook.com https://connect.facebook.net",
+  "frame-src 'self' https://www.googletagmanager.com https://*.doubleclick.net https://*.facebook.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

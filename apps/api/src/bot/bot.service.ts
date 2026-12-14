@@ -148,6 +148,7 @@ export class BotService {
     canal: CanalMenu = 'whatsapp',
     etiquetaId: string | null = null,
   ): Promise<EstadoBot> {
+    const janelaOficial = await this.oficial.janela();
     return this.banco.daConta(async (tx) => {
       const escopo = await this.escopo(tx, unidadeId, canal, etiquetaId);
       // No Instagram, sem fluxo publicado ainda, o que vale é o menu do WhatsApp (ponto de partida).
@@ -253,6 +254,7 @@ export class BotService {
           conexao: u.botConexao
             ? {
                 status: u.botConexao.status,
+                tipo: u.botConexao.provedor === 'oficial' ? ('oficial' as const) : ('qr' as const),
                 numero: u.botConexao.numero,
                 caiuEm: u.botConexao.caiuEm?.toISOString() ?? null,
                 protecao,
@@ -270,6 +272,7 @@ export class BotService {
           privacidade: { dias: u.conversasDias, salvarContatos: u.botSalvarContatos },
         })),
         podeEditar: this.podeEditar(),
+        janelaOficial,
         escopo: {
           ...escopo,
           menuProprio,
@@ -872,8 +875,7 @@ export class BotService {
   async conexao(unidadeId: string): Promise<ConexaoBot> {
     exigirUnidade(unidadeId, GESTAO);
     const linha = await this.linhaConexao(unidadeId);
-    const oficialDisponivel = await this.oficial.janela();
-    if (!linha) return { ...this.resposta(unidadeId, null), oficialDisponivel };
+    if (!linha) return this.resposta(unidadeId, null);
     let r: ConexaoBot;
     if (linha.provedor === 'oficial')
       // A Meta avisa pelo webhook quando algo muda: não há estado para perguntar a cada abertura.
@@ -882,7 +884,6 @@ export class BotService {
         protecao: await this.banco.daConta((tx) => protecaoDoNumero(tx, unidadeId)),
         ultimaFalha: await this.ultimaFalhaDeEnvio(unidadeId),
         oficial: await this.oficial.detalhe(unidadeId),
-        oficialDisponivel,
       };
     try {
       r = await this.gravar(unidadeId, await this.provedor.estado(linha.instancia));
@@ -894,7 +895,6 @@ export class BotService {
       ...r,
       protecao: await this.banco.daConta((tx) => protecaoDoNumero(tx, unidadeId)),
       ultimaFalha: await this.ultimaFalhaDeEnvio(unidadeId),
-      oficialDisponivel,
     };
   }
 
