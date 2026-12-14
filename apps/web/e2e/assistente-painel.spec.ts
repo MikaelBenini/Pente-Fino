@@ -140,7 +140,7 @@ test('leva à tela certa, conecta o Google direto e manda o convite', async ({ p
           {
             id: 'agenda_google',
             rotulo: 'Conectar a Agenda Google',
-            rota: '/perfil#titulo-google',
+            rota: '/perfil?aba=integracoes',
           },
           { id: 'whatsapp', rotulo: 'Conectar o WhatsApp', rota: '/bot?aba=conexao' },
         ],

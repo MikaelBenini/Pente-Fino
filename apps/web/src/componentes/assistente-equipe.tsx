@@ -22,15 +22,25 @@ const chave = ['me', 'assistente'] as const;
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? e.message : 'Não foi possível concluir. Tente de novo.';
 
+const consultaAssistente = {
+  queryKey: chave,
+  queryFn: () => api<EstadoAssistente>('me/assistente'),
+  retry: false,
+} as const;
+
+/** Falso só quando já se sabe que a pessoa não tem o assistente (recepção fora da agenda). */
+export function useTemAssistente(): boolean {
+  const e = useQuery(consultaAssistente);
+  return e.isPending || !!e.data;
+}
+
 /**
  * Perfil → Assistente no WhatsApp: o profissional liga mandando um código para o WhatsApp da
  * barbearia, pergunta a agenda e a comissão por lá e recebe os avisos da agenda dele.
  */
 export function AssistenteEquipe() {
   const estado = useQuery({
-    queryKey: chave,
-    queryFn: () => api<EstadoAssistente>('me/assistente'),
-    retry: false,
+    ...consultaAssistente,
     // Esperando o código chegar: confere sozinho.
     refetchInterval: (q) => (q.state.data?.situacao === 'aguardando' ? 5_000 : false),
   });
@@ -66,12 +76,9 @@ export function AssistenteEquipe() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-assistente">
-      <h2
-        id="titulo-assistente"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
+      <h3 id="titulo-assistente" className="text-lg font-semibold">
         Assistente no WhatsApp
-      </h2>
+      </h3>
       <div className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         {e.situacao === 'ligado' || e.situacao === 'pausado' ? (

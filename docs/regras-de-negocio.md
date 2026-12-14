@@ -496,7 +496,7 @@ equipe); a mensagem digitada pela equipe sai como sempre.
   saiu.
 - **Retomar agora:** dono ou gestor encerram a pausa em Bot → Conexão, com o que foi resolvido
   (auditado); os sinais de risco passam a contar a partir daí (`bot_conexao.retomado_em`).
-- **Semana do número por e-mail:** segunda às 9 h, para dono e gestor (desliga em Perfil → Avisos),
+- **Semana do número por e-mail:** segunda às 9 h, para dono e gestor (desliga em Perfil → Notificações),
   com as automáticas, os SAIR e as pausas dos últimos 7 dias e um conselho.
 - **Hora do cliente:** retorno, aniversário e aviso do clube saem na hora em que o cliente
   costuma escrever (a mais comum das últimas 30 mensagens dele, com pelo menos 3), entre a rotina

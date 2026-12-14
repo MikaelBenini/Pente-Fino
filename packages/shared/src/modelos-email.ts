@@ -256,7 +256,7 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
     padrao: {
       assunto: 'Relatório de {{mes}} · {{conta}}',
       corpo:
-        'Olá, {{nome}}!\n\n{{mes}} fechou em {{conta}}. O que mais mudou contra o mês anterior:\n{{frases}}\n\nO relatório completo está no PDF em anexo.\n\nPara receber pelo WhatsApp ou parar de receber, vá em Perfil → Avisos.',
+        'Olá, {{nome}}!\n\n{{mes}} fechou em {{conta}}. O que mais mudou contra o mês anterior:\n{{frases}}\n\nO relatório completo está no PDF em anexo.\n\nPara receber pelo WhatsApp ou parar de receber, vá em Perfil → Notificações.',
       botao: 'Ver no painel',
     },
   },

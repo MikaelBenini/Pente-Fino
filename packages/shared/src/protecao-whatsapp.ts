@@ -217,7 +217,7 @@ export function emailSemanaDoNumero(d: { nome: string; semana: SemanaDoNumero; l
       '',
       `Ver no painel: ${d.link}`,
       '',
-      'Para parar de receber, desligue em Perfil → Avisos.',
+      'Para parar de receber, desligue em Perfil → Notificações.',
     ].join('\n'),
   };
 }

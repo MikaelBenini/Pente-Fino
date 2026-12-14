@@ -58,6 +58,10 @@ describe('opções dentro das telas (20/11/2026)', () => {
     expect(buscarOpcoes(menuDono, 'cidade')[0]?.rota).toBe('/configuracoes?aba=unidades');
     expect(buscarOpcoes(menuDono, 'lembrete').map((o) => o.id)).toContain('regras-agendamento');
   });
+  it('o Perfil é de todos, mesmo fora do menu principal', () => {
+    expect(buscarOpcoes(menuDono, 'trocar senha')[0]?.rota).toBe('/perfil?aba=seguranca');
+    expect(buscarOpcoes(menuDono, 'google agenda')[0]?.rota).toBe('/perfil?aba=integracoes');
+  });
   it('não mostra opção de tela que o papel não abre; termo curto não busca', () => {
     expect(buscarOpcoes(menuDono, 'qr code')).toEqual([]);
     expect(buscarOpcoes(menuDono, 'a')).toEqual([]);

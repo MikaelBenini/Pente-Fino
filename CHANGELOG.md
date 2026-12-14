@@ -16,6 +16,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Você decide o que o bot escreve:** em Bot → Respostas → Mensagens prontas, cada mensagem da conversa pode ser editada ou desligada, inclusive as que eram fixas ("Digite 0 para ver o menu", "Anotado", "Por nada", a resposta a áudio e o aviso de bot pausado). A tela ficou separada por assunto.
 - **Aviso do assistente com IA com o seu texto:** dá para escrever do seu jeito, desde que diga que é uma IA (regra de quem fornece o assistente). Quem já avisa os clientes por conta própria pode escolher não enviar, em Assistente com IA → "Quem avisa que é uma IA?"; perguntado, o assistente sempre diz que é uma IA. O convite para usar o assistente, embaixo do menu, pode ser desligado.
 
+### Melhorado (14/12/2026)
+
+- **Perfil separado por assunto:** Minha conta, Notificações, Integrações e Segurança, no mesmo formato de Configurações. As notificações mostram no topo se estão ativas naquele aparelho, e a busca encontra senha, avisos, Agenda Google e tema.
+
 ### Corrigido (14/12/2026)
 
 - **Aparência da página de agendamento no Bot de WhatsApp com a Agenda:** o botão "Personalizar a página de agendamento" levava a uma tela sem acesso. Agora a cor, o logotipo, a capa, o recado e a prévia do link se ajustam ali mesmo, em Configurações → Link e regras.

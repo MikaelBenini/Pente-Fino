@@ -59,12 +59,9 @@ export function MinhasPasskeys() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-passkeys">
-      <h2
-        id="titulo-passkeys"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
+      <h3 id="titulo-passkeys" className="text-lg font-semibold">
         Entrar sem senha
-      </h2>
+      </h3>
       <div className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
         <p className="text-tinta-suave">
           Com a passkey, você entra com a digital, o rosto ou o PIN do aparelho, sem digitar a

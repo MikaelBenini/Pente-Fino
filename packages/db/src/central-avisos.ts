@@ -150,7 +150,7 @@ export async function avisarAgendaGoogleCaiu(
     titulo: 'Agenda Google desconectada',
     texto:
       'O Google encerrou o acesso e os horários pararam de ir para lá. Conecte de novo no Perfil.',
-    link: '/perfil',
+    link: '/perfil?aba=integracoes',
     chave: `agenda_google_caiu:${c.id}:${c.conectadaEm.toISOString()}`,
   });
 }

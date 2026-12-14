@@ -34,7 +34,7 @@ export function RetornoAgendaGoogle() {
     api('me/agenda-google/retorno', { corpo: { codigo, estado } })
       .then(async () => {
         await cliente.invalidateQueries({ queryKey: CHAVE_AGENDA_GOOGLE });
-        rota.replace('/perfil#titulo-google');
+        rota.replace('/perfil?aba=integracoes');
       })
       .catch((e: unknown) =>
         setErro(e instanceof ErroApi ? e.message : 'Não deu para conectar. Comece de novo.'),
@@ -49,7 +49,7 @@ export function RetornoAgendaGoogle() {
         <>
           <Aviso tom="erro">{erro}</Aviso>
           <Link
-            href="/perfil#titulo-google"
+            href="/perfil?aba=integracoes"
             className="inline-flex min-h-11 items-center self-start font-semibold text-acao-texto underline underline-offset-4"
           >
             Voltar para o Perfil

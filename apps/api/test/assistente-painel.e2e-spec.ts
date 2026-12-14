@@ -505,7 +505,7 @@ describe('assistente do painel', () => {
       return 'Toque no botão.';
     };
     const r = await perguntar(gestor, 'como conecto o whatsapp?');
-    expect(r.atalhos.map((x) => x.rota)).toEqual(['/bot?aba=conexao', '/perfil#titulo-senha']);
+    expect(r.atalhos.map((x) => x.rota)).toEqual(['/bot?aba=conexao', '/perfil?aba=seguranca']);
   });
 
   it('outra conta não vê nem confirma', async () => {

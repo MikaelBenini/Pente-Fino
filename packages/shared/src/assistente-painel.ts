@@ -286,19 +286,19 @@ interface TelaDoAssistente {
 export const TELAS_DO_ASSISTENTE = {
   agenda_google: {
     rotulo: 'Conectar a Agenda Google',
-    rota: '/perfil#titulo-google',
+    rota: '/perfil?aba=integracoes',
     menu: null,
     serve: 'conectar ou desconectar a própria Agenda Google',
   },
   notificacoes: {
     rotulo: 'Ativar notificações',
-    rota: '/perfil#titulo-notificacoes',
+    rota: '/perfil?aba=notificacoes',
     menu: null,
     serve: 'ligar as notificações neste aparelho e escolher os avisos',
   },
   senha: {
     rotulo: 'Trocar a senha',
-    rota: '/perfil#titulo-senha',
+    rota: '/perfil?aba=seguranca',
     menu: null,
     serve: 'trocar a senha',
   },

@@ -13,7 +13,7 @@ async function entrar(page: Page, usuario: string) {
 test('conecta, liga os compromissos e desconecta', async ({ page }, info) => {
   // Uma pessoa por projeto: os dois rodam ao mesmo tempo no mesmo banco.
   await entrar(page, info.project.name === 'celular' ? 'bruno' : 'thiago');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=integracoes');
   const secao = page.getByRole('region', { name: 'Agenda Google' });
   await expect(secao).toBeVisible();
   // Sobra de uma execução anterior que parou no meio.
