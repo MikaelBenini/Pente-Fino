@@ -2500,7 +2500,7 @@ Restrições: único (agendaGoogleId, eventoId) · índice (contaId).
 | StatusBotConexao | desconectado, aguardando_qr, conectado, @@map("status_bot_conexao") |
 | StatusMenuBot | rascunho, publicado, arquivado, @@map("status_menu_bot") |
 | TipoToken | renovacao, redefinir_senha, convite, confirmar_email, @@map("tipo_token") |
-| TipoModeloMensagem | lembrete, confirmacao, retorno, aniversario, boas_vindas, fora_horario, nao_entendi, nao_entendi_de_novo, transferencia, encerramento, saida_avisos, volta_avisos, convite_avisos, pesquisa_atendimento, pesquisa_barbearia, pesquisa_comentario, pesquisa_obrigado, lembrete_primeiro, lembrete_segundo, atendente_sem_resposta, convite_google, convite_retorno, parabens, aviso_clube, cobranca_clube, @@map("tipo_modelo_mensagem") |
+| TipoModeloMensagem | lembrete, confirmacao, retorno, aniversario, boas_vindas, fora_horario, nao_entendi, nao_entendi_de_novo, transferencia, encerramento, saida_avisos, volta_avisos, convite_avisos, pesquisa_atendimento, pesquisa_barbearia, pesquisa_comentario, pesquisa_obrigado, lembrete_primeiro, lembrete_segundo, atendente_sem_resposta, convite_google, convite_retorno, parabens, aviso_clube, cobranca_clube, digite_zero, anotado, por_nada, audio, bot_pausado, oferta_assistente, aviso_ia, @@map("tipo_modelo_mensagem") |
 | DirecaoMensagem | entrada, saida, @@map("direcao_mensagem") |
 | StatusMensagem | recebida, pendente, enviada, falhou, descartada, @@map("status_mensagem") |
 | StatusAvaliacao | agendada, enviada, respondida, cancelada, @@map("status_avaliacao") |

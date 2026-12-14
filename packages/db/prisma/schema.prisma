@@ -270,6 +270,13 @@ enum TipoModeloMensagem {
   parabens
   aviso_clube
   cobranca_clube
+  digite_zero
+  anotado
+  por_nada
+  audio
+  bot_pausado
+  oferta_assistente
+  aviso_ia
 
   @@map("tipo_modelo_mensagem")
 }

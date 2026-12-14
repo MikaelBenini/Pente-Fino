@@ -96,6 +96,8 @@ export interface DadosDaConversa {
   simulacao?: boolean;
   /** Chave da plataforma: a confirmação leva o link da ficha que o serviço pede (Fase 1d). */
   chaveFicha?: Buffer;
+  /** O "por nada" que o dono escreveu; vazio = desligado. */
+  porNada?: string;
 }
 
 const primeiroNome = (n: string) => n.trim().split(/\s+/)[0]!;
@@ -689,7 +691,8 @@ export async function passoDaAgenda(
       // (testes de 01/12/2026: "obrigado!" depois de marcar voltava com o menu inteiro).
       if (um === 0) return encerrar(['Sem problema! Te esperamos.']);
       const falou = normalizar(entrada ?? '');
-      if (ehAgradecimento(falou) || ehConfirmacaoSolta(falou)) return encerrar([TEXTO_POR_NADA]);
+      if (ehAgradecimento(falou) || ehConfirmacaoSolta(falou))
+        return encerrar([d.porNada ?? TEXTO_POR_NADA].filter(Boolean));
       const data = lerAniversario(entrada ?? '');
       if (!data)
         return agenda.erros >= 1

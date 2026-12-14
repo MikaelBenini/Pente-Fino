@@ -10,7 +10,6 @@ import {
   dataLocal,
   PALAVRAS_ASSISTENTE_IA,
   iaNoMomento,
-  TEXTO_OFERTA_ASSISTENTE,
   lerAvisoDeAtraso,
   lerDia,
   profissionalCitado,
@@ -43,7 +42,6 @@ import {
   NOTA_BAIXA_ATE,
   type FimDaEsperaDoAtendente,
   TEXTO_AGENDAR_POR_AQUI,
-  TEXTO_DIGITE_0,
   type CanalAgendamento,
   type TrabalhoNotificacao,
   preencher,
@@ -511,6 +509,7 @@ export async function responderComAgenda(
     vaga?: VagaLiberada;
   }
 > {
+  d = { ...d, dados: { ...d.dados, porNada: d.mensagens.por_nada } };
   // Quem vem de anúncio tem conversa própria, antes do menu (pedido do dono em 16/11).
   if (d.anuncio && !d.sessao?.pesquisa) {
     const a = responderAnuncio(
@@ -844,7 +843,12 @@ export async function responderComAgenda(
     const antes = r.conviteNoFim ? r.respostas.slice(0, -1) : r.respostas;
     return {
       ...r,
-      respostas: [...antes, ...p.respostas, ...(p.aulas ? [] : [TEXTO_DIGITE_0]), ...convite],
+      respostas: [
+        ...antes,
+        ...p.respostas,
+        ...(p.aulas || !d.mensagens.digite_zero ? [] : [d.mensagens.digite_zero]),
+        ...convite,
+      ],
       sessao: { ...r.sessao, ...(p.aulas ? { aulas: p.aulas } : {}) },
     };
   }
@@ -1257,11 +1261,12 @@ export async function atenderMensagem(
         agenda && (await podeAgendarPelaConversa(tx, unidadeId, dataLocal(agora))),
       ...(agenda ? {} : { link: null }),
     });
+    const mensagens = await mensagensDoBot(tx, unidadeId);
     // Fase 4: a IA da conta, se o dono ligou e ela pode responder agora (chave, saldo, limite).
     const disp = await iaDisponivel(tx, agora);
     // Quando e em que horário (painel simples): fora da escolha do dono, o bot de sempre.
     const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
-    if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
+    if (ia?.pedido) ctx.ofertaAssistente = mensagens.oferta_assistente;
     const publicado = lerMenu((await menuPublicado(tx, unidadeId, 'whatsapp', cliente.id)).menu);
     const menu = agenda ? publicado : menuSemAgenda(publicado);
     // Pesquisa vencida ou já cancelada sai da sessão antes de responder.
@@ -1278,7 +1283,7 @@ export async function atenderMensagem(
     );
     const r = await responderComAgenda(tx, {
       menu,
-      mensagens: await mensagensDoBot(tx, unidadeId),
+      mensagens,
       sessao: voltouPeloCliente
         ? { ...sessaoSalva!, comAtendente: false, caminho: [], erros: 0 }
         : sessaoSalva,
@@ -1314,8 +1319,11 @@ export async function atenderMensagem(
         where: { id: r.avaliacao.avaliacaoId },
         select: { notaAtendimento: true, notaBarbearia: true },
       });
-      if (av && mereceConviteGoogle(av.notaAtendimento, av.notaBarbearia)) {
-        const mensagens = await mensagensDoBot(tx, unidadeId);
+      if (
+        av &&
+        mensagens.convite_google &&
+        mereceConviteGoogle(av.notaAtendimento, av.notaBarbearia)
+      ) {
         r.respostas.push(
           preencher(mensagens.convite_google, {
             barbearia: ctx.barbearia,
@@ -1641,10 +1649,11 @@ export async function responderNoDirectPeloBot(
     return { saidas: [] };
   }
 
+  const mensagens = await mensagensDoBot(tx, unidadeId);
   // IA (ADR 0020) só onde o bot já responde; no Direct, só preços, foto e chamar a equipe.
   const disp = await iaDisponivel(tx, agora);
   const ia = disp.pode ? iaNoMomento(disp.config, ctx.dentroDoHorario) : null;
-  if (ia?.pedido) ctx.ofertaAssistente = TEXTO_OFERTA_ASSISTENTE;
+  if (ia?.pedido) ctx.ofertaAssistente = mensagens.oferta_assistente;
   const publicado = lerMenu((await menuPublicado(tx, unidadeId, 'instagram')).menu);
   const menu = agenda ? publicado : menuSemAgenda(publicado);
   const voltouPeloCliente = voltaAoBotPeloCliente(
@@ -1654,7 +1663,7 @@ export async function responderNoDirectPeloBot(
   );
   const r = await responderComAgenda(tx, {
     menu,
-    mensagens: await mensagensDoBot(tx, unidadeId),
+    mensagens,
     sessao: voltouPeloCliente
       ? { ...salvaSessao!, comAtendente: false, caminho: [], erros: 0 }
       : salvaSessao,
@@ -2036,6 +2045,8 @@ export async function encerrarEsperaDoAtendente(
     // madrugada, com conversa encerrada"); se o cliente escrever, o bot já responde.
     if (emHorarioDeSilencio(agora)) return null;
     const texto = (await mensagensDoBot(tx, job.unidadeId)).atendente_sem_resposta;
+    // Desligada em Mensagens prontas: o bot volta em silêncio.
+    if (!texto) return null;
     const m = await tx.mensagem.create({
       data: {
         unidadeId: job.unidadeId,

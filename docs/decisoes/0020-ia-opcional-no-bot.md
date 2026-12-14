@@ -48,3 +48,13 @@ previa a IA opcional, com o menu como caminho principal e sem pagarmos o consumo
 - O custo de cada resposta sai da tabela de preço do provedor gravada em `PRECO_IA_USD_POR_MTOK` e
   de uma cotação do dólar: revisar quando o provedor mudar o preço.
 - O assistente do painel (IA5) está na [ADR 0027](0027-assistente-do-painel.md).
+
+## Atualização de 14/12/2026: o dono escreve o aviso
+
+O dono pediu controle total do que o bot escreve. O aviso da primeira resposta virou a mensagem
+`aviso_ia` (Bot → Mensagens prontas): o texto é livre, mas não pode ficar vazio e precisa dizer que é
+uma IA (`dizQueEhIa`: a palavra "IA", "inteligência artificial" ou `{assistente}`, que já traz essa
+informação). Não é escolha nossa: a política de uso da Anthropic, conferida nesta data, exige que todo
+chat com o público avise que é uma IA no começo da conversa ou na tela, e no WhatsApp só existe a
+conversa. As demais mensagens da conversa podem ser desligadas (`MENSAGENS_DESLIGAVEIS`, texto vazio);
+ficam de fora a resposta a SAIR e RECEBER e as que se desligam inteiras em outro lugar.

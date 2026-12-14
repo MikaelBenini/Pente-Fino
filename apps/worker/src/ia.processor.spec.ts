@@ -1,5 +1,6 @@
 import {
   TEXTO_AVISO_IA,
+  textoAvisoIa,
   TEXTO_IA_FALHOU,
   TEXTO_IA_INDISPONIVEL,
   type TrabalhoIa,
@@ -47,6 +48,7 @@ const contexto = {
   chave: 'sk-ant-x',
   sistema: 's',
   historico: [{ de: 'cliente', texto: 'oi' }],
+  aviso: TEXTO_AVISO_IA,
   jaAvisou: false,
   dados: {},
 };
@@ -88,7 +90,7 @@ describe('processador da IA', () => {
   it('com nome, o aviso de IA se apresenta pelo nome (07/12/2026)', async () => {
     db.contextoDaIa.mockResolvedValue({
       ...contexto,
-      config: { ...contexto.config, ficha: { nome: 'Bia' } },
+      aviso: textoAvisoIa('Bia'),
     });
     const { d } = deps(
       vi.fn(async () => ({

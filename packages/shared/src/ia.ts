@@ -322,15 +322,21 @@ export const TEXTO_OFERTA_ASSISTENTE =
   'Se preferir, escreva sua dúvida do seu jeito, que o nosso assistente automático responde.';
 
 /** Aviso na primeira resposta da IA (LGPD: o cliente sabe que é uma IA). */
-export const TEXTO_AVISO_IA =
-  '🤖 Aqui é o assistente automático (IA). Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.';
+export const MODELO_AVISO_IA =
+  '🤖 Aqui é {assistente}. Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.';
 
-/** O aviso com o nome que o dono deu ao assistente; continua dizendo que é uma IA. */
-export function textoAvisoIa(nome?: string | null): string {
+/** {assistente}: o nome que o dono deu, sempre dizendo que é uma IA. */
+export function apresentacaoDaIa(nome?: string | null): string {
   const n = nome?.trim();
-  if (!n) return TEXTO_AVISO_IA;
-  return `🤖 Aqui é ${n}, o atendimento automático (IA). Para voltar ao menu, mande MENU; para falar com a equipe, ATENDENTE.`;
+  return n ? `${n}, o atendimento automático (IA)` : 'o assistente automático (IA)';
 }
+
+/** O aviso da primeira resposta: o texto do dono (Bot → Mensagens prontas) ou o de fábrica. */
+export function textoAvisoIa(nome?: string | null, modelo: string = MODELO_AVISO_IA): string {
+  return (modelo.trim() || MODELO_AVISO_IA).replaceAll('{assistente}', apresentacaoDaIa(nome));
+}
+
+export const TEXTO_AVISO_IA = textoAvisoIa();
 
 /** A IA não pôde responder (limite do mês, sem saldo, chave apagada): o menu de sempre. */
 export const TEXTO_IA_INDISPONIVEL =
