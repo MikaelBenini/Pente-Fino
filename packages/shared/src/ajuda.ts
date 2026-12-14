@@ -405,7 +405,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Em Configurações → Assinatura, escolha o plano e o ciclo (anual sai mais barato).',
       'Tem cupom? Digite e toque em Aplicar. Na oferta de lançamento, o cupom LANCAMENTO dá 30% em toda mensalidade enquanto a assinatura estiver ativa.',
       'Informe o CPF ou CNPJ e pague na página que abre. Depois toque em "Já paguei, conferir".',
-      'Atrasou mais de 15 dias? A conta fica só para consulta até o pagamento: dá para ver e exportar, não para lançar. Nada é apagado por atraso.',
+      'Atrasou mais de 5 dias? A conta fica só para consulta até o pagamento: dá para ver e exportar, não para lançar. Nada é apagado por atraso.',
     ],
   },
   {
@@ -433,7 +433,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     rota: '/configuracoes?aba=assinatura',
     passos: [
       'Pagamento atrasado (mais de 5 dias): a conta fica só para consulta até pagar. Nada é apagado por atraso.',
-      'Para cancelar: em Configurações → Assinatura, "Cancelar a assinatura", no fim da página. Vale só para aquele negócio: a cobrança para na hora, você usa até o fim do período pago e pode desfazer até lá.',
+      'Para cancelar: em Configurações → Assinatura, "Cancelar a assinatura", em Plano e alterações. Vale só para aquele negócio: a cobrança para na hora, você usa até o fim do período pago e pode desfazer até lá.',
       'Assinatura cancelada: os dados ficam 90 dias para exportação e depois são apagados. Antes, chega e-mail 15 e 3 dias antes.',
       'Teste grátis vencido sem nenhum pagamento: também é apagado 90 dias depois do fim do teste, com os mesmos avisos.',
       'Conta criada pelo site sem confirmar o e-mail: apagada em 7 dias, com aviso 2 dias antes.',

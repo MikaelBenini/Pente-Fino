@@ -36,6 +36,7 @@ test('cartão recusado: motivo e o formulário para assinar de novo', async ({ p
   const assinar = page.getByRole('region', { name: 'Assinar o Pente Fino' });
   await assinar.getByLabel('CPF ou CNPJ de quem paga').fill('123');
   await expect(assinar.getByRole('button', { name: 'Assinar e pagar' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Faturas' }).click();
   await expect(
     page.getByRole('table', { name: 'Faturas da assinatura' }).filter({ visible: true }),
   ).toContainText('Recusada');
