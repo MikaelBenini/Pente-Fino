@@ -94,7 +94,7 @@ Em **Casos de uso → Personalizar → Configuração** (Webhooks), objeto **Wha
 1. URL: `https://api.seupentefino.com.br/webhooks/whatsapp-oficial`.
 2. Token de verificação: o mesmo `WHATSAPP_OFICIAL_WEBHOOK_TOKEN`. Toque em **Verificar e salvar**.
 3. Assine os campos: `messages`, `smb_message_echoes`, `account_update`,
-   `message_template_status_update` e `template_category_update`.
+   `message_template_status_update`, `template_category_update` e `flows` (a tela de agendar).
 
 ## 6. Testar e gravar os vídeos
 
