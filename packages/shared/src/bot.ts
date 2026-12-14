@@ -355,7 +355,7 @@ const MODELO_SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = {
   aviso_ia: {
     nome: 'Aviso de que é uma IA',
     quando:
-      'Na primeira resposta do assistente em cada conversa. O texto é seu, mas precisa dizer que é uma IA: é regra de quem fornece o assistente. Use {assistente} para o nome dele já com essa informação.',
+      'Na primeira resposta do assistente em cada conversa. O texto é seu, mas precisa dizer que é uma IA. Use {assistente} para o nome dele já com essa informação. Se você já avisa seus clientes, dá para não enviar: em Assistente com IA, “Quem avisa que é uma IA?”.',
   },
 };
 

@@ -153,7 +153,7 @@ export function processadorDaIa(dep: DependenciasDaIa) {
     }
 
     const textos = [
-      ...(ctx.jaAvisou ? [] : [ctx.aviso]),
+      ...(ctx.jaAvisou || !ctx.aviso ? [] : [ctx.aviso]),
       r.texto ?? (r.paraEquipe ? TEXTO_EQUIPE_VAI_RESPONDER : TEXTO_IA_INDISPONIVEL),
       // O resumo do horário marcado ou remarcado, como o bot manda (com o link ou MEUS HORÁRIOS).
       ...efeitos.flatMap((e) => (e.confirmacao ? [e.confirmacao] : [])),

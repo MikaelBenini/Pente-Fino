@@ -120,6 +120,11 @@ export const configIaSchema = z.object({
    * padrão; usa a mesma chave ou os mesmos créditos e entra no mesmo limite do mês.
    */
   painel: z.boolean().default(false),
+  /**
+   * O dono declara que ele mesmo avisa os clientes, na conversa, que o atendimento usa IA (pedido
+   * de 14/12/2026): o assistente não manda o próprio aviso. Perguntado, sempre diz que é uma IA.
+   */
+  avisoPorConta: z.boolean().default(false),
 });
 export type ConfigIa = z.infer<typeof configIaSchema>;
 

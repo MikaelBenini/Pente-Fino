@@ -58,3 +58,8 @@ informação). Não é escolha nossa: a política de uso da Anthropic, conferida
 chat com o público avise que é uma IA no começo da conversa ou na tela, e no WhatsApp só existe a
 conversa. As demais mensagens da conversa podem ser desligadas (`MENSAGENS_DESLIGAVEIS`, texto vazio);
 ficam de fora a resposta a SAIR e RECEBER e as que se desligam inteiras em outro lugar.
+
+No mesmo dia o dono pediu para poder não enviar o aviso, porque há negócio que já avisa os clientes na
+conversa. A política pede que o cliente saiba, não que a frase saia do bot: `configIaSchema.avisoPorConta`
+(desligado por padrão, só o dono muda, fica na auditoria) é essa declaração, e com ela a primeira
+resposta sai sem o aviso. O prompt manda a IA dizer sempre que é uma IA quando perguntarem.

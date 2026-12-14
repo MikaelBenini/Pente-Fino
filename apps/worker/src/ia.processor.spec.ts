@@ -112,6 +112,23 @@ describe('processador da IA', () => {
     );
   });
 
+  it('sem o aviso quando o dono declarou que já avisa os clientes (14/12/2026)', async () => {
+    db.contextoDaIa.mockResolvedValue({ ...contexto, aviso: null });
+    const { d } = deps(
+      vi.fn(async () => ({
+        texto: 'Oi! Como posso ajudar?',
+        paraEquipe: false,
+        uso: { entrada: 10, saida: 5, cacheLeitura: 0, cacheEscrita: 0 },
+        chamadas: [],
+      })),
+    );
+    await processadorDaIa(d)(job);
+    expect(db.gravarRespostaDaIa).toHaveBeenCalledWith(
+      d.prisma,
+      expect.objectContaining({ textos: ['Oi! Como posso ajudar?'] }),
+    );
+  });
+
   it('responde com o aviso de IA na primeira vez, mede o uso e põe na fila de saída', async () => {
     db.contextoDaIa.mockResolvedValue(contexto);
     const { d, agendar } = deps(
