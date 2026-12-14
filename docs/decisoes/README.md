@@ -40,3 +40,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0034 | [Uma fatura para quem tem dois negócios](0034-fatura-unica.md) | Recusada | 2026-12-14 |
 | 0035 | [Todos os preços numa tabela com vigência; bot a R$ 79,99](0035-precos-numa-tabela-so.md) | Aceita | 2026-12-14 |
 | 0036 | [O bot e o sistema separados por público; bot à parte no Básico a R$ 30](0036-bot-ou-sistema.md) | Aceita | 2026-12-14 |
+| 0037 | [O dono cancela a assinatura sozinho, com uso até o fim do período pago](0037-cancelar-a-assinatura.md) | Aceita | 2026-12-14 |

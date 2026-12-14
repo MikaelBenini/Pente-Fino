@@ -306,6 +306,8 @@ export interface FichaContaPlataforma {
   documento: string | null;
   canceladaEm: string | null;
   motivoCancelamento: string | null;
+  /** O dono cancelou (ADR 0037): último dia de uso; null = sem cancelamento marcado. */
+  cancelaEm: string | null;
   /** Bloqueada: o que era antes (desbloquear volta a isso). */
   statusAnterior: ContaNaPlataforma['status'] | null;
   /** Cortesia (sem cobrança) até este dia. */

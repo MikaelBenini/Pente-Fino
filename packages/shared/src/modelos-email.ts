@@ -16,6 +16,8 @@ export const CHAVES_MODELO_EMAIL = [
   'cobranca_vencida',
   'pagamento_recebido',
   'conta_parada',
+  'assinatura_cancelada',
+  'assinatura_terminou',
   'conta_sem_confirmar',
   'conta_sera_apagada',
   'whatsapp_caiu',
@@ -190,6 +192,28 @@ export const MODELOS_EMAIL: Readonly<Record<ChaveModeloEmail, DefinicaoModeloEma
       corpo:
         'Olá, {{nome}}!\n\nConfirmamos o recebimento de {{valor}} referente à mensalidade da conta {{conta}}, período de {{periodo}}.\n\nSua assinatura está em dia. Obrigado pela confiança, e bom trabalho!',
       botao: null,
+    },
+  },
+  assinatura_cancelada: {
+    nome: 'Assinatura cancelada',
+    quando: 'Quando o dono cancela a assinatura em Configurações → Assinatura.',
+    variaveis: ['nome', 'conta', 'motivo'],
+    padrao: {
+      assunto: 'Assinatura cancelada: {{conta}}',
+      corpo:
+        'Olá, {{nome}}!\n\nA assinatura da conta {{conta}} foi cancelada e nada mais será cobrado. {{motivo}}\n\nPara levar tudo com você, use Configurações → Baixar meus dados. Se não foi você quem cancelou, responda a este e-mail.',
+      botao: 'Ver minha assinatura',
+    },
+  },
+  assinatura_terminou: {
+    nome: 'Fim da assinatura cancelada',
+    quando: 'No dia seguinte ao último dia pago de quem cancelou.',
+    variaveis: ['nome', 'conta', 'data'],
+    padrao: {
+      assunto: '{{conta}} está só para consulta',
+      corpo:
+        'Olá, {{nome}}!\n\nO período pago da conta {{conta}} terminou em {{data}}. O bot do WhatsApp e as mensagens automáticas pararam, e o sistema ficou só para consulta.\n\nSeus dados ficam guardados por 90 dias. Nesse prazo dá para baixar tudo ou assinar de novo e continuar de onde parou.',
+      botao: 'Ver minha assinatura',
     },
   },
   conta_parada: {

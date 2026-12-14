@@ -432,7 +432,8 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     papeis: ['dono'],
     rota: '/configuracoes?aba=assinatura',
     passos: [
-      'Pagamento atrasado (mais de 15 dias): a conta fica só para consulta até pagar. Nada é apagado por atraso.',
+      'Pagamento atrasado (mais de 5 dias): a conta fica só para consulta até pagar. Nada é apagado por atraso.',
+      'Para cancelar: em Configurações → Assinatura, "Cancelar a assinatura", no fim da página. Vale só para aquele negócio: a cobrança para na hora, você usa até o fim do período pago e pode desfazer até lá.',
       'Assinatura cancelada: os dados ficam 90 dias para exportação e depois são apagados. Antes, chega e-mail 15 e 3 dias antes.',
       'Teste grátis vencido sem nenhum pagamento: também é apagado 90 dias depois do fim do teste, com os mesmos avisos.',
       'Conta criada pelo site sem confirmar o e-mail: apagada em 7 dias, com aviso 2 dias antes.',
@@ -515,7 +516,7 @@ const MODELO_PERGUNTAS: readonly PerguntaAjuda[] = [
   {
     pergunta: 'O que acontece se eu não pagar a mensalidade?',
     resposta:
-      'Com mais de 15 dias de atraso, a conta fica só para consulta (ver e exportar) até o pagamento. Nenhum dado é apagado por atraso: apagar só acontece 90 dias depois do cancelamento, com aviso por e-mail.',
+      'Com mais de 5 dias de atraso, a conta fica só para consulta (ver e exportar) até o pagamento. Nenhum dado é apagado por atraso: apagar só acontece 90 dias depois do cancelamento, com aviso por e-mail.',
     artigo: 'cancelar-e-exportar',
   },
   {

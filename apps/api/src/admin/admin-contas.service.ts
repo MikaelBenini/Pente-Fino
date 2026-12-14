@@ -168,6 +168,7 @@ export class AdminContasService {
         | 'historico'
         | 'statusAnterior'
         | 'cortesiaAte'
+        | 'cancelaEm'
         | 'cobrarAPartirDe'
         | 'interna'
         | 'origem'
@@ -187,6 +188,7 @@ export class AdminContasService {
       notas,
       statusAnterior: situacao?.statusAnterior ?? null,
       cortesiaAte: situacao?.cortesiaAte ?? null,
+      cancelaEm: situacao?.cancelaEm ?? null,
       cobrarAPartirDe: situacao?.cobrarAPartirDe ?? null,
       interna: situacao?.interna ?? false,
       origem: resumoDaOrigem(origemCadastroSchema.safeParse(situacao?.origem).data),

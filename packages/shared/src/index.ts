@@ -63,6 +63,7 @@ export * from './avisos.js';
 export * from './rede.js';
 export * from './plataforma.js';
 export * from './situacao-conta.js';
+export * from './cancelamento.js';
 export * from './calculadoras.js';
 export * from './funil.js';
 export * from './alertas-equipe.js';

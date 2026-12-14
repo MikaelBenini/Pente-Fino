@@ -17,6 +17,12 @@ import {
   valorDaCobranca,
   podeContratarAutomacoes,
   type AssinarEntrada,
+  type CancelamentoNaTela,
+  type CancelarAssinaturaEntrada,
+  type ContaParaCancelar,
+  desfazerCancelamento,
+  planejarCancelamento,
+  textoDoMotivo,
   type CobrancaExterna,
   conferirTrocaDePlano,
   type PlanoConta,
@@ -54,7 +60,13 @@ function somarMeses(data: string, n: number): string {
 }
 const menosUmDia = (data: string) =>
   new Date(Date.parse(`${data}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const diaDoBanco = (d: Date) => d.toISOString().slice(0, 10);
 const dataBanco = (d: string) => new Date(`${d}T00:00:00.000Z`);
+
+/** Assinaturas do clube online que ainda cobram no Asaas. */
+const CLUBE_VIVO = { status: { in: ['aguardando', 'ativa'] } };
+
+type Conta = Awaited<ReturnType<Transacao['conta']['findFirstOrThrow']>>;
 
 /** Pagamento como chega no webhook do Asaas (só o que usamos). */
 /** Nota fiscal no webhook do Asaas (eventos INVOICE_*, objeto em "invoice"). */
@@ -115,34 +127,240 @@ export class CobrancaService {
   async atualizarInstagram(): Promise<void> {
     const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
     if (!conta.asaasAssinaturaId) return;
+    const cobrado = await this.valorContratado(conta);
+    await this.externo(() => this.provedor.atualizarAssinatura(conta.asaasAssinaturaId!, cobrado));
+  }
+
+  /** Valor e descrição da assinatura como a conta contratou (a tabela dela, com os adicionais). */
+  private async valorContratado(conta: Conta): Promise<{ valor: number; descricao: string }> {
     const unidades = await this.banco.daConta((tx) => tx.unidade.count({ where: { ativa: true } }));
     const instagram = await this.contasDoInstagram();
     const ciclo = conta.ciclo ?? 'mensal';
     const tabela = await this.precos.vigente(conta.precosDesde);
     const automacoes = conta.automacoesContratadas;
+    return {
+      valor: valorDaCobranca(
+        conta.plano,
+        ciclo,
+        unidades,
+        tabela,
+        conta.descontoBp,
+        automacoes,
+        conta.licenca,
+        agendaCobrada(conta),
+        instagram,
+      ),
+      descricao: descricaoDaAssinatura(
+        conta.plano,
+        ciclo,
+        automacoes,
+        conta.licenca,
+        agendaCobrada(conta),
+        instagram,
+      ),
+    };
+  }
+
+  /** Cancelamento marcado (ADR 0037): mudar de plano agora não teria cobrança. */
+  private semCancelamentoMarcado(conta: Conta): void {
+    if (conta.cancelaEm)
+      throw Erros.conflito(
+        'O cancelamento está marcado. Para mudar a assinatura, toque antes em "Continuar com a assinatura".',
+      );
+  }
+
+  /** Para uma assinatura no Asaas; já cancelada lá (404) conta como feita. */
+  private async pararNoAsaas(assinatura: string): Promise<void> {
     await this.externo(() =>
-      this.provedor.atualizarAssinatura(conta.asaasAssinaturaId!, {
-        valor: valorDaCobranca(
-          conta.plano,
-          ciclo,
-          unidades,
-          tabela,
-          conta.descontoBp,
-          automacoes,
-          conta.licenca,
-          agendaCobrada(conta),
-          instagram,
-        ),
-        descricao: descricaoDaAssinatura(
-          conta.plano,
-          ciclo,
-          automacoes,
-          conta.licenca,
-          agendaCobrada(conta),
-          instagram,
-        ),
+      this.provedor.cancelarAssinatura(assinatura).catch((e: unknown) => {
+        if (e instanceof ErroCobranca && e.status === 404) return;
+        throw e;
       }),
     );
+  }
+
+  /** O que a aba Assinatura mostra para cancelar ou desfazer (ADR 0037). */
+  async cancelamentoNaTela(): Promise<CancelamentoNaTela> {
+    return this.banco.daConta(async (tx) => {
+      const conta = await tx.conta.findFirstOrThrow();
+      const hoje = dataLocal(new Date());
+      const marcado = conta.cancelaEm ? diaDoBanco(conta.cancelaEm) : null;
+      return {
+        marcadoPara:
+          conta.status !== 'cancelada' && marcado !== null && marcado >= hoje ? marcado : null,
+        plano: planejarCancelamento(await this.paraCancelar(tx, conta), hoje),
+        clubeOnline: await tx.assinaturaClubeOnline.count({ where: CLUBE_VIVO }),
+      };
+    });
+  }
+
+  private async paraCancelar(tx: Transacao, conta: Conta): Promise<ContaParaCancelar> {
+    const faturas = await tx.faturaAssinatura.findMany({
+      select: { status: true, periodoFim: true, pagaEm: true },
+    });
+    return {
+      status: conta.status,
+      cobrancaAutomatica: conta.asaasAssinaturaId !== null,
+      cancelaEm: conta.cancelaEm ? diaDoBanco(conta.cancelaEm) : null,
+      cortesiaAte: conta.cortesiaAte ? diaDoBanco(conta.cortesiaAte) : null,
+      faturas: faturas.map((f) => ({
+        status: f.status,
+        periodoFim: diaDoBanco(f.periodoFim),
+        pagaEm: f.pagaEm?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  /**
+   * O dono cancela a assinatura deste negócio (ADR 0037). A cobrança para no Asaas antes de
+   * gravar: se ele não responder, nada muda. As mensalidades do clube cobradas pelo link também
+   * param, uma a uma, e tentar de novo continua de onde parou.
+   */
+  async cancelar(d: CancelarAssinaturaEntrada): Promise<void> {
+    // Um Pix que acabou de entrar conta: o período pago decide até quando usa.
+    await this.conferir();
+    const hoje = dataLocal(new Date());
+    const { conta, plano } = await this.banco.daConta(async (tx) => {
+      const conta = await tx.conta.findFirstOrThrow();
+      return { conta, plano: planejarCancelamento(await this.paraCancelar(tx, conta), hoje) };
+    });
+    if (!plano.pode) throw Erros.conflito(plano.motivo);
+    if (conta.asaasAssinaturaId) await this.pararNoAsaas(conta.asaasAssinaturaId);
+    let clube = 0;
+    if (plano.tipo !== 'teste') {
+      const vivas = await this.banco.daConta((tx) =>
+        tx.assinaturaClubeOnline.findMany({
+          where: CLUBE_VIVO,
+          select: { id: true, asaasAssinaturaId: true },
+        }),
+      );
+      for (const a of vivas) {
+        await this.pararNoAsaas(a.asaasAssinaturaId);
+        await this.banco.daConta((tx) =>
+          tx.assinaturaClubeOnline.update({ where: { id: a.id }, data: { status: 'cancelada' } }),
+        );
+        clube++;
+      }
+    }
+    const motivo = textoDoMotivo(d);
+    const donos = await this.banco.daConta(async (tx) => {
+      await tx.conta.update({
+        where: { id: conta.id },
+        data: {
+          asaasAssinaturaId: null,
+          ...(plano.tipo === 'teste'
+            ? {}
+            : plano.tipo === 'agendado'
+              ? {
+                  cancelaEm: dataBanco(plano.ate!),
+                  cancelaRefazCobranca: conta.asaasAssinaturaId !== null,
+                  motivoCancelamento: motivo,
+                }
+              : { status: 'cancelada', canceladaEm: new Date(), motivoCancelamento: motivo }),
+        },
+      });
+      // O que estava em aberto não é mais cobrado.
+      await tx.faturaAssinatura.updateMany({
+        where: { status: { in: ['aberta', 'recusada'] } },
+        data: { status: 'cancelada', linkPagamento: null },
+      });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: conta.id,
+        acao: 'cancelar_assinatura',
+        antes: { status: conta.status, plano: conta.plano, assinatura: conta.asaasAssinaturaId },
+        depois: { tipo: plano.tipo, ultimoDia: plano.ate, motivo, clubeCanceladas: clube },
+      });
+      return tx.usuario.findMany({
+        where: { ativo: true, papeis: { some: { papel: 'dono' } } },
+        select: { nome: true, email: true },
+      });
+    });
+    this.trava.esquecer(conta.id);
+    const br = (dia: string) => formatarData(`${dia}T12:00:00Z`);
+    const texto =
+      plano.tipo === 'teste'
+        ? 'O teste grátis continua como estava.'
+        : `${plano.tipo === 'agendado' ? `Você usa tudo até ${br(plano.ate!)} e pode desfazer até lá. Depois, o` : 'O'} sistema fica só para consulta, e os dados ficam guardados até ${br(plano.apagaEm!)}.`;
+    for (const dono of donos)
+      await this.emails
+        .assinaturaCancelada({
+          contaId: conta.id,
+          para: dono.email,
+          nome: dono.nome.split(' ')[0] ?? dono.nome,
+          conta: conta.nome,
+          motivo: texto,
+        })
+        .catch((e: Error) => this.log.error(`Aviso de cancelamento: ${e.message}`));
+  }
+
+  /**
+   * Desfaz o cancelamento marcado: tudo continua, com o preço que a conta já pagava. Quem tinha a
+   * cobrança automática volta a ter, a partir do dia seguinte ao fim do período pago.
+   */
+  async desfazerCancelamento(): Promise<void> {
+    const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
+    const marcado = conta.cancelaEm ? diaDoBanco(conta.cancelaEm) : null;
+    const r = desfazerCancelamento(
+      { status: conta.status, cancelaEm: marcado },
+      dataLocal(new Date()),
+    );
+    if (!r.pode) throw Erros.conflito(r.motivo);
+    // Reserva antes de falar com o Asaas: dois toques não criam duas assinaturas.
+    const { count } = await this.banco.daConta((tx) =>
+      tx.conta.updateMany({
+        where: { id: conta.id, cancelaEm: conta.cancelaEm },
+        data: { cancelaEm: null },
+      }),
+    );
+    if (count === 0) throw Erros.conflito('O cancelamento já foi desfeito.');
+    let assinatura: string | null = null;
+    try {
+      if (conta.cancelaRefazCobranca && conta.asaasClienteId) {
+        const cobrado = await this.valorContratado(conta);
+        assinatura = (
+          await this.externo(() =>
+            this.provedor.criarAssinatura({
+              cliente: conta.asaasClienteId!,
+              ...cobrado,
+              ciclo: conta.ciclo ?? 'mensal',
+              vencimento: r.proximaCobranca,
+              referencia: conta.id,
+            }),
+          )
+        ).id;
+      }
+    } catch (e) {
+      await this.banco.daConta((tx) =>
+        tx.conta.update({ where: { id: conta.id }, data: { cancelaEm: conta.cancelaEm } }),
+      );
+      throw e;
+    }
+    await this.banco.daConta(async (tx) => {
+      await tx.conta.update({
+        where: { id: conta.id },
+        data: {
+          cancelaRefazCobranca: false,
+          motivoCancelamento: null,
+          ...(assinatura ? { asaasAssinaturaId: assinatura } : {}),
+        },
+      });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: conta.id,
+        acao: 'desfazer_cancelamento',
+        antes: { ultimoDia: marcado, motivo: conta.motivoCancelamento },
+        depois: { assinatura, proximaCobranca: r.proximaCobranca },
+      });
+    });
+    this.trava.esquecer(conta.id);
+    if (assinatura) {
+      await this.ligarNotaFiscal(assinatura);
+      // A cobrança nova aparece no próximo aviso do Asaas se a busca falhar agora.
+      await this.conferir().catch((e: Error) =>
+        this.log.warn(`Cobranças depois de desfazer o cancelamento: ${e.message}`),
+      );
+    }
   }
 
   private async externo<T>(fn: () => Promise<T>): Promise<T> {
@@ -171,6 +389,12 @@ export class CobrancaService {
       throw Erros.conflito(
         'A conta já tem assinatura. Para trocar de plano, fale com o suporte do Pente Fino.',
       );
+    if (
+      conta.status !== 'cancelada' &&
+      conta.cancelaEm &&
+      diaDoBanco(conta.cancelaEm) >= dataLocal(new Date())
+    )
+      this.semCancelamentoMarcado(conta);
     if (!PLANOS_DA_LICENCA[conta.licenca].includes(d.plano))
       throw Erros.requisicaoInvalida(
         'limite_plano',
@@ -248,6 +472,11 @@ export class CobrancaService {
           automacoesContratadas: automacoes,
           cupom: desconto.cupom,
           descontoBp: desconto.descontoBp,
+          // Voltou depois de cancelar (ADR 0037): a data marcada não vale mais.
+          // Se a rotina diária ainda não tinha passado, a conta espera o pagamento como cancelada.
+          ...(conta.cancelaEm ? { status: 'cancelada' as const, canceladaEm: new Date() } : {}),
+          cancelaEm: null,
+          cancelaRefazCobranca: false,
           // Assinar é contrato: vale a tabela de hoje.
           precosDesde: this.precos.hoje(),
         },
@@ -352,6 +581,7 @@ export class CobrancaService {
   async trocarPlano(para: PlanoConta, pedidas?: boolean): Promise<PreviaTrocaPlano> {
     const previa = await this.previaTroca(para, pedidas);
     const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
+    this.semCancelamentoMarcado(conta);
     // Do Pro em diante as Automações vêm no plano: a parte contratada deixa de existir.
     const automacoes =
       (pedidas ?? conta.automacoesContratadas) &&
@@ -420,6 +650,7 @@ export class CobrancaService {
   async agendaAdicional(contratar: boolean): Promise<void> {
     const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
     if (conta.licenca !== 'atendimento') throw Erros.conflito('A agenda já vem no seu produto.');
+    this.semCancelamentoMarcado(conta);
     if (conta.agendaContratada === contratar)
       throw Erros.conflito(
         contratar ? 'A Agenda já está contratada.' : 'A Agenda não está contratada.',
@@ -617,8 +848,17 @@ export class CobrancaService {
         },
       });
     }
-    if (status === 'paga' && conta.status === 'teste')
-      await tx.conta.update({ where: { id: conta.id }, data: { status: 'ativa', testeAte: null } });
+    // Pagou: sai do teste; quem tinha cancelado e assinou de novo volta a usar (ADR 0037).
+    if (status === 'paga' && (conta.status === 'teste' || conta.status === 'cancelada'))
+      await tx.conta.update({
+        where: { id: conta.id },
+        data: {
+          status: 'ativa',
+          testeAte: null,
+          canceladaEm: null,
+          motivoCancelamento: null,
+        },
+      });
     if (status !== 'paga') return null;
     const donos = await tx.usuario.findMany({
       where: { ativo: true, papeis: { some: { papel: 'dono' } } },

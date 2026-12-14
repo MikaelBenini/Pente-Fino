@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-449 rotas em 66 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+451 rotas em 66 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -386,6 +386,8 @@
 | GET | `/conta/situacao` | logado | Situação da assinatura (teste, em dia, atrasada, só consulta) para o aviso do painel |
 | GET | `/conta/assinatura` | dono | Plano, situação, fatura pendente e histórico de faturas (dono) |
 | POST | `/conta/assinatura` | dono | Assinar: cria a assinatura no Asaas e devolve a página de pagamento (Pix, boleto ou cartão) |
+| POST | `/conta/assinatura/cancelar` | dono | Cancelar a assinatura deste negócio: a cobrança para e o uso segue até o fim do período pago |
+| POST | `/conta/assinatura/desfazer-cancelamento` | dono | Desfazer o cancelamento marcado, com o mesmo preço |
 | GET | `/conta/plano/previa` | dono | Prévia da troca de plano: valor novo, o que impede e o que deixa de usar |
 | PUT | `/conta/plano` | dono | Trocar de plano (subir vale na hora; descer só cabendo no plano novo) |
 | PUT | `/conta/assinatura/agenda` | dono | Bot de WhatsApp (Licença Atendimento): contratar ou cancelar a Agenda adicional |

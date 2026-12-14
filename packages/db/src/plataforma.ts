@@ -211,6 +211,8 @@ export interface SituacaoDaContaNoBanco {
   cortesiaAte: string | null;
   cobrarAPartirDe: string | null;
   canceladaEm: string | null;
+  /** O dono cancelou: último dia de uso (ADR 0037). */
+  cancelaEm?: string | null;
   asaasAssinaturaId: string | null;
   interna: boolean;
   origem: unknown;

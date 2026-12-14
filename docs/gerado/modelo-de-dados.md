@@ -8,7 +8,7 @@
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 47 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 49 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 33 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -363,6 +363,8 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | descontoBp | Int | sim | padrão 0; coluna `desconto_bp` |
 | canceladaEm | DateTime | não | coluna `cancelada_em` |
 | motivoCancelamento | String | não | coluna `motivo_cancelamento` |
+| cancelaEm | DateTime | não | O dono cancelou (ADR 0037): último dia de uso; no seguinte a rotina passa para cancelada.; coluna `cancela_em` |
+| cancelaRefazCobranca | Boolean | sim | Tinha cobrança automática ao cancelar: desfazer cria a assinatura de novo no Asaas.; padrão false; coluna `cancela_refaz_cobranca` |
 | fluxoAnuncio | Json | não | Mensagens automáticas de quem vem de anúncio (pedido do dono em 16/11/2026); nulo = desligado.; coluna `fluxo_anuncio` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |

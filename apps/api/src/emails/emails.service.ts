@@ -147,6 +147,23 @@ export class EmailsService {
     });
   }
 
+  /** O dono cancelou a assinatura (ADR 0037). */
+  assinaturaCancelada(d: {
+    contaId: string;
+    para: string;
+    nome: string;
+    conta: string;
+    motivo: string;
+  }) {
+    return this.doModelo(
+      d.contaId,
+      d.para,
+      'assinatura_cancelada',
+      { nome: d.nome, conta: d.conta, motivo: d.motivo },
+      `${this.config.appUrl}/configuracoes?aba=assinatura`,
+    );
+  }
+
   senhaAlterada(d: { contaId: string; para: string; nome: string }) {
     return this.doModelo(d.contaId, d.para, 'senha_alterada', {
       nome: d.nome,

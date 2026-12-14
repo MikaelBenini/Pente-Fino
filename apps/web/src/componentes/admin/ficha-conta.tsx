@@ -512,6 +512,11 @@ function Conteudo({
                 Era {NOME_STATUS[f.statusAnterior].toLowerCase()} antes do bloqueio
               </span>
             )}
+            {f.cancelaEm && f.status !== 'cancelada' && (
+              <span className="block text-sm font-semibold text-aviso-texto">
+                O dono cancelou: usa até {formatarData(`${f.cancelaEm}T12:00:00Z`)}
+              </span>
+            )}
             {f.cortesiaAte && f.cortesiaAte >= hoje && (
               <span className="block text-sm text-tinta-suave">
                 Cortesia até {formatarData(`${f.cortesiaAte}T12:00:00Z`)}
