@@ -264,6 +264,75 @@ describe('IA do bot no banco', () => {
     expect(await f.cancelar!({ agendamento_id: meus[0]!.agendamento_id })).toEqual({ ok: true });
   });
 
+  it('perguntas antes de marcar (ADR 0031): a IA recebe as que faltam e só marca com as respostas', async () => {
+    const perguntas = (onde: string) =>
+      naMinhaConta((tx) =>
+        tx.conta.update({
+          where: { id: conta },
+          data: {
+            perguntasAgendamento: onde
+              ? {
+                  onde,
+                  perguntas: [
+                    { id: 'ocasiao', texto: 'Qual é a ocasião?', tipo: 'texto' },
+                    { id: 'cafe', texto: 'Quer café?', tipo: 'sim_nao', obrigatoria: false },
+                  ],
+                }
+              : {},
+          },
+        }),
+      );
+    await perguntas('ambos');
+    const t = '5511955550014';
+    await fala(t, 'oi');
+    const c = await contextoDaIa(prisma, {
+      contaId: conta,
+      unidadeId,
+      telefone: t,
+      agora,
+      appUrl: 'http://app.teste',
+      chavePlataforma,
+    });
+    if ('indisponivel' in c) throw new Error(c.indisponivel);
+    const marcar = ferramentasDaIa(prisma, c, []).find((x) => x.nome === 'marcar')!
+      .executar as unknown as (e: object) => Promise<Record<string, unknown>>;
+    const livres = (await (
+      ferramentasDaIa(prisma, c, []).find((x) => x.nome === 'horarios_livres')!
+        .executar as unknown as (e: object) => Promise<unknown>
+    )({
+      dia: '2026-12-02',
+      servico_ids: [corte],
+      profissional_id: null,
+      de: null,
+      ate: null,
+    })) as { horarios: { inicio: string; profissional_id: string }[] };
+    const h = livres.horarios[0]!;
+    const pedido = {
+      servico_ids: [corte],
+      inicio: h.inicio,
+      profissional_id: h.profissional_id,
+      qualquer_profissional: true,
+    };
+    const falta = await marcar({ ...pedido, respostas: null });
+    expect(falta.ok).toBe(false);
+    expect(falta.perguntas_antes_de_marcar).toHaveLength(2);
+    const r = await marcar({
+      ...pedido,
+      respostas: [
+        { pergunta_id: 'ocasiao', resposta: 'Casamento' },
+        { pergunta_id: 'cafe', resposta: '' },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    const ag = await naMinhaConta((tx) =>
+      tx.agendamento.findFirst({ where: { cliente: { telefone: t } } }),
+    );
+    expect(ag!.respostas).toEqual([
+      { perguntaId: 'ocasiao', pergunta: 'Qual é a ocasião?', resposta: 'Casamento' },
+    ]);
+    await perguntas('');
+  });
+
   it('uso: créditos descontam do saldo; passou de 50% do limite, avisa uma vez', async () => {
     await ligarIa({ modo: 'creditos', limiteMensalCentavos: 500 });
     await naMinhaConta((tx) =>

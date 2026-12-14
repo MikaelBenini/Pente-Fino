@@ -1,4 +1,5 @@
 // Esquemas de entrada da operação (Etapa 6B): clientes, agenda, comanda e caixa.
+import type { RespostaAgendamento } from './perguntas-agendamento.js';
 import type { Etiqueta } from './etiquetas.js';
 import { z } from 'zod';
 import { telefoneCanonico } from './whatsapp.js';
@@ -75,6 +76,8 @@ export interface ClienteDetalhe extends ClienteResumo {
     servicos: string[];
     total: number;
   }[];
+  /** Respostas às perguntas de antes de marcar, por horário, do mais novo ao mais antigo. */
+  respostasDoCliente: { inicio: string; respostas: RespostaAgendamento[] }[];
 }
 
 // ─── Agenda ───────────────────────────────────────────────────────────────
@@ -341,6 +344,8 @@ export interface ComandaDetalhe extends ComandaResumo {
   atrasado: boolean;
   /** "Não veio" por atraso há menos de 5 min: ainda dá para desfazer. */
   podeDesfazerNaoVeio: boolean;
+  /** O que o cliente respondeu antes de marcar (ADR 0031). */
+  respostasDoCliente: RespostaAgendamento[];
 }
 
 // ─── Produtos ─────────────────────────────────────────────────────────────

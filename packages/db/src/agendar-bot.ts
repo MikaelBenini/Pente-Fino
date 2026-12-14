@@ -44,6 +44,14 @@ import {
   lerAniversario,
   lerDia,
   lerHora,
+  conferirRespostasAgenda,
+  lerPerguntasAgendamento,
+  lerRespostaAgenda,
+  perguntasDosServicos,
+  proximaPergunta,
+  textoPerguntaAgenda,
+  textoPerguntasNoLink,
+  type PerguntasAgendamento,
 } from '@pente-fino/shared';
 import {
   calcularLivres,
@@ -277,8 +285,60 @@ async function precisaAniversario(tx: Tx, d: DadosDaConversa): Promise<boolean> 
   return !!c && !c.aniversario;
 }
 
-/** Profissional (pula quando só um atende) e, depois, os dias. */
-async function irParaProfissional(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa) {
+/** Perguntas que o dono faz antes de marcar (ADR 0031), as da conta. */
+export async function perguntasDaConta(tx: Tx): Promise<PerguntasAgendamento> {
+  const c = await tx.conta.findFirst({ select: { perguntasAgendamento: true } });
+  return lerPerguntasAgendamento(c?.perguntasAgendamento);
+}
+
+/** O link de agendamento com os serviços já escolhidos (o cliente responde e marca lá). */
+export async function linkDasPerguntas(tx: Tx, d: DadosDaConversa, servicoIds: string[]) {
+  const link = await linkDoSite(tx, d);
+  return servicoIds.length ? `${link}&servico=${servicoIds.join(',')}` : link;
+}
+
+/**
+ * A próxima pergunta sem resposta, ou null quando não falta nenhuma. Só no link: manda o link no
+ * lugar das perguntas (sem link ligado na unidade, pergunta na conversa, para não travar).
+ */
+async function pedirPergunta(
+  tx: Tx,
+  a: AgendaNaConversa,
+  d: DadosDaConversa,
+): Promise<PassoDaAgenda | null> {
+  if (a.remarcarId) return null;
+  const c = await perguntasDaConta(tx);
+  const perguntas = perguntasDosServicos(c, a.servicoIds);
+  const respostas = a.respostas ?? {};
+  const prox = proximaPergunta(perguntas, respostas);
+  if (!prox) return null;
+  if (c.onde === 'link' && d.link)
+    return encerrar([
+      textoPerguntasNoLink(c.abertura, await linkDasPerguntas(tx, d, a.servicoIds)),
+    ]);
+  const comeco = perguntas.every((p) => respostas[p.id] === undefined);
+  return seguir({ ...a, passo: 'pergunta', opcoes: [prox.pergunta.id], erros: 0 }, [
+    ...(comeco && c.abertura ? [c.abertura] : []),
+    textoPerguntaAgenda(prox.pergunta, prox.numero, prox.total),
+  ]);
+}
+
+/** Horário escolhido: as perguntas que faltam e, depois, a confirmação. */
+async function irParaConfirmar(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa) {
+  const falta = await pedirPergunta(tx, a, d);
+  if (falta) return falta;
+  const prox: AgendaNaConversa = { ...a, passo: 'confirmar', opcoes: [], erros: 0 };
+  return seguir(prox, [textoConfirmar(await resumo(tx, prox, d))]);
+}
+
+/** Perguntas do dono, profissional (pula quando só um atende) e, depois, os dias. */
+async function irParaProfissional(
+  tx: Tx,
+  a: AgendaNaConversa,
+  d: DadosDaConversa,
+): Promise<PassoDaAgenda> {
+  const falta = await pedirPergunta(tx, a, d);
+  if (falta) return falta;
   const profs = await profissionaisDaUnidade(tx, d.unidadeId);
   if (profs.length === 1) return irParaDias(tx, { ...a, profissionalId: profs[0]!.id }, d);
   // Citou o profissional na frase ("com o Bruno"): não pergunta de novo.
@@ -401,6 +461,7 @@ async function listaDeServicos(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa, 
       ...agendaNova(),
       remarcarId: a.remarcarId,
       pedido: a.pedido,
+      respostas: a.respostas,
       opcoes: servicos.map((s) => s.id),
     },
     [textoServicos(servicos, d.link)],
@@ -418,6 +479,20 @@ async function voltarUmPasso(
     case 'mais_servico':
     case 'profissional':
       return listaDeServicos(tx, a, d, hoje);
+    case 'pergunta': {
+      // A pergunta anterior de novo; na primeira, o passo de antes das perguntas.
+      const perguntas = perguntasDosServicos(await perguntasDaConta(tx), a.servicoIds);
+      const i = perguntas.findIndex((p) => p.id === a.opcoes[0]);
+      if (i > 0) {
+        const respostas = { ...a.respostas };
+        delete respostas[perguntas[i - 1]!.id];
+        const p = await pedirPergunta(tx, { ...a, respostas }, d);
+        if (p) return p;
+      }
+      return a.escolha
+        ? irParaHorarios(tx, { ...a, escolha: null }, d, a.dia!, 0)
+        : listaDeServicos(tx, a, d, hoje);
+    }
     case 'dia':
       // Com um profissional só, o passo dele não aparece: volta aos serviços.
       if ((await profissionaisDaUnidade(tx, d.unidadeId)).length > 1)
@@ -580,6 +655,12 @@ export async function passoDaAgenda(
           ? `Por aqui ainda não dá para marcar. Marque pelo site: ${d.link}`
           : 'Por aqui ainda não dá para marcar. Responda ATENDENTE que a gente marca para você.',
       ]);
+    // Perguntas só no link (ADR 0031): vai direto para ele, sem escolher serviço na conversa.
+    if (d.link) {
+      const c = await perguntasDaConta(tx);
+      if (c.onde === 'link' && c.perguntas.some((p) => p.servicoIds.length === 0))
+        return encerrar([textoPerguntasNoLink(c.abertura, await linkDasPerguntas(tx, d, []))]);
+    }
     // Com site ligado, o cliente escolhe por onde marcar (ou segue pelo que usou da última vez).
     if (d.link && d.canalPreferido !== 'conversa')
       return seguir({ ...agendaNova(), passo: 'canal' }, [
@@ -794,6 +875,18 @@ export async function passoDaAgenda(
         hoje,
       );
     }
+    case 'pergunta': {
+      const p = (await perguntasDaConta(tx)).perguntas.find((x) => x.id === agenda.opcoes[0]);
+      let respostas = agenda.respostas ?? {};
+      // Pergunta apagada pelo dono no meio da conversa: segue para a próxima.
+      if (p) {
+        const lida = lerRespostaAgenda(p, entrada ?? '');
+        if ('erro' in lida) return naoServiu(agenda, lida.erro);
+        respostas = { ...respostas, [p.id]: lida.valor };
+      }
+      const a: AgendaNaConversa = { ...agenda, respostas, erros: 0 };
+      return a.escolha ? irParaConfirmar(tx, a, d) : irParaProfissional(tx, a, d);
+    }
     case 'profissional': {
       if (um === null || um > agenda.opcoes.length)
         return naoServiu(
@@ -849,14 +942,7 @@ export async function passoDaAgenda(
       if (um === null || um > agenda.opcoes.length)
         return naoServiu(agenda, 'Responda com o número do horário (ou 0 para outro dia).');
       const [inicio, profissionalId] = agenda.opcoes[um - 1]!.split('|') as [string, string];
-      const a: AgendaNaConversa = {
-        ...agenda,
-        passo: 'confirmar',
-        escolha: { inicio, profissionalId },
-        opcoes: [],
-        erros: 0,
-      };
-      return seguir(a, [textoConfirmar(await resumo(tx, a, d))]);
+      return irParaConfirmar(tx, { ...agenda, escolha: { inicio, profissionalId } }, d);
     }
     case 'confirmar': {
       // "sim", "ok", "confirmo" valem 1; "não", "cancela" valem 0 (cenários de 19/11/2026).
@@ -924,6 +1010,11 @@ export async function passoDaAgenda(
           servicoIds: agenda.servicoIds,
           origem: 'bot',
           criadoPorId: null,
+          respostas: conferirRespostasAgenda(
+            await perguntasDaConta(tx),
+            agenda.servicoIds,
+            agenda.respostas ?? {},
+          ).respostas,
         });
         await guardarCanal(tx, d, 'conversa');
         await tx.$executeRawUnsafe('RELEASE SAVEPOINT agendar_bot');
@@ -1056,17 +1147,12 @@ async function horarioPedido(
   const todos = await horariosDoDia(tx, base, d, dia);
   if (todos.length === 0) return irParaDias(tx, base, d, 'Esse dia acabou de lotar. 😕');
   const exato = todos.find((h) => minutoLocal(new Date(h.inicio)) === minuto);
-  if (exato) {
-    const a: AgendaNaConversa = {
-      ...base,
-      passo: 'confirmar',
-      dia,
-      opcoes: [],
-      erros: 0,
-      escolha: { inicio: exato.inicio, profissionalId: exato.profissionalId },
-    };
-    return seguir(a, [textoConfirmar(await resumo(tx, a, d))]);
-  }
+  if (exato)
+    return irParaConfirmar(
+      tx,
+      { ...base, dia, escolha: { inicio: exato.inicio, profissionalId: exato.profissionalId } },
+      d,
+    );
   // Ocupado: os horários livres mais perto do pedido, em ordem.
   const pertos = [...todos]
     .sort(

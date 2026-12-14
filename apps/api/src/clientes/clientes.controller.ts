@@ -22,6 +22,7 @@ import {
   type ClienteResumo,
   type MensagemDoCliente,
   motivoDaFalha,
+  lerRespostasAgendamento,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { Papeis } from '../auth/decoradores.js';
@@ -182,6 +183,17 @@ export class ClientesController {
             .filter((i) => i.tipo === 'servico')
             .map((i) => i.servico?.nome ?? 'Serviço'),
           total: m.totalLiquido,
+        })),
+        respostasDoCliente: (
+          await tx.agendamento.findMany({
+            where: { clienteId: id, respostas: { not: Prisma.AnyNull } },
+            orderBy: { inicio: 'desc' },
+            take: 20,
+            select: { inicio: true, respostas: true },
+          })
+        ).map((a) => ({
+          inicio: a.inicio.toISOString(),
+          respostas: lerRespostasAgendamento(a.respostas),
         })),
       };
     });

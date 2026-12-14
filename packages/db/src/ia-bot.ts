@@ -26,12 +26,19 @@ import {
   textosDoDirect,
   preencher,
   textoAvisoIa,
+  conferirRespostasAgenda,
+  lerRespostaAgenda,
+  perguntasDosServicos,
+  perguntasParaIa,
+  type RespostasDadas,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import {
   horariosDoCliente,
   horariosDoDia,
   passoDaAgenda,
+  linkDasPerguntas,
+  perguntasDaConta,
   profissionaisDaUnidade,
   servicosParaAgendar,
   type DadosDaConversa,
@@ -420,21 +427,27 @@ export function ferramentasDaIa(
     {
       nome: 'marcar',
       descricao:
-        'Marca o horário (só depois de o cliente confirmar). inicio e profissional_id vêm de horarios_livres. qualquer_profissional = true quando o cliente não escolheu profissional (se o mostrado for ocupado nesse meio tempo, fica com outro livre no mesmo horário).',
+        'Marca o horário (só depois de o cliente confirmar). inicio e profissional_id vêm de horarios_livres. qualquer_profissional = true quando o cliente não escolheu profissional (se o mostrado for ocupado nesse meio tempo, fica com outro livre no mesmo horário). respostas: nulo; se a ferramenta devolver perguntas_antes_de_marcar, faça essas perguntas ao cliente, uma por mensagem, e chame marcar de novo com todas as respostas (nas de opções, o texto exato; com mais de uma, separadas por ponto e vírgula; opcional que o cliente não quis responder, texto vazio). Nunca invente uma resposta.',
       entrada: z.object({
         servico_ids: z.array(uuid).min(1).max(5),
         inicio: z.iso.datetime(),
         profissional_id: uuid,
         qualquer_profissional: z.boolean(),
+        respostas: z.array(z.object({ pergunta_id: z.string(), resposta: z.string() })).nullable(),
       }),
       executar: async (e: {
         servico_ids: string[];
         inicio: string;
         profissional_id: string;
         qualquer_profissional: boolean;
+        respostas?: { pergunta_id: string; resposta: string }[] | null;
       }) => {
         const dia = dataLocal(new Date(e.inicio));
+        // Perguntas do dono antes de marcar (ADR 0031): na conversa, pela IA; só no link, o link.
+        const p = await naMinhaConta((tx) => perguntasDaIa(tx, c, e.servico_ids, e.respostas));
+        if ('devolver' in p) return p.devolver;
         return confirmar({
+          respostas: p.respostas,
           ...agendaBase(e.servico_ids, e.qualquer_profissional ? null : e.profissional_id),
           dia,
           escolha: { inicio: new Date(e.inicio).toISOString(), profissionalId: e.profissional_id },
@@ -501,6 +514,48 @@ export function ferramentasDaIa(
   return c.temAgenda === false
     ? todas.filter((f) => ['servicos', 'foto_do_item', 'chamar_equipe'].includes(f.nome))
     : todas;
+}
+
+/**
+ * As respostas que a IA juntou, conferidas; faltando alguma, o que devolver para ela perguntar (ou o
+ * link, quando o dono não quer perguntas na conversa).
+ */
+async function perguntasDaIa(
+  tx: Tx,
+  c: ContextoDaIa,
+  servicoIds: string[],
+  dadas: { pergunta_id: string; resposta: string }[] | null | undefined,
+): Promise<{ devolver: object } | { respostas: RespostasDadas }> {
+  const config = await perguntasDaConta(tx);
+  const perguntas = perguntasDosServicos(config, servicoIds);
+  if (perguntas.length === 0) return { respostas: {} };
+  if (config.onde === 'link' && c.dados.link)
+    return {
+      devolver: {
+        ok: false,
+        link: await linkDasPerguntas(tx, c.dados, servicoIds),
+        aviso:
+          'Não marque por aqui: o negócio faz umas perguntas antes, no link. Mande este link e diga que lá o cliente responde e escolhe o horário.',
+      },
+    };
+  const respostas: RespostasDadas = {};
+  for (const p of perguntas) {
+    const r = dadas?.find((x) => x.pergunta_id === p.id);
+    if (!r) continue;
+    const lida = r.resposta.trim()
+      ? p.tipo === 'varias'
+        ? { valor: r.resposta.split(';').map((x) => x.trim()) }
+        : lerRespostaAgenda(p, r.resposta)
+      : { valor: '' };
+    if ('valor' in lida) respostas[p.id] = lida.valor;
+  }
+  const { erros } = conferirRespostasAgenda(config, servicoIds, respostas);
+  const faltam = perguntas.filter(
+    (p) => respostas[p.id] === undefined || erros.some((e) => e.perguntaId === p.id),
+  );
+  return faltam.length
+    ? { devolver: { ok: false, perguntas_antes_de_marcar: perguntasParaIa(faltam) } }
+    : { respostas };
 }
 
 /** Foto de cada item, só com o envio de fotos ligado na tela do Bot (`conta.bot_fotos`). */

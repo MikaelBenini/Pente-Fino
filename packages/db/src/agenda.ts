@@ -19,6 +19,7 @@ import {
   fazOsServicos,
   limitarAoFuncionamento,
   lerFuncionamento,
+  type RespostaAgendamento,
 } from '@pente-fino/shared';
 import type { OrigemAgendamento, Prisma } from './generated/prisma/client.js';
 import { partesDoServico } from './clube.js';
@@ -289,6 +290,8 @@ export interface NovoAgendamentoNoBanco {
   servicoIds: readonly string[];
   origem: OrigemAgendamento;
   observacao?: string | null;
+  /** Respostas às perguntas de antes de marcar, já conferidas (ADR 0031). */
+  respostas?: RespostaAgendamento[];
   criadoPorId: string | null;
   /** Encaixe confirmado pela recepção (fora do expediente ou em cima de bloqueio). */
   encaixe?: boolean;
@@ -323,6 +326,7 @@ export async function criarAgendamentoNoBanco(
       fim,
       origem: d.origem,
       observacao: d.observacao ?? null,
+      ...(d.respostas?.length ? { respostas: d.respostas as unknown as object[] } : {}),
       criadoPorId: d.criadoPorId,
     },
   });

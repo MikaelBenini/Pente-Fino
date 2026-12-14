@@ -184,7 +184,7 @@ export const textoDaDespesa = (d: DadosAlteracao<'despesa'>, categoria: string) 
 
 /** Nunca saem daqui: contato, documento, anotação e endereço de arquivo. */
 const CAMPO_PESSOAL =
-  /telefone|celular|e-?mail|cpf|cnpj|documento|nascimento|anivers|endereco|anotac|observac|foto|^logo|url$|token|senha|hash|chave/i;
+  /telefone|celular|e-?mail|cpf|cnpj|documento|nascimento|anivers|endereco|anotac|observac|foto|^logo|url$|token|senha|hash|chave|respostasDoCliente/i;
 const ITENS_POR_LISTA = 60;
 const TEXTO_MAXIMO = 24_000;
 

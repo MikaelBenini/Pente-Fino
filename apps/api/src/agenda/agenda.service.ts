@@ -26,6 +26,7 @@ import {
   DESFAZER_MOVER_S,
   type HorarioMudou,
   TENTATIVAS_REPETIVEIS,
+  type RespostaAgendamento,
 } from '@pente-fino/shared';
 import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -287,6 +288,7 @@ export class AgendaService {
     tx: Transacao,
     d: NovoAgendamentoEntrada,
     criadoPorId: string | null,
+    respostas?: RespostaAgendamento[],
   ): Promise<string> {
     if (d.clienteId && !(await tx.cliente.findUnique({ where: { id: d.clienteId } })))
       throw Erros.naoEncontrado('Cliente não encontrado.');
@@ -315,6 +317,7 @@ export class AgendaService {
         observacao: d.observacao ?? null,
         criadoPorId,
         encaixe: d.encaixe,
+        respostas,
       }),
     );
     return r.comandaId;

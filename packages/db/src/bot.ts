@@ -470,6 +470,10 @@ export const TEXTO_NUMERO_EM_USO =
 
 // ─── Agendamento pela conversa ────────────────────────────────────────────
 
+/** Pedido de atendente escrito sozinho, no meio das perguntas de antes de marcar. */
+const PEDIU_ATENDENTE =
+  /^(?:quero )?(?:falar com )?(?:um |uma |o |a )?(?:atendente|pessoa|humano|recepcao|equipe)$/;
+
 const venceu = (s: SessaoBot, agora: Date) =>
   agora.getTime() - Date.parse(s.ultimaEm) > EXPIRACAO_SESSAO_MIN * 60_000;
 
@@ -668,6 +672,9 @@ export async function responderComAgenda(
     texto !== 'receber' &&
     // VOLTAR e MENU são do passo a passo (lista do dono em 16/11), mesmo sendo palavras-chave.
     (['voltar', 'menu', 'inicio'].includes(texto) ||
+      // Pergunta do dono (ADR 0031): a resposta é livre e pode ter uma palavra-chave do menu
+      // ("quero o endereço na etiqueta"); só o pedido de atendente sai dela.
+      (agenda.passo === 'pergunta' && !PEDIU_ATENDENTE.test(texto)) ||
       !(lerNumeros(d.entrada).length === 0 && grupoDaPalavraChave(d.menu, d.entrada)));
 
   // "Vou atrasar uns 10 minutos", "tô chegando": com horário perto, avisa a equipe pelo próprio

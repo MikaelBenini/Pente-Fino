@@ -308,6 +308,77 @@ describe('link público de agendamento', () => {
     expect(JSON.stringify(r)).not.toMatch(/email|custo|contaId/);
   });
 
+  it('perguntas antes de marcar: o link mostra, exige a obrigatória e a equipe lê a resposta (ADR 0031)', async () => {
+    const perguntas = [
+      { id: 'ocasiao', texto: 'Qual é a ocasião?', tipo: 'texto' },
+      {
+        id: 'estilo',
+        texto: 'Qual estilo?',
+        tipo: 'opcoes',
+        opcoes: ['Clássico', 'Moderno'],
+        obrigatoria: false,
+      },
+    ];
+    await barbeiro.put('/conta/perguntas-agendamento', { onde: 'link', perguntas }).expect(403);
+    await dono
+      .put('/conta/perguntas-agendamento', {
+        onde: 'link',
+        perguntas: [{ id: 'estilo', texto: 'Qual?', tipo: 'opcoes', opcoes: ['Um'] }],
+      })
+      .expect(400);
+    await dono.put('/conta/perguntas-agendamento', { onde: 'link', perguntas }).expect(200);
+    const pagina = (await http().get(`/publico/agendamento/${slug}`).expect(200)).body;
+    expect(pagina.perguntas.map((p: { id: string }) => p.id)).toEqual(['ocasiao', 'estilo']);
+
+    const livres = (
+      await http()
+        .get(`/publico/agendamento/${slug}/horarios?data=${AMANHA}&servicoIds=${corte}`)
+        .expect(200)
+    ).body;
+    const corpo = {
+      nome: 'Cliente Pergunta',
+      telefone: '(11) 97777-0031',
+      servicoIds: [corte],
+      profissionalId: prof,
+      inicio: livres[0].inicios.at(-1),
+    };
+    const falta = await http().post(`/publico/agendamento/${slug}`).send(corpo).expect(400);
+    expect(falta.body.erro.campos[0].campo).toBe('respostas.ocasiao');
+    await http()
+      .post(`/publico/agendamento/${slug}`)
+      .send({ ...corpo, respostas: { ocasiao: 'Casamento', estilo: 'Moderno' } })
+      .expect(201);
+
+    const agenda = (
+      await dono.get(`/agenda?unidadeId=${cenario.unidadeA}&de=${AMANHA}&ate=${AMANHA}`)
+    ).body;
+    const item = agenda.itens.find((i: { cliente: string }) => i.cliente === 'Cliente Pergunta');
+    const comanda = (await dono.get(`/comandas/${item.comandaId}`).expect(200)).body;
+    expect(comanda.respostasDoCliente).toEqual([
+      { perguntaId: 'ocasiao', pergunta: 'Qual é a ocasião?', resposta: 'Casamento' },
+      { perguntaId: 'estilo', pergunta: 'Qual estilo?', resposta: 'Moderno' },
+    ]);
+    const cliente = (await dono.get(`/clientes/${comanda.clienteId}`).expect(200)).body;
+    expect(cliente.respostasDoCliente[0].respostas).toHaveLength(2);
+
+    // LGPD: sai no arquivo do titular e some ao apagar os dados.
+    const dados = (await dono.get(`/clientes/${comanda.clienteId}/dados`).expect(200)).body;
+    expect(dados.horarios[0].respostas[0].resposta).toBe('Casamento');
+    await dono
+      .post(`/comandas/${item.comandaId}/cancelar`, { motivo: 'Teste do cancelamento' })
+      .expect(200);
+    await dono
+      .post(`/clientes/${comanda.clienteId}/anonimizar`, {
+        confirmacao: 'Cliente Pergunta',
+        motivo: 'Pedido do cliente no teste',
+      })
+      .expect(200);
+    expect(
+      (await dono.get(`/comandas/${item.comandaId}`).expect(200)).body.respostasDoCliente,
+    ).toEqual([]);
+    await dono.put('/conta/perguntas-agendamento', { onde: 'desligado' }).expect(200);
+  });
+
   it('cliente agenda pelo link; vira comanda prevista com origem "link"', async () => {
     const livres = (
       await http()

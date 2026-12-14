@@ -42,6 +42,7 @@ import {
   variantesTelefone,
   maiuscula,
   type LancamentoRapidoEntrada,
+  lerRespostasAgendamento,
 } from '@pente-fino/shared';
 import type { z } from 'zod';
 import type { alterarItemSchema } from '@pente-fino/shared';
@@ -101,7 +102,7 @@ type ComandaCompleta = NonNullable<Awaited<ReturnType<Transacao['comanda']['find
   }[];
   cliente: { id: string; nome: string } | null;
   profissional: { id: string; usuarioId: string; usuario: { nome: string } };
-  agendamento: { id: string; inicio: Date; fim: Date } | null;
+  agendamento: { id: string; inicio: Date; fim: Date; respostas: unknown } | null;
 };
 
 /** Dia (São Paulo) em que a comanda acontece: o do horário marcado ou o da abertura. */
@@ -185,6 +186,7 @@ function detalhe(
     ),
     fechadaEm: c.fechadaEm?.toISOString() ?? null,
     motivoCancelamento: c.motivoCancelamento,
+    respostasDoCliente: lerRespostasAgendamento(c.agendamento?.respostas),
   };
 }
 

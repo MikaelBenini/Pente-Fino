@@ -349,6 +349,8 @@ model Conta {
   checkinCarenciaDias     Int           @default(0) @map("checkin_carencia_dias")
   /// Fase 4 (ADR 0020): configuração da IA do bot (modo, quando entra, limite mensal).
   ia                      Json          @default("{}")
+  /// Perguntas antes de marcar (ADR 0031): onde perguntar, a abertura e a lista de perguntas.
+  perguntasAgendamento    Json          @default("{}") @map("perguntas_agendamento")
   /// Chave própria da Anthropic, cifrada com a chave da conta (nunca em claro nem devolvida).
   iaChaveCifrada          String?       @map("ia_chave_cifrada")
   /// Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe).
@@ -1060,6 +1062,8 @@ model Agendamento {
   status           StatusAgendamento @default(agendado)
   origem           OrigemAgendamento @default(balcao)
   observacao       String?
+  /// O que o cliente respondeu antes de marcar (ADR 0031): a pergunta do dia e a resposta.
+  respostas        Json?
   criadoPorId      String?           @map("criado_por_id") @db.Uuid
   /// Lembretes pelo WhatsApp já enviados (Etapa 11); null = ainda não.
   lembrete24hEm    DateTime?         @map("lembrete_24h_em") @db.Timestamptz(3)

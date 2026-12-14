@@ -1827,4 +1827,101 @@ describe('bloqueios que repetem e encaixe', () => {
       ),
     ).rejects.toThrow('já tem um cliente nesse horário');
   });
+
+  // ─── Perguntas antes de marcar (ADR 0031) ───────────────────────────────
+  describe('perguntas antes de marcar', () => {
+    const manha = new Date('2027-02-02T12:00:00Z');
+    const perguntar = (onde: string, extra: object = {}) =>
+      naMinhaConta((tx) =>
+        tx.conta.update({
+          where: { id: conta },
+          data: {
+            perguntasAgendamento: {
+              onde,
+              abertura: 'Antes, duas perguntas.',
+              perguntas: [
+                { id: 'ocasiao', texto: 'Qual é a ocasião?', tipo: 'texto', ...extra },
+                {
+                  id: 'estilo',
+                  texto: 'Qual estilo?',
+                  tipo: 'opcoes',
+                  opcoes: ['Clássico', 'Moderno'],
+                  ...extra,
+                },
+              ],
+            },
+          },
+        }),
+      );
+    const comecar = async (telefone: string) => {
+      const r = await fala(telefone, 'agendar', manha);
+      return r.includes('Como você prefere marcar?') ? fala(telefone, '1', manha) : r;
+    };
+    const doTelefone = (telefone: string) =>
+      naMinhaConta((tx) => tx.agendamento.findMany({ where: { cliente: { telefone } } }));
+    afterAll(() =>
+      naMinhaConta((tx) =>
+        tx.conta.update({ where: { id: conta }, data: { perguntasAgendamento: {} } }),
+      ),
+    );
+
+    it('na conversa: uma por vez, depois os horários; a resposta fica no agendamento', async () => {
+      await perguntar('ambos');
+      const t = '5511944310001';
+      await comecar(t);
+      const p1 = await escolherServico(t, '1', manha);
+      expect(p1).toContain('Antes, duas perguntas.');
+      expect(p1).toContain('(1/2) Qual é a ocasião?');
+      // Uma palavra-chave do menu na resposta não derruba a pergunta.
+      const p2 = await fala(t, 'quero agendar para um casamento', manha);
+      expect(p2).toContain('(2/2) Qual estilo?\n\n1. Clássico\n2. Moderno');
+      expect(await fala(t, '7', manha)).toContain('número da opção');
+      // VOLTAR refaz a anterior.
+      expect(await fala(t, 'voltar', manha)).toContain('(1/2)');
+      await fala(t, 'Casamento', manha);
+      expect(await fala(t, '2', manha)).toContain('dia');
+      await fala(t, '1', manha);
+      await fala(t, '1', manha);
+      expect(await fala(t, '1', manha)).toContain('horário marcado');
+      const [ag] = await doTelefone(t);
+      expect(ag!.respostas).toEqual([
+        { perguntaId: 'ocasiao', pergunta: 'Qual é a ocasião?', resposta: 'Casamento' },
+        { perguntaId: 'estilo', pergunta: 'Qual estilo?', resposta: 'Moderno' },
+      ]);
+    });
+
+    it('frase com dia e hora: as perguntas vêm antes da confirmação', async () => {
+      const t = '5511944310002';
+      await fala(t, 'oi', manha);
+      const r = await fala(t, 'quero marcar corte amanhã às 10h', manha);
+      expect(r).toContain('(1/2) Qual é a ocasião?');
+      await fala(t, 'Formatura', manha);
+      const fim = await fala(t, 'clássico', manha);
+      expect(fim).toContain('10:00');
+      expect(await fala(t, '1', manha)).toContain('horário marcado');
+      expect((await doTelefone(t))[0]!.respostas).toHaveLength(2);
+    });
+
+    it('só no link: o bot manda o link com o serviço escolhido, sem perguntar', async () => {
+      await perguntar('link', { servicoIds: [corte] });
+      const t = '5511944310003';
+      await comecar(t);
+      const lista = await naMinhaConta((tx) =>
+        tx.servico.findMany({
+          where: { ativo: true },
+          orderBy: [{ ehExtra: 'asc' }, { nome: 'asc' }],
+        }),
+      );
+      const r = await escolherServico(t, String(lista.findIndex((s) => s.id === corte) + 1), manha);
+      expect(r).not.toContain('Qual é a ocasião?');
+      expect(r).toMatch(new RegExp(`/b/navalha-[^\\s]*servico=${corte}`));
+      // Valendo para todos os serviços, o link vai direto.
+      await perguntar('link');
+      const t2 = '5511944310004';
+      const direto = await fala(t2, 'agendar', manha);
+      expect(direto).toContain('Antes, duas perguntas.');
+      expect(direto).toMatch(/\/b\/navalha-/);
+      expect(await doTelefone(t2)).toHaveLength(0);
+    });
+  });
 });
