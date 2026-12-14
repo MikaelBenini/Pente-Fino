@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type Ciclo,
   nomeDoPlano,
   dataLocal,
   formatarData,
