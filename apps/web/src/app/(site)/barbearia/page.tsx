@@ -1,9 +1,10 @@
 import {
+  comPrecos,
   DIAS_TESTE,
   formatarMoeda,
   INSTAGRAM_LIBERADO,
-  PRECO_INSTAGRAM,
   LUCRO_POR_SERVICO_NO_PRO,
+  type TabelaPrecosPlanos,
   textoEconomiaAnual,
   type PlanoConta,
   type Recurso,
@@ -54,6 +55,7 @@ import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
 import { VideoApresentacao } from '@/componentes/site/video-apresentacao';
 import { FaixaIndique } from '@/componentes/site/faixa-indique';
 import { Celular, ConversaWhatsapp, Janela, TELAS, Vitrine } from '@/componentes/site/vitrine';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 import { ofertasJsonLd, URL_SITE } from '@/lib/site';
 import { CONCORRENTES } from '@/conteudo/comparativos';
 
@@ -307,7 +309,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Tem site e Instagram junto?',
-    resposta: `Todo plano traz o site da barbearia, com serviços, preços, equipe, fotos e o botão de agendar, sem pagar hospedagem; com domínio próprio, se quiser. ${INSTAGRAM_LIBERADO ? 'E o' : 'Em breve, em liberação pela Meta, o'} Direct do Instagram no mesmo painel, com postagens agendadas: já vem no Pro e no Premium, com o bot respondendo se você ligar, e nos outros planos sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+    resposta: `Todo plano traz o site da barbearia, com serviços, preços, equipe, fotos e o botão de agendar, sem pagar hospedagem; com domínio próprio, se quiser. ${INSTAGRAM_LIBERADO ? 'E o' : 'Em breve, em liberação pela Meta, o'} Direct do Instagram no mesmo painel, com postagens agendadas: já vem no Pro e no Premium, com o bot respondendo se você ligar, e nos outros planos sai por {{instagram.mensal}} por mês.`,
   },
   {
     pergunta: 'Cobram por barbeiro?',
@@ -331,7 +333,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
 ];
 
-function jsonLd() {
+function jsonLd(tabela: TabelaPrecosPlanos) {
   return [
     {
       '@context': 'https://schema.org',
@@ -347,12 +349,12 @@ function jsonLd() {
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web, Android, iOS',
       url: URL_SITE,
-      offers: ofertasJsonLd(),
+      offers: ofertasJsonLd(tabela),
     },
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: PERGUNTAS.map((p) => ({
+      mainEntity: comPrecos(PERGUNTAS, tabela).map((p) => ({
         '@type': 'Question',
         name: p.pergunta,
         acceptedAnswer: { '@type': 'Answer', text: p.resposta },
@@ -390,12 +392,15 @@ function Marca({ valor }: { valor: Celula }) {
   );
 }
 
-export default function Pagina() {
+export default async function Pagina() {
+  const tabela = await tabelaDoSite();
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd()).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd(tabela)).replace(/</g, '\\u003c'),
+        }}
       />
 
       {/* Abertura: a promessa e o produto de verdade. */}
@@ -845,7 +850,7 @@ export default function Pagina() {
           </h2>
           <p className="max-w-2xl text-tinta-suave">
             Avisos no WhatsApp em todos os planos, sem custo por mensagem. No anual,{' '}
-            {textoEconomiaAnual()}.{' '}
+            {textoEconomiaAnual(tabela)}.{' '}
             <Link href="/planos" className="text-tinta underline underline-offset-4">
               Compare tudo o que vem em cada plano
             </Link>
@@ -867,7 +872,7 @@ export default function Pagina() {
         <h2 id="faq" className="mb-6 font-denso text-4xl font-bold uppercase">
           Perguntas frequentes
         </h2>
-        <Perguntas itens={PERGUNTAS} />
+        <Perguntas itens={comPrecos(PERGUNTAS, tabela)} />
       </section>
 
       <section className="relative overflow-hidden border-t border-borda">

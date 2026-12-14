@@ -2,6 +2,7 @@
 // acontece, o que é próprio do ramo, os planos da licença e as perguntas com JSON-LD. O texto fica em
 // conteudo/paginas-ramo.ts.
 import {
+  comPrecos,
   DIAS_TESTE,
   NOME_PLANO,
   type PlanoConta,
@@ -11,6 +12,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { extraDoCadastro, PAGINAS_RAMO, type PaginaRamo } from '@/conteudo/paginas-ramo';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 import { LinkBotao } from './link-botao';
 import { LinkCadastro } from './oferta-lancamento';
 import { Perguntas } from './perguntas';
@@ -18,7 +20,8 @@ import { PlanosDoRamo } from './planos-ramo';
 import { TrilhaGoogle } from './trilha-google';
 import { ConversaWhatsapp } from './vitrine';
 
-export function metadadosRamo(p: PaginaRamo): Metadata {
+export async function metadadosRamo(pagina: PaginaRamo): Promise<Metadata> {
+  const p = comPrecos(pagina, await tabelaDoSite());
   return {
     title: p.titulo,
     description: p.descricao,
@@ -40,7 +43,8 @@ function Desde({ recurso, plano }: { recurso?: Recurso; plano?: PlanoConta }) {
 
 const TITULO = 'max-w-3xl font-denso text-4xl leading-[0.95] font-bold uppercase sm:text-5xl';
 
-export function PaginaDeRamo({ pagina: p }: { pagina: PaginaRamo }) {
+export async function PaginaDeRamo({ pagina }: { pagina: PaginaRamo }) {
+  const p = comPrecos(pagina, await tabelaDoSite());
   const cadastro = extraDoCadastro(p.licenca, p.segmento);
   const outras = [
     { caminho: '/barbearia', nome: 'Sistema para barbearia' },

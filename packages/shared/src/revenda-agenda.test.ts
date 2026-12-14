@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conviteDoLimite, verificarLimite } from './planos.js';
+import { conviteDoLimite, TABELA_ATUAL, TABELA_PADRAO, verificarLimite } from './planos.js';
 import {
   conviteDoInicio,
   muitasFaltas,
@@ -55,25 +55,67 @@ describe('convites', () => {
   it('a ordem: faltas sem Automações, depois o Básico aos 30 dias, depois a conta', () => {
     const faltas = { ...base, atendidos: 10, faltas: 4 };
     expect(
-      conviteDoInicio({ plano: 'agenda', automacoes: false, diasDeConta: 40, resumo: faltas })
-        ?.tipo,
+      conviteDoInicio({
+        plano: 'agenda',
+        automacoes: false,
+        diasDeConta: 40,
+        resumo: faltas,
+        tabela: TABELA_ATUAL,
+      })?.tipo,
     ).toBe('automacoes');
     const c = conviteDoInicio({
       plano: 'agenda',
       automacoes: true,
       diasDeConta: 40,
       resumo: faltas,
+      tabela: TABELA_ATUAL,
     });
     expect(c).toMatchObject({ tipo: 'basico', titulo: 'Você atendeu 10 horários este mês' });
     expect(
-      conviteDoInicio({ plano: 'agenda', automacoes: true, diasDeConta: 5, resumo: base })?.tipo,
+      conviteDoInicio({
+        plano: 'agenda',
+        automacoes: true,
+        diasDeConta: 5,
+        resumo: base,
+        tabela: TABELA_ATUAL,
+      })?.tipo,
     ).toBe('conta');
     expect(
-      conviteDoInicio({ plano: 'agenda', automacoes: false, diasDeConta: 5, resumo: base }),
+      conviteDoInicio({
+        plano: 'agenda',
+        automacoes: false,
+        diasDeConta: 5,
+        resumo: base,
+        tabela: TABELA_ATUAL,
+      }),
     ).toBeNull();
     expect(
-      conviteDoInicio({ plano: 'basico', automacoes: false, diasDeConta: 90, resumo: faltas }),
+      conviteDoInicio({
+        plano: 'basico',
+        automacoes: false,
+        diasDeConta: 90,
+        resumo: faltas,
+        tabela: TABELA_ATUAL,
+      }),
     ).toBeNull();
+  });
+
+  it('os valores saem das tabelas: o que paga é o contratado, o Básico é o de hoje', () => {
+    const hoje = {
+      ...TABELA_ATUAL,
+      planos: { ...TABELA_ATUAL.planos, basico: { mensal: 8990, anualPorMes: 7490 } },
+    };
+    const texto = conviteDoInicio({
+      plano: 'agenda',
+      automacoes: true,
+      diasDeConta: 5,
+      resumo: base,
+      tabela: hoje,
+      contratada: TABELA_PADRAO,
+    })!.texto.replace(/\u00a0/g, ' ');
+    expect(texto).toContain('sai R$ 20,00 por mês');
+    expect(texto).toContain('O Básico custa R$ 89,90');
+    expect(texto).toContain('por mais R$ 30,00');
   });
 
   it('o limite aponta o plano que resolve', () => {

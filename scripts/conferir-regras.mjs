@@ -199,6 +199,28 @@ for (const p of arquivos(
         );
     });
 
+// 9. Preço do Pente Fino (ADR 0035): no site e nas telas, sempre o da tabela que vale hoje
+//    (tabelaDoSite no servidor, useTabelaPrecos no navegador, marcador de comPrecos no texto).
+{
+  // Onde a tabela de fábrica pode aparecer: o valor de partida, até a resposta chegar.
+  const PARTIDA = /lib\/precos-do-servidor\.tsx$|componentes\/admin\/tabela-precos-admin\.tsx$/;
+  const CONSTANTES = /\b(TABELA_ATUAL|TABELA_PADRAO|PRECOS_PLANO|PRECOS_LICENCA|PRECO_[A-Z_]+)\b/;
+  const SEM_TABELA =
+    /\bprecoPorMes\([^(),]+,[^(),]+(,[^(),]+)?\)|\btextoEconomiaAnual\(\)|\bofertasJsonLd\(\)/;
+  for (const p of arquivos(['apps/web/src'], (f) => /\.tsx?$/.test(f) && !ehTeste(f)))
+    if (!PARTIDA.test(p))
+      ler(p)
+        .split('\n')
+        .forEach((linha, i) => {
+          if (CONSTANTES.test(linha) || SEM_TABELA.test(linha))
+            falhar(
+              'Preço fixo no código',
+              `${rel(p)}:${i + 1}`,
+              'use a tabela que vale hoje: tabelaDoSite() no servidor, useTabelaPrecos() no navegador ou o marcador {{bot.mensal}} no texto (comPrecos)',
+            );
+        });
+}
+
 if (falhas.length) {
   console.error(`\n${falhas.length} regra(s) do docs/CLAUDE.md quebrada(s):\n`);
   for (const f of falhas)
@@ -206,5 +228,5 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  'Regras do docs/CLAUDE.md: tudo certo (WhatsApp do cliente, telefone, RLS, IA, centavos, vocabulário, Instagram, Agenda Google).',
+  'Regras do docs/CLAUDE.md: tudo certo (WhatsApp do cliente, telefone, RLS, IA, centavos, vocabulário, Instagram, Agenda Google, preços).',
 );

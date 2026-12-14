@@ -23,6 +23,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Melhorado (14/12/2026)
 
+- **Mudou o preço no painel, mudou no site inteiro:** o que você salva em Administração → Configurações → Planos e preços passa a valer também nas frases, nas dúvidas, nos comparativos e no resumo que aparece no Google. Antes só os cartões de preço acompanhavam. Comparação de preço com outro sistema some sozinha se deixar de ser verdade.
 - **Ajuda por assunto:** a busca no topo e os assuntos no menu ao lado (no celular, numa lista de escolha), com um artigo novo sobre a Agenda Google.
 - **Resultados do mês → Visão geral** ganhou atalhos para Metas, Faturamento, Clientes e Dia a dia.
 - **Configurações → Assinatura mais direta:** o plano, a situação e o que falta pagar ficam no alto; embaixo, "Plano e alterações" separado de "Faturas".
@@ -38,6 +39,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (14/12/2026)
 
+- **Salvar preços novos em Administração → Planos e preços voltou a funcionar:** o botão "Salvar preços" fechava a janela sem gravar nada.
 - **Abas no computador:** tocar numa aba logo depois de deixar um campo com erro (por exemplo, o CPF na Assinatura) não fazia nada, porque o aviso do campo empurrava a tela. Agora a aba abre no primeiro toque.
 - **Site: o botão leva ao que foi anunciado.** Na página inicial, o cartão "a partir de R$ 10,00" abria o cadastro no plano Pro; agora abre no plano Agenda, e o cartão diz o que só entra no Básico. "Ativar desconto" e "Testar grátis" mantêm o ramo da página (na de estética, o cadastro abre para estética), e quem chega sem ramo escolhe o tipo de negócio no cadastro.
 - **Site: o desconto de lançamento diz onde vale:** Bot de WhatsApp e sistema do Básico em diante. Antes dizia "em qualquer plano", e o plano Agenda não entra.

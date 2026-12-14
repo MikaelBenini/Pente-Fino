@@ -14,6 +14,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useAssinatura, useTabelaPrecos } from '@/lib/consultas';
 import { mesAtual, nomeDoMes } from '@/lib/periodo';
 import { useApp } from './contexto-app';
 import { Estado } from './pagina';
@@ -36,6 +37,11 @@ export function InicioAgenda({ situacao }: { situacao: EstadoDaConta }) {
     queryKey: ['resumo', 'agenda', mes, unidadeAtiva],
     queryFn: () => api<ResumoDaAgenda>(`resumo/agenda?mes=${mes}${unidade}`),
   });
+  const tabela = useTabelaPrecos();
+  // Só quem paga o bot à parte vê a conta com o preço que contratou.
+  const assinatura = useAssinatura(
+    papeis.includes('dono') && situacao.plano === 'agenda' && situacao.automacoes,
+  );
   const [agora] = useState(() => Date.now());
   const diasDeConta = Math.floor((agora - Date.parse(situacao.contaDesde)) / 86_400_000);
   return (
@@ -51,6 +57,8 @@ export function InicioAgenda({ situacao }: { situacao: EstadoDaConta }) {
             automacoes: situacao.automacoes,
             diasDeConta,
             resumo: r,
+            tabela,
+            contratada: assinatura.data?.tabelaContratada ?? undefined,
           });
           return (
             <>

@@ -3,8 +3,6 @@
 // nada de número ou depoimento inventado, e toda promessa que não vem em todo plano leva o selo.
 import {
   DIAS_TESTE,
-  formatarMoeda,
-  TABELA_ATUAL,
   type Licenca,
   type PlanoConta,
   type Recurso,
@@ -501,7 +499,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
             'Entra só no que o menu não entende, com um limite de gasto por mês que você define.',
         },
         {
-          titulo: `Agenda por mais ${formatarMoeda(TABELA_ATUAL.bot.agenda.mensal)} por mês`,
+          titulo: 'Agenda por mais {{botAgenda.mensal}} por mês',
           texto: 'Atende com hora marcada? O cliente marca pela conversa e recebe o lembrete.',
         },
       ],
@@ -514,7 +512,8 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
       },
       {
         pergunta: 'Posso ter mais de um número?',
-        resposta: `Pode. Cada número a mais custa ${formatarMoeda(TABELA_ATUAL.bot.numeroExtra.mensal)} por mês, e cada um pode ter o próprio menu.`,
+        resposta:
+          'Pode. Cada número a mais custa {{botNumeroExtra.mensal}} por mês, e cada um pode ter o próprio menu.',
       },
       {
         pergunta: 'Serve para restaurante e loja?',

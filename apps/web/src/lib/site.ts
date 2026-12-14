@@ -1,6 +1,6 @@
 // Dados do site (vitrine). Endereço vem do APP_URL; contato e empresa ficam aqui até
 // existir CNPJ e WhatsApp de suporte (ver docs/linha-de-desenvolvimento.md, etapas 21 e 23).
-import { NOME_PLANO, PLANOS, precoPorMes } from '@pente-fino/shared';
+import { NOME_PLANO, PLANOS, precoPorMes, type TabelaPrecosPlanos } from '@pente-fino/shared';
 export const URL_SITE = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 export const EMAIL_CONTATO = 'contato@seupentefino.com.br';
 export const EMAIL_PRIVACIDADE = 'privacidade@seupentefino.com.br';
@@ -15,8 +15,10 @@ const reais = (centavos: number) => (centavos / 100).toFixed(2);
 // Todos os planos aparecem em /planos (o Agenda na faixa abaixo dos cartões).
 const NO_SITE = PLANOS;
 
-export function ofertasJsonLd() {
-  const precos = NO_SITE.flatMap((p) => [precoPorMes(p, 'anual'), precoPorMes(p, 'mensal')]);
+export function ofertasJsonLd(tabela: TabelaPrecosPlanos) {
+  const preco = (p: (typeof NO_SITE)[number], ciclo: 'mensal' | 'anual') =>
+    precoPorMes(p, ciclo, 1, tabela);
+  const precos = NO_SITE.flatMap((p) => [preco(p, 'anual'), preco(p, 'mensal')]);
   return {
     '@type': 'AggregateOffer',
     priceCurrency: 'BRL',
@@ -27,19 +29,19 @@ export function ofertasJsonLd() {
       '@type': 'Offer',
       name: `Plano ${NOME_PLANO[p]}`,
       priceCurrency: 'BRL',
-      price: reais(precoPorMes(p, 'mensal')),
+      price: reais(preco(p, 'mensal')),
       url: `${URL_SITE}/cadastro?plano=${p}`,
       priceSpecification: [
         {
           '@type': 'UnitPriceSpecification',
-          price: reais(precoPorMes(p, 'mensal')),
+          price: reais(preco(p, 'mensal')),
           priceCurrency: 'BRL',
           billingDuration: 'P1M',
           unitText: 'mês, no plano mensal',
         },
         {
           '@type': 'UnitPriceSpecification',
-          price: reais(precoPorMes(p, 'anual')),
+          price: reais(preco(p, 'anual')),
           priceCurrency: 'BRL',
           billingDuration: 'P1M',
           unitText: 'mês, no plano anual',

@@ -7,6 +7,7 @@ import {
   NOME_PLANO,
   PLANOS,
   precoPorMes,
+  type TabelaPrecosPlanos,
 } from '@pente-fino/shared';
 import { Check, Contrast, X } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -18,7 +19,9 @@ import {
   PENTE_FINO,
   PENTE_FINO_RESUMO,
   type Sinal,
+  vantagens,
 } from '@/conteudo/comparativos';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 import { LinkCadastro } from './oferta-lancamento';
 import { TrilhaGoogle } from './trilha-google';
 
@@ -50,9 +53,9 @@ function valor(v: string | null): React.ReactNode {
 const COMPLETOS = PLANOS.filter((p) => p !== 'agenda');
 
 /** Plano mais barato do Pente Fino que cabe a equipe, com o preço mensal. */
-function penteFinoPara(n: number) {
+function penteFinoPara(n: number, tabela: TabelaPrecosPlanos) {
   const plano = COMPLETOS.find((p) => LIMITES_PLANO[p].profissionais >= n) ?? 'premium';
-  return `${formatarMoeda(precoPorMes(plano, 'mensal'))} (${NOME_PLANO[plano]})`;
+  return `${formatarMoeda(precoPorMes(plano, 'mensal', 1, tabela))} (${NOME_PLANO[plano]})`;
 }
 
 export function metadadosComparativo(titulo: string, descricao: string, caminho: string): Metadata {
@@ -213,7 +216,8 @@ const Lista = ({ titulo, itens }: { titulo: string; itens: readonly string[] }) 
 );
 
 /** /comparativo/<slug>: Pente Fino ou um concorrente. */
-export function PaginaComparativo({ c }: { c: Concorrente }) {
+export async function PaginaComparativo({ c }: { c: Concorrente }) {
+  const tabela = await tabelaDoSite();
   const caminho = `/comparativo/${c.slug}`;
   return (
     <>
@@ -234,12 +238,12 @@ export function PaginaComparativo({ c }: { c: Concorrente }) {
             linhas={[
               [
                 'Como cobra',
-                `Por plano: ${COMPLETOS.map((p) => `${NOME_PLANO[p]} ${formatarMoeda(precoPorMes(p, 'mensal'))}`).join(', ')} no mensal, com desconto no anual.`,
+                `Por plano: ${COMPLETOS.map((p) => `${NOME_PLANO[p]} ${formatarMoeda(precoPorMes(p, 'mensal', 1, tabela))}`).join(', ')} no mensal, com desconto no anual.`,
                 c.comoCobra,
               ],
               ...EQUIPES.map((n) => [
                 `${n} ${n === 1 ? 'barbeiro' : 'barbeiros'}, por mês`,
-                penteFinoPara(n),
+                penteFinoPara(n, tabela),
                 valor(c.custo[n]),
               ]),
               ['Teste grátis', `${DIAS_TESTE} dias, sem cartão`, valor(c.teste)],
@@ -253,7 +257,7 @@ export function PaginaComparativo({ c }: { c: Concorrente }) {
         </section>
         {/* Pedido do dono em 15/11: sem fazer propaganda do concorrente (a lista do que ele faz
             melhor fica só nos dados, fora da página). */}
-        <Lista titulo="Por que o Pente Fino" itens={c.ondePenteFinoEMelhor} />
+        <Lista titulo="Por que o Pente Fino" itens={vantagens(c.ondePenteFinoEMelhor, tabela)} />
       </div>
       <Fontes itens={[c]} />
       <Chamada />
@@ -292,14 +296,15 @@ const COLUNAS_RESUMO = [
  * sistema por linha, um sinal e no máximo duas palavras por célula; o detalhe fica na página de
  * cada um, no link do nome.
  */
-function TabelaResumo() {
+async function TabelaResumo() {
+  const tabela = await tabelaDoSite();
   const linhas = [
     {
       nome: 'Pente Fino',
       href: null,
       resumo: {
         ...PENTE_FINO_RESUMO,
-        preco3: `${formatarMoeda(precoPorMes('basico', 'mensal'))}`,
+        preco3: `${formatarMoeda(precoPorMes('basico', 'mensal', 1, tabela))}`,
         teste: `${DIAS_TESTE} dias`,
       },
     },
