@@ -154,6 +154,11 @@ export type EventoWhatsapp =
        * anúncio e o id dele, quando o WhatsApp manda (pedido do dono em 16/11/2026).
        */
       anuncio?: { titulo: string | null; origemId: string | null } | null;
+      /**
+       * Tocou num botão ou numa lista (API oficial, ADR 0038): o `texto` é o número da opção, aqui
+       * vêm o que estava escrito nela e a mensagem em que estava (a lista antiga continua tocável).
+       */
+      toque?: { rotulo: string; mensagemId: string | null } | null;
     }
   | {
       tipo: 'conexao';
