@@ -13,6 +13,7 @@ import {
 import {
   lerModelosNaMeta,
   modeloWhatsapp,
+  textoDoModelo,
   TIPOS_MODELO,
   type ConectarOficialEntrada,
   type ConexaoOficial,
@@ -86,7 +87,7 @@ export class OficialService {
         return {
           tipo,
           nome: m.nome,
-          texto: m.texto,
+          texto: textoDoModelo({ tipo, valores: [...m.exemplos] }),
           marketing: (modelos[tipo]?.categoria ?? m.categoria) === 'MARKETING',
           situacao: modelos[tipo]?.situacao ?? 'nao_enviado',
         };

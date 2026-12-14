@@ -116,7 +116,7 @@ const SECOES: readonly SecaoLegal[] = [
   },
   {
     id: 'whatsapp',
-    titulo: 'WhatsApp conectado por QR Code',
+    titulo: 'WhatsApp conectado',
     conteudo: (
       <ul>
         <li>
@@ -131,6 +131,12 @@ const SECOES: readonly SecaoLegal[] = [
         <li>
           Você escolhe qual número conectar e pode desconectar quando quiser. Não conecte um número
           que não pode perder.
+        </li>
+        <li>
+          Pela API oficial da Meta, quando disponível para a sua conta, a conexão é autorizada. Você
+          contrata e paga a Meta diretamente, por mensagem, e aceita os termos dela. O valor do mês
+          mostrado no Pente Fino é uma estimativa. A Meta também pode recusar textos, limitar envios
+          ou restringir o número.
         </li>
       </ul>
     ),

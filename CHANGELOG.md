@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
+- **WhatsApp pela API oficial da Meta (em teste, ainda não liberado):** em Bot → Conexão, cada unidade vai poder escolher entre o QR Code e a conexão autorizada pela Meta. O menu do bot sai com botões e listas para o cliente tocar, o número continua no celular, e a tela mostra o gasto estimado do mês. Quem paga a Meta é o dono, no próprio cartão. Só aparece depois da aprovação da Meta.
 - **Aviso do risco antes de conectar o WhatsApp:** a tela de conexão, a Ajuda e os termos dizem que o WhatsApp pode bloquear um número conectado por QR Code e qual número não conectar. Na Ajuda, o que fazer se o número for bloqueado.
 - **Cancelar a assinatura sem falar com ninguém:** em Configurações → Assinatura, em "Plano e alterações". Vale só para aquele negócio: a cobrança para na hora, você usa tudo até o fim do período pago e pode desfazer até lá, com o mesmo preço. Depois, o sistema fica só para consulta e os dados ficam guardados por 90 dias. Quem volta é só assinar de novo. O dono recebe a confirmação por e-mail.
 - **Excluir serviço:** em Serviços, abra o serviço e toque em "Excluir serviço". Ele sai da lista, da agenda, do bot e do site, e o nome fica livre. Horários já marcados, histórico e relatórios continuam. Se estiver no clube, num pacote à venda ou com sessões já pagas por clientes, o sistema avisa o que resolver antes.

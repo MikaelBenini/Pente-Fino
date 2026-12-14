@@ -115,6 +115,22 @@ Human Agent: o vídeo precisa da função ligada. Grave num ambiente de teste co
 Depois da aprovação, no código: `INSTAGRAM_LIBERADO` para `true` (`planos.ts`) e, se a Human Agent
 for aprovada, `INSTAGRAM_HUMANO_LIBERADO` para `true` (`regras-instagram.ts`).
 
+## API oficial do WhatsApp (ADR 0038)
+
+O passo a passo na Meta está em [aprovacao-whatsapp-oficial.md](aprovacao-whatsapp-oficial.md). No
+`.env` do servidor:
+
+| Variável | De onde vem |
+| --- | --- |
+| `WHATSAPP_APP_ID` | Id do aplicativo do WhatsApp na Meta |
+| `WHATSAPP_APP_SECRET` | Chave secreta do mesmo aplicativo (não é a do Instagram) |
+| `WHATSAPP_LOGIN_CONFIG_ID` | Id da configuração do login (Embedded Signup) |
+| `WHATSAPP_OFICIAL_WEBHOOK_TOKEN` | Criado por você (`openssl rand -hex 32`), igual ao cadastrado na Meta |
+| `WHATSAPP_OFICIAL_LIBERADO` | E-mails de quem vê a opção, separados por vírgula; `*` = todos; vazio = ninguém |
+
+Depois: `docker compose --env-file .env -f docker-compose.prod.yml up -d api worker`. Sem as três
+primeiras, a opção não aparece para ninguém. Tirar um e-mail da lista não desconecta quem já ligou.
+
 ## Agenda Google: projeto no Google Cloud (ADR 0030)
 
 Sem as duas chaves, a opção não aparece no Perfil de ninguém.

@@ -16,12 +16,18 @@ import { Botao } from '@pente-fino/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
+import { lerAvisoDaJanela, type EscolhidoNaMeta } from '@/lib/janela-meta';
 import { Aviso } from '../aviso';
 import { Ficha } from '../pagina';
 
 const GERENCIADOR = 'https://business.facebook.com/wa/manage/home/';
-/** A tarifa tem mais casas que o centavo; na tela, arredonda. */
-const tarifa = (t: number) => formatarMoeda(Math.round(t / 100));
+/** A tarifa tem mais casas que o centavo (R$ 0,035). */
+const tarifa = (t: number) =>
+  (t / 10_000).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 3,
+  });
 
 const JEITOS: { v: TipoConexaoWhatsapp; t: string; d: string }[] = [
   {
@@ -101,43 +107,6 @@ function carregarFacebook(j: JanelaDaMeta): Promise<void> {
   });
 }
 
-interface Escolhido {
-  wabaId: string;
-  telefoneId?: string;
-}
-
-/** O que a janela da Meta conta enquanto está aberta. Null = não é dela. */
-export function lerAvisoDaJanela(
-  origem: string,
-  dados: unknown,
-): { escolhido: Escolhido } | { erro: string } | null {
-  let dominio: string;
-  try {
-    const u = new URL(origem);
-    if (u.protocol !== 'https:') return null;
-    dominio = u.hostname;
-  } catch {
-    return null;
-  }
-  if (dominio !== 'facebook.com' && !dominio.endsWith('.facebook.com')) return null;
-  let d: { type?: unknown; event?: unknown; data?: Record<string, unknown> } | null;
-  try {
-    d = typeof dados === 'string' ? JSON.parse(dados) : (dados as typeof d);
-  } catch {
-    return null;
-  }
-  if (d?.type !== 'WA_EMBEDDED_SIGNUP') return null;
-  const texto = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
-  const wabaId = texto(d.data?.waba_id);
-  if (wabaId) {
-    const telefoneId = texto(d.data?.phone_number_id);
-    return { escolhido: { wabaId, ...(telefoneId ? { telefoneId } : {}) } };
-  }
-  if (d.event === 'CANCEL' && d.data?.error_message)
-    return { erro: `A Meta parou no meio: ${texto(d.data.error_message)}` };
-  return null;
-}
-
 export function ApiOficial({
   unidadeId,
   janela,
@@ -150,11 +119,11 @@ export function ApiOficial({
   const [pronto, setPronto] = useState(janela.teste);
   const [esperando, setEsperando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const escolhido = useRef<Escolhido | null>(null);
+  const escolhido = useRef<EscolhidoNaMeta | null>(null);
   const codigo = useRef<string | null>(null);
   const erroDaMeta = useRef<string | null>(null);
 
-  const conectar = useMutation<ConexaoBot, Error, { codigo: string } & Escolhido>({
+  const conectar = useMutation<ConexaoBot, Error, { codigo: string } & EscolhidoNaMeta>({
     mutationFn: (corpo) =>
       api<ConexaoBot>(`bot/conexao/${unidadeId}/oficial`, { metodo: 'POST', corpo }),
     onSuccess: onConectar,
@@ -292,7 +261,11 @@ export function ApiOficial({
           Termine os passos na janela da Meta. Esta tela avisa quando conectar.
         </p>
       )}
-      {janela.teste && <Ficha tom="aviso">Meta de teste: não conecta de verdade</Ficha>}
+      {janela.teste && (
+        <div>
+          <Ficha tom="aviso">Meta de teste: não conecta de verdade</Ficha>
+        </div>
+      )}
       <div>
         <Botao carregando={esperando} disabled={!pronto} onClick={abrir}>
           Conectar com a Meta
@@ -347,8 +320,8 @@ export function PainelOficial({ o }: { o: ConexaoOficial }) {
             : 'Textos dos avisos: todos aprovados pela Meta'}
         </summary>
         <p className="mb-2 text-tinta-suave">
-          Saem quando passaram 24 horas da última mensagem do cliente. A Meta costuma analisar em
-          até um dia.
+          Saem quando passaram 24 horas da última mensagem do cliente. Os nomes abaixo são exemplos.
+          A Meta costuma analisar em até um dia.
         </p>
         <ul className="flex flex-col divide-y divide-borda">
           {o.modelos.map((m) => (

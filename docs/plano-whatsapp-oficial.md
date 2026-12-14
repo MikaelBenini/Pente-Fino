@@ -1,6 +1,8 @@
 # Plano: WhatsApp pela API oficial, como opção
 
-**Situação:** proposta de 14/12/2026, espera a aprovação do dono. Nada foi construído.
+**Situação:** aprovado pelo dono em 14/12/2026 e construído ([ADR 0038](decisoes/0038-whatsapp-api-oficial.md)).
+Falta a Meta aprovar: [aprovacao-whatsapp-oficial.md](aprovacao-whatsapp-oficial.md). Botões e listas já
+vieram na primeira versão, e o código ficou em `packages/whatsapp`.
 
 ## Por que
 

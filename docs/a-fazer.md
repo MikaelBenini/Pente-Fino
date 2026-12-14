@@ -34,7 +34,9 @@ e Resumo do dia ficam como estão.
 ## WhatsApp: risco de bloqueio (dono, 14/12/2026)
 
 - [x] Aviso antes do QR Code, na Ajuda e nos termos
-- [ ] **API oficial como opção:** proposta em [plano-whatsapp-oficial.md](plano-whatsapp-oficial.md), espera a aprovação do dono
+- [x] **API oficial como opção:** construída ([ADR 0038](decisoes/0038-whatsapp-api-oficial.md)), escondida até a Meta aprovar
+- [ ] **Dono:** aprovação na Meta, pelo passo a passo em [aprovacao-whatsapp-oficial.md](aprovacao-whatsapp-oficial.md)
+- [ ] Piloto com um número de verdade (nada foi testado contra a Meta real) e, depois, liberar para todos, com artigo na Ajuda
 
 ## Agendamento (auditoria de 06/12/2026)
 

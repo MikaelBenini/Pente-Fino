@@ -288,6 +288,7 @@ export interface ConexaoOficial {
   modelos: {
     tipo: TipoModelo;
     nome: string;
+    /** Com valores de exemplo no lugar das variáveis. */
     texto: string;
     marketing: boolean;
     situacao: SituacaoModelo | 'nao_enviado';
