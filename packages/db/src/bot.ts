@@ -42,6 +42,8 @@ import {
   NOTA_BAIXA_ATE,
   type FimDaEsperaDoAtendente,
   TEXTO_AGENDAR_POR_AQUI,
+  TEXTO_TELA_AGENDAMENTO,
+  type AgendaNaConversa,
   type CanalAgendamento,
   type TrabalhoNotificacao,
   preencher,
@@ -105,6 +107,7 @@ import {
   toqueAntigo,
   type EnvioOficial,
 } from './whatsapp-oficial.js';
+import { criarTela, escolhaDaTela, telaDaUnidade } from './tela-agendamento.js';
 import { iaDisponivel } from './ia-conta.js';
 import {
   agendarPeloPedido,
@@ -497,6 +500,8 @@ export const TEXTO_SAIU_DO_AGENDAMENTO =
 export async function responderComAgenda(
   tx: Tx,
   d: {
+    /** Terminou de escolher na tela do WhatsApp (ADR 0039): só falta marcar. */
+    daTela?: AgendaNaConversa | null;
     menu: MenuBot;
     mensagens: MensagensBot;
     sessao: SessaoBot | null;
@@ -514,6 +519,8 @@ export async function responderComAgenda(
     anuncioComecou?: boolean;
     /** Fase 4: a resposta fica com a IA (o worker chama o provedor fora da transação). */
     paraIa?: boolean;
+    /** A primeira resposta da agenda leva o botão da tela do WhatsApp (ADR 0039). */
+    tela?: boolean;
     agendamento?: { id: string; inicio: string };
     mudanca?: PassoDaAgenda['mudanca'];
     /** Lista de espera: "já foi preenchido" para os outros que receberam a vaga. */
@@ -523,6 +530,29 @@ export async function responderComAgenda(
   }
 > {
   d = { ...d, dados: { ...d.dados, porNada: d.mensagens.por_nada } };
+  if (d.daTela) {
+    const p = await passoDaAgenda(tx, d.daTela, '1', d.dados);
+    const resto = { ...(d.sessao ?? ({} as SessaoBot)) };
+    delete resto.agenda;
+    // Com a equipe na conversa, o bot só confirma: sem perguntas que ele não vai poder ouvir.
+    const comEquipe = resto.comAtendente === true;
+    return {
+      respostas: comEquipe ? p.respostas.slice(0, 1) : p.respostas,
+      sessao: {
+        ...resto,
+        caminho: [],
+        comAtendente: comEquipe,
+        ultimaEm: d.dados.agora.toISOString(),
+        erros: 0,
+        ...(p.agenda && !comEquipe ? { agenda: p.agenda } : {}),
+      },
+      acao: p.comandaId ? 'agendar' : null,
+      consentimento: null,
+      avaliacao: null,
+      ...(p.agendamento ? { agendamento: p.agendamento } : {}),
+      ...(p.mudanca ? { mudanca: p.mudanca } : {}),
+    };
+  }
   // Quem vem de anúncio tem conversa própria, antes do menu (pedido do dono em 16/11).
   if (d.anuncio && !d.sessao?.pesquisa) {
     const a = responderAnuncio(
@@ -878,7 +908,7 @@ export async function responderComAgenda(
     tx,
     null,
     null,
-    porAqui ? { ...d.dados, canalPreferido: 'conversa' } : d.dados,
+    porAqui ? { ...d.dados, canalPreferido: 'conversa', tela: false } : d.dados,
     r.acao,
   );
   // "Quero marcar com o Bruno sábado", "tem vaga hoje?": guarda o dia e o profissional da frase
@@ -893,6 +923,7 @@ export async function responderComAgenda(
   const antes = r.conviteNoFim ? r.respostas.slice(0, -1) : r.respostas;
   return {
     ...r,
+    ...(p.tela ? { tela: true } : {}),
     respostas: [...antes, ...p.respostas, ...convite],
     sessao: { ...r.sessao, ...(p.agenda ? { agenda: p.agenda } : {}) },
   };
@@ -1300,19 +1331,25 @@ export async function atenderMensagem(
       normalizar(evento.texto),
       !!salva?.atendenteDesde,
     );
+    const daTela = evento.tela
+      ? await escolhaDaTela(tx, { unidadeId, telefone: evento.telefone, codigo: evento.tela })
+      : null;
     const r = await responderComAgenda(tx, {
+      daTela,
       menu,
       mensagens,
       sessao: voltouPeloCliente
         ? { ...sessaoSalva!, comAtendente: false, caminho: [], erros: 0 }
         : sessaoSalva,
-      entrada: evento.texto,
+      // A tela já não vale (usada ou vencida): começa o agendamento de novo.
+      entrada: evento.tela && !daTela ? 'agendar' : evento.texto,
       ctx,
       dados: {
         unidadeId,
         clienteId: cliente.id,
         barbearia: ctx.barbearia,
         link: ctx.link,
+        tela: await telaDaUnidade(tx, unidadeId),
         canalPreferido: lerCanal(cliente.canalPreferido),
         appUrl: opcoes.appUrl,
         chaveFicha: opcoes.chaveFicha,
@@ -1448,6 +1485,8 @@ export async function atenderMensagem(
         },
         select: { id: true },
       });
+      if (r.tela && texto === TEXTO_TELA_AGENDAMENTO)
+        await criarTela(tx, { unidadeId, telefone: evento.telefone, mensagemId: m.id, agora });
       saidas.push(m.id);
     }
     // Foto do item que o cliente perguntou: sai depois do texto, com a legenda.

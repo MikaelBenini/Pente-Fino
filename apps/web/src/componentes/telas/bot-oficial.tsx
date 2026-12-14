@@ -14,7 +14,7 @@ import {
 } from '@pente-fino/shared';
 import { Botao } from '@pente-fino/ui';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { lerAvisoDaJanela, type EscolhidoNaMeta } from '@/lib/janela-meta';
 import { Aviso } from '../aviso';
@@ -275,7 +275,57 @@ export function ApiOficial({
   );
 }
 
-export function PainelOficial({ o }: { o: ConexaoOficial }) {
+/** Agendar numa tela dentro do WhatsApp (ADR 0039): desligada, o bot marca pela conversa. */
+export function TelaDeAgendamento({
+  unidadeId,
+  tela,
+  onMudar,
+}: {
+  unidadeId: string;
+  tela: ConexaoOficial['tela'];
+  onMudar: (c: ConexaoBot) => void;
+}) {
+  const mudar = useMutation<ConexaoBot, Error, boolean>({
+    mutationFn: (ligada) =>
+      api<ConexaoBot>(`bot/conexao/${unidadeId}/tela`, { metodo: 'PUT', corpo: { ligada } }),
+    onSuccess: onMudar,
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={mudar.isPending ? mudar.variables : tela.ligada}
+          disabled={mudar.isPending}
+          onChange={(e) => mudar.mutate(e.target.checked)}
+          className="mt-1 size-5 shrink-0 accent-[var(--modulo)]"
+        />
+        <span>
+          <span className="font-medium">Marcar horário numa tela do WhatsApp</span>
+          <span className="block text-sm text-tinta-suave">
+            O cliente toca em um botão e escolhe serviço, dia e horário sem sair do WhatsApp. Gasta
+            menos respostas que a conversa. Quem preferir continua marcando pela conversa.
+          </span>
+        </span>
+      </label>
+      {mudar.isPending && mudar.variables && (
+        <p role="status" className="text-sm text-tinta-suave">
+          Criando a tela na Meta. Pode levar alguns segundos.
+        </p>
+      )}
+      {mudar.isError && (
+        <Aviso tom="erro">
+          {mudar.error instanceof ErroApi
+            ? mudar.error.message
+            : 'Não foi possível mudar agora. Tente de novo.'}
+        </Aviso>
+      )}
+      {tela.ligada && tela.problema && <Aviso tom="erro">{tela.problema}</Aviso>}
+    </div>
+  );
+}
+
+export function PainelOficial({ o, children }: { o: ConexaoOficial; children?: ReactNode }) {
   const faltam = o.modelos.filter((m) => m.situacao !== 'aprovado').length;
   return (
     <div className="flex flex-col gap-3">
@@ -313,6 +363,7 @@ export function PainelOficial({ o }: { o: ConexaoOficial }) {
           .
         </p>
       </div>
+      {children}
       <details className="text-sm">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
           {faltam

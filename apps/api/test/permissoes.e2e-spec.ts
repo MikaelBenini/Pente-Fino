@@ -75,6 +75,7 @@ const PUBLICAS = new Set([
   'POST /webhooks/asaas', // token do Asaas no cabeçalho
   'POST /webhooks/whatsapp', // assinatura da instância
   'GET /webhooks/whatsapp-oficial', // API oficial: token de verificação
+  'POST /webhooks/whatsapp-tela/:telefoneId', // tela do WhatsApp: mesma assinatura, corpo cifrado
   'POST /webhooks/whatsapp-oficial', // assinatura X-Hub-Signature-256 com a chave do aplicativo
   'GET /webhooks/instagram', // Verificar e salvar da Meta (token de verificação)
   'POST /webhooks/instagram', // assinatura X-Hub-Signature-256 com a chave do aplicativo

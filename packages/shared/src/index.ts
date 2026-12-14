@@ -52,6 +52,7 @@ export * from './bloqueios.js';
 export * from './ocupacao.js';
 export * from './assinatura.js';
 export * from './agendar-bot.js';
+export * from './tela-agendamento.js';
 export * from './perguntas-agendamento.js';
 export * from './pedido-bot.js';
 export * from './anuncio-bot.js';

@@ -45,6 +45,18 @@ test('dono liga a unidade pela Meta, vê o gasto e os textos, e volta ao QR Code
   await expect(ligada.getByText('Aprovado').first()).toBeVisible();
   expect(await semSobra(page)).toBeLessThanOrEqual(0);
 
+  // Agendar numa tela do WhatsApp (ADR 0039): desligada até o dono ligar.
+  const tela = ligada.getByRole('checkbox', { name: /Marcar horário numa tela do WhatsApp/ });
+  await expect(tela).not.toBeChecked();
+  await tela.click();
+  await expect(tela).toBeEnabled();
+  await expect(tela).toBeChecked();
+  await page.reload();
+  await expect(tela).toBeChecked();
+  await page.screenshot({ path: test.info().outputPath('tela.png'), fullPage: true });
+  await tela.click();
+  await expect(tela).not.toBeChecked();
+
   await ligada.getByRole('button', { name: 'Desconectar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desconectar' }).click();
   await expect(centro.getByRole('button', { name: 'Conectar pelo QR Code' })).toBeVisible();

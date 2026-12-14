@@ -48,6 +48,8 @@ import {
   type SimularBotDados,
   conectarOficialSchema,
   type ConectarOficialEntrada,
+  telaAgendamentoSchema,
+  type TelaAgendamentoEntrada,
   retomarAutomaticasSchema,
   type RetomarAutomaticasEntrada,
   privacidadeConversasSchema,
@@ -375,6 +377,17 @@ export class BotController {
     @Corpo(conectarOficialSchema) d: ConectarOficialEntrada,
   ): Promise<ConexaoBot> {
     return this.servico.conectarOficial(unidadeId, d);
+  }
+
+  @Put('conexao/:unidadeId/tela')
+  @Papeis('dono')
+  @Auditada()
+  @ApiOperation({ summary: 'Ligar ou desligar o agendamento numa tela do WhatsApp (API oficial)' })
+  mudarTela(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Corpo(telaAgendamentoSchema) d: TelaAgendamentoEntrada,
+  ): Promise<ConexaoBot> {
+    return this.servico.mudarTela(unidadeId, d.ligada);
   }
 
   @Post('conexao/:unidadeId/retomar')

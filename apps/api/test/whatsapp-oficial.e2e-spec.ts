@@ -9,7 +9,14 @@ import {
 } from '@pente-fino/shared';
 import type { ProvedorFalso, WhatsappOficialFalso } from '@pente-fino/whatsapp';
 import { Queue } from 'bullmq';
-import { createHmac } from 'node:crypto';
+import {
+  constants,
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  publicEncrypt,
+  randomBytes,
+} from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { CONFIGURACAO, type Configuracao } from '../src/config/configuracao.js';
@@ -150,6 +157,105 @@ describe('conectar', () => {
     } finally {
       config.whatsappOficial.liberado = antes;
     }
+  });
+});
+
+describe('tela de agendamento (ADR 0039)', () => {
+  const ligar = (ligada: boolean, quem = dono) =>
+    quem.put(`/bot/conexao/${a.unidadeA}/tela`, { ligada });
+  /** Faz o papel do WhatsApp do cliente: cifra o pedido e abre a resposta. */
+  const pedir = async (pedido: object, segredo = process.env.WHATSAPP_APP_SECRET!) => {
+    const chave = randomBytes(16);
+    const iv = randomBytes(16);
+    const c = createCipheriv('aes-128-gcm', chave, iv);
+    const dados = Buffer.concat([c.update(JSON.stringify(pedido)), c.final(), c.getAuthTag()]);
+    const texto = JSON.stringify({
+      encrypted_flow_data: dados.toString('base64'),
+      encrypted_aes_key: publicEncrypt(
+        {
+          key: meta.chaves.get(TELEFONE_ID)!,
+          padding: constants.RSA_PKCS1_OAEP_PADDING,
+          oaepHash: 'sha256',
+        },
+        chave,
+      ).toString('base64'),
+      initial_vector: iv.toString('base64'),
+    });
+    const r = await request(app.getHttpServer())
+      .post(`/webhooks/whatsapp-tela/${TELEFONE_ID}`)
+      .set('content-type', 'application/json')
+      .set(
+        'x-hub-signature-256',
+        `sha256=${createHmac('sha256', segredo).update(texto).digest('hex')}`,
+      )
+      .send(texto);
+    const abrir = () => {
+      const b = Buffer.from(r.text, 'base64');
+      const d = createDecipheriv('aes-128-gcm', chave, Buffer.from(iv.map((x) => x ^ 0xff)));
+      d.setAuthTag(b.subarray(-16));
+      return JSON.parse(Buffer.concat([d.update(b.subarray(0, -16)), d.final()]).toString());
+    };
+    return { status: r.status, corpo: r.body, abrir };
+  };
+
+  it('só o dono liga; a chave fica cifrada e fora da tela', async () => {
+    await ligar(true, gestor).expect(403);
+    const r = (await ligar(true).expect(200)).body as ConexaoBot;
+    expect(r.oficial?.tela).toEqual({ ligada: true, problema: null });
+    expect(JSON.stringify(r)).not.toContain('PRIVATE');
+    const l = await linha();
+    expect(l?.telaFlowId).toBe(`tela-${TELEFONE_ID}`);
+    expect(l?.telaChaveCifrada).not.toContain('PRIVATE');
+  });
+
+  it('confere a assinatura e a cifra, e responde à conferência da Meta', async () => {
+    expect((await pedir({ action: 'ping' }, 'outro-segredo-qualquer')).status).toBe(432);
+    const r = await pedir({ version: '3.0', action: 'ping' });
+    expect(r.status).toBe(200);
+    expect(r.abrir()).toEqual({ data: { status: 'active' } });
+    const texto =
+      '{"encrypted_flow_data":"eA==","encrypted_aes_key":"eA==","initial_vector":"eA=="}';
+    const assinatura = createHmac('sha256', process.env.WHATSAPP_APP_SECRET!).update(texto);
+    await request(app.getHttpServer())
+      .post(`/webhooks/whatsapp-tela/${TELEFONE_ID}`)
+      .set('content-type', 'application/json')
+      .set('x-hub-signature-256', `sha256=${assinatura.digest('hex')}`)
+      .send(texto)
+      .expect(421);
+  });
+
+  it('abre a tela pelo código do botão; sem ele, diz que não vale mais', async () => {
+    const fora = await pedir({ action: 'INIT', flow_token: 'inventado' });
+    expect(fora.status).toBe(427);
+    expect(fora.corpo.error_msg).toContain('AGENDAR');
+    const codigo = `codigo-${sufixo}`;
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.telaAgendamento.create({
+        data: {
+          unidadeId: a.unidadeA,
+          telefone: CLIENTE,
+          codigo,
+          agenda: { passo: 'servico', servicoIds: [], opcoes: [], pagina: 0, erros: 0 },
+          venceEm: new Date(Date.now() + 3_600_000),
+        },
+      }),
+    );
+    const r = await pedir({ action: 'INIT', flow_token: codigo });
+    expect(r.status).toBe(200);
+    expect(r.abrir()).toMatchObject({ screen: 'SERVICOS' });
+    const erro = await pedir({ action: 'data_exchange', flow_token: codigo, data: { error: 'x' } });
+    expect(erro.abrir()).toEqual({ data: { acknowledged: true } });
+  });
+
+  it('suspensa pela Meta aparece para o dono; desligar funciona na hora', async () => {
+    await avisar(
+      { event: 'FLOW_STATUS_CHANGE', flow_id: `tela-${TELEFONE_ID}`, new_status: 'BLOCKED' },
+      'flows',
+    ).expect(200);
+    const r = (await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
+    expect(r.oficial?.tela.problema).toContain('suspendeu');
+    const d = (await ligar(false).expect(200)).body as ConexaoBot;
+    expect(d.oficial?.tela.ligada).toBe(false);
   });
 });
 

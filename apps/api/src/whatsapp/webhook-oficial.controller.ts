@@ -20,6 +20,7 @@ import {
   gravarAviso,
   registrarEstadoConexao,
   registrarFalhaDeEntrega,
+  registrarSituacaoDaTela,
 } from '@pente-fino/db';
 import {
   assinaturaMetaValida,
@@ -151,6 +152,8 @@ export class WebhookOficialController {
         if (this.alerta.caiuAgora(linha, agora))
           await this.alerta.avisar(c.contaId, c.unidadeId, agora);
       }
+
+    for (const t of avisos.telas) await registrarSituacaoDaTela(this.banco.prisma, t);
 
     // Conversa com a Meta de novo: não segura a resposta deste aviso (ela tem prazo curto).
     if (avisos.modelosMudaram.length) void this.relerModelos(avisos.modelosMudaram);

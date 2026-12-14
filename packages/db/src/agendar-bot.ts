@@ -52,6 +52,8 @@ import {
   textoPerguntaAgenda,
   textoPerguntasNoLink,
   type PerguntasAgendamento,
+  cabeNaTela,
+  TEXTO_TELA_AGENDAMENTO,
 } from '@pente-fino/shared';
 import {
   calcularLivres,
@@ -78,6 +80,8 @@ export interface PassoDaAgenda {
   agenda: AgendaNaConversa | null;
   /** Desistiu ou não deu: quem chamou mostra o menu de novo. */
   voltarAoMenu: boolean;
+  /** Começar pela tela do WhatsApp (ADR 0039): quem chamou cria a tela e manda o botão. */
+  tela?: boolean;
   /** Marcou: a comanda prevista criada. */
   comandaId?: string;
   /** Marcou ou remarcou: para agendar os lembretes. */
@@ -104,6 +108,8 @@ export interface DadosDaConversa {
   simulacao?: boolean;
   /** Chave da plataforma: a confirmação leva o link da ficha que o serviço pede (Fase 1d). */
   chaveFicha?: Buffer;
+  /** A unidade marca pela tela do WhatsApp (ADR 0039), e o cliente não pediu pela conversa. */
+  tela?: boolean;
   /** O "por nada" que o dono escreveu; vazio = desligado. */
   porNada?: string;
 }
@@ -233,7 +239,12 @@ async function outroLivreNoHorario(
   return { ...a, escolha: { inicio, profissionalId: livres[0]!.profissionalId } };
 }
 
-async function resumo(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa): Promise<ResumoAgendamento> {
+/** O que aparece para o cliente conferir antes de confirmar (conversa e tela do WhatsApp). */
+export async function resumoDaEscolha(
+  tx: Tx,
+  a: AgendaNaConversa,
+  d: DadosDaConversa,
+): Promise<ResumoAgendamento> {
   const { inicio, profissionalId } = a.escolha!;
   const dia = dataLocal(new Date(inicio));
   const servicos = await tx.servico.findMany({ where: { id: { in: a.servicoIds } } });
@@ -291,6 +302,17 @@ export async function perguntasDaConta(tx: Tx): Promise<PerguntasAgendamento> {
   return lerPerguntasAgendamento(c?.perguntasAgendamento);
 }
 
+/** Catálogo, equipe ou perguntas grandes demais para a tela: marca pela conversa. */
+const cabeAgendarNaTela = async (tx: Tx, unidadeId: string, servicos: number) => {
+  const c = await perguntasDaConta(tx);
+  return cabeNaTela({
+    servicos,
+    profissionais: (await profissionaisDaUnidade(tx, unidadeId)).length,
+    // "Só no link": a pergunta não pode aparecer aqui.
+    perguntas: c.onde === 'link' && c.perguntas.length ? Infinity : c.perguntas.length,
+  });
+};
+
 /** O link de agendamento com os serviços já escolhidos (o cliente responde e marca lá). */
 export async function linkDasPerguntas(tx: Tx, d: DadosDaConversa, servicoIds: string[]) {
   const link = await linkDoSite(tx, d);
@@ -328,7 +350,7 @@ async function irParaConfirmar(tx: Tx, a: AgendaNaConversa, d: DadosDaConversa) 
   const falta = await pedirPergunta(tx, a, d);
   if (falta) return falta;
   const prox: AgendaNaConversa = { ...a, passo: 'confirmar', opcoes: [], erros: 0 };
-  return seguir(prox, [textoConfirmar(await resumo(tx, prox, d))]);
+  return seguir(prox, [textoConfirmar(await resumoDaEscolha(tx, prox, d))]);
 }
 
 /** Perguntas do dono, profissional (pula quando só um atende) e, depois, os dias. */
@@ -361,6 +383,37 @@ async function perguntarMaisServico(tx: Tx, a: AgendaNaConversa, d: DadosDaConve
   ]);
 }
 
+/** Os próximos dias com algum horário livre, até `quantos`. */
+export async function proximosDiasLivres(
+  tx: Tx,
+  a: AgendaNaConversa,
+  d: DadosDaConversa,
+  quantos: number,
+  /** Para de procurar depois deste tempo, se já achou algum (a tela do WhatsApp tem pressa). */
+  tempoMs = Infinity,
+): Promise<string[]> {
+  const comeco = Date.now();
+  const hoje = dataLocal(d.agora);
+  const duracao = await duracaoDosServicos(tx, a.servicoIds);
+  const dias: string[] = [];
+  const ultimo = Math.min(DIAS_DE_BUSCA, d.regras.janelaDias + 1);
+  for (let i = 0; i < ultimo && dias.length < quantos; i++) {
+    if (dias.length && Date.now() - comeco > tempoMs) break;
+    const dia = somarDias(hoje, i);
+    const livres = await calcularLivres(
+      tx,
+      d.unidadeId,
+      dia,
+      duracao,
+      a.profissionalId ?? undefined,
+      d.agora,
+      { antecedenciaMin: d.regras.antecedenciaMin, servicoIds: a.servicoIds },
+    );
+    if (livres.some((l) => l.inicios.length > 0)) dias.push(dia);
+  }
+  return dias;
+}
+
 /** Mostra os próximos dias com horário (só os que têm). */
 async function irParaDias(
   tx: Tx,
@@ -383,25 +436,7 @@ async function irParaDias(
       `${rotuloDoDia(dia, hoje)} não tem horário livre${a.profissionalId ? ' com esse profissional' : ''}. Estes dias têm:`,
     );
   }
-  const duracao = await duracaoDosServicos(tx, a.servicoIds);
-  const dias: string[] = [];
-  for (
-    let i = 0;
-    i < Math.min(DIAS_DE_BUSCA, d.regras.janelaDias + 1) && dias.length < DIAS_POR_VEZ;
-    i++
-  ) {
-    const dia = somarDias(hoje, i);
-    const livres = await calcularLivres(
-      tx,
-      d.unidadeId,
-      dia,
-      duracao,
-      a.profissionalId ?? undefined,
-      d.agora,
-      { antecedenciaMin: d.regras.antecedenciaMin, servicoIds: a.servicoIds },
-    );
-    if (livres.some((l) => l.inicios.length > 0)) dias.push(dia);
-  }
+  const dias = await proximosDiasLivres(tx, a, d, DIAS_POR_VEZ);
   if (dias.length === 0)
     return sair([
       `Não achei horário livre nos próximos ${DIAS_DE_BUSCA} dias${a.profissionalId ? ' com esse profissional' : ''}. Responda ATENDENTE que a gente encaixa você.`,
@@ -661,6 +696,8 @@ export async function passoDaAgenda(
       if (c.onde === 'link' && c.perguntas.some((p) => p.servicoIds.length === 0))
         return encerrar([textoPerguntasNoLink(c.abertura, await linkDasPerguntas(tx, d, []))]);
     }
+    if (d.tela && (await cabeAgendarNaTela(tx, d.unidadeId, servicos.length)))
+      return { respostas: [TEXTO_TELA_AGENDAMENTO], agenda: null, voltarAoMenu: false, tela: true };
     // Com site ligado, o cliente escolhe por onde marcar (ou segue pelo que usou da última vez).
     if (d.link && d.canalPreferido !== 'conversa')
       return seguir({ ...agendaNova(), passo: 'canal' }, [
@@ -705,7 +742,7 @@ export async function passoDaAgenda(
         return naoServiu(agenda, 'Responda com o número do horário, ou 0 para deixar para depois.');
       const [inicio, profissionalId] = agenda.opcoes[um - 1]!.split('|') as [string, string];
       const a: AgendaNaConversa = { ...agenda, escolha: { inicio, profissionalId } };
-      const r = await resumo(tx, a, d);
+      const r = await resumoDaEscolha(tx, a, d);
       if (d.simulacao) return sair(['(Simulação: nada foi gravado.)']);
       try {
         await tx.$executeRawUnsafe('SAVEPOINT remarcar_atraso');
@@ -961,7 +998,7 @@ export async function passoDaAgenda(
       // acabou de ser ocupado e outro está livre no mesmo horário, o horário fica com ele.
       if (!agenda.remarcarId && agenda.profissionalId === null && !d.simulacao)
         agenda.escolha = (await outroLivreNoHorario(tx, agenda, d)).escolha;
-      const r = await resumo(tx, agenda, d);
+      const r = await resumoDaEscolha(tx, agenda, d);
       if (d.simulacao)
         return {
           respostas: [
@@ -1189,7 +1226,11 @@ export async function agendarPeloPedido(
   d: DadosDaConversa,
 ): Promise<PassoDaAgenda> {
   // O começo normal confere as travas; o canal do site não entra (o cliente já está conversando).
-  const inicio = await passoDaAgenda(tx, null, null, { ...d, canalPreferido: 'conversa' });
+  const inicio = await passoDaAgenda(tx, null, null, {
+    ...d,
+    canalPreferido: 'conversa',
+    tela: false,
+  });
   if (!inicio.agenda) return inicio;
   const hoje = dataLocal(d.agora);
   const nomes = (await servicosParaAgendar(tx, d.unidadeId, hoje))
