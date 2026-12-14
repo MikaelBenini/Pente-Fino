@@ -155,6 +155,27 @@ export async function avisarAgendaGoogleCaiu(
   });
 }
 
+/** Mudou um horário no Google: só ela recebe, dizendo se valeu aqui ou por que voltou. */
+export async function avisarMudancaNoGoogle(
+  tx: Tx,
+  contaId: string,
+  usuarioId: string,
+  aviso: { titulo: string; texto: string },
+  chave: string,
+): Promise<TrabalhoNotificacao[]> {
+  const p = await tx.profissional.findFirst({
+    where: { usuarioId, ativo: true },
+    select: { unidadeId: true },
+  });
+  if (!p) return [];
+  return gravarAvisoPara(tx, contaId, p.unidadeId, [usuarioId], {
+    tipo: 'agenda_google_mexida',
+    ...aviso,
+    link: '/agenda',
+    chave: `agenda_google_mexida:${chave}`,
+  });
+}
+
 /** Contas para a rotina dos avisos (a lista sai sem entrar em nenhuma conta). */
 export async function contasParaAvisos(prisma: PrismaClient): Promise<string[]> {
   return prisma.$transaction(async (tx) => {

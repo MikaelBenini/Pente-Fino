@@ -522,8 +522,14 @@ Cada pessoa que atende conecta a própria conta no Perfil (ADR 0030,
   observação. Cancelado e falta saem; o que já passou fica como histórico.
 - **Volta do Google** (`diferencaDosOcupados`, desligado por padrão): os períodos ocupados do
   calendário principal viram bloqueio, relidos a cada 5 minutos. Saem só pelo Google.
-- Mudar o evento no Google não muda o horário aqui.
+- **Mudança feita no Google vale aqui** (`mudancaNoGoogle`, lida a cada 2 minutos): mover o evento
+  remarca e apagar cancela, com as mesmas conferências da Agenda, auditoria em nome da pessoa, aviso
+  ao cliente e a vaga para a lista de espera. Horário ocupado, fora do expediente, já passado, dia
+  inteiro ou duração mudada: o evento volta e a pessoa recebe o motivo. Com sinal pago ou atendimento
+  começado, cancelar é só pelo sistema. Apagou mais de 5 de uma vez: nada é cancelado. Mudou nos dois
+  lados ao mesmo tempo, vale o sistema. Título e nota mudados lá ficam.
 
 > Exemplo: Ana Souza marca corte e barba com o Rafael às 10 h. No Google dele aparece
 > "Corte + Barba · Ana", das 10 h às 11 h. Ele marca dentista no Google das 15 h às 16 h: em até 5
-> minutos esse horário some do link e do bot.
+> minutos esse horário some do link e do bot. Depois arrasta a Ana, no Google, das 10 h para as 11 h:
+> se estiver livre, o horário muda aqui e ela é avisada.

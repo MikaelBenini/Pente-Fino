@@ -145,6 +145,7 @@ export class AgendaGoogleService {
         podeOcupar: acesso.verOcupado,
         conectadaEm: agora,
         ocupadoLidoEm: null,
+        conferidaEm: null,
         erro: null,
       };
       const antes = await tx.agendaGoogle.findUnique({ where: { usuarioId: this.usuarioId } });
