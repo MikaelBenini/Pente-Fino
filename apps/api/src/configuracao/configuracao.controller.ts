@@ -84,8 +84,8 @@ export class ConfiguracaoController {
     return this.banco.daConta(async (tx) => {
       const unidades = await tx.unidade.findMany({ where: { ativa: true } });
       const existentes = new Set(
-        (await tx.servico.findMany({ where: { excluidoEm: null }, select: { nome: true } })).map((s) =>
-          s.nome.toLowerCase(),
+        (await tx.servico.findMany({ where: { excluidoEm: null }, select: { nome: true } })).map(
+          (s) => s.nome.toLowerCase(),
         ),
       );
       const repetidos = servicos
