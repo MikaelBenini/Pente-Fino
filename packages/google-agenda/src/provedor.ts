@@ -22,6 +22,15 @@ export interface EventoGoogle {
   fim: Date;
 }
 
+/** Como o evento está no Google agora; sem horário quando virou compromisso de dia inteiro. */
+export interface EventoNoGoogle {
+  id: string;
+  /** A pessoa apagou (o Google guarda o evento como cancelado). */
+  apagado: boolean;
+  inicio: Date | null;
+  fim: Date | null;
+}
+
 export interface AcessoConcedido {
   /** Token de renovação: guardar cifrado. */
   token: string;
@@ -43,6 +52,19 @@ export interface ProvedorAgendaGoogle {
   /** Grava o evento inteiro por cima, até o que tinha sido apagado. */
   mudarEvento(acesso: string, calendarioId: string, e: EventoGoogle): Promise<void>;
   apagarEvento(acesso: string, calendarioId: string, eventoId: string): Promise<void>;
+  /** O que está no calendário do sistema entre as duas datas; o que foi apagado não vem. */
+  listarEventos(
+    acesso: string,
+    calendarioId: string,
+    de: Date,
+    ate: Date,
+  ): Promise<EventoNoGoogle[]>;
+  /** Um evento pelo id, até o apagado; null quando o Google não o conhece mais. */
+  buscarEvento(
+    acesso: string,
+    calendarioId: string,
+    eventoId: string,
+  ): Promise<EventoNoGoogle | null>;
   /** Períodos ocupados do calendário principal da pessoa: só início e fim, sem título. */
   ocupados(acesso: string, de: Date, ate: Date): Promise<{ inicio: Date; fim: Date }[]>;
 }

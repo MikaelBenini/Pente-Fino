@@ -74,7 +74,7 @@ export function AgendaGoogle() {
             ) : (
               <p className="text-sm text-tinta-suave" role="status">
                 {c.sincronizadaEm
-                  ? `Última conferência: ${formatarDataHora(c.sincronizadaEm)}. Mudanças levam cerca de um minuto.`
+                  ? `Última conferência: ${formatarDataHora(c.sincronizadaEm)}. Mudanças levam até 3 minutos.`
                   : 'Enviando seus próximos horários...'}
               </p>
             )}
@@ -97,8 +97,9 @@ export function AgendaGoogle() {
               </p>
             </div>
             <p className="text-sm text-tinta-suave">
-              Para remarcar ou cancelar um cliente, use a agenda do sistema: o que você mudar no
-              Google não volta para cá.
+              As duas agendas andam juntas: mover um horário no Google remarca aqui, e apagar cancela.
+              O cliente é avisado como nas mudanças feitas pelo sistema. Se o horário estiver ocupado
+              ou fora do expediente, o evento volta ao lugar e você recebe um aviso.
             </p>
             <Botao variante="secundario" className="self-start" onClick={() => setSaindo(true)}>
               Desconectar

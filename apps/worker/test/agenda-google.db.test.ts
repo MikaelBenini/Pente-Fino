@@ -5,11 +5,16 @@ import { ErroGoogle, ProvedorAgendaGoogleFalso } from '@pente-fino/google-agenda
 import type { TrabalhoNotificacao } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { sincronizarAgenda, type DependenciasAgendaGoogle } from '../src/agenda-google.js';
+import {
+  sincronizarAgenda,
+  type DependenciasAgendaGoogle,
+  type TrabalhoNaFila,
+} from '../src/agenda-google.js';
 
 const envDaRaiz = new URL('../../../.env', import.meta.url);
 if (existsSync(envDaRaiz)) process.loadEnvFile(envDaRaiz);
 
+const TODO_DIA = [0, 1, 2, 3, 4, 5, 6];
 const CHAVE = Buffer.alloc(32, 5);
 const conta = randomUUID();
 // Meio-dia de amanhã em São Paulo: nada no teste vira de dia.
@@ -21,6 +26,7 @@ let clienteId = '';
 const pessoas: { usuarioId: string; profissionalId: string; conexaoId: string }[] = [];
 let g: ProvedorAgendaGoogleFalso;
 let avisos: TrabalhoNotificacao[] = [];
+let fila: TrabalhoNaFila[] = [];
 
 const banco = <T>(fn: Parameters<typeof naConta<T>>[2]) => naConta(prisma, conta, fn);
 const passar = (pessoa = 0, quando = agora) => {
@@ -29,6 +35,7 @@ const passar = (pessoa = 0, quando = agora) => {
     provedor: g,
     chavePlataforma: CHAVE,
     avisar: async (n) => avisos.push(...n),
+    whatsapp: async (n) => fila.push(...n),
     log: () => undefined,
     agora: quando,
   };
@@ -62,7 +69,7 @@ beforeAll(async () => {
   prisma = criarPrisma();
   await banco(async (tx) => {
     await tx.conta.create({ data: { id: conta, nome: 'Navalha', status: 'ativa', plano: 'pro' } });
-    unidadeId = (await tx.unidade.create({ data: { nome: 'Centro' } })).id;
+    unidadeId = (await tx.unidade.create({ data: { nome: 'Centro', diasTrabalho: TODO_DIA } })).id;
     clienteId = (await tx.cliente.create({ data: { nome: 'Ana Souza', telefone: '11987654321' } }))
       .id;
     for (const nome of ['Um', 'Dois']) {
@@ -75,7 +82,14 @@ beforeAll(async () => {
         },
       });
       const p = await tx.profissional.create({
-        data: { usuarioId: u.id, unidadeId, dataEntrada: agora },
+        data: {
+          usuarioId: u.id,
+          unidadeId,
+          dataEntrada: agora,
+          horarios: {
+            create: TODO_DIA.map((diaSemana) => ({ diaSemana, inicioMin: 480, fimMin: 1260 })),
+          },
+        },
       });
       pessoas.push({ usuarioId: u.id, profissionalId: p.id, conexaoId: '' });
     }
@@ -85,8 +99,10 @@ beforeAll(async () => {
 beforeEach(async () => {
   g = new ProvedorAgendaGoogleFalso();
   avisos = [];
+  fila = [];
   await banco(async (tx) => {
     await tx.agendaGoogle.deleteMany({});
+    await tx.comanda.deleteMany({});
     await tx.agendamento.deleteMany({});
     await tx.bloqueioAgenda.deleteMany({});
     await tx.aviso.deleteMany({});
@@ -172,6 +188,125 @@ describe('horários no Google', () => {
     );
     await passar();
     expect(eventos()).toHaveLength(0);
+  });
+});
+
+describe('mudança feita no Google', () => {
+  /** Um horário com comanda prevista, como o sistema marca, já no calendário. */
+  const marcado = async (inicio: number) => {
+    const ag = await marcar(inicio);
+    await banco((tx) =>
+      tx.comanda.create({
+        data: {
+          unidadeId,
+          profissionalId: pessoas[0]!.profissionalId,
+          clienteId,
+          agendamentoId: ag.id,
+          status: 'prevista',
+        },
+      }),
+    );
+    return { id: ag.id, evento: ag.id.replaceAll('-', '') };
+  };
+  const cal = () => [...g.calendarios.values()][0]!;
+  const mover = (evento: string, h: number) =>
+    cal().set(evento, { ...cal().get(evento)!, inicio: hora(h), fim: hora(h + 1) });
+  const agendamento = (id: string) =>
+    banco((tx) => tx.agendamento.findUniqueOrThrow({ where: { id }, include: { comanda: true } }));
+  const gravados = () =>
+    banco((tx) => tx.aviso.findMany({ orderBy: { criadoEm: 'asc' }, select: { titulo: true } }));
+
+  it('mover remarca, com auditoria, aviso ao cliente e a vaga na fila', async () => {
+    const a = await marcado(2);
+    await passar();
+    mover(a.evento, 4);
+    // Antes de 2 minutos não lê de novo.
+    await passar(0, hora(1 / 60));
+    expect((await agendamento(a.id)).inicio).toEqual(hora(2));
+    expect(await passar(0, hora(0.05))).toBe(true);
+    expect((await agendamento(a.id)).inicio).toEqual(hora(4));
+    expect(fila.map((f) => f.dados.tipo)).toEqual(
+      expect.arrayContaining(['vaga', 'horario_mudou']),
+    );
+    expect(await gravados()).toEqual([{ titulo: 'Remarcado pelo Google' }]);
+    const aud = await banco((tx) =>
+      tx.auditoria.findFirstOrThrow({ where: { entidadeId: a.id, acao: 'remarcar_pelo_google' } }),
+    );
+    expect(aud.usuarioId).toBe(pessoas[0]!.usuarioId);
+    // Igual dos dois lados: mais nada acontece.
+    await passar(0, hora(0.1));
+    await passar(0, hora(0.15));
+    expect(await gravados()).toHaveLength(1);
+    expect(eventos()[0]!.inicio).toEqual(hora(4));
+  });
+
+  it('horário ocupado: volta ao lugar, com o motivo', async () => {
+    const a = await marcado(2);
+    await marcado(4);
+    await passar();
+    mover(a.evento, 4);
+    await passar(0, hora(0.05));
+    expect((await agendamento(a.id)).inicio).toEqual(hora(2));
+    expect(cal().get(a.evento)!.inicio).toEqual(hora(2));
+    expect(await gravados()).toEqual([{ titulo: 'A mudança feita no Google não valeu' }]);
+    expect(fila).toHaveLength(0);
+  });
+
+  it('apagar cancela o horário e a comanda; com sinal pago, volta', async () => {
+    const a = await marcado(2);
+    const b = await marcado(4);
+    await banco(async (tx) => {
+      const c = await tx.comanda.findFirstOrThrow({ where: { agendamentoId: b.id } });
+      await tx.pagamento.create({
+        data: { comandaId: c.id, forma: 'pix', valor: 1000, sinal: true },
+      });
+    });
+    await passar();
+    cal().delete(a.evento);
+    cal().delete(b.evento);
+    expect(await passar(0, hora(0.05))).toBe(true);
+    expect(await agendamento(a.id)).toMatchObject({
+      status: 'cancelado',
+      comanda: { status: 'cancelada' },
+    });
+    expect((await agendamento(b.id)).status).toBe('agendado');
+    expect(cal().has(b.evento)).toBe(true);
+    expect(fila.map((f) => f.dados.tipo)).toEqual(['vaga', 'horario_cancelado']);
+    expect(await passar(0, hora(0.06))).toBe(true);
+    expect(eventos()).toHaveLength(1);
+  });
+
+  it('apagou muitos de uma vez: nada é cancelado e tudo volta', async () => {
+    for (let h = 1; h <= 6; h++) await marcado(h);
+    await passar();
+    cal().clear();
+    await passar(0, hora(0.05));
+    expect(eventos()).toHaveLength(6);
+    expect(await banco((tx) => tx.agendamento.count({ where: { status: 'cancelado' } }))).toBe(0);
+    expect(await gravados()).toEqual([{ titulo: 'Nenhum horário foi cancelado' }]);
+  });
+
+  it('primeira leitura depois de conectar de novo: só acerta o Google', async () => {
+    const a = await marcado(2);
+    await passar();
+    await banco((tx) => tx.agendaGoogle.updateMany({ data: { conferidaEm: null } }));
+    mover(a.evento, 4);
+    await passar(0, hora(0.05));
+    expect((await agendamento(a.id)).inicio).toEqual(hora(2));
+    expect(cal().get(a.evento)!.inicio).toEqual(hora(2));
+    expect(await gravados()).toHaveLength(0);
+  });
+
+  it('cancelado aqui e apagado lá ao mesmo tempo: fica cancelado, sem aviso', async () => {
+    const a = await marcado(2);
+    await passar();
+    cal().clear();
+    await banco((tx) =>
+      tx.agendamento.update({ where: { id: a.id }, data: { status: 'cancelado' } }),
+    );
+    expect(await passar(0, hora(0.05))).toBe(true);
+    expect(eventos()).toHaveLength(0);
+    expect(await gravados()).toHaveLength(0);
   });
 });
 

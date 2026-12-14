@@ -72,6 +72,30 @@ describe('Agenda Google', () => {
     expect(JSON.parse(mudar.pedidos[0]!.corpo)).toMatchObject({ status: 'confirmed' });
   });
 
+  it('lista o calendário do sistema em páginas; dia inteiro vem sem horário', async () => {
+    const paginas = [
+      { items: [{ id: 'a', start: { dateTime: '2026-12-15T10:00:00-03:00' } }], nextPageToken: 'p2' },
+      { items: [{ id: 'b', start: { date: '2026-12-15' }, end: { date: '2026-12-16' } }] },
+    ];
+    const urls: string[] = [];
+    const p = new ProvedorAgendaGoogleReal(app, async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify(paginas[urls.length - 1]), { status: 200 });
+    });
+    expect(await p.listarEventos('acesso', 'cal', evento.inicio, evento.fim)).toEqual([
+      { id: 'a', apagado: false, inicio: evento.inicio, fim: null },
+      { id: 'b', apagado: false, inicio: null, fim: null },
+    ]);
+    expect(urls[1]).toContain('pageToken=p2');
+  });
+
+  it('busca um evento: apagado vem como apagado; desconhecido é nulo', async () => {
+    const apagado = com(200, { id: 'a', status: 'cancelled' }).p;
+    expect(await apagado.buscarEvento('acesso', 'cal', 'a')).toMatchObject({ apagado: true });
+    expect(await com(404, {}).p.buscarEvento('acesso', 'cal', 'a')).toBeNull();
+    await expect(com(500, {}).p.buscarEvento('acesso', 'cal', 'a')).rejects.toThrow('Google 500');
+  });
+
   it('ocupados: só início e fim; erro do calendário não vira "livre"', async () => {
     const ok = com(200, {
       calendars: {

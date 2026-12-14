@@ -2,6 +2,7 @@ import {
   ErroGoogle,
   type AcessoConcedido,
   type EventoGoogle,
+  type EventoNoGoogle,
   type ProvedorAgendaGoogle,
 } from './provedor.js';
 
@@ -65,6 +66,29 @@ export class ProvedorAgendaGoogleFalso implements ProvedorAgendaGoogle {
 
   async apagarEvento(_acesso: string, id: string, eventoId: string): Promise<void> {
     if (!this.calendario(id).delete(eventoId)) throw new ErroGoogle('Google 410', 'naoEncontrado');
+  }
+
+  async listarEventos(
+    _acesso: string,
+    id: string,
+    de: Date,
+    ate: Date,
+  ): Promise<EventoNoGoogle[]> {
+    return [...this.calendario(id).values()]
+      .filter((e) => e.fim > de && e.inicio < ate)
+      .map((e) => ({ ...e, apagado: false }));
+  }
+
+  async buscarEvento(
+    _acesso: string,
+    id: string,
+    eventoId: string,
+  ): Promise<EventoNoGoogle | null> {
+    const e = this.calendario(id).get(eventoId);
+    if (e) return { ...e, apagado: false };
+    return this.usados.has(`${id}/${eventoId}`)
+      ? { id: eventoId, apagado: true, inicio: null, fim: null }
+      : null;
   }
 
   async ocupados(): Promise<{ inicio: Date; fim: Date }[]> {
