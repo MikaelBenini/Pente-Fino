@@ -74,6 +74,8 @@ const PUBLICAS = new Set([
   'POST /visitas', // eventos anônimos da página de vendas (limite padrão por IP)
   'POST /webhooks/asaas', // token do Asaas no cabeçalho
   'POST /webhooks/whatsapp', // assinatura da instância
+  'GET /webhooks/whatsapp-oficial', // API oficial: token de verificação
+  'POST /webhooks/whatsapp-oficial', // assinatura X-Hub-Signature-256 com a chave do aplicativo
   'GET /webhooks/instagram', // Verificar e salvar da Meta (token de verificação)
   'POST /webhooks/instagram', // assinatura X-Hub-Signature-256 com a chave do aplicativo
 ]);

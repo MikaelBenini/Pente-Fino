@@ -55,7 +55,7 @@ export function configurarApp(app: INestApplication): Configuracao {
   const comCorpoBruto = {
     limit: '1mb',
     type: (req: { url?: string; headers: Record<string, unknown> }) =>
-      !!req.url?.startsWith('/webhooks/instagram') &&
+      /^\/webhooks\/(instagram|whatsapp-oficial)/.test(req.url ?? '') &&
       String(req.headers['content-type'] ?? '').includes('application/json'),
     verify: (req: { corpoBruto?: Buffer }, _res: unknown, buf: Buffer) => {
       req.corpoBruto = Buffer.from(buf);
