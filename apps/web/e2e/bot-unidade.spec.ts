@@ -27,19 +27,45 @@ test('editar o padrão ou uma unidade; a unidade usa o padrão até personalizar
   await expect(page.getByText(/usa o menu e as mensagens do padrão da conta/)).toBeVisible();
 });
 
-test('mensagens prontas: o convite para receber lembretes liga e desliga', async ({ page }) => {
+test('mensagens prontas: desliga, edita o aviso da IA e o texto salvo volta', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'celular', 'grava na conta: um projeto basta');
   await entrar(page);
-  await page.goto('/bot');
-  await page.getByRole('tab', { name: '2. Respostas' }).click();
-  await page.getByRole('tab', { name: 'Mensagens prontas' }).click();
-  const chave = visivel(
-    page.getByLabel('Mandar o convite para receber lembretes na primeira conversa'),
-  );
+  const abrir = async () => {
+    await page.goto('/bot');
+    await page.getByRole('tab', { name: '2. Respostas' }).click();
+    await page.getByRole('tab', { name: 'Mensagens prontas' }).click();
+  };
+  await abrir();
+  const chave = visivel(page.getByLabel('Mandar esta mensagem: Como voltar ao menu'));
+  const texto = visivel(page.locator('#msg-digite_zero'));
+  const aviso = visivel(page.locator('#msg-aviso_ia'));
+  const salvar = visivel(page.getByRole('button', { name: 'Salvar mensagens' }));
+  const salvas = page.getByText('Mensagens salvas. O bot já usa os textos novos.');
+  const avisoAntes = await aviso.inputValue();
   await expect(chave).toBeChecked();
+  // O aviso da IA não tem como desligar, e o texto precisa dizer que é uma IA.
+  await expect(page.getByLabel('Mandar esta mensagem: Aviso de que é uma IA')).toHaveCount(0);
+  await aviso.fill('Oi! Aqui é a Bia.');
+  await salvar.click();
+  await expect(visivel(page.getByText('O aviso precisa dizer que é uma IA.'))).toBeVisible();
+
+  await aviso.fill('Oi! Sou a IA da casa.');
   await chave.uncheck();
+  await expect(texto).toHaveCount(0);
+  await salvar.click();
+  await expect(visivel(salvas)).toBeVisible();
+  await abrir();
   await expect(chave).not.toBeChecked();
+  await expect(aviso).toHaveValue('Oi! Sou a IA da casa.');
+
+  // Ligar de novo traz o texto de fábrica.
   await chave.check();
-  await expect(chave).toBeChecked();
+  await expect(texto).toHaveValue('Digite 0 para ver o menu.');
+  await aviso.fill(avisoAntes);
+  await salvar.click();
+  await expect(visivel(salvas)).toBeVisible();
 });
 
 test('o dono escolhe em quanto tempo a conversa parada volta ao bot', async ({ page }, info) => {

@@ -9,6 +9,8 @@ import {
   TEMPOS_DEVOLVER_AO_BOT_MIN,
   MAXIMO_OPCOES,
   MAXIMO_PALAVRAS_GRUPO,
+  dizQueEhIa,
+  podeDesligarMensagem,
   TIPOS_MENSAGEM_BOT,
   VARIAVEIS_BOT,
   type AnexoOpcao,
@@ -116,15 +118,20 @@ export const mensagensBotSchema = z.object({
         .refine(variaveisValidas, { error: 'Use só as variáveis da lista.' }),
     )
     .superRefine((m, ctx) => {
-      // Só o convite para receber avisos pode ficar vazio: é o "desligado" (pedido do dono em
-      // 16/11/2026: ele chegava logo depois do "oi" e atrapalhava a conversa).
+      // Vazio é o "desligado", só para as que podem ser desligadas (pedido do dono em 14/12/2026).
       for (const [tipo, texto] of Object.entries(m))
-        if (!texto && tipo !== 'convite_avisos')
+        if (!texto && !podeDesligarMensagem(tipo as TipoMensagemBot))
           ctx.addIssue({
             code: 'custom',
             path: [tipo],
             message: 'A mensagem não pode ficar vazia.',
           });
+      if (m.aviso_ia && !dizQueEhIa(m.aviso_ia))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['aviso_ia'],
+          message: 'O aviso precisa dizer que é uma IA. Use {assistente} ou escreva “IA”.',
+        });
     }),
 });
 export type MensagensBotEntrada = z.infer<typeof mensagensBotSchema>;

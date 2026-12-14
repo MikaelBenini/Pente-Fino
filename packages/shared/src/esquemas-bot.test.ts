@@ -73,10 +73,10 @@ describe('esquemas do bot', () => {
 
 // Pedidos do dono em 16/11/2026.
 describe('convite desligável e limite de palavras claro', () => {
-  it('só o convite para receber avisos pode ficar vazio (é o desligado)', async () => {
+  it('só a mensagem que dá para desligar pode ficar vazia', async () => {
     const { mensagensBotSchema } = await import('./esquemas-bot.js');
     expect(mensagensBotSchema.safeParse({ mensagens: { convite_avisos: '' } }).success).toBe(true);
-    const r = mensagensBotSchema.safeParse({ mensagens: { boas_vindas: '' } });
+    const r = mensagensBotSchema.safeParse({ mensagens: { saida_avisos: '' } });
     expect(r.success).toBe(false);
     expect(r.error?.issues[0]?.message).toBe('A mensagem não pode ficar vazia.');
   });

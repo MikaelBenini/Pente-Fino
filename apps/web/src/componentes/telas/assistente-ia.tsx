@@ -101,6 +101,9 @@ function Painel({ s }: { s: SituacaoIa }) {
   const [horario, setHorario] = useState<HorarioIa>(s.config.horario);
   const [recado, setRecado] = useState(s.config.recado);
   const [noPainel, setNoPainel] = useState<'sim' | 'nao'>(s.config.painel ? 'sim' : 'nao');
+  const [quemAvisa, setQuemAvisa] = useState<'assistente' | 'dono'>(
+    s.config.avisoPorConta ? 'dono' : 'assistente',
+  );
   const [ficha, setFicha] = useState<FichaIa>(s.config.ficha);
   const [limite, setLimite] = useState(valorParaCampo(s.config.limiteMensalCentavos));
   const [novaChave, setNovaChave] = useState('');
@@ -129,6 +132,7 @@ function Painel({ s }: { s: SituacaoIa }) {
     },
     limiteMensalCentavos: limiteCentavos ?? s.config.limiteMensalCentavos,
     painel: noPainel === 'sim',
+    avisoPorConta: quemAvisa === 'dono',
   };
   const ligado = usar === 'sim';
   const mudou = JSON.stringify(rascunho) !== JSON.stringify(s.config) || !!novaChave.trim();
@@ -276,6 +280,27 @@ function Painel({ s }: { s: SituacaoIa }) {
             />
 
             <Pergunta
+              id="ia-aviso"
+              titulo="Quem avisa que é uma IA?"
+              desabilitada={!dono}
+              valor={quemAvisa}
+              onEscolher={setQuemAvisa}
+              opcoes={[
+                {
+                  valor: 'assistente',
+                  titulo: 'O assistente, na primeira resposta',
+                  detalhe: 'O texto do aviso é seu, em Mensagens prontas.',
+                },
+                {
+                  valor: 'dono',
+                  titulo: 'Eu já aviso meus clientes na conversa',
+                  detalhe:
+                    'O assistente responde direto, sem a mensagem de aviso. O cliente precisa saber que fala com uma IA (regra da Anthropic, que fornece o assistente): ao escolher esta opção, você declara que faz esse aviso. Se alguém perguntar, o assistente diz que é uma IA.',
+                },
+              ]}
+            />
+
+            <Pergunta
               id="ia-painel"
               titulo="Usar também no painel, para a gestão?"
               desabilitada={!dono}
@@ -372,9 +397,9 @@ function Painel({ s }: { s: SituacaoIa }) {
             />
 
             <p className="text-sm text-tinta-suave">
-              As mensagens que chegam ao assistente vão para a Anthropic para gerar a resposta. Na
-              primeira resposta, o cliente vê que fala com uma IA e como voltar ao menu ou chamar a
-              equipe.
+              As mensagens que chegam ao assistente vão para a Anthropic para gerar a resposta.
+              {quemAvisa === 'assistente' &&
+                ' Na primeira resposta, o cliente vê que fala com uma IA e como voltar ao menu ou chamar a equipe.'}
             </p>
           </>
         )}

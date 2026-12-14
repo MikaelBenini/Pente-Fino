@@ -24,6 +24,8 @@ import {
   variantesTelefone,
   igsidDoContato,
   textosDoDirect,
+  preencher,
+  textoAvisoIa,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import {
@@ -45,6 +47,7 @@ import {
   menuPublicado,
   origemDaConversa,
   unidadeDoBot,
+  mensagensDoBot,
 } from './bot.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -81,6 +84,8 @@ export interface ContextoDaIa {
   chave: string;
   sistema: string;
   historico: { de: 'cliente' | 'bot'; texto: string }[];
+  /** O aviso de que é uma IA, no texto do dono; nulo quando ele declarou que já avisa os clientes. */
+  aviso: string | null;
   /** A IA já se apresentou nesta conversa. */
   jaAvisou: boolean;
   /** A conta marca horário (sem a Agenda, as ferramentas de horário não vão para a IA). */
@@ -188,6 +193,7 @@ export async function contextoDaIa(
             ]),
       'Você só enxerga e muda os horários deste cliente. Não fale de outros clientes, de dinheiro do negócio nem de assuntos fora do atendimento.',
       'Se não souber, se o cliente reclamar, pedir uma pessoa ou o assunto sair do atendimento, chame a equipe com a ferramenta chamar_equipe.',
+      'Você é um atendimento automático com inteligência artificial. Se perguntarem se é uma pessoa, um robô ou uma IA, diga sempre que é uma IA; nunca diga nem dê a entender que é uma pessoa.',
       `Nome do cliente: ${cliente.nome}.`,
       // Ficha do negócio e o menu do bot (06/12/2026): o que o assistente sabe do negócio, sempre
       // abaixo das regras acima.
@@ -211,6 +217,20 @@ export async function contextoDaIa(
       historico: mensagens
         .reverse()
         .map((m) => ({ de: m.direcao === 'entrada' ? 'cliente' : 'bot', texto: m.texto }) as const),
+      aviso: disp.config.avisoPorConta
+        ? null
+        : preencher(
+            textoAvisoIa(disp.config.ficha.nome, (await mensagensDoBot(tx, d.unidadeId)).aviso_ia),
+            {
+              cliente: cliente.id ? cliente.nome.trim().split(/\s+/)[0] : null,
+              barbearia: ctx.barbearia,
+              unidade: ctx.unidade,
+              endereco: ctx.endereco,
+              mapa: ctx.mapa,
+              horario: ctx.horario,
+              link: ctx.link,
+            },
+          ),
       jaAvisou: (sessao?.sessao as { iaAvisou?: boolean } | null)?.iaAvisou === true,
       temAgenda: comAgenda,
       dados: {

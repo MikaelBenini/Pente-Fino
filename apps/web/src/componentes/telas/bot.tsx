@@ -11,7 +11,9 @@ import {
   MAXIMO_OPCOES,
   menuBotPadrao,
   NOME_ACAO_BOT,
-  MENSAGENS_BOT_PADRAO,
+  GRUPOS_MENSAGEM_BOT,
+  mensagensBotPadrao,
+  podeDesligarMensagem,
   SOBRE_MENSAGEM_BOT,
   sobreMensagemBot,
   temAgenda,
@@ -31,6 +33,7 @@ import {
   type EstadoBot,
   type GrupoPalavrasChave,
   type MensagensBot,
+  type TipoMensagemBot,
   type MenuBot,
   type MenuNo,
   type OpcaoMenu,
@@ -1197,6 +1200,20 @@ function Mensagens({ e }: { e: EstadoBot }) {
   const v = useVocabulario();
   const sobre = sobreMensagemBot(v);
   const [textos, setTextos] = useState<MensagensBot>(e.mensagens);
+  const [desligadas, setDesligadas] = useState<ReadonlySet<TipoMensagemBot>>(
+    () => new Set(TIPOS_MENSAGEM_BOT.filter((t) => podeDesligarMensagem(t) && !e.mensagens[t])),
+  );
+  const ligar = (t: TipoMensagemBot, ligada: boolean) => {
+    const nova = new Set(desligadas);
+    if (ligada) nova.delete(t);
+    else nova.add(t);
+    setDesligadas(nova);
+    // Ligar de novo traz o texto que estava salvo ou, sem ele, o de fábrica.
+    setTextos({
+      ...textos,
+      [t]: ligada ? e.mensagens[t] || mensagensBotPadrao(v)[t] : '',
+    });
+  };
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const q = useEscopo();
@@ -1221,6 +1238,8 @@ function Mensagens({ e }: { e: EstadoBot }) {
       <TempoDevolver e={e} />
       <PesquisaLigada e={e} />
       <p className="text-tinta-suave">
+        Edite o texto ou desligue a mensagem. Os lembretes se desligam nas regras de agendamento;
+        retorno, aniversário e clube, em Automações.{' '}
         {e.escopo.unidadeId
           ? `Só na ${e.escopo.nome}: a mensagem igual à do padrão continua seguindo o padrão. `
           : `Padrão ${v.doEstabelecimento}: vale nas unidades que não personalizaram. `}
@@ -1228,34 +1247,50 @@ function Mensagens({ e }: { e: EstadoBot }) {
         {'{link}'}; na pesquisa, também {'{profissional}'}.
       </p>
       <fieldset disabled={!e.podeEditar} className="flex min-w-0 flex-col gap-5">
-        {TIPOS_MENSAGEM_BOT.map((t) => (
-          <div key={t} className="flex flex-col gap-2">
-            {t === 'convite_avisos' && (
-              // Pedido do dono (16/11): o convite chegava logo depois do "oi" e atrapalhava.
-              <Marcador
-                id="msg-convite-ligado"
-                rotulo="Mandar o convite para receber lembretes na primeira conversa"
-                checked={!!textos.convite_avisos}
-                onChange={(ev) =>
-                  setTextos({
-                    ...textos,
-                    convite_avisos: ev.target.checked ? MENSAGENS_BOT_PADRAO.convite_avisos : '',
-                  })
-                }
-              />
-            )}
-            {(t !== 'convite_avisos' || !!textos.convite_avisos) && (
-              <CampoTexto
-                key={t}
-                id={`msg-${t}`}
-                rotulo={sobre[t].nome}
-                dica={sobre[t].quando}
-                rows={2}
-                value={textos[t]}
-                onChange={(ev) => setTextos({ ...textos, [t]: ev.target.value })}
-              />
-            )}
-          </div>
+        {GRUPOS_MENSAGEM_BOT.map((g, i) => (
+          <section
+            key={g.nome}
+            aria-labelledby={`grupo-msg-${i}`}
+            className="flex min-w-0 flex-col gap-5 border-t border-borda pt-5"
+          >
+            <h3 id={`grupo-msg-${i}`} className="text-lg font-semibold">
+              {g.nome}
+            </h3>
+            {g.tipos.map((t) => {
+              // Pedido do dono (14/12/2026): ele decide o que o bot manda. Vazia = desligada.
+              const ligada = !desligadas.has(t);
+              return (
+                <div key={t} className="flex flex-col gap-2">
+                  {ligada ? (
+                    <CampoTexto
+                      id={`msg-${t}`}
+                      rotulo={sobre[t].nome}
+                      dica={sobre[t].quando}
+                      rows={2}
+                      value={textos[t]}
+                      onChange={(ev) => setTextos({ ...textos, [t]: ev.target.value })}
+                    />
+                  ) : (
+                    <div>
+                      <p className="font-medium text-tinta-suave">{sobre[t].nome}</p>
+                      <p className="text-sm text-tinta-suave">
+                        Desligada: o bot não manda. {sobre[t].quando}
+                      </p>
+                    </div>
+                  )}
+                  {podeDesligarMensagem(t) && (
+                    <Marcador
+                      id={`ligar-${t}`}
+                      rotulo="Mandar esta mensagem"
+                      aria-label={`Mandar esta mensagem: ${sobre[t].nome}`}
+                      checked={ligada}
+                      onChange={(ev) => ligar(t, ev.target.checked)}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </section>
         ))}
       </fieldset>
       {erro && <Aviso tom="erro">{erro}</Aviso>}

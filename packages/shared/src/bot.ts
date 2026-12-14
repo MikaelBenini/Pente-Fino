@@ -6,6 +6,7 @@ import { lerNota } from './avaliacao.js';
 import type { AulasNaConversa } from './turmas-bot.js';
 import { textoClubeNoBot, type ClubeNoBot } from './clube.js';
 import { formatarMoeda } from './formatacao.js';
+import { MODELO_AVISO_IA, TEXTO_OFERTA_ASSISTENTE } from './ia.js';
 import { pedidoDeFoto, perguntaDePreco, servicosCitados } from './pedido-bot.js';
 import { lerRespostaGuardada, TEXTO_ANOTADO } from './resposta-guardada.js';
 import { comVocabularioEmTudo, vocabulario, type Vocabulario } from './vocabulario.js';
@@ -104,6 +105,7 @@ export const VARIAVEIS_BOT = {
   plano: 'Nome do plano do clube (só no aviso de vencimento)',
   valor: 'Valor da mensalidade (só no aviso de vencimento)',
   vencimento: 'Data em que o plano renova (só no aviso de vencimento)',
+  assistente: 'Nome do assistente, sempre dizendo que é uma IA (só no aviso do assistente)',
 } as const;
 export type VariavelBot = keyof typeof VARIAVEIS_BOT;
 
@@ -139,9 +141,95 @@ export const TIPOS_MENSAGEM_BOT = [
   'parabens',
   'aviso_clube',
   'cobranca_clube',
+  'digite_zero',
+  'anotado',
+  'por_nada',
+  'audio',
+  'bot_pausado',
+  'oferta_assistente',
+  'aviso_ia',
 ] as const;
 export type TipoMensagemBot = (typeof TIPOS_MENSAGEM_BOT)[number];
 export type MensagensBot = Record<TipoMensagemBot, string>;
+
+/**
+ * As que o dono pode desligar (pedido de 14/12/2026): texto vazio = o bot não manda. Ficam de fora
+ * a resposta a SAIR e RECEBER (o cliente precisa saber que a escolha valeu), o aviso de que é uma
+ * IA e as que se desligam inteiras em outro lugar (lembretes, pesquisa, retorno, aniversário, clube).
+ */
+export const MENSAGENS_DESLIGAVEIS: readonly TipoMensagemBot[] = [
+  'boas_vindas',
+  'fora_horario',
+  'nao_entendi',
+  'nao_entendi_de_novo',
+  'transferencia',
+  'encerramento',
+  'convite_avisos',
+  'pesquisa_obrigado',
+  'atendente_sem_resposta',
+  'convite_google',
+  'digite_zero',
+  'anotado',
+  'por_nada',
+  'audio',
+  'bot_pausado',
+  'oferta_assistente',
+];
+export const podeDesligarMensagem = (t: TipoMensagemBot) => MENSAGENS_DESLIGAVEIS.includes(t);
+
+/** As mensagens prontas por assunto, na ordem da tela. */
+export const GRUPOS_MENSAGEM_BOT: readonly { nome: string; tipos: readonly TipoMensagemBot[] }[] = [
+  {
+    nome: 'Na conversa',
+    tipos: [
+      'boas_vindas',
+      'fora_horario',
+      'nao_entendi',
+      'nao_entendi_de_novo',
+      'digite_zero',
+      'anotado',
+      'por_nada',
+      'audio',
+    ],
+  },
+  {
+    nome: 'Com a equipe',
+    tipos: ['transferencia', 'bot_pausado', 'atendente_sem_resposta', 'encerramento'],
+  },
+  { nome: 'Assistente com IA', tipos: ['oferta_assistente', 'aviso_ia'] },
+  {
+    nome: 'Lembretes e avisos',
+    tipos: [
+      'convite_avisos',
+      'volta_avisos',
+      'saida_avisos',
+      'lembrete_primeiro',
+      'lembrete_segundo',
+    ],
+  },
+  {
+    nome: 'Pesquisa depois do atendimento',
+    tipos: [
+      'pesquisa_atendimento',
+      'pesquisa_barbearia',
+      'pesquisa_comentario',
+      'pesquisa_obrigado',
+      'convite_google',
+    ],
+  },
+  {
+    nome: 'Automações',
+    tipos: ['convite_retorno', 'parabens', 'aviso_clube', 'cobranca_clube'],
+  },
+];
+
+/**
+ * O aviso da IA diz que é uma IA? O texto é livre, mas isto é obrigatório: a regra de uso do
+ * provedor exige avisar o cliente no começo da conversa (conferida em 14/12/2026, ADR 0020).
+ */
+export const dizQueEhIa = (texto: string) =>
+  texto.includes('{assistente}') ||
+  /(?<![\p{L}\d])IA(?![\p{L}\d])|intelig[eê]ncia artificial/iu.test(texto);
 
 type SobreMensagemBot = Record<TipoMensagemBot, { nome: string; quando: string }>;
 
@@ -236,7 +324,38 @@ const MODELO_SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = {
   atendente_sem_resposta: {
     nome: 'Equipe não respondeu',
     quando:
-      'Quando o cliente pediu atendente e ninguém da equipe respondeu no tempo escolhido logo abaixo (padrão: 2 horas): o bot volta a atender e avisa.',
+      'Quando o cliente pediu atendente e ninguém da equipe respondeu no tempo escolhido no começo desta tela (padrão: 2 horas): o bot volta a atender e avisa. Desligada, ele volta sem avisar.',
+  },
+  digite_zero: {
+    nome: 'Como voltar ao menu',
+    quando: 'No fim das respostas do menu (preços, endereço e as que você escreveu).',
+  },
+  anotado: {
+    nome: 'Resposta anotada',
+    quando: 'Depois que o cliente responde a uma opção “Perguntar e guardar”.',
+  },
+  por_nada: {
+    nome: 'Por nada',
+    quando: 'Quando o cliente agradece, uma vez por conversa.',
+  },
+  audio: {
+    nome: 'Áudio recebido',
+    quando:
+      'Quando o cliente manda um áudio, uma vez por conversa. Desligada, ele fica sem resposta até escrever.',
+  },
+  bot_pausado: {
+    nome: 'Respostas automáticas pausadas',
+    quando: 'Logo depois de passar para a equipe: diz como voltar ao menu.',
+  },
+  oferta_assistente: {
+    nome: 'Convite para usar o assistente',
+    quando:
+      'Embaixo do menu principal, com o assistente ligado para quem pedir. Desligada, o assistente continua respondendo.',
+  },
+  aviso_ia: {
+    nome: 'Aviso de que é uma IA',
+    quando:
+      'Na primeira resposta do assistente em cada conversa. O texto é seu, mas precisa dizer que é uma IA. Use {assistente} para o nome dele já com essa informação. Se você já avisa seus clientes, dá para não enviar: em Assistente com IA, “Quem avisa que é uma IA?”.',
   },
 };
 
@@ -285,6 +404,15 @@ const MODELO_MENSAGENS_BOT: Readonly<MensagensBot> = {
     'Que bom que você gostou! Se puder, deixe sua avaliação da {barbearia} no Google, ajuda muito: {google}',
   atendente_sem_resposta:
     'Desculpe a demora! Nossa equipe não conseguiu responder agora. Voltei a atender por aqui: responda 0 para ver as opções, ou ATENDENTE para tentar de novo mais tarde.',
+  digite_zero: 'Digite 0 para ver o menu.',
+  anotado: TEXTO_ANOTADO,
+  por_nada: 'Por nada! Qualquer coisa, é só chamar. 😉',
+  audio:
+    'Recebi seu áudio, mas por aqui eu só consigo ler mensagens escritas. 🙂 Escreva o que precisa, ou responda ATENDENTE para falar com a nossa equipe.',
+  bot_pausado:
+    'Enquanto isso, as respostas automáticas ficam pausadas. Para voltar ao menu antes de alguém responder, mande MENU.',
+  oferta_assistente: TEXTO_OFERTA_ASSISTENTE,
+  aviso_ia: MODELO_AVISO_IA,
 };
 
 /** Mensagens prontas no vocabulário do segmento da conta. */
@@ -819,8 +947,7 @@ export interface RespostaPesquisa {
  * Fixo depois de passar para a equipe (testes de 19/11/2026): o cliente sabe que o bot pausou e
  * como voltar. Vale com qualquer texto que a barbearia pôs na opção "Falar com um atendente".
  */
-export const TEXTO_BOT_PAUSADO =
-  'Enquanto isso, as respostas automáticas ficam pausadas. Para voltar ao menu antes de alguém responder, mande MENU.';
+export const TEXTO_BOT_PAUSADO = MODELO_MENSAGENS_BOT.bot_pausado;
 
 // A trava contra loop está em estado-conversa.ts (pareceLoop), refeita nos testes de 19/11/2026.
 
@@ -874,11 +1001,10 @@ export interface ContextoConversa {
 }
 
 /** Fecha as respostas que não são menu: o cliente sabe como voltar. */
-export const TEXTO_DIGITE_0 = 'Digite 0 para ver o menu.';
+export const TEXTO_DIGITE_0 = MODELO_MENSAGENS_BOT.digite_zero;
 
 /** Áudio no meio da conversa: avisa uma vez que o bot só lê texto. */
-export const TEXTO_AUDIO =
-  'Recebi seu áudio, mas por aqui eu só consigo ler mensagens escritas. 🙂 Escreva o que precisa, ou responda ATENDENTE para falar com a nossa equipe.';
+export const TEXTO_AUDIO = MODELO_MENSAGENS_BOT.audio;
 /**
  * Mensagem que chegou sem dar para ler ("Aguardando esta mensagem" no WhatsApp): pede para mandar
  * de novo, uma vez até chegar uma que dê para ler (08/12/2026).
@@ -886,7 +1012,7 @@ export const TEXTO_AUDIO =
 export const TEXTO_ILEGIVEL =
   'Não consegui ler sua última mensagem. 😕 Pode mandar de novo, por favor?';
 /** Agradecimento: responde uma vez por conversa. */
-export const TEXTO_POR_NADA = 'Por nada! Qualquer coisa, é só chamar. 😉';
+export const TEXTO_POR_NADA = MODELO_MENSAGENS_BOT.por_nada;
 
 /** "obrigado", "valeu", "obg", "muito obrigada" (texto já normalizado). */
 export function ehAgradecimento(texto: string): boolean {
@@ -1272,7 +1398,7 @@ export function responder(
     );
     // Fase 4: com a IA liberada para quem pedir, o menu principal oferece o assistente.
     return ctx.ofertaAssistente && sessao.caminho.length === 0
-      ? `${texto}\n\n${ctx.ofertaAssistente}`
+      ? `${texto}\n\n${preencher(ctx.ofertaAssistente, valores)}`
       : texto;
   };
 
@@ -1287,7 +1413,7 @@ export function responder(
           [
             ...abertura,
             `${corpo}\n${textoClubeNoBot(ctx.clube ?? { planos: [], assinatura: null }, formatarMoeda)}`.trim(),
-            TEXTO_DIGITE_0,
+            msg('digite_zero'),
           ],
           { acao },
         );
@@ -1305,7 +1431,7 @@ export function responder(
         const tabela = ctx.precos.length
           ? ctx.precos.map((p) => `• ${p.nome}: ${formatarMoeda(p.valor)}`).join('\n')
           : 'A tabela de preços ainda não foi cadastrada.';
-        return resultado([...abertura, `${corpo}\n${tabela}`.trim(), TEXTO_DIGITE_0], {
+        return resultado([...abertura, `${corpo}\n${tabela}`.trim(), msg('digite_zero')], {
           acao,
         });
       }
@@ -1316,8 +1442,11 @@ export function responder(
           return resultado([...abertura, ehTextoPadraoDoAgendar(resposta) ? '' : corpo], { acao });
         // Sem link nem agendamento pela conversa (relatório de produção, 30/11/2026): diz a
         // condição real, sem passar para a equipe como se o cliente tivesse pedido atendente.
-        if (!ctx.link) return resultado([...abertura, TEXTO_AGENDA_INDISPONIVEL, TEXTO_DIGITE_0]);
-        return resultado([...abertura, `${corpo}\n${ctx.link}`.trim(), TEXTO_DIGITE_0], { acao });
+        if (!ctx.link)
+          return resultado([...abertura, TEXTO_AGENDA_INDISPONIVEL, msg('digite_zero')]);
+        return resultado([...abertura, `${corpo}\n${ctx.link}`.trim(), msg('digite_zero')], {
+          acao,
+        });
       case 'meus_horarios':
         // Quem chamou mostra os horários (remarcar ou cancelar pela conversa).
         if (ctx.agendarPelaConversa) return resultado([...abertura, corpo], { acao });
@@ -1332,12 +1461,12 @@ export function responder(
           !ctx.dentroDoHorario && ctx.proximaAbertura
             ? `A recepção volta ${ctx.proximaAbertura}. Deixe aqui o que precisa que respondemos assim que abrir.`
             : '';
-        return resultado([...abertura, corpo || msg('transferencia'), volta, TEXTO_BOT_PAUSADO], {
+        return resultado([...abertura, corpo || msg('transferencia'), volta, msg('bot_pausado')], {
           acao,
         });
       }
       default:
-        return resultado([...abertura, corpo, TEXTO_DIGITE_0], { acao });
+        return resultado([...abertura, corpo, msg('digite_zero')], { acao });
     }
   };
 
@@ -1346,7 +1475,7 @@ export function responder(
   if (!texto && !expirou) {
     if (ctx.conteudo === 'audio' && !sessao.avisouAudio) {
       sessao.avisouAudio = true;
-      return resultado([TEXTO_AUDIO]);
+      return resultado([msg('audio')]);
     }
     return resultado([]);
   }
@@ -1367,7 +1496,7 @@ export function responder(
     if (!sai) {
       const lido = lerRespostaGuardada(pergunta.campo, entrada);
       if (lido.ok)
-        return resultado([TEXTO_ANOTADO, TEXTO_DIGITE_0], {
+        return resultado([msg('anotado'), msg('digite_zero')], {
           dado: { campo: pergunta.campo, valor: lido.valor, rotulo: pergunta.rotulo },
         });
       if (!pergunta.erros) {
@@ -1401,7 +1530,7 @@ export function responder(
   if (ehAgradecimento(texto)) {
     if (sessao.agradeceu) return resultado([]);
     sessao.agradeceu = true;
-    return resultado([TEXTO_POR_NADA]);
+    return resultado([msg('por_nada')]);
   }
   if (ehConfirmacaoSolta(texto) && !ehSaudacao(texto)) return resultado([]);
 
@@ -1435,13 +1564,14 @@ export function responder(
     if (sessao.erros > ERROS_ATE_SILENCIO) return resultado([]);
     if (sessao.erros === 2) return resultado([msg('nao_entendi_de_novo')]);
     return resultado([
-      `${msg('nao_entendi')}\n\n${opcoesEmLista(posicao.menu, valores, sessao.caminho.length > 0)}`,
+      `${msg('nao_entendi')}\n\n${opcoesEmLista(posicao.menu, valores, sessao.caminho.length > 0)}`.trim(),
     ]);
   }
   // Foto ou PDF da opção: sai depois do texto e antes do "Digite 0" (ADR 0025, etapa 3).
   const comAnexo = (r: ResultadoConversa): ResultadoConversa => {
     if (!opcao.anexo) return r;
-    const fim = r.respostas.at(-1) === TEXTO_DIGITE_0 ? 1 : 0;
+    const voltar = msg('digite_zero');
+    const fim = voltar && r.respostas.at(-1) === voltar ? 1 : 0;
     return {
       ...r,
       respostas: r.respostas.slice(0, r.respostas.length - fim),
