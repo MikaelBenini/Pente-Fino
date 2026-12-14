@@ -95,7 +95,7 @@ test('preços na tela, botão que levou ao cadastro e ramo da página', async ({
   await page.goto(pagina);
   await expect.poll(() => eventos).toContainEqual({ tipo: 'entrada', pagina });
   expect(eventos.filter((e) => e.tipo === 'vista')).toEqual([]);
-  await page.getByRole('heading', { name: 'Quanto custa' }).scrollIntoViewIfNeeded();
+  await page.getByRole('heading', { name: 'Quanto custa', exact: true }).scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 500);
   await expect.poll(() => eventos).toContainEqual({ tipo: 'vista', pagina, valor: 'planos' });
 
