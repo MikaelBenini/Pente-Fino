@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (14/12/2026)
+
+- **Remarcar e cancelar pela Agenda em qualquer plano:** no Plano Agenda e no Bot de WhatsApp com a Agenda, tocar num horário dava "Esta tela não faz parte do seu acesso". Agora o horário abre na própria Agenda (e em Hoje, para quem atende), com mover, cancelar, marcar falta e confirmar o atendimento.
+
 ### Novo (13/12/2026)
 
 - **Agenda Google (aparece quando a ligação com o Google for liberada no servidor):** em Perfil, quem atende conecta a própria conta e vê os horários no calendário do celular, com o serviço e o primeiro nome do cliente. Se quiser, os compromissos do Google fecham o horário na agenda do sistema.

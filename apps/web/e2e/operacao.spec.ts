@@ -85,7 +85,7 @@ test('agendar, atender, confirmar, receber e reabrir', async ({ browser }, info)
   // como a recepção faria. O passo 2 entra como quem atendeu.
   const mesmoAssim = dialogo.getByRole('button', { name: 'Encaixar mesmo assim' });
   // Painel M6: depois de agendar, fica na Agenda com "Agendado para … · Abrir comanda".
-  const abrirComanda = recepcao.getByRole('link', { name: 'Abrir comanda' });
+  const abrirComanda = recepcao.getByRole('button', { name: 'Abrir comanda' });
   const ocupado = dialogo.getByText('Este profissional já tem um cliente nesse horário.');
   const BARBEIROS = [
     { nome: 'Rafael Moura', email: 'rafael@demo.pentefino.dev' },
@@ -255,7 +255,7 @@ test('A2: atendimento de outro dia não é recebido antes de acontecer', async (
   }
   await livre.click();
   await dialogo.getByRole('button', { name: /^Agendar \d{2}:\d{2}$/ }).click();
-  await recepcao.getByRole('link', { name: 'Abrir comanda' }).click();
+  await recepcao.getByRole('button', { name: 'Abrir comanda' }).click();
   await recepcao.waitForURL(/\/comandas\?id=/);
   // Quem pode receber sem a confirmação do barbeiro (gestor) vê o botão desativado e o porquê.
   const gestor = await entrarComo(browser, 'gestor@demo.pentefino.dev', info.project.name);
@@ -326,7 +326,7 @@ test('cliente que não veio: a recepção marca falta e a comanda sai do faturam
     .last()
     .click();
   await dialogo.getByRole('button', { name: /^Agendar \d{2}:\d{2}$/ }).click();
-  await recepcao.getByRole('link', { name: 'Abrir comanda' }).click();
+  await recepcao.getByRole('button', { name: 'Abrir comanda' }).click();
   await recepcao.waitForURL(/\/comandas\?id=/);
   await recepcao.getByRole('button', { name: 'Cancelar ou marcar falta' }).click();
   const cancelar = recepcao.getByRole('dialog', { name: 'Cancelar comanda' });
