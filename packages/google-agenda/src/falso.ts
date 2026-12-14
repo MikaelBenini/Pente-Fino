@@ -68,12 +68,7 @@ export class ProvedorAgendaGoogleFalso implements ProvedorAgendaGoogle {
     if (!this.calendario(id).delete(eventoId)) throw new ErroGoogle('Google 410', 'naoEncontrado');
   }
 
-  async listarEventos(
-    _acesso: string,
-    id: string,
-    de: Date,
-    ate: Date,
-  ): Promise<EventoNoGoogle[]> {
+  async listarEventos(_acesso: string, id: string, de: Date, ate: Date): Promise<EventoNoGoogle[]> {
     return [...this.calendario(id).values()]
       .filter((e) => e.fim > de && e.inicio < ate)
       .map((e) => ({ ...e, apagado: false }));

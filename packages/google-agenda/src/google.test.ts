@@ -74,7 +74,10 @@ describe('Agenda Google', () => {
 
   it('lista o calendário do sistema em páginas; dia inteiro vem sem horário', async () => {
     const paginas = [
-      { items: [{ id: 'a', start: { dateTime: '2026-12-15T10:00:00-03:00' } }], nextPageToken: 'p2' },
+      {
+        items: [{ id: 'a', start: { dateTime: '2026-12-15T10:00:00-03:00' } }],
+        nextPageToken: 'p2',
+      },
       { items: [{ id: 'b', start: { date: '2026-12-15' }, end: { date: '2026-12-16' } }] },
     ];
     const urls: string[] = [];

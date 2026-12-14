@@ -68,8 +68,12 @@ describe('agenda no Google', () => {
     expect(m(noGoogle('a', 2))).toEqual({ tipo: 'remarcar', inicio: as(2) });
     expect(m({ ...noGoogle('a', 4), apagado: true })).toEqual({ tipo: 'cancelar' });
     expect(m(null)).toEqual({ tipo: 'voltar', motivo: null });
-    expect(m({ ...noGoogle('a', 4), fim: as(9) })).toMatchObject({ motivo: expect.stringMatching(/duração/) });
-    expect(m({ ...noGoogle('a', 4), inicio: null })).toMatchObject({ motivo: expect.stringMatching(/dia inteiro/) });
+    expect(m({ ...noGoogle('a', 4), fim: as(9) })).toMatchObject({
+      motivo: expect.stringMatching(/duração/),
+    });
+    expect(m({ ...noGoogle('a', 4), inicio: null })).toMatchObject({
+      motivo: expect.stringMatching(/dia inteiro/),
+    });
     expect(m(noGoogle('a', -2))).toMatchObject({ motivo: expect.stringMatching(/já passou/) });
   });
 

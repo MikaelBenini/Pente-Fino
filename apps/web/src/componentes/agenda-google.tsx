@@ -97,9 +97,9 @@ export function AgendaGoogle() {
               </p>
             </div>
             <p className="text-sm text-tinta-suave">
-              As duas agendas andam juntas: mover um horário no Google remarca aqui, e apagar cancela.
-              O cliente é avisado como nas mudanças feitas pelo sistema. Se o horário estiver ocupado
-              ou fora do expediente, o evento volta ao lugar e você recebe um aviso.
+              As duas agendas andam juntas: mover um horário no Google remarca aqui, e apagar
+              cancela. O cliente é avisado como nas mudanças feitas pelo sistema. Se o horário
+              estiver ocupado ou fora do expediente, o evento volta ao lugar e você recebe um aviso.
             </p>
             <Botao variante="secundario" className="self-start" onClick={() => setSaindo(true)}>
               Desconectar

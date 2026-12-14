@@ -191,7 +191,10 @@ async function passada(
   if (!calendarioId) {
     calendarioId = await g.criarCalendario(acesso, `Pente Fino · ${dados.conta}`);
     await naConta(d.prisma, contaId, (tx) =>
-      tx.agendaGoogle.updateMany({ where: { id: c.id }, data: { calendarioId, conferidaEm: agora } }),
+      tx.agendaGoogle.updateMany({
+        where: { id: c.id },
+        data: { calendarioId, conferidaEm: agora },
+      }),
     );
   }
   const cal = calendarioId;
@@ -234,8 +237,7 @@ async function passada(
       const mudancas: { e: EventoDaAgenda; m: MudancaNoGoogle }[] = [];
       for (const e of mexidosNoGoogle(iguais, la).slice(0, POR_PASSADA)) {
         // Fora da lista: apagado, ou movido para fora do período. O Google diz qual dos dois.
-        const agoraLa =
-          la.find((x) => x.id === e.id) ?? (await g.buscarEvento(acesso, cal, e.id));
+        const agoraLa = la.find((x) => x.id === e.id) ?? (await g.buscarEvento(acesso, cal, e.id));
         mudancas.push({ e, m: mudancaNoGoogle(e, agoraLa, agora) });
       }
       const voltam = await aplicarMudancas(d, contaId, c, mudancas, idDoAgendamento, agora);
