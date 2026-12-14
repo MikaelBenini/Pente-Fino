@@ -6,6 +6,31 @@ lista anterior (11/11 a 24/11) está em [historico/a-fazer-2026-11.md](historico
 
 **Não escreva senhas, tokens nem chaves aqui:** este arquivo vai para o git.
 
+## Organização das telas (revisão do dono em 14/12/2026)
+
+Mesmo padrão de Configurações: menu lateral agrupado no computador e seletor de seção no celular.
+Nesta ordem, um PR por item. Bot, Financeiro, Serviços, Equipe, Clube, Minha página, Produtos, Caixa
+e Resumo do dia ficam como estão.
+
+- [x] **1. Meu perfil (#386):** Minha conta (acessos, tema e Meus preços, quando houver); Notificações
+      (instalar o app, ativar neste aparelho, testar e escolher os avisos, com "Ativo neste aparelho"
+      visível no topo); Integrações (Agenda Google e assistente no WhatsApp); Segurança (passkey e senha)
+- [x] **2. Ficha do cliente:** Resumo, Histórico, Pacotes e Formulários, conforme o negócio e o plano;
+      contato e edição no topo; exportar e excluir em Privacidade, separados; a mesma estrutura em todo
+      negócio; em Unhas, saldo e validade do pacote à vista
+- [ ] **3. Configurações → Link e regras:** separar em Link de agendamento, Página pública e Regras de
+      horários, no menu que já existe (a aparência da página entrou nessa aba no #382)
+- [ ] **4. Configurações → Assinatura:** Plano e alterações separado de Faturas, com o plano atual e a
+      situação no topo
+- [ ] **5. Ajuda e Resultados:** Ajuda por categoria, com a busca no topo; em Resultados → Visão geral,
+      atalhos para Metas, Faturamento, Clientes e Dia a dia
+
+## Conferir em produção (dono, 14/12/2026)
+
+- [ ] Remarcar e cancelar pela Agenda, e o evento mudando no Google (#378)
+- [ ] Bot → Conexão: ligar a etiqueta "cliente" e ver as pessoas em Clientes em até um minuto (#381)
+- [ ] Assistente do painel com pedidos de verdade, anotando o que ele entender errado (#383)
+
 ## Agendamento (auditoria de 06/12/2026)
 
 - [ ] **Reserva pela capacidade da unidade** (sala, cadeira ou equipamento), com a recepção definindo quem atende depois: proposta em [ADR 0023](decisoes/0023-reserva-por-capacidade.md), espera a aprovação do dono antes de começar
@@ -22,7 +47,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
   - [x] PR 2: proteção dos números de WhatsApp (aquecimento, ritmo, "digitando...", repetida, pausa por risco)
   - [x] PR 3: Licença Atendimento com o menu enxuto e o plano Agenda sem Automações para quem assina a partir de agora
   - [x] PR 4: duas contas com um login só (menu "Seus outros negócios", "Abrir outro negócio") e 20% na segunda conta
-  - [ ] Uma fatura só para quem tem dois negócios (as duas mensalidades numa cobrança do Asaas, com os 20%): desenhar com o dono antes (muda cobrança, webhooks e bloqueio de cada conta)
+  - [ ] Uma fatura só para quem tem dois negócios (ideia aprovada pelo dono em 14/12/2026): o desenho e as 4 perguntas estão na [ADR 0034](decisoes/0034-fatura-unica.md), espera o "ok" antes de começar
   - [x] A licença nas métricas e na lista de contas da administração
   - [x] Páginas de vendas por licença (Fase 5; feito em 12/12/2026), cada uma com o link de cadastro da licença
   - [x] IA com créditos pré-pagos como complemento de todas as licenças, inclusive Atendimento (Fase 4) (a chave dos créditos está na administração desde 12/12/2026)
@@ -67,9 +92,10 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 ## Agenda Google (pedido do dono em 13/12/2026, [ADR 0030](decisoes/0030-agenda-google.md))
 
 - [x] Código: conectar no Perfil, horários no Google e compromissos que fecham a agenda
-- [ ] **Dono:** publicar o aplicativo no Google Cloud e pedir a verificação (passos em [producao.md](producao.md))
+- [x] **Dono:** aplicativo publicado no Google Cloud e verificação pedida (14/12/2026)
+- [ ] Google aprovou a verificação (até lá, quem conecta vê uma tela de aviso e há limite de 100 pessoas)
 - [x] **Dono:** chaves no servidor e a conta conectada (14/12/2026); marcar e ocupar conferidos com uma conta de verdade
-- [ ] Com as chaves: testar com uma conta de verdade, escrever o artigo da Ajuda e anunciar em `/recursos`
+- [ ] Escrever o artigo da Ajuda e anunciar em `/recursos`
 
 ## Instagram adicional (pedido do dono em 11/12/2026)
 
@@ -88,8 +114,8 @@ incluído no Pro e no Premium.
 - [x] I3: bot no Instagram
 - [x] I4: postagens (publicar agora e agendar)
 - [x] I5, código: botão "Conectar com o Instagram", exclusão de dados e a chave da Human Agent
-- [ ] I5, dono: configuração do login e chaves no `.env`, vídeos e revisão da Meta (roteiro em
-      [producao.md](producao.md))
+- [x] I5, dono: configuração do login, chaves, vídeos e revisão enviada à Meta (14/12/2026); falta a
+      resposta dela
 - [ ] Human Agent aprovada: trocar `INSTAGRAM_HUMANO_LIBERADO` para `true`
       (`packages/shared/src/regras-instagram.ts`)
 
