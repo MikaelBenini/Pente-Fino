@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-448 rotas em 66 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+449 rotas em 66 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -764,6 +764,7 @@
 | PUT | `/servicos/preco-livre` | dono | Liberar (ou não) o barbeiro para digitar o preço livre |
 | POST | `/servicos` | dono | Novo serviço |
 | PATCH | `/servicos/:id` | dono | Alterar serviço (não muda comandas já lançadas) |
+| DELETE | `/servicos/:id` | dono | Excluir serviço: sai de todas as telas; histórico, relatórios e horários já marcados ficam |
 | POST | `/servicos/:id/foto` | dono | Foto do item (o bot manda quando o cliente pede); refeita sem os dados da câmera |
 | DELETE | `/servicos/:id/foto` | dono | Tirar a foto do item |
 | GET | `/precos` | TODOS | Tabela de preços vigente numa data (padrão: hoje) e mudanças programadas |

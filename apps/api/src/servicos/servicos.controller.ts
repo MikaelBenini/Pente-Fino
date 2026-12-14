@@ -260,7 +260,8 @@ export class ServicosController {
   @Auditada()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Excluir serviço: sai de todas as telas; histórico, relatórios e horários já marcados ficam',
+    summary:
+      'Excluir serviço: sai de todas as telas; histórico, relatórios e horários já marcados ficam',
   })
   async excluir(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     const foto = await this.banco.daConta(async (tx) => {

@@ -19,7 +19,7 @@
 | [HorarioProfissional](#horarioprofissional) | `horario_profissional` | 8 | sim | Expediente semanal. Minutos desde a meia-noite, no fuso da unidade. |
 | [BloqueioAgenda](#bloqueioagenda) | `bloqueio_agenda` | 9 | sim | Almoço, folga, compromisso: tira o horário da agenda. |
 | [RegraComissao](#regracomissao) | `regra_comissao` | 9 | sim | Percentual (pontos-base) ou valor fixo, nunca os dois. Vale a partir de vigencia_inicio. |
-| [Servico](#servico) | `servico` | 18 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
+| [Servico](#servico) | `servico` | 19 | sim | Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos". |
 | [PrecoProfissional](#precoprofissional) | `preco_profissional` | 8 | sim | Uma linha por mudança de preço. O preço vigente é a maior vigência até a data. Preço próprio do barbeiro para um serviço (o barbeiro muda no perfil dele). Vale quando marcam com ele e na comanda dele; valor nulo a partir de uma data = volta para o preço da unidade. |
 | [PrecoServico](#precoservico) | `preco_servico` | 8 | sim |  |
 | [Produto](#produto) | `produto` | 11 | sim |  |
@@ -765,6 +765,7 @@ Tabela `servico`. Peso: principal 1, extra 0, combo = soma dos inclusos. Define 
 | ehExtra | Boolean | sim | padrão false; coluna `eh_extra` |
 | pesoAtendimento | Int | sim | padrão 1; coluna `peso_atendimento` |
 | ativo | Boolean | sim | padrão true |
+| excluidoEm | DateTime | não | Excluído pelo dono: some de todas as telas, mas a linha fica para o histórico e os relatórios.; coluna `excluido_em` |
 | precoLivre | Boolean | sim | Química e afins: o valor é digitado na comanda; a tabela vira o valor sugerido.; padrão false; coluna `preco_livre` |
 | precoMinimo | Int | não | Faixa do preço livre, em centavos (null = sem limite).; coluna `preco_minimo` |
 | precoMaximo | Int | não | coluna `preco_maximo` |
@@ -779,7 +780,7 @@ Tabela `servico`. Peso: principal 1, extra 0, combo = soma dos inclusos. Define 
 | clube | ItemClubeServico[] | não | lista de ItemClubeServico |
 | pacotes | Pacote[] | não | lista de Pacote |
 
-Restrições: único (contaId, nome) · índice (unidadeIds).
+Restrições: índice (contaId) · índice (unidadeIds).
 
 ### PrecoProfissional
 
