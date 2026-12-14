@@ -149,7 +149,9 @@ export function TelaBot() {
   // O fluxo do Instagram e o da etiqueta só têm o menu; o resto é o do WhatsApp.
   const soFluxo = noInstagram || !!etiquetaId;
   // O aviso de queda no topo do painel abre direto na aba Conexão.
-  const abaInicial = params.get('aba') === 'conexao' && !noInstagram ? 'conexao' : 'respostas';
+  const abaPedida = params.get('aba');
+  const abaInicial =
+    abaPedida === 'testar' || (abaPedida === 'conexao' && !noInstagram) ? abaPedida : 'respostas';
   const [aba, setAba] = useState(abaInicial);
   // Fora do editor: o editor é recriado quando a versão publicada muda e a confirmação continua.
   const [retorno, setRetorno] = useState<Retorno | null>(null);

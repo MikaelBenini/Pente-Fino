@@ -12,10 +12,16 @@ import {
   type LinhaAlteracao,
   type ProfissionalDetalhe,
   textoDaDespesa,
+  telasDoAssistente,
+  type IdTelaAssistente,
+  type Papel,
+  TELAS_DO_ASSISTENTE,
   type TipoAlteracao,
+  type Vocabulario,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { EXECUTORES } from './alteracoes.js';
+import { ferramentasDeCadastro } from './ferramentas-cadastro.js';
 import { comConsulta, type ChamarRota } from './rota-interna.js';
 
 export interface PropostaNova {
@@ -53,8 +59,40 @@ export function ferramentasDoPainel(d: {
   /** Quem mudou o quê (lido da auditoria da conta; só o dono). */
   mudancas: (p: { de: string; ate: string }) => Promise<unknown>;
   propor: (p: PropostaNova) => Promise<void>;
+  vocabulario: Vocabulario;
+  papeis: readonly Papel[];
+  /** As telas do menu de quem pergunta (vazio = só pelo papel). */
+  telas: readonly string[];
+  /** Mostra na resposta o botão que abre a tela. */
+  oferecer: (tela: IdTelaAssistente) => void;
 }): FerramentaIa[] {
   const { chamar } = d;
+  const telas = telasDoAssistente(d.papeis, d.telas);
+  const extras: FerramentaIa[] = [
+    ferramenta({
+      nome: 'mostrar_botao',
+      descricao: `Mostra na resposta um botão que abre a tela certa. Use quando a pessoa quer conectar, configurar ou fazer algo que você não propõe, ou pergunta onde fica. Telas: ${telas.map((t) => `${t} (${TELAS_DO_ASSISTENTE[t].serve})`).join('; ')}.`,
+      entrada: z.object({ telas: z.array(z.enum(telas)).min(1).max(3) }),
+      estrita: false,
+      executar: async (e) => {
+        for (const t of e.telas) {
+          if (t === 'agenda_google') {
+            const g = await chamar<{ disponivel: boolean; conectada: unknown }>(
+              'GET',
+              '/me/agenda-google',
+            );
+            if (!g.disponivel && !g.conectada)
+              throw new Error(
+                'A Agenda Google não está disponível para esta pessoa: só conecta quem atende, com a ligação liberada no sistema.',
+              );
+          }
+          d.oferecer(t);
+        }
+        return { botoes: e.telas.map((t) => TELAS_DO_ASSISTENTE[t].rotulo) };
+      },
+    }),
+    ...ferramentasDeCadastro(d),
+  ];
 
   const consulta = <T extends z.ZodType>(
     nome: string,
@@ -330,7 +368,7 @@ export function ferramentasDoPainel(d: {
       },
     ),
   ];
-  if (!d.dono) return [...leituras, ...mudancas];
+  if (!d.dono) return [...leituras, ...mudancas, ...extras];
 
   return [
     ...leituras,
@@ -409,5 +447,6 @@ export function ferramentasDoPainel(d: {
         };
       },
     ),
+    ...extras,
   ];
 }

@@ -246,6 +246,12 @@ export class DadosClienteController {
       };
       const mensagens = (await tx.mensagem.deleteMany({ where: doCliente })).count;
       await tx.clienteEtiqueta.deleteMany({ where: { clienteId: id } });
+      // O que foi pedido ao assistente do painel sobre ele leva o nome e, às vezes, o telefone.
+      await tx.$executeRaw`
+        DELETE FROM assistente_alteracao
+        WHERE tipo IN ('cliente_novo', 'horario_novo', 'horario_mudar', 'horario_cancelar')
+          AND (strpos(dados::text, ${id}) > 0 OR strpos(resumo, ${c.nome}) > 0
+            OR (${c.telefone}::text IS NOT NULL AND strpos(dados::text, ${c.telefone}) > 0))`;
       const sessoesBot = (await tx.botSessao.deleteMany({ where: doCliente })).count;
       const anotacoes = (await tx.notaCliente.deleteMany({ where: { clienteId: id } })).count;
       const listaEspera = (await tx.listaEspera.deleteMany({ where: { clienteId: id } })).count;

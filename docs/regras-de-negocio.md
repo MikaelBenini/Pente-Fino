@@ -405,7 +405,11 @@ Regras em `packages/shared/src/assistente-painel.ts`; decisão na
 
 - Desligado por padrão. Só dono e gestor, com os dados que cada um já vê nas telas.
 - A IA nunca grava. Ela propõe, e a mesma pessoa confirma com o antes e o depois na frente.
-- Preço, despesa e qualquer proposta com mais de um item pedem também "Conferi os valores".
+- Preço, despesa, serviço, produto, convite e qualquer proposta com mais de um item pedem também
+  "Conferi tudo". Escrever "sim" na conversa não confirma.
+- Cliente novo, convite e cancelar horário não se desfazem pelo assistente, e o quadro avisa antes
+  ([ADR 0033](decisoes/0033-assistente-que-faz-mais.md)).
+- Botão de tela só para o que o papel e o menu de quem perguntou já abrem (`telasDoAssistente`).
 - A proposta vale por 30 minutos. Se o valor mudou por outro caminho, a API recusa.
 - Exemplo: corte a R$ 50,00, pedido "aumente para R$ 55,00". O quadro mostra R$ 50,00 → R$ 55,00. Se
   outra pessoa puser R$ 52,00 na tela Serviços antes da confirmação, a proposta é recusada.

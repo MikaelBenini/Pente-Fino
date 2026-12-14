@@ -13,6 +13,7 @@ const proposta: AlteracaoDoAssistente = {
   criadoEm: '2026-12-12T12:00:00.000Z',
   quem: 'Dono',
   minha: true,
+  desfazivel: true,
 };
 
 async function entrar(page: Page, usuario: string) {
@@ -36,6 +37,7 @@ test('pergunta, confere o antes e depois, confirma e desfaz', async ({ page }, i
       json: {
         texto: 'O corte custa R$ 50,00 no Centro. A proposta está na tela para você confirmar.',
         propostas: [proposta],
+        atalhos: [],
       },
     }),
   );
@@ -73,11 +75,11 @@ test('pergunta, confere o antes e depois, confirma e desfaz', async ({ page }, i
   // Mexe em dinheiro: sem marcar que conferiu, o botão não funciona.
   await expect(quadro.getByRole('button', { name: 'Confirmar' })).toBeDisabled();
   expect(acoes).toEqual([]);
-  await quadro.getByLabel('Conferi os valores').check();
+  await quadro.getByLabel('Conferi tudo').check();
   await quadro.getByRole('button', { name: 'Confirmar' }).click();
   await expect(quadro.getByRole('status')).toHaveText('Feito');
 
-  await quadro.getByLabel('Conferi os valores').check();
+  await quadro.getByLabel('Conferi tudo').check();
   await quadro.getByRole('button', { name: 'Desfazer' }).click();
   await expect(quadro.getByRole('status')).toContainText('Desfeito');
   expect(acoes).toEqual([
@@ -114,4 +116,74 @@ test('desligado (o padrão), o botão não aparece', async ({ page }) => {
   await entrar(page, 'dono');
   expect(await (await resposta).json()).toMatchObject({ disponivel: false });
   await expect(botao(page)).toHaveCount(0);
+});
+
+test('leva à tela certa, conecta o Google direto e manda o convite', async ({ page }, info) => {
+  const convite: AlteracaoDoAssistente = {
+    ...proposta,
+    tipo: 'convite',
+    resumo: 'Convidar Bia para a equipe',
+    linhas: [{ rotulo: 'Bia · bia@exemplo.test', antes: null, depois: 'recepção em Centro' }],
+    desfazivel: false,
+  };
+  let telas: string[] = [];
+  await page.route('**/api/assistente-painel', (r) =>
+    r.fulfill({ json: { disponivel: true, motivo: null, alteracoes: [] } }),
+  );
+  await page.route('**/api/assistente-painel/perguntas', (r) => {
+    telas = (r.request().postDataJSON() as { telas: string[] }).telas;
+    return r.fulfill({
+      json: {
+        texto: 'Toque para conectar. O convite está na tela.',
+        propostas: [convite],
+        atalhos: [
+          {
+            id: 'agenda_google',
+            rotulo: 'Conectar a Agenda Google',
+            rota: '/perfil#titulo-google',
+          },
+          { id: 'whatsapp', rotulo: 'Conectar o WhatsApp', rota: '/bot?aba=conexao' },
+        ],
+      },
+    });
+  });
+  await page.route('**/api/assistente-painel/alteracoes/**', (r) =>
+    r.fulfill({
+      json: {
+        ...convite,
+        estado: 'feita',
+        link: { rotulo: 'Mandar o convite pelo WhatsApp', url: 'https://wa.me/?text=oi' },
+      },
+    }),
+  );
+  await page.route('**/api/me/agenda-google', (r) =>
+    r.fulfill({ json: { disponivel: true, conectada: null } }),
+  );
+  await page.route('**/api/me/agenda-google/entrar', (r) =>
+    r.fulfill({ json: { url: '/ajuda?do=google' } }),
+  );
+  await entrar(page, 'dono');
+  await botao(page).click();
+  const painel = page.getByRole('dialog', { name: 'Assistente' });
+  await painel.getByLabel('Sua pergunta').fill('quero conectar o google e convidar a Bia');
+  await painel.getByLabel('Sua pergunta').press('Enter');
+  const quadro = painel.getByRole('region', { name: convite.resumo });
+  await expect(quadro.getByText(/não dá para desfazer/)).toBeVisible();
+  expect(telas).toContain('bot');
+  await page.screenshot({ path: info.outputPath('convite.png') });
+  await quadro.getByLabel('Conferi tudo').check();
+  await quadro.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(quadro.getByRole('link', { name: /convite pelo WhatsApp/ })).toHaveAttribute(
+    'href',
+    'https://wa.me/?text=oi',
+  );
+  await expect(quadro.getByRole('button', { name: 'Desfazer' })).toHaveCount(0);
+
+  await painel.getByRole('button', { name: 'Conectar o WhatsApp' }).click();
+  await page.waitForURL('**/bot?aba=conexao');
+  await expect(painel).toBeHidden();
+  // A conversa continua ao trocar de tela.
+  await botao(page).click();
+  await painel.getByRole('button', { name: 'Conectar a Agenda Google' }).click();
+  await page.waitForURL('**/ajuda?do=google');
 });

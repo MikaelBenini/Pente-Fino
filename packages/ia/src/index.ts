@@ -35,6 +35,8 @@ export interface PedidoIa {
   ferramentas: readonly FerramentaIa[];
   modelo?: string;
   passosMaximos?: number;
+  /** Teto de tokens de cada resposta (padrão: o da conversa curta do bot). */
+  saidaMaxima?: number;
   /** Para os testes: um cliente falso no lugar do provedor. */
   cliente?: Pick<Anthropic, 'messages'>;
 }
@@ -215,6 +217,14 @@ export function usoDoModoEstrito(ferramentas: readonly FerramentaIa[]) {
   return uso;
 }
 
+const motivoDaRecusa = (erro: z.ZodError | undefined): string =>
+  erro
+    ? ` ${erro.issues
+        .slice(0, 5)
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; ')}`
+    : '';
+
 const definicao = (f: FerramentaIa): Anthropic.Tool => ({
   name: f.nome,
   description: f.descricao,
@@ -242,7 +252,7 @@ export async function responderComIa(p: PedidoIa): Promise<ResultadoIa> {
       resposta = await cliente.messages.create({
         model: p.modelo ?? MODELO_IA_BOT,
         // Teto por custo: a resposta no WhatsApp é curta.
-        max_tokens: 2048,
+        max_tokens: p.saidaMaxima ?? 2048,
         // Conversa simples: pouco raciocínio, resposta rápida e barata.
         output_config: { effort: 'low' },
         // O prompt fixo da barbearia e as ferramentas ficam no cache entre as mensagens.
@@ -279,7 +289,8 @@ export async function responderComIa(p: PedidoIa): Promise<ResultadoIa> {
           type: 'tool_result',
           tool_use_id: u.id,
           is_error: true,
-          content: 'Entrada inválida para esta ferramenta.',
+          // O motivo vai junto: sem ele, a IA repetia o mesmo erro até acabar os passos.
+          content: `Entrada inválida para esta ferramenta.${motivoDaRecusa(entrada?.error)}`,
         });
         continue;
       }

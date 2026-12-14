@@ -7,7 +7,10 @@ import {
   type AlteracaoDoAssistente,
   dataLocal,
   type DespesaDetalhe,
+  type PerguntasAgendamento,
+  type ProfissionalDetalhe,
   type RespostaAssistente,
+  type ServicoDetalhe,
   type SituacaoAssistentePainel,
   type TabelaPrecos,
 } from '@pente-fino/shared';
@@ -130,7 +133,7 @@ describe('assistente do painel', () => {
       return 'Entraram R$ 0,00.';
     };
     const r = await perguntar(gestor, 'quanto entrou no mês?');
-    expect(r).toEqual({ texto: 'Entraram R$ 0,00.', propostas: [] });
+    expect(r).toEqual({ texto: 'Entraram R$ 0,00.', propostas: [], atalhos: [] });
     const usos = await naConta(prisma, a.contaId, (tx) => tx.usoIa.findMany());
     expect(usos).toHaveLength(1);
     expect(usos[0]).toMatchObject({ unidadeId: null, ferramentas: expect.any(Array) });
@@ -262,6 +265,247 @@ describe('assistente do painel', () => {
     };
     const r = await dono.post('/assistente-painel/perguntas', { texto: 'e agora?' }).expect(503);
     expect(r.body.erro.mensagem).toContain('sem crédito');
+  });
+
+  it('serviço: cria com preço, desfaz, refaz e não repete nome', async () => {
+    roteiro = async (usar) => {
+      const item = {
+        duracaoMin: 45,
+        preco: 8000,
+        custoProduto: 0,
+        ehExtra: false,
+        categoria: '',
+        descricao: '',
+      };
+      await expect(
+        usar('propor_servicos', { itens: [{ ...item, nome: 'corte' }], unidadeIds: [] }),
+      ).rejects.toThrow('Já existe');
+      await usar('propor_servicos', {
+        itens: [
+          { ...item, nome: 'Luzes' },
+          { ...item, nome: 'Hidratação', ehExtra: true },
+        ],
+        unidadeIds: [a.unidadeA],
+      });
+      await usar('propor_mudar_servico', { servicoId, duracaoMin: 40, nome: 'Corte' });
+      return 'Na tela.';
+    };
+    const [novos, muda] = (await perguntar(dono, 'cria luzes e hidratação')).propostas;
+    const ativos = async () =>
+      ((await dono.get('/servicos').expect(200)).body as ServicoDetalhe[]).filter((s) => s.ativo);
+    await agir(dono, novos!, 'confirmar', false).expect(400);
+    await agir(dono, novos!, 'confirmar').expect(200);
+    const luzes = (await ativos()).find((s) => s.nome === 'Luzes')!;
+    expect(luzes).toMatchObject({ duracaoMin: 45, pesoAtendimento: 1, unidadeIds: [a.unidadeA] });
+    expect((await ativos()).find((s) => s.nome === 'Hidratação')?.pesoAtendimento).toBe(0);
+    const precos = (await dono.get('/precos').expect(200)).body as TabelaPrecos;
+    expect(precos.vigentes.find((p) => p.servicoId === luzes.id)?.valor).toBe(8000);
+    await agir(dono, novos!, 'desfazer').expect(200);
+    expect((await ativos()).map((s) => s.nome)).toEqual(['Corte']);
+    await agir(dono, novos!, 'refazer').expect(200);
+    expect((await ativos()).find((s) => s.nome === 'Luzes')?.id).toBe(luzes.id);
+
+    // Só o que mudou aparece: o nome era o mesmo.
+    expect(muda!.linhas).toEqual([{ rotulo: 'Duração', antes: '30 min', depois: '40 min' }]);
+    await agir(dono, muda!, 'confirmar').expect(200);
+    await agir(dono, muda!, 'desfazer').expect(200);
+    expect((await ativos()).find((s) => s.id === servicoId)?.duracaoMin).toBe(30);
+  });
+
+  it('convite: entra na agenda, o link só aparece para quem confirmou e não fica guardado', async () => {
+    const email = `bia-${a.contaId}@exemplo.test`;
+    roteiro = async (usar) => {
+      const pedido = {
+        nome: 'Bia Nova',
+        email,
+        telefone: '',
+        papel: 'profissional',
+        unidadeId: a.unidadeA,
+        comissaoServicoBp: 4000,
+        comissaoProdutoBp: 1000,
+      };
+      await expect(usar('propor_convite', { ...pedido, email: 'bia' })).rejects.toThrow(/mail/);
+      await usar('propor_convite', pedido);
+      return 'Na tela.';
+    };
+    const p = (await perguntar(dono, 'chama a Bia')).propostas[0]!;
+    expect(p).toMatchObject({ desfazivel: false, reforcada: true });
+    const feito = (await agir(dono, p, 'confirmar').expect(200)).body as AlteracaoDoAssistente;
+    expect(feito.link?.url).toContain('https://wa.me/');
+    await agir(dono, p, 'desfazer').expect(409);
+    const equipe = (await dono.get('/profissionais').expect(200)).body as ProfissionalDetalhe[];
+    expect(equipe.find((x) => x.email === email)).toMatchObject({ pendente: true });
+    const linha = await naConta(prisma, a.contaId, (tx) =>
+      tx.assistenteAlteracao.findUniqueOrThrow({ where: { id: p.id } }),
+    );
+    expect(JSON.stringify(linha)).not.toContain('convite?');
+    expect(linha.resultado).toBeNull();
+    const tela = (await dono.get('/assistente-painel')).body as SituacaoAssistentePainel;
+    expect(tela.alteracoes.find((x) => x.id === p.id)?.link).toBeUndefined();
+  });
+
+  it('agenda: marca no horário livre, remarca e cancela; o apagado do cliente leva os pedidos', async () => {
+    const prof = (
+      (await dono.get('/profissionais').expect(200)).body as ProfissionalDetalhe[]
+    ).find((x) => x.unidadeId === a.unidadeA)!;
+    const dia = dataLocal(new Date(Date.now() + 3 * 86_400_000));
+    await dono
+      .put(`/profissionais/${prof.id}/horarios`, {
+        horarios: [0, 1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+          diaSemana,
+          inicioMin: 540,
+          fimMin: 1080,
+        })),
+      })
+      .expect(200);
+    await dono.put(`/unidades/${a.unidadeA}/calendario/${dia}`, { trabalha: true }).expect(200);
+    const base = { unidadeId: a.unidadeA, dia };
+    roteiro = async (usar) => {
+      const pedido = {
+        ...base,
+        profissionalId: prof.id,
+        clienteId: null,
+        clienteNovo: { nome: 'Caio Pedido', telefone: '11 98877-6655' },
+        hora: '10:00',
+        servicoIds: [servicoId],
+      };
+      await expect(usar('propor_horario', { ...pedido, hora: '03:00' })).rejects.toThrow(
+        /não está livre/,
+      );
+      await usar('propor_horario', pedido);
+      return 'Na tela.';
+    };
+    const novo = (await perguntar(dono, 'marca o Caio')).propostas[0]!;
+    await agir(dono, novo, 'confirmar').expect(200);
+
+    type Marcado = { agendamentoId: string; cliente: string; inicio: string };
+    roteiro = async (usar) => {
+      const [m] = (await usar('horarios_marcados', base)) as Marcado[];
+      expect(m).toMatchObject({ cliente: 'Caio Pedido', inicio: expect.stringContaining('10:00') });
+      await usar('propor_remarcar', {
+        ...base,
+        agendamentoId: m!.agendamentoId,
+        diaDeAntes: dia,
+        hora: '11:00',
+        profissionalId: null,
+        avisarCliente: false,
+      });
+      return 'Na tela.';
+    };
+    const muda = (await perguntar(dono, 'passa para as 11')).propostas[0]!;
+    await agir(dono, muda, 'confirmar').expect(200);
+    await agir(dono, muda, 'desfazer').expect(200);
+    await agir(dono, muda, 'refazer').expect(200);
+    roteiro = async (usar) => {
+      const [m] = (await usar('horarios_marcados', base)) as Marcado[];
+      expect(m!.inicio).toContain('11:00');
+      await usar('propor_cancelar_horario', {
+        ...base,
+        agendamentoId: m!.agendamentoId,
+        motivo: 'Pediu para cancelar',
+        avisarCliente: false,
+      });
+      return 'Na tela.';
+    };
+    const cancela = (await perguntar(dono, 'cancela o Caio')).propostas[0]!;
+    expect(cancela.desfazivel).toBe(false);
+    await agir(dono, cancela, 'confirmar').expect(200);
+
+    const c = (await dono.get('/clientes?busca=Caio').expect(200)).body[0] as {
+      id: string;
+      nome: string;
+    };
+    await dono
+      .post(`/clientes/${c.id}/anonimizar`, {
+        confirmacao: c.nome,
+        motivo: 'Pedido do titular',
+      })
+      .expect(200);
+    const sobra = await naConta(prisma, a.contaId, (tx) => tx.assistenteAlteracao.findMany());
+    expect(JSON.stringify(sobra)).not.toMatch(/Caio|98877/);
+  });
+
+  it('bot: perguntas antes de marcar, mensagens e o que liga e desliga', async () => {
+    roteiro = async (usar) => {
+      const pergunta = { id: '', opcoes: [], obrigatoria: true, servicoIds: [] };
+      await usar('propor_perguntas', {
+        onde: 'link',
+        abertura: 'Antes de marcar:',
+        perguntas: [
+          { ...pergunta, texto: 'Qual é a sua idade?', tipo: 'texto' },
+          { ...pergunta, texto: 'Sai muito à noite?', tipo: 'sim_nao' },
+        ],
+      });
+      await expect(
+        usar('propor_mensagens_do_bot', { mensagens: [{ tipo: 'boas_vindas', texto: 'Oi {x}' }] }),
+      ).rejects.toThrow(/variáveis/);
+      await usar('propor_mensagens_do_bot', {
+        mensagens: [{ tipo: 'boas_vindas', texto: 'Oi, {cliente}!' }],
+      });
+      await usar('propor_ligar_no_bot', { chave: 'aniversario', ligado: true });
+      const bot = JSON.stringify(await usar('configuracao_do_bot', {}));
+      expect(bot).toContain('boas_vindas');
+      return 'Na tela.';
+    };
+    const ps = (await perguntar(dono, 'configura meu bot')).propostas;
+    expect(ps).toHaveLength(3);
+    const perguntas = async () =>
+      (await dono.get('/conta/perguntas-agendamento').expect(200)).body as PerguntasAgendamento;
+    for (const p of ps) {
+      const r = await agir(dono, p, 'confirmar');
+      expect(r.body).toMatchObject({ estado: 'feita' });
+    }
+    expect((await perguntas()).perguntas.map((p) => p.texto)).toEqual([
+      'Qual é a sua idade?',
+      'Sai muito à noite?',
+    ]);
+    expect((await dono.get('/bot')).body.mensagens.boas_vindas).toBe('Oi, {cliente}!');
+    expect((await dono.get('/bot/automacoes')).body.config.aniversario).toBe(true);
+    for (const p of ps) await agir(dono, p, 'desfazer').expect(200);
+    expect(await perguntas()).toMatchObject({ onde: 'desligado', perguntas: [] });
+    expect((await dono.get('/bot/automacoes')).body.config.aniversario).toBe(false);
+  });
+
+  it('expediente, funcionamento, produto e cliente', async () => {
+    const semana = [{ dias: [1, 2, 3, 4, 5], das: '08:00', ate: '17:00' }];
+    const prof = (
+      (await dono.get('/profissionais').expect(200)).body as ProfissionalDetalhe[]
+    ).find((x) => x.unidadeId === a.unidadeA)!;
+    roteiro = async (usar) => {
+      await usar('propor_expediente', { profissionalId: prof.id, turnos: semana });
+      await usar('propor_funcionamento', { unidadeId: a.unidadeA, turnos: semana });
+      await usar('propor_produto', {
+        nome: 'Pomada',
+        precoVenda: 4000,
+        custo: 1500,
+        unidadeIds: [a.unidadeA],
+      });
+      return 'Na tela.';
+    };
+    const ps = (await perguntar(dono, 'muda tudo')).propostas;
+    expect(ps).toHaveLength(3);
+    for (const acao of ['confirmar', 'desfazer', 'refazer'])
+      for (const p of ps) await agir(dono, p, acao).expect(200);
+    roteiro = async (usar) => {
+      await usar('propor_cliente', { nome: 'Davi', telefone: '11 97777-1234' });
+      return 'Na tela.';
+    };
+    const cliente = (await perguntar(dono, 'cadastra o Davi')).propostas[0]!;
+    await agir(dono, cliente, 'confirmar').expect(200);
+    expect((await dono.get('/clientes?busca=Davi')).body[0].telefone).toBe('5511977771234');
+  });
+
+  it('botões: só as telas de quem pergunta; o gestor não propõe o que é do dono', async () => {
+    roteiro = async (usar) => {
+      await usar('mostrar_botao', { telas: ['whatsapp', 'senha'] });
+      await expect(usar('mostrar_botao', { telas: ['assinatura'] })).rejects.toThrow();
+      // Sem a ligação com o Google, o botão não aparece.
+      await expect(usar('mostrar_botao', { telas: ['agenda_google'] })).rejects.toThrow(/Google/);
+      await expect(usar('propor_servicos', {})).rejects.toThrow('sem a ferramenta');
+      return 'Toque no botão.';
+    };
+    const r = await perguntar(gestor, 'como conecto o whatsapp?');
+    expect(r.atalhos.map((x) => x.rota)).toEqual(['/bot?aba=conexao', '/perfil#titulo-senha']);
   });
 
   it('outra conta não vê nem confirma', async () => {
