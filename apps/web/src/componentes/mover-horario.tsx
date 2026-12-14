@@ -209,9 +209,7 @@ export function MoverComanda({
     <Dialogo
       aberto={aberto}
       titulo="Mover horário"
-      descricao={v.t(
-        'Escolha [[o profissional]], o dia e um horário livre. A comanda prevista vai junto.',
-      )}
+      descricao={v.t('Escolha [[o profissional]], o dia e um horário livre.')}
       onFechar={onFechar}
     >
       <div className="flex flex-col gap-4">

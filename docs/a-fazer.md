@@ -67,7 +67,8 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 ## Agenda Google (pedido do dono em 13/12/2026, [ADR 0030](decisoes/0030-agenda-google.md))
 
 - [x] Código: conectar no Perfil, horários no Google e compromissos que fecham a agenda
-- [ ] **Dono:** criar o projeto no Google Cloud, pôr as duas chaves no servidor, publicar e pedir a verificação (passos em [producao.md](producao.md))
+- [ ] **Dono:** publicar o aplicativo no Google Cloud e pedir a verificação (passos em [producao.md](producao.md))
+- [x] **Dono:** chaves no servidor e a conta conectada (14/12/2026); marcar e ocupar conferidos com uma conta de verdade
 - [ ] Com as chaves: testar com uma conta de verdade, escrever o artigo da Ajuda e anunciar em `/recursos`
 
 ## Instagram adicional (pedido do dono em 11/12/2026)

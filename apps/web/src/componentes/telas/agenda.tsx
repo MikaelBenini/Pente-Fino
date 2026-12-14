@@ -9,7 +9,6 @@ import {
   formatarMoeda,
   NOMES_DIAS_CURTOS,
   type Agenda,
-  type AgendaItem,
   type ComandaDetalhe,
   minutosDoArrasto,
   nomeCurto,
@@ -40,7 +39,6 @@ import {
 } from '@dnd-kit/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import {
@@ -54,6 +52,7 @@ import {
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { AcoesDaTela, CabecalhoPagina, Estado, IrPara } from '../pagina';
+import { useAbrirHorario } from '../horario';
 import { useMoverHorario } from '../mover-horario';
 import { useUnidadeTrabalho } from '../unidade-trabalho';
 import { BuscaCliente, clienteParaApi, type ClienteEscolhido } from './busca-cliente';
@@ -150,6 +149,7 @@ function ConteudoAgenda() {
   const vocab = useVocabulario();
   const semEquipe = agenda.data?.profissionais.length === 0;
   // Painel M6: depois de agendar, fica na Agenda com o aviso e o atalho para a comanda.
+  const horario = useAbrirHorario();
   const [agendado, setAgendado] = useState<{ id: string; inicio: string } | null>(null);
   useEffect(() => {
     if (!agendado) return;
@@ -187,9 +187,16 @@ function ConteudoAgenda() {
               <span>
                 Agendado para {formatarData(agendado.inicio)} às {formatarHora(agendado.inicio)}.
               </span>
-              <Link href={`/comandas?id=${agendado.id}`} className="font-semibold underline">
-                Abrir comanda
-              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  horario.abrir(agendado.id);
+                  setAgendado(null);
+                }}
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
+                {horario.temComandas ? 'Abrir comanda' : 'Abrir horário'}
+              </button>
               <button
                 type="button"
                 onClick={() => setAgendado(null)}
@@ -240,6 +247,7 @@ function ConteudoAgenda() {
           )
         }
       />
+      {horario.elementos}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-3">
           {seletor}
@@ -312,11 +320,12 @@ function ConteudoAgenda() {
               acao={<IrPara rota="/equipe">Cadastrar a equipe</IrPara>}
             />
           ) : visao === 'dia' ? (
-            <VisaoDia agenda={agenda.data!} dia={dia} />
+            <VisaoDia agenda={agenda.data!} dia={dia} onAbrir={horario.abrir} />
           ) : visao === 'semana' ? (
             <VisaoSemana
               agenda={agenda.data!}
               inicio={de}
+              onAbrir={horario.abrir}
               onDia={(d) => {
                 setDia(d);
                 setVisao('dia');
@@ -365,10 +374,6 @@ function ConteudoAgenda() {
       )}
     </div>
   );
-}
-
-function abrirComanda(router: ReturnType<typeof useRouter>, item: AgendaItem) {
-  if (item.comandaId) router.push(`/comandas?id=${item.comandaId}`);
 }
 
 /** Coluna do barbeiro que recebe o horário arrastado (computador e tablet). */
@@ -430,8 +435,15 @@ function Arrastavel({
   );
 }
 
-function VisaoDia({ agenda, dia }: { agenda: Agenda; dia: string }) {
-  const router = useRouter();
+function VisaoDia({
+  agenda,
+  dia,
+  onAbrir,
+}: {
+  agenda: Agenda;
+  dia: string;
+  onAbrir: (comandaId: string) => void;
+}) {
   const { papeis } = useApp();
   const podeMover = papeis.some((p) => p === 'dono' || p === 'gestor' || p === 'recepcao');
   const movimento = useMoverHorario();
@@ -558,7 +570,7 @@ function VisaoDia({ agenda, dia }: { agenda: Agenda; dia: string }) {
               estado={i.status}
               confirmado={i.confirmado}
               altura={Math.max(48, (minutosDoDia(i.fim) - minutosDoDia(i.inicio)) * PX_POR_MIN - 2)}
-              onClick={() => abrirComanda(router, i)}
+              onClick={() => i.comandaId && onAbrir(i.comandaId)}
               className={i.atrasado ? 'ring-2 ring-aviso-texto' : undefined}
             />
             {i.atrasado ? (
@@ -647,13 +659,14 @@ function VisaoDia({ agenda, dia }: { agenda: Agenda; dia: string }) {
 function VisaoSemana({
   agenda,
   inicio,
+  onAbrir,
   onDia,
 }: {
   agenda: Agenda;
   inicio: string;
+  onAbrir: (comandaId: string) => void;
   onDia: (d: string) => void;
 }) {
-  const router = useRouter();
   const dias = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i));
   return (
     <div className="grid gap-3 md:grid-cols-7">
@@ -688,7 +701,7 @@ function VisaoSemana({
                 servico={i.servicos.join(' + ')}
                 estado={i.status}
                 confirmado={i.confirmado}
-                onClick={() => abrirComanda(router, i)}
+                onClick={() => i.comandaId && onAbrir(i.comandaId)}
               />
             ))}
           </section>

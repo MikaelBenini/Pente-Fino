@@ -1422,14 +1422,17 @@ function DevolverSinal({
   );
 }
 
-function Cancelamento({
+export function Cancelamento({
   aberto,
+  alvo = 'comanda',
   sinalRetido,
   inicioAgendado,
   onFechar,
   onConfirmar,
 }: {
   aberto: boolean;
+  /** Como a tela chama o que está sendo cancelado (sem Comandas no plano, é o horário). */
+  alvo?: 'comanda' | 'horário';
   /** Sinal recebido e ainda não devolvido. */
   sinalRetido: number;
   /** Início do horário com cliente (null = sem agendamento ou sem cliente). */
@@ -1448,8 +1451,8 @@ function Cancelamento({
   return (
     <Dialogo
       aberto={aberto}
-      titulo="Cancelar comanda"
-      descricao="Fica fora do faturamento. Marque falta quando o cliente não veio."
+      titulo={`Cancelar ${alvo}`}
+      descricao={`${alvo === 'comanda' ? 'Fica fora do faturamento.' : 'O horário volta a ficar livre.'} Marque falta quando o cliente não veio.`}
       onFechar={onFechar}
     >
       <form
@@ -1503,7 +1506,7 @@ function Cancelamento({
             Voltar
           </Botao>
           <Botao type="submit" variante="perigo" disabled={motivo.trim().length < 3}>
-            Cancelar comanda
+            Cancelar {alvo}
           </Botao>
         </div>
       </form>

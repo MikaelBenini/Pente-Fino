@@ -1,14 +1,13 @@
 'use client';
 
 import { formatarHora, formatarMoeda, formatarNumero, statusEfetivo } from '@pente-fino/shared';
-import { BarraMeta, BlocoAgenda, CartaoIndicador, EstadoVazio } from '@pente-fino/ui';
+import { BarraMeta, BlocoAgenda, Carregando, CartaoIndicador, EstadoVazio } from '@pente-fino/ui';
 import { CalendarCheck } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useMeComissoes, useMeHoje } from '@/lib/consultas';
 import { limitesDoMes, mesAtual } from '@/lib/periodo';
 import { useApp } from '../contexto-app';
+import { useAbrirHorario } from '../horario';
 import { SeletorMes } from '../indicadores';
 import { CabecalhoPagina, Estado } from '../pagina';
 import { TabelaExtrato } from './financeiro';
@@ -18,13 +17,22 @@ const textoACaminho = (min: number) =>
   min ? `Avisou que está a caminho: uns ${min} min de atraso.` : 'Avisou que está a caminho.';
 
 export function TelaHoje() {
+  return (
+    <Suspense fallback={<Carregando />}>
+      <ConteudoHoje />
+    </Suspense>
+  );
+}
+
+function ConteudoHoje() {
   const { usuario } = useApp();
   const hoje = useMeHoje();
-  const router = useRouter();
+  const horario = useAbrirHorario();
   const primeiroNome = usuario.nome.split(' ')[0];
   return (
     <div className="flex flex-col gap-6">
       <CabecalhoPagina titulo={`Olá, ${primeiroNome}`} pergunta="Quem é o próximo?" />
+      {horario.elementos}
       <Estado consulta={hoje}>
         {() => {
           const h = hoje.data!;
@@ -48,9 +56,10 @@ export function TelaHoje() {
                 />
               </div>
               {proximo && proximo.comandaId && (
-                <Link
-                  href={`/comandas?id=${proximo.comandaId}`}
-                  className="flex flex-col gap-1 rounded-lg border-2 border-modulo bg-superficie p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                <button
+                  type="button"
+                  onClick={() => horario.abrir(proximo.comandaId!)}
+                  className="flex flex-col gap-1 rounded-lg border-2 border-modulo bg-superficie p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
                 >
                   <span className="text-xs font-semibold uppercase tracking-wider text-modulo-texto">
                     Próximo
@@ -71,9 +80,9 @@ export function TelaHoje() {
                     </span>
                   )}
                   <span className="mt-1 font-semibold text-tinta underline underline-offset-4">
-                    Abrir comanda
+                    {horario.temComandas ? 'Abrir comanda' : 'Abrir horário'}
                   </span>
-                </Link>
+                </button>
               )}
               <section className="flex flex-col gap-2" aria-labelledby="titulo-dia">
                 <h2
@@ -99,7 +108,8 @@ export function TelaHoje() {
                         )}
                         {a.atrasado && (
                           <span className="text-sm font-semibold text-aviso-texto">
-                            Não chegou? Abra a comanda para confirmar.
+                            Não chegou? Abra {horario.temComandas ? 'a comanda' : 'o horário'} para
+                            confirmar.
                           </span>
                         )}
                         <BlocoAgenda
@@ -109,7 +119,7 @@ export function TelaHoje() {
                           servico={a.servicos.join(' + ')}
                           estado={statusEfetivo(a.status, new Date(a.fim), agora)}
                           confirmado={a.confirmado}
-                          onClick={() => a.comandaId && router.push(`/comandas?id=${a.comandaId}`)}
+                          onClick={() => a.comandaId && horario.abrir(a.comandaId)}
                         />
                       </li>
                     ))}

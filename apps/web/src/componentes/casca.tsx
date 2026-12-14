@@ -46,8 +46,16 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { api } from '@/lib/api';
 import { useNomePapel } from '@/lib/vocabulario';
 import { useAvisos, useBot, useConversas, useSituacaoConta } from '@/lib/consultas';
@@ -256,7 +264,11 @@ export function Casca({ children }: { children: ReactNode }) {
             id="conteudo"
             className="mx-auto w-full max-w-6xl flex-1 px-[max(1rem,env(safe-area-inset-left))] pt-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:pb-12"
           >
-            {semAcesso ? (
+            {semAcesso && item.id === 'comandas' ? (
+              <Suspense fallback={null}>
+                <SemComandas bloqueada={!!contexto.bloqueados?.some((i) => i.id === item.id)} />
+              </Suspense>
+            ) : semAcesso ? (
               contexto.bloqueados?.some((i) => i.id === item.id) ? (
                 <ConhecerBasico tela={item.id} />
               ) : (
@@ -284,6 +296,23 @@ const planoDaTela = (id: string) => {
   const r = RECURSO_DA_TELA[id as keyof typeof RECURSO_DA_TELA];
   return r ? RECURSOS[r].desde : 'basico';
 };
+
+/**
+ * Sem a tela Comandas (Plano Agenda, Bot com a Agenda), o link de uma comanda abre o horário na
+ * Agenda (balcão) ou em Hoje (quem atende): Clientes, busca e link guardado.
+ */
+function SemComandas({ bloqueada }: { bloqueada: boolean }) {
+  const { menu } = useApp();
+  const router = useRouter();
+  const id = useSearchParams().get('id');
+  const rota = menu.find((i) => i.id === 'agenda' || i.id === 'hoje')?.rota;
+  const destino = id && rota ? `${rota}?horario=${encodeURIComponent(id)}` : null;
+  useEffect(() => {
+    if (destino) router.replace(destino);
+  }, [destino, router]);
+  if (destino) return null;
+  return bloqueada ? <ConhecerBasico tela="comandas" /> : <SemAcesso tela="comandas" />;
+}
 
 function SemAcesso({ tela }: { tela: ItemMenu['id'] }) {
   const { menu, papeis, usuario } = useApp();
