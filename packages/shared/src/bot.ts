@@ -955,8 +955,9 @@ export const TEXTO_BOT_PAUSADO = MODELO_MENSAGENS_BOT.bot_pausado;
 export const ERROS_ATE_SILENCIO = 3;
 
 /** O texto que a opção "Agendar" traz de fábrica, em qualquer vocabulário (não personalizado). */
+// O texto antigo ("..., o profissional e o horário") continua nos menus que o dono já salvou.
 const ehTextoPadraoDoAgendar = (t: string) =>
-  /^Para agendar, escolha o serviço, .{1,40} e o horário por aqui:$/.test(t.trim());
+  /^Para agendar, escolha o serviço(?:, .{1,40})? e o horário por aqui:$/.test(t.trim());
 
 /** "Agendar" numa unidade que ainda não marca horário (sem link e sem agendamento pela conversa). */
 export const TEXTO_AGENDA_INDISPONIVEL =
