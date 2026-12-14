@@ -1,9 +1,8 @@
 import {
+  comPrecos,
   DIAS_TESTE,
-  formatarMoeda,
   type PlanoConta,
   INSTAGRAM_LIBERADO,
-  PRECO_INSTAGRAM,
   type Recurso,
 } from '@pente-fino/shared';
 import type { Metadata } from 'next';
@@ -13,6 +12,7 @@ import { SeloPlano } from '@/componentes/site/selo-plano';
 import { TrilhaGoogle } from '@/componentes/site/trilha-google';
 import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
 import { TELAS } from '@/componentes/site/vitrine';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 
 export const metadata: Metadata = {
   title: 'Recursos: tudo o que o Pente Fino faz',
@@ -280,7 +280,7 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
       },
       {
         nome: `Direct do Instagram${INSTAGRAM_LIBERADO ? '' : ' (em breve)'}`,
-        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, com o bot respondendo, se você ligar, e um fluxo só dele, se quiser. Nos outros planos, o Instagram sem o bot sai por ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês.`,
+        texto: `As mensagens do Instagram no painel, numa aba própria ou junto com o WhatsApp, com o bot respondendo, se você ligar, e um fluxo só dele, se quiser. Nos outros planos, o Instagram sem o bot sai por {{instagram.mensal}} por mês.`,
         plano: 'pro',
       },
       {
@@ -403,7 +403,8 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
   },
 ];
 
-export default function Pagina() {
+export default async function Pagina() {
+  const tabela = await tabelaDoSite();
   return (
     <>
       <TrilhaGoogle pagina="Recursos" caminho="/recursos" />
@@ -423,7 +424,7 @@ export default function Pagina() {
       <section aria-label="Telas do sistema" className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
         <SlidesTelas slides={SLIDES_RECURSOS} rotulo="Telas do sistema" />
       </section>
-      {GRUPOS.map((g, n) => (
+      {comPrecos(GRUPOS, tabela).map((g, n) => (
         <section
           key={g.titulo}
           aria-labelledby={`grupo-${n}`}

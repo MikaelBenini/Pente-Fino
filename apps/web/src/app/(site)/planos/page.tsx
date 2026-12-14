@@ -1,10 +1,9 @@
 import {
+  comPrecos,
   DIAS_TESTE,
   formatarMoeda,
   INSTAGRAM_LIBERADO,
-  PRECO_INSTAGRAM,
-  TABELA_ATUAL,
-  textoEconomiaAnual,
+  type TabelaPrecosPlanos,
 } from '@pente-fino/shared';
 import { Bot, Check } from 'lucide-react';
 import { LinkBotao } from '@/componentes/site/link-botao';
@@ -15,14 +14,19 @@ import { EscolhaPublico } from '@/componentes/site/escolha-publico';
 import { EventoDaPagina } from '@/componentes/site/evento-da-pagina';
 import { TrilhaGoogle } from '@/componentes/site/trilha-google';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 import { ofertasJsonLd, URL_SITE } from '@/lib/site';
 import { LinkCadastro, OfertaLancamento } from '@/componentes/site/oferta-lancamento';
 
-export const metadata: Metadata = {
+const METADADOS: Metadata = {
   title: 'Planos e preços',
-  description: `Bot de WhatsApp para qualquer negócio por ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}/mês e o sistema completo para barbearia e beleza a partir de R$ 10/mês. ${DIAS_TESTE} dias grátis, sem cartão e sem fidelidade.`,
+  description: `Bot de WhatsApp para qualquer negócio por {{bot.mensal}}/mês e o sistema completo para barbearia e beleza a partir de {{agenda.mensal}}/mês. ${DIAS_TESTE} dias grátis, sem cartão e sem fidelidade.`,
   alternates: { canonical: '/planos' },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return comPrecos(METADADOS, await tabelaDoSite());
+}
 
 const PERGUNTAS: readonly Pergunta[] = [
   {
@@ -31,7 +35,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Tem fidelidade ou multa para cancelar?',
-    resposta: `Não. No mensal, você cancela quando quiser e usa até o fim do mês pago. No anual, o valor é cobrado de uma vez, com desconto (${textoEconomiaAnual()}).`,
+    resposta: `Não. No mensal, você cancela quando quiser e usa até o fim do mês pago. No anual, o valor é cobrado de uma vez, com desconto ({{economia}}).`,
   },
   {
     pergunta: 'Posso trocar de plano depois?',
@@ -45,7 +49,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
-    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, é contratado à parte (mais ${formatarMoeda(TABELA_ATUAL.automacoes.mensal)} por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)} por mês por número.`,
+    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, é contratado à parte (mais {{automacoes.mensal}} por mês). Só o bot, sem o sistema: Bot de WhatsApp, {{bot.mensal}} por mês por número.`,
   },
   {
     pergunta: 'Preciso pagar hospedagem ou domínio para ter o site?',
@@ -54,7 +58,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Dá para atender o Instagram pelo sistema?',
-    resposta: `${INSTAGRAM_LIBERADO ? 'Dá.' : 'Em breve: está em liberação pela Meta.'} O Direct do Instagram aparece no painel, numa aba própria ou junto com o WhatsApp, como você preferir. Nos planos com o bot, ele também responde no Direct, com o fluxo do WhatsApp ou um só do Instagram. Você também publica e agenda fotos por ali. Já vem no Pro e no Premium; no Agenda, no Básico e no Bot de WhatsApp, ${formatarMoeda(PRECO_INSTAGRAM.mensal)} por mês por conta. Segue as regras da Meta: quem escreve primeiro é sempre o cliente.`,
+    resposta: `${INSTAGRAM_LIBERADO ? 'Dá.' : 'Em breve: está em liberação pela Meta.'} O Direct do Instagram aparece no painel, numa aba própria ou junto com o WhatsApp, como você preferir. Nos planos com o bot, ele também responde no Direct, com o fluxo do WhatsApp ou um só do Instagram. Você também publica e agenda fotos por ali. Já vem no Pro e no Premium; no Agenda, no Básico e no Bot de WhatsApp, {{instagram.mensal}} por mês por conta. Segue as regras da Meta: quem escreve primeiro é sempre o cliente.`,
   },
   {
     pergunta: 'E os meus dados se eu sair?',
@@ -68,7 +72,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
 ];
 
-function jsonLd() {
+function jsonLd(tabela: TabelaPrecosPlanos) {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -77,25 +81,28 @@ function jsonLd() {
     operatingSystem: 'Web, Android, iOS',
     url: `${URL_SITE}/planos`,
     offers: [
-      ofertasJsonLd(),
+      ofertasJsonLd(tabela),
       // Vitrine (04/12/2026): o bot de WhatsApp para qualquer negócio.
       {
         '@type': 'Offer',
         name: 'Bot de WhatsApp',
-        price: (TABELA_ATUAL.bot.numero.mensal / 100).toFixed(2),
+        price: (tabela.bot.numero.mensal / 100).toFixed(2),
         priceCurrency: 'BRL',
       },
     ],
   };
 }
 
-export default function Pagina() {
+export default async function Pagina() {
+  const tabela = await tabelaDoSite();
   return (
     <>
       <script
         type="application/ld+json"
         // JSON montado aqui, sem dado de usuário; "<" escapado para não fechar o <script>.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd()).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd(tabela)).replace(/</g, '\\u003c'),
+        }}
       />
       {/* Site S3: trilha de navegação para o Google. */}
       <TrilhaGoogle pagina="Planos e preços" caminho="/planos" />
@@ -117,8 +124,8 @@ export default function Pagina() {
         {/* ADR 0036: o bot e o sistema são para públicos diferentes; cada um vê só o seu. */}
         <EscolhaPublico
           inicial="sistema"
-          precoBot={formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}
-          precoSistema={formatarMoeda(TABELA_ATUAL.planos.agenda.mensal)}
+          precoBot={formatarMoeda(tabela.bot.numero.mensal)}
+          precoSistema={formatarMoeda(tabela.planos.agenda.mensal)}
           bot={
             <section
               aria-labelledby="plano-bot"
@@ -130,7 +137,7 @@ export default function Pagina() {
                   qualquer negócio
                 </h2>
                 <p className="font-denso text-4xl font-bold tabular-nums">
-                  {formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}
+                  {formatarMoeda(tabela.bot.numero.mensal)}
                   <span className="font-sans text-base font-normal text-tinta-suave">
                     {' '}
                     por mês, por número de WhatsApp
@@ -151,7 +158,7 @@ export default function Pagina() {
                 </ul>
                 <p className="text-sm text-tinta-suave">
                   Atende com horário marcado? Some a Agenda por mais{' '}
-                  {formatarMoeda(TABELA_ATUAL.bot.agenda.mensal)}/mês.
+                  {formatarMoeda(tabela.bot.agenda.mensal)}/mês.
                 </p>
               </div>
               <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>
@@ -193,7 +200,7 @@ export default function Pagina() {
         <h2 id="duvidas" className="font-denso text-4xl font-bold uppercase">
           Dúvidas sobre os planos
         </h2>
-        <Perguntas itens={PERGUNTAS} />
+        <Perguntas itens={comPrecos(PERGUNTAS, tabela)} />
       </section>
 
       <section className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 pb-20 text-center sm:px-6">

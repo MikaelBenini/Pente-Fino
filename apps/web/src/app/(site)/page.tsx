@@ -1,10 +1,9 @@
 import {
+  comPrecos,
   DIAS_TESTE,
   formatarMoeda,
   INSTAGRAM_LIBERADO,
-  PRECO_INSTAGRAM,
-  precoPorMes,
-  TABELA_ATUAL,
+  type TabelaPrecosPlanos,
 } from '@pente-fino/shared';
 import {
   Bot,
@@ -26,6 +25,7 @@ import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
 import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
 import { VideoApresentacao } from '@/componentes/site/video-apresentacao';
 import { ConversaWhatsapp, TELAS } from '@/componentes/site/vitrine';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 
 // Página inicial como vitrine dos produtos (pedido do dono em 30/11/2026: "deixe a página
 // parecendo que vende mais coisa, não só sistema de barbearia"). O conteúdo de barbearia de antes
@@ -37,10 +37,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-const PRECO_BOT = formatarMoeda(TABELA_ATUAL.bot.numero.mensal);
-const PRECO_AGENDA = formatarMoeda(TABELA_ATUAL.bot.agenda.mensal);
-const PRECO_SISTEMA = formatarMoeda(precoPorMes('agenda', 'mensal'));
-const PRECO_BASICO = formatarMoeda(precoPorMes('basico', 'mensal'));
 const CADASTRO_BOT = 'licenca=atendimento&plano=agenda';
 
 /** O bot atendendo um negócio que não marca horário: produtos, preço e pedido para a equipe. */
@@ -71,7 +67,8 @@ interface Produto {
   icone: LucideIcon;
   nome: string;
   paraQuem: string;
-  preco: string;
+  /** O preço do cartão, da tabela que vale hoje (as frases usam os marcadores de `comPrecos`). */
+  preco: (t: TabelaPrecosPlanos) => number;
   detalhePreco: string;
   itens: readonly string[];
   extra?: string;
@@ -87,7 +84,7 @@ const PRODUTOS: readonly Produto[] = [
     icone: Bot,
     nome: 'Bot de WhatsApp',
     paraQuem: 'Para qualquer negócio: loja, restaurante, oficina, clínica, serviço.',
-    preco: PRECO_BOT,
+    preco: (t) => t.bot.numero.mensal,
     detalhePreco: 'por mês, por número de WhatsApp',
     itens: [
       'Responde na hora, de dia e de noite, com o menu que você monta',
@@ -96,9 +93,10 @@ const PRODUTOS: readonly Produto[] = [
       'Endereço, horário e mapa sem ninguém digitar',
       'Atendente assume a conversa quando precisa',
       'Assistente com IA opcional para o que o menu não entende',
-      `${INSTAGRAM_LIBERADO ? 'O' : 'Em breve: o'} Direct e as postagens do Instagram no mesmo painel, por mais ${formatarMoeda(PRECO_INSTAGRAM.mensal)}/mês`,
+      `${INSTAGRAM_LIBERADO ? 'O' : 'Em breve: o'} Direct e as postagens do Instagram no mesmo painel, por mais {{instagram.mensal}}/mês`,
     ],
-    extra: `Atende com horário marcado? Some a Agenda por mais ${PRECO_AGENDA}/mês: o cliente marca pela conversa e recebe lembrete.`,
+    extra:
+      'Atende com horário marcado? Some a Agenda por mais {{botAgenda.mensal}}/mês: o cliente marca pela conversa e recebe lembrete.',
     acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },
     saibaMais: [{ rotulo: 'Ver como o bot atende', href: '/bot-de-whatsapp' }],
     destaque: true,
@@ -108,7 +106,7 @@ const PRODUTOS: readonly Produto[] = [
     icone: Scissors,
     nome: 'Sistema para barbearia',
     paraQuem: 'Agenda, comanda, caixa e comissão num lugar só.',
-    preco: PRECO_SISTEMA,
+    preco: (t) => t.planos.agenda.mensal,
     detalhePreco: 'por mês, no plano Agenda',
     itens: [
       'Agenda e link para o cliente marcar sozinho',
@@ -119,7 +117,8 @@ const PRODUTOS: readonly Produto[] = [
       'Lucro real por serviço, barbeiro e unidade',
       'Bot que marca sozinho do Pro em diante; no Básico, à parte',
     ],
-    extra: `O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Comanda, caixa e comissão entram no Básico, ${PRECO_BASICO}/mês.`,
+    extra:
+      'O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Comanda, caixa e comissão entram no Básico, {{basico.mensal}}/mês.',
     acao: {
       rotulo: 'Testar grátis',
       extra: 'licenca=barbearia&plano=agenda',
@@ -131,7 +130,7 @@ const PRODUTOS: readonly Produto[] = [
     icone: Sparkles,
     nome: 'Beleza, estética e tatuagem',
     paraQuem: 'Salão, unhas e sobrancelhas, clínica de estética, estúdio de tatuagem.',
-    preco: PRECO_SISTEMA,
+    preco: (t) => t.planos.agenda.mensal,
     detalhePreco: 'por mês, no plano Agenda',
     itens: [
       'Tudo do sistema completo, com as palavras do seu ramo',
@@ -139,7 +138,8 @@ const PRODUTOS: readonly Produto[] = [
       'Ficha e anamnese protegidas, fotos de antes e depois',
       'Termo de consentimento assinado pelo link',
     ],
-    extra: `O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Pacotes, comanda e caixa entram no Básico, ${PRECO_BASICO}/mês.`,
+    extra:
+      'O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Pacotes, comanda e caixa entram no Básico, {{basico.mensal}}/mês.',
     acao: { rotulo: 'Testar grátis', extra: 'licenca=beleza&plano=agenda' },
     saibaMais: [
       { rotulo: 'Salão e unhas', href: '/sistema-para-salao-de-beleza' },
@@ -216,7 +216,8 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'Paga por mensagem?',
-    resposta: `Não. São ${PRECO_BOT} por mês por número de WhatsApp, sem custo por mensagem. O assistente com IA é opcional e só gasta quando você liga.`,
+    resposta:
+      'Não. São {{bot.mensal}} por mês por número de WhatsApp, sem custo por mensagem. O assistente com IA é opcional e só gasta quando você liga.',
   },
   {
     pergunta: 'Preciso trocar de número?',
@@ -234,7 +235,13 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
 ];
 
-function CartoesDeProdutos({ produtos }: { produtos: readonly Produto[] }) {
+function CartoesDeProdutos({
+  produtos,
+  tabela,
+}: {
+  produtos: readonly Produto[];
+  tabela: TabelaPrecosPlanos;
+}) {
   return (
     <ul className={`grid gap-5 ${produtos.length > 1 ? 'lg:grid-cols-2' : ''}`}>
       {produtos.map((p) => (
@@ -253,7 +260,8 @@ function CartoesDeProdutos({ produtos }: { produtos: readonly Produto[] }) {
           <p className="text-tinta-suave">{p.paraQuem}</p>
           <p className="flex flex-col">
             <span className="font-denso text-4xl font-bold tabular-nums">
-              {p.id === 'bot' ? p.preco : `A partir de ${p.preco}`}
+              {p.id === 'bot' ? '' : 'A partir de '}
+              {formatarMoeda(p.preco(tabela))}
             </span>
             <span className="text-sm text-tinta-suave">{p.detalhePreco}</span>
           </p>
@@ -296,7 +304,9 @@ function CartoesDeProdutos({ produtos }: { produtos: readonly Produto[] }) {
   );
 }
 
-export default function Pagina() {
+export default async function Pagina() {
+  const tabela = await tabelaDoSite();
+  const produtos = comPrecos(PRODUTOS, tabela);
   return (
     <>
       {/* Abertura: o que o Pente Fino faz e a conversa de um negócio qualquer. */}
@@ -369,10 +379,14 @@ export default function Pagina() {
         </div>
         <EscolhaPublico
           inicial="bot"
-          precoBot={PRECO_BOT}
-          precoSistema={PRECO_SISTEMA}
-          bot={<CartoesDeProdutos produtos={PRODUTOS.filter((p) => p.id === 'bot')} />}
-          sistema={<CartoesDeProdutos produtos={PRODUTOS.filter((p) => p.id !== 'bot')} />}
+          precoBot={formatarMoeda(tabela.bot.numero.mensal)}
+          precoSistema={formatarMoeda(tabela.planos.agenda.mensal)}
+          bot={
+            <CartoesDeProdutos produtos={produtos.filter((p) => p.id === 'bot')} tabela={tabela} />
+          }
+          sistema={
+            <CartoesDeProdutos produtos={produtos.filter((p) => p.id !== 'bot')} tabela={tabela} />
+          }
         />
       </section>
 
@@ -435,7 +449,7 @@ export default function Pagina() {
         <h2 id="faq" className="mb-6 font-denso text-4xl font-bold uppercase">
           Perguntas
         </h2>
-        <Perguntas itens={PERGUNTAS} />
+        <Perguntas itens={comPrecos(PERGUNTAS, tabela)} />
       </section>
 
       <section data-posicao="fim" className="border-t border-borda">

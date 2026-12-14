@@ -18,6 +18,7 @@ import {
 import { Botao, Campo, cn, ModalConfirmacao } from '@pente-fino/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { renovarPrecosDoSite } from '@/app/admin/acoes';
 import { ErroApi } from '@/lib/api';
 import { errosPorCampo } from '@/lib/validacao';
 import { Aviso } from '../aviso';
@@ -217,6 +218,7 @@ export function PrecosAdmin({ historico }: { historico: ReactNode }) {
     setErro(null);
     try {
       await adminApi(`configuracoes/precos/${desde}`, { metodo: 'DELETE' });
+      await renovarPrecosDoSite().catch(() => undefined);
       await atualizar();
     } catch (e) {
       setErro(mensagemDe(e));
@@ -377,6 +379,8 @@ function EditarPrecos({
     setErroEnvio(null);
     try {
       await adminApi('configuracoes/precos', { metodo: 'PUT', corpo });
+      // Sem isto o site muda sozinho em até um minuto.
+      await renovarPrecosDoSite().catch(() => undefined);
       setConfirmando(false);
       await onSalvo();
     } catch (e) {
@@ -422,51 +426,57 @@ function EditarPrecos({
   };
 
   return (
-    <form
-      aria-label="Mudar preços"
-      className="flex flex-col gap-4"
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <div className="w-52">
-        <Campo
-          id="preco-desde"
-          rotulo="Vale a partir de"
-          type="date"
-          min={hoje}
-          value={desde}
-          erro={erroDaData}
-          onChange={(e) => setDesde(e.target.value)}
-        />
-      </div>
-      <p className="text-sm text-tinta-suave">
-        Valores em reais. Mude só o que precisar; o resto continua igual.
-      </p>
-      <div className={GRADE}>
-        {GRUPOS.map((g) => (
-          <BlocoDePrecos
-            key={g.id}
-            grupo={g}
-            tabela={base}
-            celula={(l, t) => campo(l, t, g.nome)}
+    <>
+      <form
+        aria-label="Mudar preços"
+        className="flex flex-col gap-4"
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <div className="w-52">
+          <Campo
+            id="preco-desde"
+            rotulo="Vale a partir de"
+            type="date"
+            min={hoje}
+            value={desde}
+            erro={erroDaData}
+            onChange={(e) => setDesde(e.target.value)}
           />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Botao disabled={!!primeiro || mudancas.length === 0} onClick={() => setConfirmando(true)}>
-          Revisar e salvar
-        </Botao>
-        <Botao variante="fantasma" onClick={onFechar}>
-          Cancelar
-        </Botao>
-        <p className="text-sm text-tinta-suave" role="status">
-          {primeiro ??
-            (mudancas.length === 0
-              ? 'Mude pelo menos um preço para salvar.'
-              : mudancas.length === 1
-                ? '1 preço mudou.'
-                : `${mudancas.length} preços mudaram.`)}
+        </div>
+        <p className="text-sm text-tinta-suave">
+          Valores em reais. Mude só o que precisar; o resto continua igual.
         </p>
-      </div>
+        <div className={GRADE}>
+          {GRUPOS.map((g) => (
+            <BlocoDePrecos
+              key={g.id}
+              grupo={g}
+              tabela={base}
+              celula={(l, t) => campo(l, t, g.nome)}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Botao
+            disabled={!!primeiro || mudancas.length === 0}
+            onClick={() => setConfirmando(true)}
+          >
+            Revisar e salvar
+          </Botao>
+          <Botao variante="fantasma" onClick={onFechar}>
+            Cancelar
+          </Botao>
+          <p className="text-sm text-tinta-suave" role="status">
+            {primeiro ??
+              (mudancas.length === 0
+                ? 'Mude pelo menos um preço para salvar.'
+                : mudancas.length === 1
+                  ? '1 preço mudou.'
+                  : `${mudancas.length} preços mudaram.`)}
+          </p>
+        </div>
+      </form>
+      {/* Fora do formulário: a confirmação tem o dela, e um dentro do outro não envia. */}
       <ModalConfirmacao
         aberto={confirmando}
         titulo="Salvar os preços novos?"
@@ -491,6 +501,6 @@ function EditarPrecos({
           </span>
         }
       />
-    </form>
+    </>
   );
 }

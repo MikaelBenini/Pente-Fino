@@ -18,6 +18,7 @@ import type {
 } from '@pente-fino/shared';
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { api } from './api';
+import { usePrecosDoServidor } from './precos-do-servidor';
 import type {
   AssinaturaDetalhe,
   ConexaoBot,
@@ -56,7 +57,6 @@ import type {
   ProdutoDetalhe,
 } from '@pente-fino/shared';
 import {
-  TABELA_ATUAL,
   recursoDaConta,
   type Recurso,
   type PlanoConta,
@@ -544,13 +544,17 @@ export const useAvisos = () =>
     refetchInterval: 60_000,
   });
 
-/** Preços dos planos que valem hoje (site e cadastro); até carregar, a que vem com o sistema. */
-export const useTabelaPrecos = () =>
-  useQuery({
-    queryKey: ['publico', 'precos'],
-    queryFn: () => api<TabelaPrecosPlanos>('publico/precos'),
-    // Resposta de uma versão anterior da API: completa com o que falta.
-    select: (t) => ({ ...TABELA_ATUAL, ...t }),
-    placeholderData: TABELA_ATUAL,
-    staleTime: 5 * 60_000,
-  }).data ?? TABELA_ATUAL;
+/** Preços dos planos que valem hoje (painel da administração); até carregar, os que o servidor leu. */
+export const useTabelaPrecos = () => {
+  const doServidor = usePrecosDoServidor();
+  return (
+    useQuery({
+      queryKey: ['publico', 'precos'],
+      queryFn: () => api<TabelaPrecosPlanos>('publico/precos'),
+      // Resposta de uma versão anterior da API: completa com o que falta.
+      select: (t) => ({ ...doServidor, ...t }),
+      placeholderData: doServidor,
+      staleTime: 60_000,
+    }).data ?? doServidor
+  );
+};
