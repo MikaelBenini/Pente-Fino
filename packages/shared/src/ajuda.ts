@@ -37,9 +37,9 @@ export interface ArtigoAjuda {
   /**
    * Tela que precisa estar no menu da conta para o artigo aparecer (reteste de 07/12/2026: o
    * artigo de Comandas aparecia na Licença Atendimento). Sem o campo, vale a tela de `rota`; nulo,
-   * aparece sempre.
+   * aparece sempre; lista, basta uma delas (quem atende tem Hoje; o balcão, Agenda).
    */
-  precisa?: `/${string}` | null;
+  precisa?: `/${string}` | readonly `/${string}`[] | null;
   passos: readonly string[];
   dica?: string;
 }
@@ -221,6 +221,23 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Cliente não veio? Na comanda, toque em "Não veio" ou cancele marcando "O cliente não veio (conta como falta)": fica no histórico dele.',
       'Bloqueie folgas e pausas [[do profissional]] para ninguém marcar nesse horário.',
     ],
+  },
+  {
+    id: 'agenda-google',
+    titulo: 'Ver os seus horários na Agenda Google',
+    resumo: 'Os horários marcados aparecem no Google, e mudar lá muda aqui.',
+    categoria: 'Agenda e atendimento',
+    papeis: TODOS,
+    rota: '/perfil?aba=integracoes',
+    precisa: ['/agenda', '/hoje'],
+    passos: [
+      'Em Perfil → Integrações, toque em "Conectar a Agenda Google" e entre com a sua conta do Google. Cada pessoa que atende conecta a própria; ninguém vê nem muda a conexão de outra.',
+      'O Google ganha um calendário só do Pente Fino, com os seus próximos 60 dias. Vão só os serviços e o primeiro nome do cliente.',
+      'Moveu o horário no Google? Ele é remarcado aqui em até 2 minutos. Apagou? É cancelado aqui. Se não puder, o horário volta ao lugar e você recebe um aviso com o motivo.',
+      'Para ninguém marcar em cima de um compromisso seu, ligue "Fechar meu horário aqui quando eu tiver compromisso no Google". O sistema lê só o início e o fim, nunca o título.',
+      'Para parar, toque em "Desconectar": o calendário do Pente Fino sai do seu Google.',
+    ],
+    dica: 'Evento novo criado direto no Google não vira horário aqui. Para marcar um cliente, use a Agenda ou o link.',
   },
   {
     id: 'comanda',
@@ -562,9 +579,12 @@ export const PERGUNTAS_AJUDA: readonly PerguntaAjuda[] = perguntasAjuda();
 
 const caminho = (rota: string) => rota.split('?')[0]!;
 
-/** Tela que precisa estar no menu para o artigo aparecer (nulo: aparece sempre). */
-export const telaDoArtigo = (a: ArtigoAjuda): string | null =>
-  a.precisa === undefined ? (a.rota ? caminho(a.rota) : null) : a.precisa;
+/** Telas que põem o artigo na lista: basta uma no menu da conta (vazio: aparece sempre). */
+export const telasDoArtigo = (a: ArtigoAjuda): readonly string[] => {
+  if (a.precisa === undefined) return a.rota ? [caminho(a.rota)] : [];
+  if (a.precisa === null) return [];
+  return typeof a.precisa === 'string' ? [a.precisa] : a.precisa;
+};
 
 /** "Ir para a tela" de quem lê: a tela do papel, quando cada um faz num lugar. */
 export function rotaDoArtigo(a: ArtigoAjuda, papeis: readonly Papel[]): `/${string}` | null {
@@ -586,8 +606,8 @@ export const artigosPara = (
 ) =>
   (v ? artigosAjuda(v) : ARTIGOS_AJUDA).filter((a) => {
     if (!a.papeis.some((p) => papeis.includes(p))) return false;
-    const tela = telaDoArtigo(a);
-    return !rotasDoMenu || !tela || rotasDoMenu.includes(tela);
+    const telas = telasDoArtigo(a);
+    return !rotasDoMenu || telas.length === 0 || telas.some((t) => rotasDoMenu.includes(t));
   });
 
 const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

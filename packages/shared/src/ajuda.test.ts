@@ -48,6 +48,14 @@ describe('central de ajuda', () => {
     expect(buscarAjuda('', ['profissional'])).toEqual(artigosPara(['profissional']));
   });
 
+  it('Agenda Google: para quem tem Agenda ou Hoje; some sem nenhuma das duas', () => {
+    const ve = (papel: 'dono' | 'profissional', rotas: string[]) =>
+      artigosPara([papel], undefined, rotas).some((a) => a.id === 'agenda-google');
+    expect(ve('dono', ['/agenda'])).toBe(true);
+    expect(ve('profissional', ['/hoje'])).toBe(true);
+    expect(ve('dono', ['/bot', '/conversas'])).toBe(false);
+  });
+
   it('só os artigos das telas que a conta tem no menu (reteste de 07/12/2026)', () => {
     const atendimento = ['/inicio', '/agenda', '/bot', '/conversas', '/clientes', '/configuracoes'];
     const ids = artigosPara(['dono'], undefined, atendimento).map((a) => a.id);

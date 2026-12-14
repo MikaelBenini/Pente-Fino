@@ -1,7 +1,7 @@
 'use client';
 
-// Central de ajuda (Etapa 23): busca, artigos passo a passo por categoria (cada papel vê os
-// dele), perguntas frequentes e contato. O conteúdo vem de packages/shared/src/ajuda.ts.
+// Central de ajuda (Etapa 23): busca, artigos passo a passo por assunto, no menu ao lado (cada
+// papel vê os dele), perguntas frequentes e contato. O conteúdo vem de packages/shared/src/ajuda.ts.
 import {
   artigosPara,
   buscarAjuda,
@@ -9,8 +9,9 @@ import {
   perguntasAjuda,
   rotaDoArtigo,
   type ArtigoAjuda,
+  type CategoriaAjuda,
 } from '@pente-fino/shared';
-import { Campo } from '@pente-fino/ui';
+import { Campo, type GrupoDeSecoes, SecoesAgrupadas } from '@pente-fino/ui';
 import { ArrowLeft, ArrowRight, BookOpen, Lightbulb, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -24,6 +25,17 @@ import { ChatAjuda } from './chat-ajuda';
 const classeLink =
   'font-semibold text-tinta underline underline-offset-4 hover:decoration-modulo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco';
 
+const DESCRICAO_CATEGORIA: Record<CategoriaAjuda, string> = {
+  Começar: 'Do cadastro ao primeiro atendimento.',
+  'Agenda e atendimento': 'Marcar, remarcar, atender e o link do cliente.',
+  Dinheiro: 'Caixa, despesas, comissões e resultados.',
+  WhatsApp: 'Conectar o número, o bot e as mensagens.',
+  Equipe: 'Quem atende, quem acessa e quanto recebe.',
+  Clube: 'Planos de assinatura dos seus clientes.',
+  'Pacotes, fichas e turmas': 'As funções extras que você liga.',
+  'Conta e dados': 'Assinatura, cópia dos dados e privacidade.',
+};
+
 export function TelaAjuda() {
   const { papeis, menu } = useApp();
   const params = useSearchParams();
@@ -31,6 +43,7 @@ export function TelaAjuda() {
   const rotas = menu.map((i) => i.rota);
   const router = useRouter();
   const [busca, setBusca] = useState('');
+  const [assunto, setAssunto] = useState<string>(CATEGORIAS_AJUDA[0]);
   const v = useVocabulario();
   const artigos = artigosPara(papeis, v, rotas);
   const aberto = artigos.find((a) => a.id === params.get('artigo'));
@@ -39,13 +52,67 @@ export function TelaAjuda() {
 
   if (aberto)
     return (
-      <Artigo artigo={aberto} rota={rotaDoArtigo(aberto, papeis)} onVoltar={() => abrir(null)} />
+      <Artigo
+        artigo={aberto}
+        rota={rotaDoArtigo(aberto, papeis)}
+        onVoltar={() => {
+          // Volta para a lista do mesmo assunto, mesmo quando o artigo abriu por fora.
+          setAssunto(aberto.categoria);
+          abrir(null);
+        }}
+      />
     );
 
   const achados = busca.trim() ? buscarAjuda(busca, papeis, v, rotas) : null;
   const perguntas = perguntasAjuda(v).filter(
     (p) => !p.artigo || artigos.some((a) => a.id === p.artigo),
   );
+  const grupos: GrupoDeSecoes[] = [
+    {
+      titulo: 'Assuntos',
+      secoes: CATEGORIAS_AJUDA.map((c) => ({
+        id: c,
+        rotulo: c,
+        descricao: DESCRICAO_CATEGORIA[c],
+        artigos: artigos.filter((a) => a.categoria === c),
+      }))
+        .filter((c) => c.artigos.length > 0)
+        .map(({ artigos: lista, ...c }) => ({ ...c, conteudo: <ListaArtigos artigos={lista} /> })),
+    },
+    {
+      titulo: 'Dúvidas rápidas',
+      secoes: [
+        {
+          id: 'perguntas',
+          rotulo: 'Perguntas frequentes',
+          descricao: 'Respostas curtas para o que mais perguntam.',
+          conteudo: (
+            <div className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie">
+              {perguntas.map((p) => (
+                <details key={p.pergunta} className="group px-4">
+                  <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-3 font-semibold">
+                    {p.pergunta}
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 shrink-0 transition-transform group-open:rotate-90"
+                    />
+                  </summary>
+                  <p className="pb-4 text-tinta-suave">
+                    {p.resposta}{' '}
+                    {p.artigo && (
+                      <Link href={`/ajuda?artigo=${p.artigo}`} className={classeLink}>
+                        Ver o passo a passo
+                      </Link>
+                    )}
+                  </p>
+                </details>
+              ))}
+            </div>
+          ),
+        },
+      ],
+    },
+  ];
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina titulo="Ajuda" pergunta="Como fazer cada coisa no Pente Fino" />
@@ -69,56 +136,19 @@ export function TelaAjuda() {
           </h2>
           {achados.length === 0 && (
             <p className="text-tinta-suave">
-              Tente outras palavras, veja as perguntas frequentes abaixo ou fale com a gente.
+              Tente outras palavras, apague a busca para ver os assuntos ou fale com a gente.
             </p>
           )}
           <ListaArtigos artigos={achados} />
         </section>
       ) : (
-        CATEGORIAS_AJUDA.map((c) => {
-          const daCategoria = artigos.filter((a) => a.categoria === c);
-          if (daCategoria.length === 0) return null;
-          const id = `ajuda-${c
-            .normalize('NFD')
-            .replace(/[^\w]+/g, '-')
-            .toLowerCase()}`;
-          return (
-            <section key={c} aria-labelledby={id} className="flex flex-col gap-3">
-              <h2 id={id} className="text-lg font-semibold">
-                {c}
-              </h2>
-              <ListaArtigos artigos={daCategoria} />
-            </section>
-          );
-        })
+        <SecoesAgrupadas
+          rotulo="Assuntos da Ajuda"
+          atual={assunto}
+          onTrocar={setAssunto}
+          grupos={grupos}
+        />
       )}
-
-      <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-3">
-        <h2 id="titulo-perguntas" className="text-lg font-semibold">
-          Perguntas frequentes
-        </h2>
-        <div className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie">
-          {perguntas.map((p) => (
-            <details key={p.pergunta} className="group px-4">
-              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-3 font-semibold">
-                {p.pergunta}
-                <ArrowRight
-                  aria-hidden
-                  className="size-4 shrink-0 transition-transform group-open:rotate-90"
-                />
-              </summary>
-              <p className="pb-4 text-tinta-suave">
-                {p.resposta}{' '}
-                {p.artigo && (
-                  <Link href={`/ajuda?artigo=${p.artigo}`} className={classeLink}>
-                    Ver o passo a passo
-                  </Link>
-                )}
-              </p>
-            </details>
-          ))}
-        </div>
-      </section>
 
       <Contato />
     </div>

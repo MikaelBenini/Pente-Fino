@@ -21,6 +21,8 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Melhorado (14/12/2026)
 
+- **Ajuda por assunto:** a busca no topo e os assuntos no menu ao lado (no celular, numa lista de escolha), com um artigo novo sobre a Agenda Google.
+- **Resultados do mês → Visão geral** ganhou atalhos para Metas, Faturamento, Clientes e Dia a dia.
 - **Configurações → Assinatura mais direta:** o plano, a situação e o que falta pagar ficam no alto; embaixo, "Plano e alterações" separado de "Faturas".
 - **Configurações → Agendamento online em três seções:** Link de agendamento, Página pública e Regras de horários (com os lembretes e as perguntas antes de marcar). Antes ficava tudo numa página comprida.
 - **Bot de WhatsApp a R$ 79,99 por mês** (anual R$ 66,90 por mês) para quem assinar a partir de 15/12/2026. Quem já assinou continua pagando R$ 49,90.

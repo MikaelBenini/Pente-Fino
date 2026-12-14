@@ -178,6 +178,23 @@ export function TelaResultados() {
             rotulo: 'Visão geral',
             conteudo: (
               <div className="flex flex-col gap-8">
+                {/* A página é comprida: os atalhos levam a cada parte (dono, 14/12/2026). */}
+                <nav aria-label="Ir para" className="flex flex-wrap gap-2">
+                  {[
+                    ['#titulo-metas', 'Metas'],
+                    ['#rel-numeros', 'Faturamento'],
+                    ['#saude-clientes', 'Clientes'],
+                    ['#res-dia-a-dia', 'Dia a dia'],
+                  ].map(([href, rotulo]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      className="inline-flex min-h-11 items-center rounded-md border border-borda bg-superficie px-4 font-semibold hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
+                    >
+                      {rotulo}
+                    </a>
+                  ))}
+                </nav>
                 <MetasDoMes mes={mes} />
                 <Estado consulta={relatorio}>{() => <VisaoGeral r={relatorio.data!} />}</Estado>
                 <SaudeDosClientes de={de} ate={ate} unidade={unidade} />
