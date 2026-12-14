@@ -295,7 +295,9 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
     await site.close();
   };
   const precoDeAntes = await trocarExtra('33,33');
-  await duvidaDoNumero('33,33');
+  // Até 14/12/2026 a tabela mais nova é a programada para 15/12: a mudança nela ainda não vale.
+  const jaVale = Date.now() >= Date.parse('2026-12-15T00:00:00-03:00');
+  await duvidaDoNumero(jaVale ? '33,33' : precoDeAntes);
   await trocarExtra(precoDeAntes);
   await duvidaDoNumero(precoDeAntes);
 
