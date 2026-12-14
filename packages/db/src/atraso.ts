@@ -4,10 +4,12 @@
 import {
   agendaNova,
   dataLocal,
+  formatarHora,
   HORARIOS_REMARCAR_ATRASO,
   proximosHorariosParaRemarcar,
   rotuloDoDia,
   textoRemarcarAtraso,
+  usarModelo,
   variantesTelefone,
   type RemarcacaoPorAtraso,
   type SessaoBot,
@@ -132,6 +134,13 @@ export async function remarcacaoPorAtraso(
         direcao: 'saida',
         texto,
         status: 'pendente',
+        modelo: json(
+          usarModelo('atraso', [
+            primeiroNome(cliente.nome),
+            formatarHora(ag.inicio),
+            ag.unidade.nome,
+          ]),
+        ),
       },
       select: { id: true },
     });

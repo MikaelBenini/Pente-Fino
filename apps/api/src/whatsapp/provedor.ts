@@ -4,6 +4,9 @@ import {
   CABECALHO_ASSINATURA,
   ProvedorEvolution,
   ProvedorFalso,
+  WhatsappOficialFalso,
+  WhatsappOficialMeta,
+  type WhatsappOficial,
   type ProvedorWhatsApp,
 } from '@pente-fino/whatsapp';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
@@ -30,4 +33,19 @@ export const provedorWhatsApp = {
   provide: PROVEDOR_WHATSAPP,
   inject: [CONFIGURACAO],
   useFactory: criarProvedorWhatsApp,
+};
+
+/** API oficial da Meta (ADR 0038), ao lado do QR Code. */
+export const WHATSAPP_OFICIAL = Symbol('WHATSAPP_OFICIAL');
+
+export const provedorWhatsappOficial = {
+  provide: WHATSAPP_OFICIAL,
+  inject: [CONFIGURACAO],
+  useFactory: (c: Configuracao): WhatsappOficial => {
+    const { provedor, appId, appSecret } = c.whatsappOficial;
+    if (provedor === 'falso') return new WhatsappOficialFalso();
+    return new WhatsappOficialMeta(
+      appId && appSecret ? { id: appId, segredo: appSecret } : undefined,
+    );
+  },
 };

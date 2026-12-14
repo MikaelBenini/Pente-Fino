@@ -71,10 +71,21 @@ import {
   type TrabalhoWhatsappEntrada,
   type TrabalhoWhatsappSaida,
 } from '@pente-fino/shared';
-import { ProvedorEvolution, ProvedorFalso, type ProvedorWhatsApp } from '@pente-fino/whatsapp';
-import { DelayedError, type Job, Queue, Worker } from 'bullmq';
+import {
+  ErroWhatsappOficial,
+  MOTIVOS_DO_DONO,
+  ProvedorEvolution,
+  ProvedorFalso,
+  TEXTO_MOTIVO_OFICIAL,
+  WhatsappOficialFalso,
+  WhatsappOficialMeta,
+  type ProvedorWhatsApp,
+  type WhatsappOficial,
+} from '@pente-fino/whatsapp';
+import { DelayedError, type Job, Queue, UnrecoverableError, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { Banco } from './banco.js';
+import { enviarPelaOficial } from './envio-oficial.js';
 import { processadorDaIa } from './ia.processor.js';
 import { dispararRelatorios, trabalhosDeRelatorio } from './relatorios.js';
 import { Batimento, rotinaDoTrabalho } from './batimento.js';
@@ -137,6 +148,8 @@ export function processadorDeSaida(
     lerFoto?: (fotoId: string) => Promise<Buffer | null>;
     /** Lê o PDF do menu (FOTOS_DIR/<id>.pdf); null = arquivo não existe. */
     lerPdf?: (id: string) => Promise<Buffer | null>;
+    /** API oficial (ADR 0038): a Meta e a chave que abre o acesso de cada unidade. */
+    oficial?: { meta: WhatsappOficial; chavePlataforma: string };
   } = {},
 ) {
   return async (job: Job<TrabalhoWhatsappSaida>, token?: string): Promise<'enviada' | 'pulada'> => {
@@ -149,7 +162,7 @@ export function processadorDeSaida(
       throw new DelayedError();
     }
     // Proteção do número (27/11/2026): proativas do mesmo número saem com 25 a 45 s entre elas.
-    if (preparo.proativa && deps.relogio) {
+    if (preparo.proativa && deps.relogio && !preparo.oficial) {
       const agora = deps.agora?.() ?? Date.now();
       const vaga = job.data.vagaProativaMs;
       if (!vaga || agora < vaga - 1_000) {
@@ -187,39 +200,57 @@ export function processadorDeSaida(
         });
         return 'pulada';
       }
-      const r = pdf
-        ? await provedor.enviarDocumento(
-            preparo.instancia,
-            preparo.telefone,
-            pdf.toString('base64'),
-            preparo.arquivoNome!,
-            { digitandoMs: preparo.digitandoMs },
-          )
-        : jpeg
-          ? await provedor.enviarImagem(
+      if (preparo.oficial && !deps.oficial) throw new Error('API oficial sem configuração.');
+      const r = preparo.oficial
+        ? await enviarPelaOficial(deps.oficial!.meta, deps.oficial!.chavePlataforma, {
+            oficial: preparo.oficial,
+            telefone: preparo.telefone,
+            texto: preparo.texto,
+            jpeg: jpeg ?? null,
+            pdf: pdf ? { conteudo: pdf, nome: preparo.arquivoNome! } : null,
+          })
+        : pdf
+          ? await provedor.enviarDocumento(
               preparo.instancia,
               preparo.telefone,
-              jpeg.toString('base64'),
-              preparo.texto,
+              pdf.toString('base64'),
+              preparo.arquivoNome!,
               { digitandoMs: preparo.digitandoMs },
             )
-          : await provedor.enviarTexto(preparo.instancia, preparo.telefone, preparo.texto, {
-              digitandoMs: preparo.digitandoMs,
-            });
+          : jpeg
+            ? await provedor.enviarImagem(
+                preparo.instancia,
+                preparo.telefone,
+                jpeg.toString('base64'),
+                preparo.texto,
+                { digitandoMs: preparo.digitandoMs },
+              )
+            : await provedor.enviarTexto(preparo.instancia, preparo.telefone, preparo.texto, {
+                digitandoMs: preparo.digitandoMs,
+              });
       await registrarEnvio(prisma, contaId, mensagemId, {
         ok: true,
         idExterno: r.idExterno,
         proativa: preparo.proativa,
+        tarifa: preparo.oficial?.tarifa ?? null,
       });
       return 'enviada';
     } catch (e) {
-      const ultima = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-      if (ultima)
+      const daMeta = e instanceof ErroWhatsappOficial ? e : null;
+      // Recusa da Meta que não muda sozinha (fora da janela, sem cartão, contato): não insiste.
+      const definitiva = !!daMeta && !daMeta.passageiro;
+      if (definitiva || job.attemptsMade + 1 >= (job.opts.attempts ?? 1))
         await registrarEnvio(prisma, contaId, mensagemId, {
           ok: false,
           erro: (e as Error).message,
+          ...(daMeta && MOTIVOS_DO_DONO.includes(daMeta.motivo)
+            ? {
+                problema: TEXTO_MOTIVO_OFICIAL[daMeta.motivo],
+                semAcesso: daMeta.motivo === 'acesso',
+              }
+            : {}),
         });
-      throw e;
+      throw definitiva ? new UnrecoverableError(daMeta.message) : e;
     }
   };
 }
@@ -245,6 +276,12 @@ export async function lerFotoDoItem(pasta: string, fotoId: string): Promise<Buff
   } catch {
     return null;
   }
+}
+
+export function criarWhatsappOficial(c: ConfiguracaoWorker): WhatsappOficial {
+  return c.WHATSAPP_OFICIAL_PROVEDOR === 'falso'
+    ? new WhatsappOficialFalso()
+    : new WhatsappOficialMeta();
 }
 
 export function criarProvedor(c: ConfiguracaoWorker): ProvedorWhatsApp {
@@ -840,6 +877,10 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
     this.saida = new Worker<TrabalhoWhatsappSaida>(
       FILA_WHATSAPP_SAIDA,
       processadorDeSaida(this.banco.prisma, provedor, {
+        oficial: {
+          meta: criarWhatsappOficial(this.config),
+          chavePlataforma: this.config.PLATAFORMA_CHAVE,
+        },
         relogio,
         lerFoto: (id) => lerFotoDoItem(this.config.FOTOS_DIR, id),
         lerPdf: (id) => lerPdfDoMenu(this.config.FOTOS_DIR, id),

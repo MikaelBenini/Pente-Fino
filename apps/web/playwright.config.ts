@@ -57,6 +57,8 @@ export default defineConfig({
         CADASTRO_LIMITE_POR_DIA: '1000',
         // Sem WhatsApp de verdade: a tela de conexão mostra um QR de teste.
         WHATSAPP_PROVEDOR: 'falso',
+        WHATSAPP_OFICIAL_PROVEDOR: 'falso',
+        WHATSAPP_OFICIAL_LIBERADO: '*',
         INSTAGRAM_PROVEDOR: 'falso',
         GOOGLE_AGENDA_PROVEDOR: 'falso',
         COBRANCA_PROVEDOR: 'falso',

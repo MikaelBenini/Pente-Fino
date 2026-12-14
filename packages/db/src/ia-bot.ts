@@ -726,6 +726,7 @@ export async function gravarRespostaDaIa(
           canal,
           direcao: 'saida',
           texto,
+          deIa: true,
           status: 'pendente',
         },
         select: { id: true },

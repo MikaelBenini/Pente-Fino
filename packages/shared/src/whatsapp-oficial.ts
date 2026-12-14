@@ -24,6 +24,9 @@ export function cabeTextoLivre(ultimaDoCliente: Date | null, agora: Date): boole
  * bastam. Planilhas da Meta conferidas em 14/12/2026 (vigentes desde 01/10/2026 e em 01/01/2027).
  */
 export const TARIFA_META_BR = { conversa: 350, aviso: 350, marketing: 3217 } as const;
+/** Como a mensagem entra na conta da Meta (`mensagem.tarifa`). */
+export const TARIFAS_META = ['resposta', 'aviso', 'marketing'] as const;
+export type TarifaMeta = (typeof TARIFAS_META)[number];
 /** Respostas dentro das 24 horas que a Meta não cobra, por número e por mês. */
 export const RESPOSTAS_GRATIS_MES = 1000;
 

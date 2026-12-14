@@ -76,6 +76,22 @@ const esquema = z
     WHATSAPP_WEBHOOK_SEGREDO: z.string().min(16),
     /** Endereço da API visto pela Evolution. Padrão: API_URL/webhooks/whatsapp. */
     WHATSAPP_WEBHOOK_URL: z.url().optional(),
+    /** API oficial do WhatsApp (ADR 0038): meta = de verdade; falso = testes. */
+    WHATSAPP_OFICIAL_PROVEDOR: z.enum(['meta', 'falso']).default('meta'),
+    /** Id, chave secreta e configuração do login do aplicativo na Meta. Sem os três, não aparece. */
+    WHATSAPP_APP_ID: z.string().trim().default(''),
+    WHATSAPP_APP_SECRET: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(16).optional(),
+    ),
+    WHATSAPP_LOGIN_CONFIG_ID: z.string().trim().default(''),
+    /** Token de verificação cadastrado na Meta com a URL /webhooks/whatsapp-oficial. */
+    WHATSAPP_OFICIAL_WEBHOOK_TOKEN: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(16).optional(),
+    ),
+    /** Quem vê a opção: e-mails separados por vírgula (piloto) ou * para todos. */
+    WHATSAPP_OFICIAL_LIBERADO: z.string().trim().default(''),
     /** google = Agenda Google de verdade; falso = testes. Sem as chaves, a opção não aparece. */
     GOOGLE_AGENDA_PROVEDOR: z.enum(['google', 'falso']).default('google'),
     GOOGLE_AGENDA_CLIENT_ID: z.string().trim().default(''),
@@ -202,6 +218,15 @@ export interface Configuracao {
     webhookSegredo: string;
     webhookUrl: string;
   };
+  whatsappOficial: {
+    provedor: 'meta' | 'falso';
+    appId: string;
+    appSecret: string | undefined;
+    loginConfigId: string;
+    webhookToken: string | undefined;
+    /** E-mails em minúsculas, ou ['*']. */
+    liberado: string[];
+  };
   cobranca: {
     provedor: 'asaas' | 'falso';
     asaasUrl: string;
@@ -285,6 +310,17 @@ export function carregarConfiguracao(env: NodeJS.ProcessEnv = process.env): Conf
       evolutionChave: e.EVOLUTION_API_KEY,
       webhookSegredo: e.WHATSAPP_WEBHOOK_SEGREDO,
       webhookUrl: e.WHATSAPP_WEBHOOK_URL ?? `${e.API_URL.replace(/\/$/, '')}/webhooks/whatsapp`,
+    },
+    whatsappOficial: {
+      provedor: e.WHATSAPP_OFICIAL_PROVEDOR,
+      appId: e.WHATSAPP_APP_ID,
+      appSecret: e.WHATSAPP_APP_SECRET,
+      loginConfigId: e.WHATSAPP_LOGIN_CONFIG_ID,
+      webhookToken: e.WHATSAPP_OFICIAL_WEBHOOK_TOKEN,
+      liberado: e.WHATSAPP_OFICIAL_LIBERADO.toLowerCase()
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
     },
     cobranca: {
       provedor: e.COBRANCA_PROVEDOR,

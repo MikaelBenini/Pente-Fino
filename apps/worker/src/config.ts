@@ -37,6 +37,8 @@ const esquema = z.object({
   GOOGLE_AGENDA_CLIENT_ID: z.string().trim().default(''),
   GOOGLE_AGENDA_CLIENT_SECRET: z.string().trim().default(''),
   WHATSAPP_PROVEDOR: z.enum(['evolution', 'falso']).default('evolution'),
+  /** API oficial do WhatsApp (ADR 0038): o acesso de cada unidade fica cifrado no banco. */
+  WHATSAPP_OFICIAL_PROVEDOR: z.enum(['meta', 'falso']).default('meta'),
   EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
   EVOLUTION_API_KEY: z.string().default(''),
   /**

@@ -274,7 +274,49 @@ export interface ConexaoBot {
    * 05/12/2026): o painel mostra que o número não está enviando, mesmo dizendo "conectado".
    */
   ultimaFalha?: { em: string; motivo: string } | null;
+  /** qr = QR Code (Evolution); oficial = API da Meta (ADR 0038). */
+  tipo: TipoConexaoWhatsapp;
+  /** Só na API oficial. */
+  oficial?: ConexaoOficial | null;
+  /** O que a janela da Meta precisa; nulo = a API oficial não está liberada para esta pessoa. */
+  oficialDisponivel?: JanelaDaMeta | null;
 }
+
+export type TipoConexaoWhatsapp = 'qr' | 'oficial';
+
+export interface ConexaoOficial {
+  modelos: {
+    tipo: TipoModelo;
+    nome: string;
+    texto: string;
+    marketing: boolean;
+    situacao: SituacaoModelo | 'nao_enviado';
+  }[];
+  /** O que o dono precisa resolver na Meta. */
+  problema: string | null;
+  /** Estimativa deste mês; a conta de verdade está na Meta. */
+  gasto: { respostas: number; avisos: number; marketing: number; centavos: number };
+  ultimoWebhookEm: string | null;
+}
+
+export interface JanelaDaMeta {
+  appId: string;
+  configId: string;
+  versao: string;
+  /** Meta de mentira: o botão conecta sem abrir a janela. */
+  teste: boolean;
+}
+
+/** O que a janela da Meta devolve. O número vem só em algumas versões dela. */
+export const conectarOficialSchema = z.object({
+  codigo: z.string().trim().min(1).max(2000),
+  wabaId: z.string().regex(/^\d{5,30}$/, { error: 'A Meta não informou a conta do WhatsApp.' }),
+  telefoneId: z
+    .string()
+    .regex(/^\d{5,30}$/)
+    .optional(),
+});
+export type ConectarOficialEntrada = z.infer<typeof conectarOficialSchema>;
 
 /** Retomar as automáticas pausadas pela proteção (o dono resolveu a causa). */
 export const retomarAutomaticasSchema = z.object({
@@ -332,6 +374,8 @@ export interface ConversaResumo {
    * (desligado também quando o plano não tem o bot). Null no WhatsApp.
    */
   instagram: { podeResponder: boolean; motivo: string | null; botModo: ModoBotInstagram } | null;
+  /** API oficial (ADR 0038): por que a equipe não pode escrever agora (passou das 24 horas). */
+  foraDaJanela?: string | null;
   /**
    * O bot desta unidade só responde a quem tem esta etiqueta, e este contato não tem (ADR 0028).
    * Nulo = o bot responde. Sem `clienteId`, a mensagem dele não foi guardada.
