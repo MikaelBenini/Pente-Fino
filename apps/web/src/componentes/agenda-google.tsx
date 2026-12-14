@@ -12,11 +12,21 @@ import { Aviso } from './aviso';
 
 export const CHAVE_AGENDA_GOOGLE = ['me', 'agenda-google'] as const;
 
+const consultaGoogle = {
+  queryKey: CHAVE_AGENDA_GOOGLE,
+  queryFn: () => api<EstadoAgendaGoogle>('me/agenda-google'),
+  retry: false,
+} as const;
+
+/** Falso só quando já se sabe que a pessoa não tem a opção (sem as chaves ou sem atender). */
+export function useTemAgendaGoogle(): boolean {
+  const e = useQuery(consultaGoogle);
+  return e.isPending || !!(e.data && (e.data.disponivel || e.data.conectada));
+}
+
 export function AgendaGoogle() {
   const estado = useQuery({
-    queryKey: CHAVE_AGENDA_GOOGLE,
-    queryFn: () => api<EstadoAgendaGoogle>('me/agenda-google'),
-    retry: false,
+    ...consultaGoogle,
     // Acabou de conectar: mostra a primeira sincronização quando ela terminar.
     refetchInterval: (q) => {
       const c = q.state.data?.conectada;
@@ -52,12 +62,9 @@ export function AgendaGoogle() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-google">
-      <h2
-        id="titulo-google"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
+      <h3 id="titulo-google" className="text-lg font-semibold">
         Agenda Google
-      </h2>
+      </h3>
       <div className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         {c?.status === 'conectado' ? (

@@ -27,7 +27,7 @@ test('passkey: cria no Perfil, entra sem senha e apaga', async ({ page, context 
   await page.waitForURL(/inicio|agenda|hoje|comandas/);
 
   const listou = page.waitForResponse((r) => r.url().endsWith('/api/me/passkeys'));
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=seguranca');
   await listou;
   const secao = page.getByRole('region', { name: 'Entrar sem senha' });
   await expect(secao.getByRole('button', { name: 'Criar passkey neste aparelho' })).toBeVisible();
@@ -51,7 +51,7 @@ test('passkey: cria no Perfil, entra sem senha e apaga', async ({ page, context 
   ]);
   await page.waitForURL(noApp);
 
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=seguranca');
   await expect(secao.getByText(/usada em/).first()).toBeVisible();
   await secao.getByRole('button', { name: 'Apagar' }).first().click();
   await page

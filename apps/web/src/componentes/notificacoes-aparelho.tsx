@@ -1,9 +1,9 @@
 'use client';
 
 import type { EstadoPush } from '@pente-fino/shared';
-import { Botao } from '@pente-fino/ui';
+import { Botao, cn } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Bell } from 'lucide-react';
+import { Bell, BellOff, BellRing } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { inscreverAparelho, motivoDoErroPush, pushSuportado } from '@/lib/push';
@@ -225,14 +225,39 @@ export function NotificacoesAparelho() {
     </li>
   );
 
+  // Revisão de 14/12/2026: a resposta que a pessoa procura vem primeiro.
+  const situacao = !suportado()
+    ? 'Este navegador não recebe'
+    : permissao === 'denied'
+      ? 'Bloqueado no navegador'
+      : inscrito === null
+        ? null
+        : inscrito
+          ? 'Ativo neste aparelho'
+          : 'Desligado neste aparelho';
+
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-notificacoes">
-      <h2
-        id="titulo-notificacoes"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
-        Notificações neste aparelho
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 id="titulo-notificacoes" className="text-lg font-semibold">
+          Notificações neste aparelho
+        </h3>
+        {situacao && (
+          <p
+            className={cn(
+              'inline-flex min-h-8 items-center gap-2 rounded-full border px-3 text-sm font-semibold',
+              inscrito ? 'border-acao text-acao-texto' : 'border-borda-forte text-tinta-suave',
+            )}
+          >
+            {inscrito ? (
+              <BellRing aria-hidden className="size-4" />
+            ) : (
+              <BellOff aria-hidden className="size-4" />
+            )}
+            {situacao}
+          </p>
+        )}
+      </div>
       <div className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         <p className="text-tinta-suave">

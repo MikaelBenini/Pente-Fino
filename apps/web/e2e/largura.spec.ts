@@ -9,6 +9,7 @@ const ROTAS = [
     '/configuracoes',
     '/ajuda',
     '/perfil',
+    ...['notificacoes', 'integracoes', 'seguranca'].map((a) => `/perfil?aba=${a}`),
     '/avisos',
   ]),
 ];

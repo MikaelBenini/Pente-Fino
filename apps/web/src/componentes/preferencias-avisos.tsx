@@ -52,12 +52,9 @@ export function PreferenciasDeAvisos() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-pref-avisos">
-      <h2
-        id="titulo-pref-avisos"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
+      <h3 id="titulo-pref-avisos" className="text-lg font-semibold">
         Avisos
-      </h2>
+      </h3>
       <div className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-4">
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         <p className="text-tinta-suave">

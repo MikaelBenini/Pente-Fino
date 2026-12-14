@@ -63,12 +63,9 @@ export function InstalarApp() {
   if (!modo && !resultado) return null;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-instalar">
-      <h2
-        id="titulo-instalar"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
+      <h3 id="titulo-instalar" className="text-lg font-semibold">
         App na tela do celular
-      </h2>
+      </h3>
       <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
         {modo === 'instalado' ? (
           <p className="text-tinta-suave">O Pente Fino já está instalado neste aparelho.</p>

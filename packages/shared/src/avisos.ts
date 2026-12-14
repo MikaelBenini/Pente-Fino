@@ -436,12 +436,12 @@ export function emailResumoDoDia(d: {
       '',
       `Ver no painel: ${d.link}`,
       '',
-      'Para parar de receber, desligue em Perfil → Avisos.',
+      'Para parar de receber, desligue em Perfil → Notificações.',
     ].join('\n'),
   };
 }
 
-// ─── Preferências (Perfil → Avisos) ───────────────────────────────────────
+// ─── Preferências (Perfil → Notificações) ───────────────────────────────────────
 
 export const preferenciasAvisosSchema = z.object({
   /** Tipo → vai para o celular? Sem a chave, vai (padrão ligado). */

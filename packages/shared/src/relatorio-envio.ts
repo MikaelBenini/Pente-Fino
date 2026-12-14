@@ -53,7 +53,7 @@ export function textoRelatorioMensal(d: {
     `Entrou ${formatarMoeda(d.faturamento)}${d.lucro === null ? '' : ` e ${d.lucro >= 0 ? `sobrou ${formatarMoeda(d.lucro)}` : `faltou ${formatarMoeda(-d.lucro)}`}`}.`,
     ...(d.frases.length ? ['', ...d.frases.map((f) => `• ${f}`)] : []),
     '',
-    'O relatório completo vai no PDF abaixo. Para parar de receber: Perfil → Avisos.',
+    'O relatório completo vai no PDF abaixo. Para parar de receber: Perfil → Notificações.',
   ].join('\n');
 }
 
