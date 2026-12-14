@@ -129,7 +129,7 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
   {
     id: 'link-agendamento',
     titulo: 'Link de agendamento',
-    onde: 'Configurações › Link e agendamento',
+    onde: 'Configurações › Link de agendamento',
     rota: '/configuracoes?aba=link',
     tela: 'configuracoes',
     palavras: ['link', 'agendar online', 'aparecer no google', 'endereco do link', 'agendamento'],
@@ -137,8 +137,8 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
   {
     id: 'regras-agendamento',
     titulo: 'Regras: antecedência, prazo para cancelar e lembretes',
-    onde: 'Configurações › Link e agendamento',
-    rota: '/configuracoes?aba=link',
+    onde: 'Configurações › Regras de horários',
+    rota: '/configuracoes?aba=regras',
     tela: 'configuracoes',
     palavras: [
       'antecedencia',
@@ -151,6 +151,7 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
       'atraso',
       'intervalo',
       'marcar pelo whatsapp',
+      'perguntas antes de marcar',
     ],
   },
   {

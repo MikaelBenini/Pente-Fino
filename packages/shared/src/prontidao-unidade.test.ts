@@ -21,7 +21,7 @@ describe('o que a unidade precisa para atender (relatório de produção, 30/11/
     expect(r.faltam).toBe(2);
     expect(r.passos.filter((p) => !p.feito).map((p) => [p.texto, p.rota])).toEqual([
       ['Serviços com preço', '/servicos'],
-      ['Link de agendamento ligado', '/configuracoes?aba=agendamento'],
+      ['Link de agendamento ligado', '/configuracoes?aba=link'],
     ]);
   });
 });

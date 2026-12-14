@@ -186,7 +186,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'O cliente escolhe serviço, [[profissional]] e horário. O horário entra na agenda com a comanda pronta.',
       'Se não fizer questão de alguém, o cliente escolhe "Sem preferência": vê os horários de todos que fazem o serviço naquela unidade e fica com quem estiver livre, de preferência quem tem menos horários no dia.',
       'Você atende sozinho? O link e o bot não perguntam com quem: vão direto aos horários. Entrou mais alguém na equipe, a pergunta aparece sozinha.',
-      'Em Configurações → Link e agendamento, ajuste antecedência mínima, até quantos dias à frente e os intervalos.',
+      'Em Configurações → Regras de horários, ajuste antecedência mínima, até quantos dias à frente e os intervalos.',
       'No celular, o cliente pode deixar a página na tela como um app, com o nome e a logo [[da estabelecimento]]: o convite aparece no fim da página. Ela mostra os horários marcados por aquele aparelho.',
     ],
   },
@@ -198,7 +198,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
     papeis: GESTAO,
     rota: '/configuracoes?aba=link',
     passos: [
-      'Em Configurações → Link e regras, ligue o link da unidade e copie.',
+      'Em Configurações → Link de agendamento, ligue o link da unidade e copie.',
       'Entre no Google com a conta que administra o seu Perfil da Empresa e pesquise o nome do negócio. Aparece o painel de edição do perfil (no celular, também pelo aplicativo Google Maps, na foto da conta → Seus perfis da empresa).',
       'Toque em "Editar perfil" → "Contato" e procure o campo de links de agendamento. Em alguns ramos ele aparece como "Agendamentos" ou "Reservas" no próprio painel.',
       'Cole o link, escolha como link preferido se o Google perguntar, e salve. O perfil precisa estar verificado, e o Google revisa o link: pode levar alguns dias para aparecer.',

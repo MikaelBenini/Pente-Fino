@@ -30,7 +30,7 @@ const PASSOS: readonly { item: ItemProntidao; texto: string; rota: string }[] = 
   { item: 'servicosComPreco', texto: 'Serviços com preço', rota: '/servicos' },
   { item: 'profissional', texto: 'Pelo menos um profissional', rota: '/equipe' },
   { item: 'horario', texto: 'Horário de funcionamento', rota: '/configuracoes?aba=unidades' },
-  { item: 'link', texto: 'Link de agendamento ligado', rota: '/configuracoes?aba=agendamento' },
+  { item: 'link', texto: 'Link de agendamento ligado', rota: '/configuracoes?aba=link' },
   { item: 'whatsapp', texto: 'WhatsApp conectado', rota: '/bot?aba=conexao' },
 ];
 

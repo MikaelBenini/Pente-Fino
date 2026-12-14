@@ -13,7 +13,6 @@ import {
   mapaPodeErrar,
   NOME_PRODUTO,
   produtoDaConta,
-  NOME_PLANO,
   nomeDoPlano,
   NOMES_DIAS,
   NOMES_DIAS_CURTOS,
@@ -66,7 +65,8 @@ export function TelaConfiguracoes() {
   const v = useVocabulario();
   const router = useRouter();
   // Avisos do painel e a busca abrem direto na seção (?aba=assinatura, ?aba=link, ?aba=unidades...).
-  // "agendamento" (as regras) agora fica junto do link, numa seção só (pedido do dono em 20/11/2026).
+  // "agendamento" é o endereço antigo das regras. Link, página e regras voltaram a ser três seções,
+  // agora no mesmo setor do menu (pedido do dono em 14/12/2026).
   const abaDoLink = useSearchParams().get('aba');
   const ehDono = papeis.includes('dono');
   // O Instagram ganhou aba própria no menu (ADR 0026): links antigos vão para lá.
@@ -74,7 +74,7 @@ export function TelaConfiguracoes() {
     if (abaDoLink === 'instagram') router.replace('/instagram?aba=conta');
   }, [abaDoLink, router]);
   const [aba, setAba] = useState(() => {
-    const pedida = abaDoLink === 'agendamento' ? 'link' : abaDoLink;
+    const pedida = abaDoLink === 'agendamento' ? 'regras' : abaDoLink;
     if (pedida && ABAS_DO_DONO.includes(pedida)) return ehDono ? pedida : 'barbearia';
     return pedida && ABAS_DE_TODOS.includes(pedida) ? pedida : 'barbearia';
   });
@@ -108,9 +108,21 @@ export function TelaConfiguracoes() {
       secoes: [
         {
           id: 'link',
-          rotulo: 'Link e regras',
-          descricao: 'O link para o cliente marcar sozinho, como a página aparece e as regras.',
-          conteudo: <LinkEAgendamento />,
+          rotulo: 'Link de agendamento',
+          descricao: 'O endereço de cada unidade para o cliente marcar sozinho.',
+          conteudo: <LinkAgendamento />,
+        },
+        {
+          id: 'pagina-publica',
+          rotulo: 'Página pública',
+          descricao: 'Como a página de agendamento aparece para o cliente.',
+          conteudo: <PaginaPublica />,
+        },
+        {
+          id: 'regras',
+          rotulo: 'Regras de horários',
+          descricao: 'Antecedência, prazo para cancelar, lembretes e perguntas antes de marcar.',
+          conteudo: <RegrasEPerguntas />,
         },
       ],
     },
@@ -167,62 +179,39 @@ const AparenciaDoAgendamento = dynamic(() =>
   import('./minha-pagina').then((m) => m.AparenciaDoAgendamento),
 );
 
-const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario', 'link'];
+const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario', 'link', 'pagina-publica', 'regras'];
 const ABAS_DO_DONO = ['importar', 'exportar', 'assinatura', 'indique', 'suporte'];
 
-/**
- * Tudo do agendamento pelo cliente num lugar só (pedido do dono em 20/11/2026: o link ficava
- * "desfalcado" numa aba, as regras em outra e a aparência da página na Minha página): o link de
- * cada unidade, como a página aparece e as regras.
- */
-function LinkEAgendamento() {
+/** Como a página de agendamento aparece: o editor fica na Minha página ou, sem o site, aqui. */
+function PaginaPublica() {
   const { menu } = useApp();
+  if (!menu.some((i) => i.id === 'pagina')) return <AparenciaDoAgendamento />;
+  return (
+    <div className="flex max-w-3xl flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
+      <p className="text-tinta-suave">
+        Você muda a aparência na Minha página, junto com o seu site: cor, logotipo, capa, mensagem
+        de boas-vindas e a prévia que aparece quando o link é enviado no WhatsApp e nas redes.
+      </p>
+      <Link
+        href="/pagina?secao=agendamento"
+        className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-modulo-texto underline-offset-4 hover:underline"
+      >
+        Personalizar a página de agendamento
+      </Link>
+    </div>
+  );
+}
+
+/** As regras da unidade e as perguntas: valem para o link e para o bot. */
+function RegrasEPerguntas() {
   return (
     <div className="flex flex-col gap-10">
-      <section aria-labelledby="titulo-link" className="flex flex-col gap-3">
-        <h2 id="titulo-link" className="text-xl font-semibold">
-          Link de agendamento
-        </h2>
-        <LinkAgendamento />
-      </section>
-      {menu.some((i) => i.id === 'pagina') ? (
-        <section
-          aria-labelledby="titulo-aparencia"
-          className="flex max-w-3xl flex-col gap-2 rounded-lg border border-borda bg-superficie p-4"
-        >
-          <h2 id="titulo-aparencia" className="text-lg font-semibold">
-            Como a página aparece
-          </h2>
-          <p className="text-tinta-suave">
-            Cor, logotipo, capa e mensagem de boas-vindas da página de agendamento, e a prévia que
-            aparece quando o link é enviado no WhatsApp e nas redes.
-          </p>
-          <Link
-            href="/pagina?secao=agendamento"
-            className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-modulo-texto underline-offset-4 hover:underline"
-          >
-            Personalizar a página de agendamento
-          </Link>
-        </section>
-      ) : (
-        <section aria-labelledby="titulo-aparencia" className="flex flex-col gap-3">
-          <h2 id="titulo-aparencia" className="text-xl font-semibold">
-            Como a página aparece
-          </h2>
-          <AparenciaDoAgendamento />
-        </section>
-      )}
+      <RegrasDeAgendamento />
       <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-3">
-        <h2 id="titulo-perguntas" className="text-xl font-semibold">
+        <h3 id="titulo-perguntas" className="text-xl font-semibold">
           Perguntas antes de marcar
-        </h2>
+        </h3>
         <PerguntasAntesDeMarcar />
-      </section>
-      <section aria-labelledby="titulo-regras" className="flex flex-col gap-3">
-        <h2 id="titulo-regras" className="text-xl font-semibold">
-          Regras do agendamento
-        </h2>
-        <RegrasDeAgendamento />
       </section>
     </div>
   );
