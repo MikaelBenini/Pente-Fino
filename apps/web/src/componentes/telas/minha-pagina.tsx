@@ -43,6 +43,7 @@ import {
   editarBloco,
   formatarDataHora,
   moverBloco,
+  podeNaUnidade,
   removerBloco,
   siteBarbeariaSchema,
   type BlocoSite,
@@ -64,7 +65,7 @@ import { useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { renovarSite } from '@/app/(app)/pagina/acoes';
 import { api, ErroApi } from '@/lib/api';
-import { useConta } from '@/lib/consultas';
+import { useConta, useUnidadesDetalhe } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado } from '../pagina';
@@ -1841,10 +1842,12 @@ function PreviaDoLinkEditor({
   v,
   slug,
   onMudar,
+  semSite,
 }: {
   v: VisualAgendamento;
   slug: string | null;
   onMudar: (m: Partial<VisualAgendamento>) => void;
+  semSite: boolean;
 }) {
   const vocab = useVocabulario();
   const nomeConta = useConta().data?.nome ?? 'Seu negócio';
@@ -1860,9 +1863,9 @@ function PreviaDoLinkEditor({
     <fieldset className="flex flex-col gap-3 rounded-md border border-borda p-3">
       <legend className="px-1 text-sm font-medium">Prévia do link nas redes</legend>
       <p className="text-sm text-tinta-suave">
-        Como o link aparece quando é enviado no WhatsApp, no Instagram e no Facebook. Vale para o
-        link de agendamento e para o site. Os aplicativos guardam a prévia por alguns dias: depois
-        de mudar, um link enviado antes pode demorar para atualizar.
+        Como o link aparece quando é enviado no WhatsApp, no Instagram e no Facebook.
+        {!semSite && ' Vale para o link de agendamento e para o site.'} Os aplicativos guardam a
+        prévia por alguns dias: depois de mudar, um link enviado antes pode demorar para atualizar.
       </p>
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-3">
@@ -1942,7 +1945,51 @@ function PreviaDoLinkEditor({
   );
 }
 
-function VisualDoAgendamento({ unidadeId, slug }: { unidadeId: string; slug: string | null }) {
+/**
+ * Quem tem o link de agendamento mas não o site (Bot de WhatsApp com a Agenda) cuida da aparência
+ * em Configurações → Link e regras, onde fica o link: "Minha página" não faz parte da licença.
+ */
+export function AparenciaDoAgendamento() {
+  const { unidadeAtiva, usuario } = useApp();
+  const consulta = useUnidadesDetalhe();
+  const [pedida, setPedida] = useState(unidadeAtiva);
+  return (
+    <Estado consulta={consulta}>
+      {() => {
+        const minhas = consulta.data!.filter(
+          (u) => u.ativa && podeNaUnidade(usuario.papeis, u.id, ['dono', 'gestor']),
+        );
+        const u = minhas.find((x) => x.id === pedida) ?? minhas[0];
+        if (!u) return <p className="text-tinta-suave">Nenhuma unidade para personalizar.</p>;
+        return (
+          <div className="flex max-w-3xl flex-col gap-4">
+            {minhas.length > 1 && (
+              <Selecao
+                id="aparencia-unidade"
+                rotulo="Unidade"
+                value={u.id}
+                onChange={(e) => setPedida(e.target.value)}
+                opcoes={minhas.map((x) => ({ valor: x.id, rotulo: x.nome }))}
+                className="max-w-xs"
+              />
+            )}
+            <VisualDoAgendamento key={u.id} unidadeId={u.id} slug={u.slug} semSite />
+          </div>
+        );
+      }}
+    </Estado>
+  );
+}
+
+function VisualDoAgendamento({
+  unidadeId,
+  slug,
+  semSite = false,
+}: {
+  unidadeId: string;
+  slug: string | null;
+  semSite?: boolean;
+}) {
   const consulta = useQuery({
     queryKey: ['unidades', unidadeId, 'agendamento-visual'],
     queryFn: () => api<VisualAgendamento>(`unidades/${unidadeId}/agendamento-visual`),
@@ -1954,7 +2001,14 @@ function VisualDoAgendamento({ unidadeId, slug }: { unidadeId: string; slug: str
     >
       <h2 className="font-semibold">Página de agendamento</h2>
       <Estado consulta={consulta}>
-        {() => <FormVisual unidadeId={unidadeId} slug={slug} inicial={consulta.data!} />}
+        {() => (
+          <FormVisual
+            unidadeId={unidadeId}
+            slug={slug}
+            inicial={consulta.data!}
+            semSite={semSite}
+          />
+        )}
       </Estado>
     </section>
   );
@@ -1964,10 +2018,12 @@ function FormVisual({
   unidadeId,
   slug,
   inicial,
+  semSite,
 }: {
   unidadeId: string;
   slug: string | null;
   inicial: VisualAgendamento;
+  semSite: boolean;
 }) {
   const cliente = useQueryClient();
   const [v, setV] = useState(inicial);
@@ -1998,7 +2054,8 @@ function FormVisual({
     <div className="flex flex-col gap-4">
       <p className="text-sm text-tinta-suave">
         A página onde o cliente marca o horário pode ter a cara do seu negócio: o estilo, a cor, o
-        logotipo, a foto de capa e um recado. Vale assim que salvar; não depende de publicar o site.
+        logotipo, a foto de capa e um recado. Vale assim que salvar
+        {semSite ? '.' : '; não depende de publicar o site.'}
       </p>
       <Marcar
         id="visual-ativo"
@@ -2038,18 +2095,20 @@ function FormVisual({
                         </>
                       ) : (
                         <span className="grid w-full place-items-center bg-superficie-2 text-xs font-semibold text-tinta-suave">
-                          site
+                          {semSite ? 'padrão' : 'site'}
                         </span>
                       )}
                     </span>
                     <span className="flex flex-col">
                       <span className="font-semibold">
-                        {t ? ROTULO_TEMA[t].nome : 'Igual ao site'}
+                        {t ? ROTULO_TEMA[t].nome : semSite ? 'Padrão' : 'Igual ao site'}
                       </span>
                       <span className="text-sm text-tinta-suave">
                         {t
                           ? ROTULO_TEMA[t].descricao
-                          : 'O mesmo tema, a mesma fonte e os mesmos botões do site publicado.'}
+                          : semSite
+                            ? 'O visual de sempre, com a cor que você escolher.'
+                            : 'O mesmo tema, a mesma fonte e os mesmos botões do site publicado.'}
                       </span>
                     </span>
                   </label>
@@ -2125,12 +2184,14 @@ function FormVisual({
             maxLength={300}
             onChange={(e) => mudar({ texto: e.target.value })}
           />
-          <Marcar
-            id="visual-link-site"
-            rotulo="Mostrar o link “Ver o site” (quando o site estiver publicado)"
-            marcado={v.linkSite}
-            onMudar={(linkSite) => mudar({ linkSite })}
-          />
+          {!semSite && (
+            <Marcar
+              id="visual-link-site"
+              rotulo="Mostrar o link “Ver o site” (quando o site estiver publicado)"
+              marcado={v.linkSite}
+              onMudar={(linkSite) => mudar({ linkSite })}
+            />
+          )}
           <Marcar
             id="visual-marca"
             rotulo="Mostrar “Agendamento pelo Pente Fino” no fim da página"
@@ -2147,7 +2208,7 @@ function FormVisual({
         dica="Aparece na página de agendamento (com o visual ligado) e na prévia do link."
         onMudar={(f) => mudar({ logo: f?.id })}
       />
-      <PreviaDoLinkEditor v={v} slug={slug} onMudar={mudar} />
+      <PreviaDoLinkEditor v={v} slug={slug} onMudar={mudar} semSite={semSite} />
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       <div className="flex flex-wrap items-center gap-2">
         <Botao onClick={salvar} carregando={estado === 'salvando'} disabled={estado === 'salvo'}>

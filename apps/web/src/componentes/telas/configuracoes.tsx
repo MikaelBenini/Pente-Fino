@@ -39,6 +39,7 @@ import { useEffect, useState } from 'react';
 import { AcessoSuporte } from './acesso-suporte';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ProntaParaAtender } from '../pronta-para-atender';
 import { z } from 'zod';
@@ -161,6 +162,11 @@ export function TelaConfiguracoes() {
   );
 }
 
+// O editor da página é grande: só baixa para quem usa.
+const AparenciaDoAgendamento = dynamic(() =>
+  import('./minha-pagina').then((m) => m.AparenciaDoAgendamento),
+);
+
 const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario', 'link'];
 const ABAS_DO_DONO = ['importar', 'exportar', 'assinatura', 'indique', 'suporte'];
 
@@ -170,6 +176,7 @@ const ABAS_DO_DONO = ['importar', 'exportar', 'assinatura', 'indique', 'suporte'
  * cada unidade, como a página aparece e as regras.
  */
 function LinkEAgendamento() {
+  const { menu } = useApp();
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="titulo-link" className="flex flex-col gap-3">
@@ -178,24 +185,33 @@ function LinkEAgendamento() {
         </h2>
         <LinkAgendamento />
       </section>
-      <section
-        aria-labelledby="titulo-aparencia"
-        className="flex max-w-3xl flex-col gap-2 rounded-lg border border-borda bg-superficie p-4"
-      >
-        <h2 id="titulo-aparencia" className="text-lg font-semibold">
-          Como a página aparece
-        </h2>
-        <p className="text-tinta-suave">
-          Cor, logotipo, capa e mensagem de boas-vindas da página de agendamento, e a prévia que
-          aparece quando o link é enviado no WhatsApp e nas redes.
-        </p>
-        <Link
-          href="/pagina?secao=agendamento"
-          className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-modulo-texto underline-offset-4 hover:underline"
+      {menu.some((i) => i.id === 'pagina') ? (
+        <section
+          aria-labelledby="titulo-aparencia"
+          className="flex max-w-3xl flex-col gap-2 rounded-lg border border-borda bg-superficie p-4"
         >
-          Personalizar a página de agendamento
-        </Link>
-      </section>
+          <h2 id="titulo-aparencia" className="text-lg font-semibold">
+            Como a página aparece
+          </h2>
+          <p className="text-tinta-suave">
+            Cor, logotipo, capa e mensagem de boas-vindas da página de agendamento, e a prévia que
+            aparece quando o link é enviado no WhatsApp e nas redes.
+          </p>
+          <Link
+            href="/pagina?secao=agendamento"
+            className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-modulo-texto underline-offset-4 hover:underline"
+          >
+            Personalizar a página de agendamento
+          </Link>
+        </section>
+      ) : (
+        <section aria-labelledby="titulo-aparencia" className="flex flex-col gap-3">
+          <h2 id="titulo-aparencia" className="text-xl font-semibold">
+            Como a página aparece
+          </h2>
+          <AparenciaDoAgendamento />
+        </section>
+      )}
       <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-3">
         <h2 id="titulo-perguntas" className="text-xl font-semibold">
           Perguntas antes de marcar
