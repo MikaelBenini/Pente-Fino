@@ -1,8 +1,16 @@
 # 0034 · Uma fatura para quem tem dois negócios
 
-- **Status:** Proposta (a ideia foi aprovada pelo dono em 14/12/2026; o jeito abaixo espera o "ok")
+- **Status:** Recusada pelo dono em 14/12/2026: cada negócio continua com a própria cobrança
 - **Data:** 2026-12-14
 - **Completa:** ADR 0012 (Asaas) e ADR 0015 (duas contas, um login)
+
+## Decisão
+
+As cobranças ficam **separadas**. Com uma fatura só, quem deixasse de pagar ou quisesse largar um dos
+negócios perderia o acesso aos dois. Fica aberto, se fizer falta, um resumo só para ver: os negócios
+da pessoa, o plano, o próximo vencimento e a situação de cada um, cada qual com o seu pagamento.
+
+O resto desta página é a proposta recusada, guardada para quem pensar nisso de novo.
 
 ## Contexto
 

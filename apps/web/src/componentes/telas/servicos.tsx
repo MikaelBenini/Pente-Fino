@@ -25,6 +25,7 @@ import {
   Dialogo,
   EstadoVazio,
   Marcador,
+  ModalConfirmacao,
   Selecao,
   TabelaEditavel,
   type LinhaEditavel,
@@ -398,6 +399,12 @@ function FormularioServico({
           retornoTexto: '',
         },
   });
+  const [excluindo, setExcluindo] = useState(false);
+  const [erroExcluir, setErroExcluir] = useState<string | null>(null);
+  const excluir = useAcao(
+    () => api(`servicos/${atual!.id}`, { metodo: 'DELETE' }),
+    [chaves.servicos],
+  );
   const ehExtra = useWatch({ control, name: 'ehExtra' });
   const precoLivre = useWatch({ control, name: 'precoLivre' });
 
@@ -451,6 +458,7 @@ function FormularioServico({
       titulo={novo ? 'Novo serviço' : `Editar ${atual?.nome ?? ''}`}
       onFechar={() => {
         setUnidadesEscolhidas(null);
+        setErroExcluir(null);
         onFechar();
       }}
     >
@@ -604,7 +612,38 @@ function FormularioServico({
             {novo ? 'Cadastrar serviço' : 'Salvar'}
           </Botao>
         </div>
+        {atual && (
+          <div className="flex flex-col items-start gap-2 border-t border-borda pt-4">
+            <p className="text-sm text-tinta-suave">
+              Só por um tempo? Desmarque &quot;Ativo&quot; e salve: dá para ligar de novo depois.
+            </p>
+            <Botao variante="perigo" onClick={() => setExcluindo(true)}>
+              Excluir serviço…
+            </Botao>
+            {erroExcluir && <Aviso tom="erro">{erroExcluir}</Aviso>}
+          </div>
+        )}
       </form>
+      <ModalConfirmacao
+        aberto={excluindo}
+        titulo={`Excluir ${atual?.nome ?? ''}?`}
+        descricao="O serviço sai da lista, da agenda, do bot e do site, e não volta. Os horários já marcados, o histórico dos clientes e os relatórios continuam como estão."
+        textoConfirmar="Excluir serviço"
+        tom="perigo"
+        carregando={excluir.isPending}
+        onCancelar={() => setExcluindo(false)}
+        onConfirmar={async () => {
+          setErroExcluir(null);
+          try {
+            await excluir.mutateAsync(undefined);
+            setExcluindo(false);
+            onFechar();
+          } catch (e) {
+            setExcluindo(false);
+            setErroExcluir(e instanceof ErroApi ? e.message : 'Não foi possível excluir.');
+          }
+        }}
+      />
     </Dialogo>
   );
 }
