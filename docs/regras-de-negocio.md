@@ -500,3 +500,19 @@ equipe); a mensagem digitada pela equipe sai como sempre.
 Exemplo: número conectado ontem, 20 lembretes já saíram hoje. O 21º, criado às 12 h, ficaria para
 amanhã às 9 h (21 horas depois): é descartado. A resposta "Escolha o serviço" para quem acabou de
 escrever sai na hora.
+
+## Agenda Google
+
+Cada pessoa que atende conecta a própria conta no Perfil (ADR 0030,
+`packages/shared/src/agenda-google.ts`).
+
+- **Vai para o Google** (`eventoDoHorario`, `diferencaDaAgenda`): os horários dela dos próximos 60
+  dias, com os serviços e o primeiro nome do cliente. Nunca telefone, sobrenome, valor nem
+  observação. Cancelado e falta saem; o que já passou fica como histórico.
+- **Volta do Google** (`diferencaDosOcupados`, desligado por padrão): os períodos ocupados do
+  calendário principal viram bloqueio, relidos a cada 5 minutos. Saem só pelo Google.
+- Mudar o evento no Google não muda o horário aqui.
+
+> Exemplo: Ana Souza marca corte e barba com o Rafael às 10 h. No Google dele aparece
+> "Corte + Barba · Ana", das 10 h às 11 h. Ele marca dentista no Google das 15 h às 16 h: em até 5
+> minutos esse horário some do link e do bot.

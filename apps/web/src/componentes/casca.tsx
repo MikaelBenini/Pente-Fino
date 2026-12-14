@@ -76,7 +76,7 @@ import { ConteudoPainelAvisos } from './telas/avisos';
 import { abrirBusca, BuscaGlobal } from './busca-global';
 
 /** Telas que qualquer papel abre, mesmo fora do menu. */
-const LIVRES = ['/app', '/unidade', '/perfil', '/conhecer'];
+const LIVRES = ['/app', '/unidade', '/perfil', '/perfil/google', '/conhecer'];
 
 /** Admin F5: a equipe do Pente Fino está vendo o painel com a permissão do dono, só para ler. */
 function FaixaSuporte({ nome, ate }: { nome: string; ate: string }) {

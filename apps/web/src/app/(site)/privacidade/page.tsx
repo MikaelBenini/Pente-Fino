@@ -142,6 +142,44 @@ const SECOES: readonly SecaoLegal[] = [
     ),
   },
   {
+    id: 'agenda-google',
+    titulo: 'Agenda Google (opcional)',
+    conteudo: (
+      <>
+        <p>
+          Quem atende num negócio que usa o Pente Fino pode conectar a própria conta Google no
+          Perfil. Com a permissão dessa pessoa, criamos um calendário do Pente Fino na conta dela e
+          colocamos nele os horários marcados, com o serviço, o primeiro nome do cliente e o nome da
+          unidade. Não lemos nem mudamos os outros calendários.
+        </p>
+        <p>
+          Se a pessoa ligar a opção, lemos também os períodos ocupados do calendário principal, só o
+          início e o fim, para fechar esses horários na agenda do sistema. Nunca recebemos o título,
+          os convidados nem o conteúdo dos compromissos.
+        </p>
+        <p>
+          O acesso fica guardado cifrado e serve só para isso. Não vendemos esses dados, não os
+          usamos para anúncios nem para treinar inteligência artificial, e ninguém da nossa equipe
+          os lê, salvo com a autorização da pessoa, por segurança ou por obrigação legal. O uso das
+          informações recebidas das APIs do Google segue a{' '}
+          <a
+            href="https://developers.google.com/terms/api-services-user-data-policy"
+            className="underline"
+          >
+            Política de Dados do Usuário dos Serviços de API do Google
+          </a>
+          , inclusive os requisitos de uso limitado.
+        </p>
+        <p>
+          <strong>Como desconectar:</strong> no Perfil, em Agenda Google, toque em Desconectar. O
+          acesso e os períodos ocupados futuros são apagados daqui, e o calendário do Pente Fino sai
+          da conta Google. A pessoa também pode remover o acesso do Pente Fino na página de
+          segurança da própria conta Google.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'seguranca',
     titulo: 'Segurança',
     conteudo: (

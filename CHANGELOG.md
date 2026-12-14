@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (13/12/2026)
 
+- **Agenda Google (aparece quando a ligação com o Google for liberada no servidor):** em Perfil, quem atende conecta a própria conta e vê os horários no calendário do celular, com o serviço e o primeiro nome do cliente. Se quiser, os compromissos do Google fecham o horário na agenda do sistema.
 - **Etiquetas de cliente:** crie etiquetas (Cliente, VIP, Atacado...) em Clientes, ponha na ficha e filtre a lista por elas.
 - **O bot responde só a quem você escolher:** em Bot → Conexão, "A quem o bot responde" deixa o bot quieto com quem não tem a etiqueta, para quem usa o WhatsApp pessoal no negócio. A mensagem de quem não está em Clientes não é guardada: Conversas mostra só o nome e o número, com um botão para cadastrar e pôr a etiqueta.
 - **Todos, menos quem é pessoal:** o bot também pode responder a todos, menos a quem tem uma etiqueta. Em Conversas, "É contato pessoal" marca a pessoa, apaga a conversa do sistema, e as próximas mensagens ficam só no celular.

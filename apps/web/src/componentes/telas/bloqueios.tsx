@@ -34,6 +34,8 @@ interface BloqueioPontual {
   inicio: string;
   fim: string;
   motivo: string | null;
+  /** Veio da Agenda Google: sai de lá, não daqui. */
+  doGoogle?: boolean;
 }
 
 /**
@@ -265,9 +267,11 @@ export function Bloqueios({
                     {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)}
                     {b.motivo ? ` · ${b.motivo}` : ''}
                   </span>
-                  <Botao variante="fantasma" onClick={() => removerPont.mutate(b.id)}>
-                    Remover
-                  </Botao>
+                  {!b.doGoogle && (
+                    <Botao variante="fantasma" onClick={() => removerPont.mutate(b.id)}>
+                      Remover
+                    </Botao>
+                  )}
                 </li>
               ))}
             </ul>

@@ -28,6 +28,8 @@ export const TIPOS_AVISO = [
   'ia_limite',
   // Instagram adicional (ADR 0026): a Meta recusou o token (vencido ou revogado).
   'instagram_caiu',
+  // Agenda Google (ADR 0030): a pessoa tirou o acesso ou ele venceu.
+  'agenda_google_caiu',
   // Postagem do Instagram que a Meta não aceitou (I4).
   'instagram_postagem_falhou',
   // Clube online: o cartão do assinante foi recusado ou a cobrança venceu.
@@ -48,6 +50,7 @@ export const NOME_TIPO_AVISO: Readonly<Record<TipoAviso, string>> = {
   mensalidade_vencida: 'Alunos com a mensalidade vencida',
   ia_limite: 'Gasto do assistente com IA perto do limite do mês',
   instagram_caiu: 'Instagram da unidade desconectado (a Meta recusou o token)',
+  agenda_google_caiu: 'Sua Agenda Google desconectada',
   instagram_postagem_falhou: 'Postagem do Instagram que não saiu',
   clube_atrasado: 'Cobrança do clube online que não passou',
   cliente_esperando: 'Cliente esperando resposta no WhatsApp',
@@ -69,6 +72,7 @@ export const ASSUNTO_AVISO: Readonly<Record<TipoAviso, string>> = {
   mensalidade_vencida: 'Clube',
   ia_limite: 'Assistente',
   instagram_caiu: 'Instagram',
+  agenda_google_caiu: 'Agenda',
   instagram_postagem_falhou: 'Instagram',
   clube_atrasado: 'Clube',
   cliente_esperando: 'WhatsApp',
@@ -95,6 +99,8 @@ export const QUEM_RECEBE: Readonly<Record<TipoAviso, readonly (readonly Papel[])
   ia_limite: [['dono', 'gestor']],
   // Só o dono conecta o Instagram (Configurações).
   instagram_caiu: [['dono']],
+  // Vai só para quem conectou (`avisarAgendaGoogleCaiu`); aqui, quem pode escolher no Perfil.
+  agenda_google_caiu: [['profissional', 'dono', 'gestor']],
   instagram_postagem_falhou: [['dono', 'gestor']],
   clube_atrasado: [['recepcao', 'gestor', 'dono']],
   // Quem responde as conversas: a recepção; sem ela, o gestor; sem ele, o dono.

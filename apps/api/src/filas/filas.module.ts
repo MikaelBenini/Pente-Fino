@@ -2,6 +2,7 @@ import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '
 import {
   FILA_EMAILS,
   FILA_EVENTOS,
+  FILA_AGENDA_GOOGLE,
   FILA_INSTAGRAM_ENTRADA,
   FILA_INSTAGRAM_POSTAGENS,
   FILA_INSTAGRAM_SAIDA,
@@ -13,6 +14,7 @@ import {
   type TrabalhoNotificacao,
   type TrabalhoPushEquipe,
   type TrabalhoWhatsappEntrada,
+  type TrabalhoAgendaGoogle,
   type TrabalhoInstagramEntrada,
   type TrabalhoInstagramPostagem,
   type TrabalhoInstagramSaida,
@@ -46,6 +48,9 @@ export class Filas implements OnApplicationShutdown {
   readonly instagramSaida: Queue<TrabalhoInstagramSaida>;
   /** "Publicar agora" (I4); as agendadas o worker busca de minuto em minuto. */
   readonly instagramPostagens: Queue<TrabalhoInstagramPostagem>;
+
+  /** Agenda Google (ADR 0030): sincroniza na hora quem acabou de conectar. */
+  readonly agendaGoogle: Queue<TrabalhoAgendaGoogle>;
 
   constructor(@Inject(CONFIGURACAO) config: Configuracao) {
     const connection = { url: config.redisUrl };
@@ -88,6 +93,10 @@ export class Filas implements OnApplicationShutdown {
       connection,
       defaultJobOptions: { ...OPCOES_PADRAO, attempts: 1 },
     });
+    this.agendaGoogle = new Queue<TrabalhoAgendaGoogle>(FILA_AGENDA_GOOGLE, {
+      connection,
+      defaultJobOptions: { ...OPCOES_PADRAO, attempts: 1 },
+    });
   }
 
   async onApplicationShutdown(): Promise<void> {
@@ -100,6 +109,7 @@ export class Filas implements OnApplicationShutdown {
       this.instagramEntrada.close(),
       this.instagramSaida.close(),
       this.instagramPostagens.close(),
+      this.agendaGoogle.close(),
     ]);
   }
 }

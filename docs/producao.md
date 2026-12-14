@@ -115,6 +115,28 @@ Human Agent: o vídeo precisa da função ligada. Grave num ambiente de teste co
 Depois da aprovação, no código: `INSTAGRAM_LIBERADO` para `true` (`planos.ts`) e, se a Human Agent
 for aprovada, `INSTAGRAM_HUMANO_LIBERADO` para `true` (`regras-instagram.ts`).
 
+## Agenda Google: projeto no Google Cloud (ADR 0030)
+
+Sem as duas chaves, a opção não aparece no Perfil de ninguém.
+
+1. Em console.cloud.google.com, crie um projeto e ative a **Google Calendar API**.
+2. Na tela de consentimento (Google Auth Platform): público **externo**, nome "Pente Fino", e-mail
+   de suporte, o domínio `seudominio`, a página inicial e a de privacidade
+   (`https://seudominio/privacidade`).
+3. Em acesso a dados, acrescente só estes dois escopos:
+   - `https://www.googleapis.com/auth/calendar.app.created`
+   - `https://www.googleapis.com/auth/calendar.events.freebusy`
+4. Em clientes, crie um **aplicativo da Web** com o URI de redirecionamento
+   `https://seudominio/perfil/google`, igual, sem barra no fim.
+5. No `.env` do servidor: `GOOGLE_AGENDA_CLIENT_ID` e `GOOGLE_AGENDA_CLIENT_SECRET`. Depois, recrie
+   `api` e `worker`.
+6. Teste com a sua conta (no modo de teste, inclua o e-mail em "Usuários de teste"; o acesso vence
+   em 7 dias). Confira: o calendário aparece, remarcar muda o mesmo evento, cancelar tira, e um
+   compromisso seu fecha o horário em até 5 minutos.
+7. **Publique o aplicativo** ("Em produção") e peça a verificação, se o painel classificar os
+   escopos como sensíveis. Até ela sair, quem conecta vê um aviso do Google e há um limite de 100
+   pessoas.
+
 ## Segurança dos webhooks
 
 - **Asaas:** do corpo recebido o sistema só usa o evento e o id. A cobrança e a nota são

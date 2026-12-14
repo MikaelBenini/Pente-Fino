@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-439 rotas em 63 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+444 rotas em 64 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -110,6 +110,18 @@
 | GET | `/espera` | BALCAO | Lista de espera do dia na unidade, na ordem de chegada |
 | POST | `/espera` | BALCAO | Pôr o cliente na lista de espera do dia |
 | POST | `/espera/:id/cancelar` | BALCAO | Tirar da lista de espera |
+
+## agenda-google
+
+`apps/api/src/agenda-google/agenda-google.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/me/agenda-google` | TODOS | A Agenda Google de quem está logado: conectada, situação e opções |
+| POST | `/me/agenda-google/entrar` | TODOS | Endereço do login do Google para conectar a própria agenda |
+| POST | `/me/agenda-google/retorno` | TODOS | Volta do login do Google: troca o código pelo acesso e conecta |
+| PUT | `/me/agenda-google` | TODOS | Liga ou desliga os compromissos do Google como horário ocupado |
+| DELETE | `/me/agenda-google` | TODOS | Desconecta e apaga o calendário do Pente Fino da conta Google |
 
 ## assistente-painel
 

@@ -5,6 +5,7 @@ import { trocarSenhaSchema, type TrocarSenhaEntrada } from '@pente-fino/shared';
 import { Botao, Campo, cn } from '@pente-fino/ui';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { AgendaGoogle } from '@/componentes/agenda-google';
 import { AssistenteEquipe } from '@/componentes/assistente-equipe';
 import { MeusPrecos } from '@/componentes/meus-precos';
 import { MinhasPasskeys } from '@/componentes/minhas-passkeys';
@@ -93,6 +94,8 @@ export default function Perfil() {
       <NotificacoesAparelho />
 
       <PreferenciasDeAvisos />
+
+      <AgendaGoogle />
 
       <AssistenteEquipe />
 

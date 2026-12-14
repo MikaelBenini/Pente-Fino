@@ -158,7 +158,7 @@ describe('preferências de avisos', () => {
       'mensalidade_vencida',
       'clube_atrasado',
     ]);
-    expect(tiposDoPapel(['profissional'])).toEqual([]);
+    expect(tiposDoPapel(['profissional'])).toEqual(['agenda_google_caiu']);
     expect(tiposDoPapel(['gestor'])).toEqual([
       'comandas_pendentes',
       'caixa_divergente',
@@ -174,6 +174,7 @@ describe('preferências de avisos', () => {
       'mentoria',
       'mensalidade_vencida',
       'ia_limite',
+      'agenda_google_caiu',
       'instagram_postagem_falhou',
       'clube_atrasado',
     ]);

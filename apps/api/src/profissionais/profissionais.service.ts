@@ -335,6 +335,7 @@ export class ProfissionaisService {
         inicio: b.inicio.toISOString(),
         fim: b.fim.toISOString(),
         motivo: b.motivo,
+        doGoogle: b.doGoogle,
       }));
     });
   }
@@ -363,8 +364,9 @@ export class ProfissionaisService {
     await this.banco.daConta(async (tx) => {
       await this.carregar(tx, id, ['dono', 'gestor', 'recepcao']);
       const r = await tx.bloqueioAgenda.deleteMany({
-        where: { id: bloqueioId, profissionalId: id },
+        where: { id: bloqueioId, profissionalId: id, doGoogle: false },
       });
+      // O que veio do Google voltaria na próxima sincronização: sai apagando o compromisso lá.
       if (r.count === 0) throw Erros.naoEncontrado('Bloqueio não encontrado.');
     });
   }

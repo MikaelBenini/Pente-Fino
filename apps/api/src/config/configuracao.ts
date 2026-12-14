@@ -76,6 +76,10 @@ const esquema = z
     WHATSAPP_WEBHOOK_SEGREDO: z.string().min(16),
     /** Endereço da API visto pela Evolution. Padrão: API_URL/webhooks/whatsapp. */
     WHATSAPP_WEBHOOK_URL: z.url().optional(),
+    /** google = Agenda Google de verdade; falso = testes. Sem as chaves, a opção não aparece. */
+    GOOGLE_AGENDA_PROVEDOR: z.enum(['google', 'falso']).default('google'),
+    GOOGLE_AGENDA_CLIENT_ID: z.string().trim().default(''),
+    GOOGLE_AGENDA_CLIENT_SECRET: z.string().trim().default(''),
     /** meta = API do Instagram de verdade; falso = sem Meta (testes). ADR 0026. */
     INSTAGRAM_PROVEDOR: z.enum(['meta', 'falso']).default('meta'),
     /** Chave secreta do aplicativo do Pente Fino na Meta: confere a assinatura do webhook. */
@@ -179,6 +183,8 @@ export interface Configuracao {
   nivelLog: string;
   limiteAuthPorMinuto: number;
   limitePorMinuto: number;
+  /** Agenda Google (ADR 0030). */
+  agendaGoogle: { provedor: 'google' | 'falso'; clientId: string; clientSecret: string };
   instagram: {
     provedor: 'meta' | 'falso';
     appSecret: string | undefined;
@@ -260,6 +266,11 @@ export function carregarConfiguracao(env: NodeJS.ProcessEnv = process.env): Conf
     nivelLog: e.LOG_LEVEL,
     limiteAuthPorMinuto: e.LIMITE_AUTH_POR_MINUTO,
     limitePorMinuto: e.LIMITE_POR_MINUTO,
+    agendaGoogle: {
+      provedor: e.GOOGLE_AGENDA_PROVEDOR,
+      clientId: e.GOOGLE_AGENDA_CLIENT_ID,
+      clientSecret: e.GOOGLE_AGENDA_CLIENT_SECRET,
+    },
     instagram: {
       provedor: e.INSTAGRAM_PROVEDOR,
       appSecret: e.INSTAGRAM_APP_SECRET,
