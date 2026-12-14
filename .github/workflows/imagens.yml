@@ -96,6 +96,9 @@ jobs:
       group: implantar-producao
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v7
+
+      # Os arquivos de infra/ vão pela conexão: com o repositório privado, a VPS não os baixa sozinha.
       - name: Entrar por SSH e subir a versão
         env:
           CHAVE: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -111,10 +114,10 @@ jobs:
           printf '%s\n' "$CONHECIDOS" > ~/.ssh/known_hosts
           # A rede entre o GitHub e a VPS falha de vez em quando: insiste só em conectar (o comando
           # nunca roda duas vezes).
-          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
-            -o ConnectionAttempts=6 "deploy@$HOST" "${{ github.sha }}"
+          tar -C infra -czf - $(git -C infra ls-files) |
+            ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+              -o ConnectionAttempts=6 "deploy@$HOST" "${{ github.sha }}"
 
       # Checklist de SEO (16/11/2026): avisa os buscadores das páginas do sitemap (IndexNow).
-      - uses: actions/checkout@v7
       - name: Avisar os buscadores (IndexNow)
         run: node scripts/indexnow.mjs "${{ vars.APP_URL || 'https://seupentefino.com.br' }}"

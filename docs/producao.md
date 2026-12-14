@@ -203,7 +203,8 @@ para o código antigo. Antes de uma migração que apaga ou renomeia coluna, fa�
 ## Deploy automático
 
 Cada merge na `main` gera as imagens e o job **Implantar na VPS** entra por SSH e roda
-`infra/implantar.sh <sha>`: baixa os arquivos de `infra/` daquele commit, sobe a versão com
+`infra/implantar.sh <sha>`: recebe os arquivos de `infra/` daquele commit pela própria conexão (o
+repositório é privado e a VPS não guarda chave do GitHub), sobe a versão com
 `./atualizar.sh <sha>` e recarrega o Caddy se ele mudou. A chave do GitHub só consegue rodar esse
 script (sem terminal). O deploy só sai verde com a API, o painel e o worker saudáveis em até
 3 minutos; se não, o job fica vermelho com os logs (inclusive do worker). Antes de enviar a imagem,
