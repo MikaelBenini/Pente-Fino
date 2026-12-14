@@ -6,6 +6,31 @@ lista anterior (11/11 a 24/11) está em [historico/a-fazer-2026-11.md](historico
 
 **Não escreva senhas, tokens nem chaves aqui:** este arquivo vai para o git.
 
+## Organização das telas (revisão do dono em 14/12/2026)
+
+Mesmo padrão de Configurações: menu lateral agrupado no computador e seletor de seção no celular.
+Nesta ordem, um PR por item. Bot, Financeiro, Serviços, Equipe, Clube, Minha página, Produtos, Caixa
+e Resumo do dia ficam como estão.
+
+- [ ] **1. Meu perfil:** Minha conta (acessos, tema e Meus preços, quando houver); Notificações
+      (instalar o app, ativar neste aparelho, testar e escolher os avisos, com "Ativo neste aparelho"
+      visível no topo); Integrações (Agenda Google e assistente no WhatsApp); Segurança (passkey e senha)
+- [ ] **2. Ficha do cliente:** Resumo, Histórico, Pacotes e Formulários, conforme o negócio e o plano;
+      contato e edição no topo; exportar e excluir em Privacidade, separados; a mesma estrutura em todo
+      negócio; em Unhas, saldo e validade do pacote à vista
+- [ ] **3. Configurações → Link e regras:** separar em Link de agendamento, Página pública e Regras de
+      horários, no menu que já existe (a aparência da página entrou nessa aba no #382)
+- [ ] **4. Configurações → Assinatura:** Plano e alterações separado de Faturas, com o plano atual e a
+      situação no topo
+- [ ] **5. Ajuda e Resultados:** Ajuda por categoria, com a busca no topo; em Resultados → Visão geral,
+      atalhos para Metas, Faturamento, Clientes e Dia a dia
+
+## Conferir em produção (dono, 14/12/2026)
+
+- [ ] Remarcar e cancelar pela Agenda, e o evento mudando no Google (#378)
+- [ ] Bot → Conexão: ligar a etiqueta "cliente" e ver as pessoas em Clientes em até um minuto (#381)
+- [ ] Assistente do painel com pedidos de verdade, anotando o que ele entender errado (#383)
+
 ## Agendamento (auditoria de 06/12/2026)
 
 - [ ] **Reserva pela capacidade da unidade** (sala, cadeira ou equipamento), com a recepção definindo quem atende depois: proposta em [ADR 0023](decisoes/0023-reserva-por-capacidade.md), espera a aprovação do dono antes de começar
@@ -69,7 +94,7 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 - [x] Código: conectar no Perfil, horários no Google e compromissos que fecham a agenda
 - [ ] **Dono:** publicar o aplicativo no Google Cloud e pedir a verificação (passos em [producao.md](producao.md))
 - [x] **Dono:** chaves no servidor e a conta conectada (14/12/2026); marcar e ocupar conferidos com uma conta de verdade
-- [ ] Com as chaves: testar com uma conta de verdade, escrever o artigo da Ajuda e anunciar em `/recursos`
+- [ ] Escrever o artigo da Ajuda e anunciar em `/recursos`
 
 ## Instagram adicional (pedido do dono em 11/12/2026)
 
