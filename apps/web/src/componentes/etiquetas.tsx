@@ -101,10 +101,7 @@ export function EtiquetasDoCliente({ cliente }: { cliente: ClienteDetalhe }) {
   const livres = (etiquetas.data ?? []).filter((e) => !atuais.includes(e.id));
   return (
     <section aria-labelledby="cliente-etiquetas" className="flex flex-col gap-2">
-      <h3
-        id="cliente-etiquetas"
-        className="text-xs font-semibold uppercase tracking-wider text-tinta-suave"
-      >
+      <h3 id="cliente-etiquetas" className="text-lg font-semibold">
         Etiquetas
       </h3>
       {cliente.etiquetas.length > 0 && (

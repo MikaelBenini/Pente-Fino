@@ -21,6 +21,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Melhorado (14/12/2026)
 
 - **Perfil separado por assunto:** Minha conta, Notificações, Integrações e Segurança, no mesmo formato de Configurações. As notificações mostram no topo se estão ativas naquele aparelho, e a busca encontra senha, avisos, Agenda Google e tema.
+- **Ficha do cliente por assunto:** Resumo, Histórico, Pacotes, Formulários, Conversa e Privacidade, com o telefone, "Mandar mensagem" e "Editar dados" sempre no topo. Só aparecem as partes que o seu negócio usa. Quem tem pacote mostra o saldo e a validade assim que a ficha abre, e baixar ou apagar os dados do cliente ficam separados, em Privacidade.
 
 ### Corrigido (14/12/2026)
 

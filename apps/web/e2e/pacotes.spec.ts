@@ -55,6 +55,11 @@ test('pacotes: ligar a função, cadastrar, vender e ver o saldo na ficha', asyn
     await page.getByLabel(/Buscar/).fill(`Cliente Pacote ${sufixo}`);
     await page.getByRole('button', { name: `Cliente Pacote ${sufixo}` }).click();
     const ficha = page.getByRole('dialog', { name: `Cliente Pacote ${sufixo}` });
+    // O saldo e a validade aparecem assim que a ficha abre; o resto fica em Pacotes.
+    await expect(ficha.getByRole('list', { name: 'Saldo dos pacotes' })).toContainText(
+      /restam 4 de 4 · vale até/,
+    );
+    await ficha.getByRole('button', { name: 'Ver pacotes' }).click();
     await expect(
       ficha.getByRole('list', { name: 'Pacotes do cliente' }).getByRole('listitem'),
     ).toContainText('restam 4 de 4');
