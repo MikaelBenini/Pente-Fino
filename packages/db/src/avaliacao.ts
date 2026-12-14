@@ -8,6 +8,7 @@ import {
   PESQUISA_INTERVALO_DIAS,
   PESQUISA_VALIDADE_HORAS,
   preencher,
+  usarModelo,
   variantesTelefone,
   type RespostaPesquisa,
   type SessaoBot,
@@ -141,6 +142,13 @@ export async function iniciarPesquisa(
         texto,
         status: 'pendente',
         automacao: 'pesquisa',
+        modelo: json(
+          usarModelo('pesquisa', [
+            primeiroNome(a.cliente.nome) ?? 'cliente',
+            conta?.nome ?? a.unidade.nome,
+            primeiroNome(a.profissional.usuario.nome) ?? 'nossa equipe',
+          ]),
+        ),
       },
       select: { id: true },
     });

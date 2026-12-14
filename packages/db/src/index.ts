@@ -12,6 +12,7 @@ export * from './modelos.js';
 export * from './modelos-segmento.js';
 export * from './vigencia.js';
 export * from './bot.js';
+export * from './whatsapp-oficial.js';
 export * from './avaliacao.js';
 export * from './assinatura.js';
 export * from './vocabulario.js';

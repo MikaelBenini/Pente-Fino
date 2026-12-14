@@ -35,6 +35,7 @@ import {
   type AutomacoesConta,
   type EstadoAutomacoes,
   type ConexaoBot,
+  type ConectarOficialEntrada,
   type EstadoBot,
   type HorarioBotEntrada,
   type MensagensBot,
@@ -58,6 +59,7 @@ import type { EstadoConexao, ProvedorWhatsApp } from '@pente-fino/whatsapp';
 import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
+import { OficialService } from '../whatsapp/oficial.service.js';
 import { AlertaConexaoService } from '../whatsapp/alerta-conexao.service.js';
 import { Erros } from '../comum/erros.js';
 import { exigirUnidade, filtroUnidade, GESTAO } from '../comum/escopo.js';
@@ -75,6 +77,7 @@ export class BotService {
     @Inject(CONFIGURACAO) private readonly config: Configuracao,
     @Inject(PROVEDOR_WHATSAPP) private readonly provedor: ProvedorWhatsApp,
     @Inject(AlertaConexaoService) private readonly alerta: AlertaConexaoService,
+    @Inject(OficialService) private readonly oficial: OficialService,
   ) {}
 
   private readonly logger = new Logger('Bot');
@@ -145,6 +148,7 @@ export class BotService {
     canal: CanalMenu = 'whatsapp',
     etiquetaId: string | null = null,
   ): Promise<EstadoBot> {
+    const janelaOficial = await this.oficial.janela();
     return this.banco.daConta(async (tx) => {
       const escopo = await this.escopo(tx, unidadeId, canal, etiquetaId);
       // No Instagram, sem fluxo publicado ainda, o que vale é o menu do WhatsApp (ponto de partida).
@@ -250,6 +254,7 @@ export class BotService {
           conexao: u.botConexao
             ? {
                 status: u.botConexao.status,
+                tipo: u.botConexao.provedor === 'oficial' ? ('oficial' as const) : ('qr' as const),
                 numero: u.botConexao.numero,
                 caiuEm: u.botConexao.caiuEm?.toISOString() ?? null,
                 protecao,
@@ -267,6 +272,7 @@ export class BotService {
           privacidade: { dias: u.conversasDias, salvarContatos: u.botSalvarContatos },
         })),
         podeEditar: this.podeEditar(),
+        janelaOficial,
         escopo: {
           ...escopo,
           menuProprio,
@@ -825,6 +831,7 @@ export class BotService {
       numero: string | null;
       caiuEm: Date | null;
       numeroEmUsoEm?: Date | null;
+      provedor?: string;
     } | null,
     extra: { qr?: string | null; erro?: string | null; verificadoEm?: string | null } = {},
   ): ConexaoBot {
@@ -838,6 +845,7 @@ export class BotService {
         extra.erro ??
         (linha?.numeroEmUsoEm && linha.status !== 'conectado' ? TEXTO_NUMERO_EM_USO : null),
       teste: this.provedor.nome === 'falso',
+      tipo: linha?.provedor === 'oficial' ? 'oficial' : 'qr',
       verificadoEm: extra.verificadoEm ?? null,
     };
   }
@@ -869,6 +877,14 @@ export class BotService {
     const linha = await this.linhaConexao(unidadeId);
     if (!linha) return this.resposta(unidadeId, null);
     let r: ConexaoBot;
+    if (linha.provedor === 'oficial')
+      // A Meta avisa pelo webhook quando algo muda: não há estado para perguntar a cada abertura.
+      return {
+        ...this.resposta(unidadeId, linha, { verificadoEm: new Date().toISOString() }),
+        protecao: await this.banco.daConta((tx) => protecaoDoNumero(tx, unidadeId)),
+        ultimaFalha: await this.ultimaFalhaDeEnvio(unidadeId),
+        oficial: await this.oficial.detalhe(unidadeId),
+      };
     try {
       r = await this.gravar(unidadeId, await this.provedor.estado(linha.instancia));
     } catch (e) {
@@ -905,6 +921,10 @@ export class BotService {
   async conectar(unidadeId: string): Promise<ConexaoBot> {
     exigirUnidade(unidadeId, GESTAO);
     const existente = await this.linhaConexao(unidadeId);
+    if (existente?.provedor === 'oficial')
+      throw Erros.conflito(
+        'Esta unidade usa a API oficial do WhatsApp. Desconecte antes de usar o QR Code.',
+      );
     const linha = await this.banco.daConta(async (tx) => {
       if (!existente)
         return tx.botConexao.create({
@@ -958,11 +978,29 @@ export class BotService {
     return this.conexao(unidadeId);
   }
 
+  /** API oficial da Meta (ADR 0038): liga o número e, se havia QR Code, encerra a sessão dele. */
+  async conectarOficial(unidadeId: string, d: ConectarOficialEntrada): Promise<ConexaoBot> {
+    exigirUnidade(unidadeId, GESTAO);
+    const antes = await this.linhaConexao(unidadeId);
+    await this.oficial.conectar(unidadeId, d);
+    if (antes && antes.provedor !== 'oficial')
+      await this.provedor
+        .desconectar(antes.instancia)
+        .catch((e: Error) =>
+          this.logger.warn(`Sessão antiga do QR Code (${antes.instancia}): ${e.message}`),
+        );
+    return this.conexao(unidadeId);
+  }
+
   /** Desliga o número. Gravado antes, para o aviso de "caiu" não aparecer. */
   async desconectar(unidadeId: string): Promise<ConexaoBot> {
     exigirUnidade(unidadeId, GESTAO);
     const linha = await this.linhaConexao(unidadeId);
     if (!linha) throw Erros.naoEncontrado('Esta unidade ainda não conectou o WhatsApp.');
+    if (linha.provedor === 'oficial') {
+      await this.oficial.desconectar(unidadeId);
+      return this.conexao(unidadeId);
+    }
     const atualizada = await this.banco.daConta(async (tx) => {
       const r = await tx.botConexao.update({
         where: { unidadeId },

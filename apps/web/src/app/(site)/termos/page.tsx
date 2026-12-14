@@ -115,6 +115,33 @@ const SECOES: readonly SecaoLegal[] = [
     ),
   },
   {
+    id: 'whatsapp',
+    titulo: 'WhatsApp conectado',
+    conteudo: (
+      <ul>
+        <li>
+          O bot e os avisos usam o número que você conecta por QR Code. Essa conexão não é a API
+          oficial do WhatsApp, e o WhatsApp não a autoriza: ele pode restringir ou bloquear o
+          número, por um tempo ou de vez, mesmo sem uso indevido.
+        </li>
+        <li>
+          O Pente Fino limita e espaça as mensagens automáticas para diminuir esse risco, mas não
+          garante que o bloqueio não aconteça nem consegue desfazê-lo: a decisão é do WhatsApp.
+        </li>
+        <li>
+          Você escolhe qual número conectar e pode desconectar quando quiser. Não conecte um número
+          que não pode perder.
+        </li>
+        <li>
+          Pela API oficial da Meta, quando disponível para a sua conta, a conexão é autorizada. Você
+          contrata e paga a Meta diretamente, por mensagem, e aceita os termos dela. O valor do mês
+          mostrado no Pente Fino é uma estimativa. A Meta também pode recusar textos, limitar envios
+          ou restringir o número.
+        </li>
+      </ul>
+    ),
+  },
+  {
     id: 'dados-dos-clientes',
     titulo: 'Dados dos clientes da barbearia',
     conteudo: (

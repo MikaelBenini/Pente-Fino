@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   apagarConversaDoContato,
+  janelaOficialAberta,
+  TEXTO_FORA_DAS_24H,
   json,
   NOME_PADRAO_CLIENTE,
   mensagensDoBot,
@@ -25,6 +27,7 @@ import {
   type SessaoBot,
   motivoDaFalha,
   podeEnviarNoInstagram,
+  cabeTextoLivre,
   TEXTO_SEM_ENVIO_INSTAGRAM,
   type VincularConversaEntrada,
   recursoDaConta,
@@ -108,7 +111,7 @@ export class ConversasService {
         }),
         tx.botConexao.findMany({
           where: unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA),
-          select: { unidadeId: true, status: true },
+          select: { unidadeId: true, status: true, provedor: true },
         }),
       ]);
       const instagrams = await tx.instagramConexao.findMany({
@@ -194,7 +197,13 @@ export class ConversasService {
         : [];
       const respostaDe = new Map(respostas.map((m) => [`${m.unidadeId}:${m.telefone}`, m]));
       // Instagram (ADR 0026): a última mensagem do cliente decide se a equipe ainda responde.
-      const doDirect = sessoes.filter((s) => s.canal === 'instagram');
+      // Na API oficial do WhatsApp (ADR 0038) é igual, e só conta o que chegou depois de conectar.
+      const oficiais = new Map(
+        (await tx.whatsappOficial.findMany({ select: { unidadeId: true, criadoEm: true } })).map(
+          (o) => [o.unidadeId, o.criadoEm],
+        ),
+      );
+      const doDirect = sessoes.filter((s) => s.canal === 'instagram' || oficiais.has(s.unidadeId));
       const entradasDirect = doDirect.length
         ? await tx.mensagem.findMany({
             where: {
@@ -357,6 +366,14 @@ export class ConversasService {
                   };
                 })()
               : null,
+          foraDaJanela: (() => {
+            const desde = s.canal === 'whatsapp' ? oficiais.get(s.unidadeId) : undefined;
+            if (!desde) return null;
+            const ultima = entradaDe.get(`${s.unidadeId}:${s.telefone}`) ?? null;
+            return ultima && ultima >= desde && cabeTextoLivre(ultima, agora)
+              ? null
+              : TEXTO_FORA_DAS_24H;
+          })(),
           semEtiqueta: (() => {
             const e = s.canal === 'whatsapp' ? limitadas.get(s.unidadeId) : undefined;
             return e?.modo === 'so' && !marcados.has(`${s.clienteId}:${e.id}`)
@@ -485,6 +502,7 @@ export class ConversasService {
         throw Erros.conflito(
           'O WhatsApp desta unidade está desconectado. Reconecte na tela Bot para responder.',
         );
+      await this.conferirJanelaOficial(tx, s.unidadeId, s.telefone);
       const sessao = lerSessao(s.sessao);
       await origemDaConversa(tx, 'painel_respondeu', Contexto.usuario().id);
       await tx.botSessao.update({
@@ -807,6 +825,19 @@ export class ConversasService {
     const conexao = ultima.unidade.botConexao;
     if (conexao?.status !== 'conectado')
       return nao(`O WhatsApp da unidade ${u.nome} está desconectado.`, u);
+    const oficial = await tx.whatsappOficial.findUnique({
+      where: { unidadeId: u.id },
+      select: { criadoEm: true },
+    });
+    if (
+      oficial &&
+      !(await janelaOficialAberta(
+        tx,
+        { unidadeId: u.id, telefone: ultima.telefone, desde: oficial.criadoEm },
+        new Date(),
+      ))
+    )
+      return nao(TEXTO_FORA_DAS_24H, u);
     return {
       resposta: { podeBot: true, motivo: null, unidadeId: u.id, unidade: u.nome },
       envio: { unidadeId: u.id, telefone: ultima.telefone, instancia: conexao.instancia, cliente },
@@ -848,6 +879,19 @@ export class ConversasService {
     });
     await this.enfileirar(r.contaId, r.instancia, [r.mensagemId]);
     return { id: r.mensagemId, conversaId: r.conversaId };
+  }
+
+  /** API oficial (ADR 0038): fora das 24 horas, a Meta não aceita texto livre. */
+  private async conferirJanelaOficial(tx: Tx, unidadeId: string, telefone: string) {
+    const o = await tx.whatsappOficial.findUnique({
+      where: { unidadeId },
+      select: { criadoEm: true },
+    });
+    if (
+      o &&
+      !(await janelaOficialAberta(tx, { unidadeId, telefone, desde: o.criadoEm }, new Date()))
+    )
+      throw Erros.conflito(TEXTO_FORA_DAS_24H);
   }
 
   private async gravarSaida(

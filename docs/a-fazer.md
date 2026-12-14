@@ -31,6 +31,13 @@ e Resumo do dia ficam como estão.
 - [ ] Bot → Conexão: ligar a etiqueta "cliente" e ver as pessoas em Clientes em até um minuto (#381)
 - [ ] Assistente do painel com pedidos de verdade, anotando o que ele entender errado (#383)
 
+## WhatsApp: risco de bloqueio (dono, 14/12/2026)
+
+- [x] Aviso antes do QR Code, na Ajuda e nos termos
+- [x] **API oficial como opção:** construída ([ADR 0038](decisoes/0038-whatsapp-api-oficial.md)), escondida até a Meta aprovar
+- [ ] **Dono:** aprovação na Meta, pelo passo a passo em [aprovacao-whatsapp-oficial.md](aprovacao-whatsapp-oficial.md)
+- [ ] Piloto com um número de verdade (nada foi testado contra a Meta real) e, depois, liberar para todos, com artigo na Ajuda
+
 ## Agendamento (auditoria de 06/12/2026)
 
 - [ ] **Reserva pela capacidade da unidade** (sala, cadeira ou equipamento), com a recepção definindo quem atende depois: proposta em [ADR 0023](decisoes/0023-reserva-por-capacidade.md), espera a aprovação do dono antes de começar

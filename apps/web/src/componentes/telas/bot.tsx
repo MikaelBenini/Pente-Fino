@@ -29,6 +29,8 @@ import {
   type OQueFazOpcao,
   type AcaoBot,
   type ConexaoBot,
+  type JanelaDaMeta,
+  type TipoConexaoWhatsapp,
   type ProtecaoDoNumero,
   type EstadoBot,
   type GrupoPalavrasChave,
@@ -88,6 +90,7 @@ import { ProntaParaAtender } from '../pronta-para-atender';
 import { Automacoes } from './automacoes';
 import { PrivacidadeDasConversas } from './bot-privacidade';
 import { EtiquetasDoWhatsapp } from './bot-etiquetas-whatsapp';
+import { ApiOficial, ComoConectar, PainelOficial } from './bot-oficial';
 import { QuemOBotResponde } from './bot-quem-responde';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
@@ -2003,23 +2006,46 @@ export function PassosParaConectar() {
   );
 }
 
+/** O risco vem antes do QR Code: há relatos de bloqueio só de ler (dono, 14/12/2026; ADR 0006). */
+function RiscoDoNumero() {
+  return (
+    <Aviso tom="aviso">
+      <p className="font-semibold">Antes de conectar: o WhatsApp pode bloquear o número.</p>
+      <p className="mt-1">
+        A conexão é por QR Code, não pela API oficial, e o WhatsApp não autoriza esse tipo de
+        conexão. O Pente Fino toma cuidados que diminuem o risco, mas não acabam com ele.
+      </p>
+      <ul className="mt-1 list-disc pl-5">
+        <li>Não conecte um número que você não pode perder, nem conta com selo verificado.</li>
+        <li>Chip recém-comprado corre mais risco: use um número que já tenha algum uso.</li>
+        <li>Antes, faça o backup das conversas no celular.</li>
+      </ul>
+    </Aviso>
+  );
+}
+
 function Conexao({ e }: { e: EstadoBot }) {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <p className="text-tinta-suave">
-        Cada unidade usa um número de WhatsApp próprio, conectado por QR Code como o WhatsApp Web.
-        Sem custo por mensagem e sem aprovação da Meta. O melhor é um número só da unidade; se for o
-        seu pessoal, escolha abaixo a quem o bot responde.
+        Cada unidade usa um número de WhatsApp próprio
+        {e.janelaOficial
+          ? ', conectado por QR Code ou pela API oficial da Meta. '
+          : ', conectado por QR Code como o WhatsApp Web. Sem custo por mensagem. '}
+        O melhor é um número só da unidade; se for o seu pessoal, escolha abaixo a quem o bot
+        responde.
       </p>
       <ul className="animar-escalonado flex flex-col gap-3">
         {e.unidades.map((u) => (
-          <ConexaoUnidade key={u.id} u={u} podeEditar={e.podeEditar} />
+          <ConexaoUnidade key={u.id} u={u} podeEditar={e.podeEditar} janela={e.janelaOficial} />
         ))}
       </ul>
-      <Aviso tom="info">
-        Para não arriscar o número, o bot só responde quem escreveu, espaça as mensagens e nunca
-        manda nada em massa.
-      </Aviso>
+      {e.unidades.some((u) => u.conexao?.tipo !== 'oficial') && (
+        <Aviso tom="info">
+          Para diminuir o risco de bloqueio, o bot espaça as mensagens, respeita um limite por dia e
+          nunca manda nada em massa.
+        </Aviso>
+      )}
       {e.unidades.some((u) => u.instagram) && (
         <p className="text-tinta-suave">
           O bot no Direct do Instagram se liga na aba{' '}
@@ -2115,8 +2141,19 @@ function RetomarAutomaticas({ unidadeId }: { unidadeId: string }) {
 /** Quantas vezes o QR que expira sem leitura é renovado sozinho (cada um vale ~1 minuto). */
 const RENOVACOES_QR = 4;
 
-function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolean }) {
-  const [aberta, setAberta] = useState(u.conexao?.status === 'aguardando_qr');
+function ConexaoUnidade({
+  u,
+  podeEditar,
+  janela,
+}: {
+  u: UnidadeDoBot;
+  podeEditar: boolean;
+  janela: JanelaDaMeta | null;
+}) {
+  const [aberta, setAberta] = useState(
+    u.conexao?.status === 'aguardando_qr' || u.conexao?.tipo === 'oficial',
+  );
+  const [jeito, setJeito] = useState<TipoConexaoWhatsapp>('qr');
   const [confirmar, setConfirmar] = useState(false);
   const consulta = useConexaoBot(u.id, aberta);
   const cliente = useQueryClient();
@@ -2150,10 +2187,15 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
   });
 
   // O que a tela mostra: a consulta ao vivo (aberta) ou o último estado conhecido.
-  const c: Pick<ConexaoBot, 'status' | 'numero' | 'caiuEm'> & Partial<ConexaoBot> =
+  const c: Pick<ConexaoBot, 'status' | 'numero' | 'caiuEm' | 'tipo'> & Partial<ConexaoBot> =
     consulta.data ??
-    (u.conexao ? { ...u.conexao } : { status: 'desconectado', numero: null, caiuEm: null });
+    (u.conexao
+      ? { ...u.conexao }
+      : { status: 'desconectado', numero: null, caiuEm: null, tipo: 'qr' });
   const conectado = c.status === 'conectado';
+  const oficial = c.tipo === 'oficial';
+  /** Ligando pela Meta: o QR Code e os avisos dele saem da frente. */
+  const pelaMeta = oficial || (jeito === 'oficial' && janela !== null && podeEditar);
   const emSessao = sessaoQr && !conectado;
   const caiu = !conectado && !!c.caiuEm && !emSessao;
   // Renovou as vezes que dava e ninguém leu: pede para gerar outro com o celular na mão.
@@ -2194,7 +2236,7 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
       </div>
 
       {/* Testes da conta de QA (05/12/2026): de quando é o estado mostrado. */}
-      {c.verificadoEm && (
+      {c.verificadoEm && !oficial && (
         <p className="-mt-2 text-xs text-tinta-suave">
           Conferido com o WhatsApp às {formatarHora(c.verificadoEm)}
         </p>
@@ -2206,7 +2248,8 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
             As mensagens não estão saindo desde {formatarDataHora(c.ultimaFalha.em)}.
           </p>
           <p className="mt-1">
-            {c.ultimaFalha.motivo} Toque em “Desconectar” e conecte de novo com o QR Code.
+            {c.ultimaFalha.motivo}
+            {!oficial && ' Toque em “Desconectar” e conecte de novo com o QR Code.'}
           </p>
         </Aviso>
       )}
@@ -2217,15 +2260,39 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
             A conexão caiu em {formatarDataHora(c.caiuEm!)}. O bot não está respondendo.
           </p>
           <p className="mt-1">
-            Toque em “Reconectar” e leia o QR Code de novo. Se o celular ficou sem internet ou
-            desligado, ligue-o antes.
+            {oficial
+              ? 'A Meta encerrou o acesso a este número. Conecte de novo ou volte para o QR Code.'
+              : 'Toque em “Reconectar” e leia o QR Code de novo. Se o celular ficou sem internet ou desligado, ligue-o antes.'}
           </p>
         </Aviso>
       )}
 
-      {conectado && c.protecao && <ProtecaoDoNumeroBloco p={c.protecao} unidadeId={u.id} />}
+      {oficial && c.oficial && <PainelOficial o={c.oficial} />}
 
-      {c.status === 'aguardando_qr' && aberta && (
+      {conectado && c.protecao && !oficial && (
+        <ProtecaoDoNumeroBloco p={c.protecao} unidadeId={u.id} />
+      )}
+
+      {!conectado && !oficial && podeEditar && janela && (
+        <ComoConectar nome={`jeito-${u.id}`} valor={jeito} onTrocar={setJeito} />
+      )}
+
+      {!conectado && podeEditar && !pelaMeta && <RiscoDoNumero />}
+
+      {!conectado && pelaMeta && podeEditar && janela && (
+        <ApiOficial
+          unidadeId={u.id}
+          janela={janela}
+          onConectar={(r) => {
+            setSessaoQr(false);
+            setJeito('qr');
+            setAberta(true);
+            guardar(r);
+          }}
+        />
+      )}
+
+      {c.status === 'aguardando_qr' && aberta && !pelaMeta && (
         <div className="flex flex-col items-start gap-4 sm:flex-row">
           <div className="grid size-56 shrink-0 place-items-center rounded-md border border-borda bg-white p-2">
             {c.qr ? (
@@ -2251,8 +2318,8 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
               avisa quando conectar.
             </p>
             <p className="text-sm text-tinta-suave">
-              Use um chip só para o bot. Número novo começa com poucas mensagens automáticas por dia
-              e vai subindo em duas semanas: é assim que o WhatsApp confia no número.
+              Número que acabou de conectar começa com poucas mensagens automáticas por dia e vai
+              subindo em duas semanas, para diminuir o risco de bloqueio.
             </p>
             {c.teste && (
               <Ficha tom="aviso">WhatsApp de teste: este QR Code não conecta de verdade</Ficha>
@@ -2261,7 +2328,7 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
         </div>
       )}
 
-      {conectado && conectar.isSuccess && (
+      {conectado && !oficial && conectar.isSuccess && (
         <Aviso tom="sucesso">
           <p className="font-semibold">Conectado! O bot já responde as mensagens deste número.</p>
           <p className="mt-1">
@@ -2292,7 +2359,7 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
       )}
 
       <div className="flex flex-wrap gap-2">
-        {!conectado && (
+        {!conectado && !pelaMeta && (
           <Botao carregando={conectar.isPending} onClick={gerarQr}>
             {expirou || c.status === 'aguardando_qr'
               ? 'Gerar outro QR Code'
@@ -2301,26 +2368,30 @@ function ConexaoUnidade({ u, podeEditar }: { u: UnidadeDoBot; podeEditar: boolea
                 : 'Conectar pelo QR Code'}
           </Botao>
         )}
-        {conectado && !aberta && (
+        {conectado && !aberta && !oficial && (
           <Botao variante="secundario" onClick={() => setAberta(true)}>
             Conferir conexão
           </Botao>
         )}
-        {(conectado || c.status === 'aguardando_qr') && (
+        {(conectado || oficial || c.status === 'aguardando_qr') && (
           <Botao variante="secundario" onClick={() => setConfirmar(true)}>
-            Desconectar
+            {oficial && !conectado ? 'Voltar para o QR Code' : 'Desconectar'}
           </Botao>
         )}
       </div>
 
       <QuemOBotResponde u={u} podeEditar={podeEditar} />
-      {conectado && <EtiquetasDoWhatsapp u={u} podeEditar={podeEditar} />}
+      {conectado && !oficial && <EtiquetasDoWhatsapp u={u} podeEditar={podeEditar} />}
       <PrivacidadeDasConversas u={u} podeEditar={podeEditar} />
 
       <ModalConfirmacao
         aberto={confirmar}
         titulo={`Desconectar o WhatsApp da ${u.nome}?`}
-        descricao="O bot para de responder neste número até alguém conectar de novo pelo QR Code. As conversas no celular não são apagadas."
+        descricao={
+          oficial
+            ? 'O bot para de responder neste número até alguém conectar de novo. As conversas no celular não são apagadas, e o seu cadastro na Meta continua.'
+            : 'O bot para de responder neste número até alguém conectar de novo pelo QR Code. As conversas no celular não são apagadas.'
+        }
         textoConfirmar="Desconectar"
         tom="perigo"
         carregando={desconectar.isPending}

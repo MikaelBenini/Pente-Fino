@@ -101,7 +101,8 @@ export async function lerEtiquetasDoWhatsapp(
   for (const contaId of await contasParaAvisos(prisma)) {
     const conexoes = await naConta(prisma, contaId, (tx) =>
       tx.botConexao.findMany({
-        where: { status: 'conectado', numero: { not: null } },
+        // As etiquetas do WhatsApp Business não passam pela API oficial (ADR 0038).
+        where: { status: 'conectado', numero: { not: null }, provedor: { not: 'oficial' } },
         select: { unidadeId: true, instancia: true, numero: true },
       }),
     );

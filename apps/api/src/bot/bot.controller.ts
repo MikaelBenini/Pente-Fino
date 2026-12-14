@@ -46,6 +46,8 @@ import {
   type PesquisaBotEntrada,
   type RespostaSimulacao,
   type SimularBotDados,
+  conectarOficialSchema,
+  type ConectarOficialEntrada,
   retomarAutomaticasSchema,
   type RetomarAutomaticasEntrada,
   privacidadeConversasSchema,
@@ -358,6 +360,21 @@ export class BotController {
   @ApiOperation({ summary: 'Conectar (ou reconectar) o WhatsApp da unidade: devolve o QR Code' })
   conectar(@Param('unidadeId', ParseUUIDPipe) unidadeId: string): Promise<ConexaoBot> {
     return this.servico.conectar(unidadeId);
+  }
+
+  // Só o dono: a Meta cobra as mensagens no cartão dele.
+  @LivreDoPlano()
+  @Post('conexao/:unidadeId/oficial')
+  @UseGuards(EmailConfirmadoGuard)
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Conectar a unidade pela API oficial do WhatsApp (janela da Meta)' })
+  conectarOficial(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Corpo(conectarOficialSchema) d: ConectarOficialEntrada,
+  ): Promise<ConexaoBot> {
+    return this.servico.conectarOficial(unidadeId, d);
   }
 
   @Post('conexao/:unidadeId/retomar')

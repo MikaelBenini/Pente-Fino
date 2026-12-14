@@ -68,6 +68,9 @@ import {
   JANELA_REPETIDA_MIN,
   limiteDaMensagem,
   limiteProativasDoDia,
+  LIMITE_PROATIVAS_DIA,
+  textoDoModelo,
+  type TarifaMeta,
   fimDoAquecimento,
   type ProtecaoDoNumero,
   pausaPorRisco,
@@ -96,6 +99,12 @@ import {
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
+import {
+  formatoOficial,
+  textoDaEntrada,
+  toqueAntigo,
+  type EnvioOficial,
+} from './whatsapp-oficial.js';
 import { iaDisponivel } from './ia-conta.js';
 import {
   agendarPeloPedido,
@@ -1060,6 +1069,9 @@ export async function atenderMensagem(
       select: { id: true },
     });
     if (ja) return { tipo: 'repetida' } as const;
+    // Tocou numa lista antiga (API oficial): o número dela não vale para a pergunta de agora.
+    if (await toqueAntigo(tx, unidadeId, evento))
+      evento = { ...evento, texto: evento.toque!.rotulo, toque: null };
 
     // Alguém da equipe (assistente): responde e nunca vira cliente.
     const equipe = await atenderEquipe(tx, {
@@ -1164,7 +1176,7 @@ export async function atenderMensagem(
         clienteId: cliente.id,
         telefone: evento.telefone,
         direcao: 'entrada',
-        texto: evento.texto,
+        texto: textoDaEntrada(evento),
         status: 'recebida',
         idExterno: evento.idExterno,
         criadoEm: new Date(evento.recebidaEm),
@@ -1755,6 +1767,8 @@ export type PreparoEnvio =
       proativa: boolean;
       /** "Digitando..." antes de enviar (protecao-whatsapp.ts). */
       digitandoMs: number;
+      /** Unidade na API oficial (ADR 0038): por onde e em que formato a mensagem sai. */
+      oficial: EnvioOficial | null;
     }
   | { tipo: 'pular' }
   /** Automático de madrugada (não é resposta): segura até o horário de envio. */
@@ -1773,7 +1787,7 @@ export async function prepararEnvio(
   return naConta(prisma, contaId, async (tx) => {
     const m = await tx.mensagem.findUnique({
       where: { id: mensagemId },
-      include: { unidade: { include: { botConexao: true } } },
+      include: { unidade: { include: { botConexao: true, whatsappOficial: true } } },
     });
     if (!m || m.direcao !== 'saida' || m.status !== 'pendente') return { tipo: 'pular' } as const;
     const descartar = async (erro: string) => {
@@ -1805,6 +1819,9 @@ export async function prepararEnvio(
     }
     const conexao = m.unidade.botConexao;
     if (!conexao || conexao.status !== 'conectado')
+      return descartar('O WhatsApp da unidade não está conectado.');
+    const oficial = m.unidade.whatsappOficial;
+    if (conexao.provedor === 'oficial' && !oficial)
       return descartar('O WhatsApp da unidade não está conectado.');
     // Madrugada (22h às 7h): mensagem automática que não responde a quem acabou de escrever
     // (lembrete, pesquisa, aviso, fim da espera) fica segurada até as 7h; se até lá perder o
@@ -1921,15 +1938,32 @@ export async function prepararEnvio(
       });
       if (
         enviadasHoje >=
-        limiteDaMensagem(limiteProativasDoDia(conexao.conectadoEm, agora), m.automacao)
+        limiteDaMensagem(
+          // O aquecimento é proteção do QR Code; na API oficial, o limite é o da Meta.
+          oficial ? LIMITE_PROATIVAS_DIA : limiteProativasDoDia(conexao.conectadoEm, agora),
+          m.automacao,
+        )
       )
         return segurar(
           new Date(Date.parse(`${hoje}T09:00:00-03:00`) + 86_400_000),
           'Limite diário de mensagens automáticas do número (protege contra restrição).',
         );
     }
+    // API oficial: fora das 24 horas da Meta, só um modelo aprovado.
+    let formato: EnvioOficial | null = null;
+    if (oficial) {
+      const f = await formatoOficial(tx, { m, oficial, agora });
+      if ('motivo' in f) return descartar(f.motivo);
+      formato = f;
+    }
     // Abertura variada nas proativas: nada de texto idêntico em massa. O histórico guarda o que saiu.
-    const texto = proativa ? variarAbertura(m.texto, m.id) : m.texto;
+    const texto = formato
+      ? formato.modelo
+        ? textoDoModelo(formato.modelo)
+        : m.texto
+      : proativa
+        ? variarAbertura(m.texto, m.id)
+        : m.texto;
     if (texto !== m.texto) await tx.mensagem.update({ where: { id: m.id }, data: { texto } });
     return {
       tipo: 'enviar',
@@ -1939,7 +1973,8 @@ export async function prepararEnvio(
       fotoId: m.fotoId ?? null,
       arquivoNome: m.arquivoNome ?? null,
       proativa,
-      digitandoMs: tempoDigitandoMs(texto),
+      digitandoMs: formato ? 0 : tempoDigitandoMs(texto),
+      oficial: formato,
     } as const;
   });
 }
@@ -1948,7 +1983,20 @@ export async function registrarEnvio(
   prisma: PrismaClient,
   contaId: string,
   mensagemId: string,
-  r: { ok: true; idExterno: string | null; proativa?: boolean } | { ok: false; erro: string },
+  r:
+    | {
+        ok: true;
+        idExterno: string | null;
+        proativa?: boolean;
+        /** Só na API oficial: como a Meta cobra. */
+        tarifa?: TarifaMeta | null;
+      }
+    | {
+        ok: false;
+        erro: string;
+        /** A Meta recusou por algo que o dono resolve lá. */ problema?: string;
+        /** A Meta tirou o acesso: o número fica desconectado. */ semAcesso?: boolean;
+      },
 ): Promise<void> {
   await naConta(prisma, contaId, async (tx) => {
     const m = await tx.mensagem.update({
@@ -1960,13 +2008,19 @@ export async function registrarEnvio(
             enviadaEm: new Date(),
             erro: null,
             proativa: r.proativa ?? false,
+            tarifa: r.tarifa ?? null,
           }
         : { status: 'falhou', erro: r.erro.slice(0, 500) },
     });
+    if (r.ok ? r.tarifa : r.problema)
+      await tx.whatsappOficial.updateMany({
+        where: { unidadeId: m.unidadeId, ...(r.ok ? { problema: { not: null } } : {}) },
+        data: { problema: r.ok ? null : r.problema! },
+      });
     // Testes da conta de QA (05/12/2026): o envio falhava com a sessão caída e o painel seguia
     // "conectado". A falha de conexão marca o número como desconectado (painel, conversas e o
     // aviso de queda passam a dizer a mesma coisa) até o dono conectar de novo.
-    if (!r.ok && falhaDeConexao(r.erro))
+    if (!r.ok && (r.semAcesso || falhaDeConexao(r.erro)))
       await registrarEstadoConexao(tx, m.unidadeId, { status: 'desconectado', numero: null });
   });
 }

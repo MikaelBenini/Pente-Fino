@@ -18,6 +18,7 @@ import {
   preencher,
   RESPOSTA_ATE_H,
   temRecurso,
+  usarModelo,
   automacoesIncluidasNaLicenca,
   variantesTelefone,
   type Automacao,
@@ -27,7 +28,7 @@ import {
   horarioDoEnvio,
 } from '@pente-fino/shared';
 import { contaParada } from './assinatura.js';
-import { mensagensDoBot, situacaoDaUnidade } from './bot.js';
+import { json, mensagensDoBot, situacaoDaUnidade } from './bot.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 
@@ -213,7 +214,30 @@ export async function rodarAutomacoes(
         agora,
         aleatorio(),
       );
-      for (const t of [texto, ...depois]) {
+      // Modelo da API oficial (ADR 0038), se a conversa estiver fechada. O Pix que vem depois não
+      // tem modelo: fora das 24 horas, só a primeira mensagem sai.
+      const modelo =
+        tipo === 'aviso_clube'
+          ? usarModelo('aviso_clube', [
+              primeiroNome(cliente.nome),
+              valores.plano ?? '',
+              conta.nome,
+              valores.vencimento ?? '',
+              valores.valor ?? '',
+            ])
+          : tipo === 'cobranca_clube'
+            ? usarModelo('cobranca_clube', [
+                primeiroNome(cliente.nome),
+                valores.plano ?? '',
+                conta.nome,
+                valores.valor ?? '',
+                valores.link ?? '',
+              ])
+            : usarModelo(tipo === 'parabens' ? 'aniversario' : 'retorno', [
+                primeiroNome(cliente.nome),
+                conta.nome,
+              ]);
+      for (const [i, t] of [texto, ...depois].entries()) {
         const m = await tx.mensagem.create({
           data: {
             unidadeId,
@@ -223,6 +247,7 @@ export async function rodarAutomacoes(
             texto: t,
             status: 'pendente',
             automacao,
+            ...(i === 0 ? { modelo: json(modelo) } : {}),
           },
           select: { id: true },
         });

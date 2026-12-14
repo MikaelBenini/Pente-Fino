@@ -2,10 +2,12 @@
 // 1/2/3 confirma, remarca ou cancela.
 import {
   dataLocal,
+  formatarHora,
   preencher,
   rotuloDoDia,
   textoLembrete,
   trabalhosDeLembrete,
+  usarModelo,
   variantesTelefone,
   type LembreteDeHorario,
   type SessaoBot,
@@ -16,6 +18,8 @@ import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 
 type Tx = Prisma.TransactionClient;
+
+const primeiroNome = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 
 export type EnvioDeLembrete =
   | { tipo: 'enviar'; contaId: string; instancia: string; mensagemIds: string[] }
@@ -112,6 +116,16 @@ export async function enviarLembrete(
         texto,
         status: 'pendente',
         automacao: 'lembrete',
+        modelo: json(
+          usarModelo(job.lembrete === '24h' ? 'lembrete_primeiro' : 'lembrete_segundo', [
+            primeiroNome(cliente.nome),
+            barbearia,
+            rotuloDoDia(dataLocal(ag.inicio), dataLocal(agora)),
+            formatarHora(ag.inicio),
+            profissional,
+            (ag.comanda?.itens ?? []).map((i) => i.servico?.nome ?? 'Serviço').join(' + '),
+          ]),
+        ),
       },
       select: { id: true },
     });

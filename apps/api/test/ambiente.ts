@@ -16,6 +16,10 @@ process.env.CADASTRO_LIMITE_POR_DIA = '1000';
 // Sem WhatsApp de verdade: o provedor falso guarda o que "enviou" e simula o QR.
 process.env.WHATSAPP_PROVEDOR = 'falso';
 process.env.INSTAGRAM_PROVEDOR = 'falso';
+process.env.WHATSAPP_OFICIAL_PROVEDOR = 'falso';
+process.env.WHATSAPP_OFICIAL_LIBERADO = '*';
+process.env.WHATSAPP_APP_SECRET = 'segredo-do-app-whatsapp-teste';
+process.env.WHATSAPP_OFICIAL_WEBHOOK_TOKEN = 'token-de-verificacao-whatsapp';
 process.env.GOOGLE_AGENDA_PROVEDOR = 'falso';
 process.env.INSTAGRAM_APP_SECRET = 'segredo-do-app-instagram-teste';
 process.env.INSTAGRAM_WEBHOOK_TOKEN = 'token-de-verificacao-teste';

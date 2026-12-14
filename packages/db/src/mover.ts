@@ -3,16 +3,21 @@
 import {
   caminhoDoHorario,
   dataLocal,
+  formatarHora,
   rotuloDoDia,
   textoHorarioCancelado,
   textoHorarioMudou,
+  usarModelo,
   variantesTelefone,
   type HorarioCancelado,
   type HorarioMudou,
 } from '@pente-fino/shared';
+import { json } from './bot.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 import { criarLinkDoHorario } from './link-horario.js';
+
+const primeiroNome = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 
 /** null = nada a mandar (desfeito, cancelado, sem aceite ou sem conversa com a unidade). */
 export async function avisoHorarioMudou(
@@ -67,6 +72,15 @@ export async function avisoHorarioMudou(
         direcao: 'saida',
         texto,
         status: 'pendente',
+        modelo: json(
+          usarModelo('horario_mudou', [
+            primeiroNome(cliente.nome),
+            ag.unidade.nome,
+            rotuloDoDia(dataLocal(ag.inicio), dataLocal(agora)),
+            formatarHora(ag.inicio),
+            primeiroNome(ag.profissional.usuario.nome),
+          ]),
+        ),
       },
       select: { id: true },
     });
@@ -125,6 +139,14 @@ export async function avisoHorarioCancelado(
         direcao: 'saida',
         texto,
         status: 'pendente',
+        modelo: json(
+          usarModelo('horario_cancelado', [
+            primeiroNome(cliente.nome),
+            ag.unidade.nome,
+            rotuloDoDia(dataLocal(ag.inicio), dataLocal(agora)),
+            formatarHora(ag.inicio),
+          ]),
+        ),
       },
       select: { id: true },
     });

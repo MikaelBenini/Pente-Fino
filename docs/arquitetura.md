@@ -109,6 +109,7 @@ flowchart LR
 | Integração | Uso | Onde |
 | --- | --- | --- |
 | Google Calendar API | Horários no calendário de quem atende e períodos ocupados | `packages/google-agenda`, worker, `apps/api/src/agenda-google` |
+| API oficial do WhatsApp, da Meta (opção por unidade, ADR 0038) | O mesmo bot, com botões, listas e modelos; o cliente paga a Meta | `packages/whatsapp/src/oficial.ts`, `packages/db/src/whatsapp-oficial.ts`, worker |
 | Evolution API (WhatsApp não oficial, QR Code) | Bot, lembretes e avisos; um número por unidade | `packages/whatsapp`, `packages/db/src/bot.ts`, worker |
 | Asaas | Assinatura do sistema, subconta da barbearia e clube online com split, nota fiscal | `apps/api/src/cobranca`, `apps/api/src/clube` |
 | SMTP | E-mails | worker `emails` |

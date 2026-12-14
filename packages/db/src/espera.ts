@@ -4,12 +4,14 @@
 import { temNaConta } from './assinatura.js';
 import {
   dataLocal,
+  formatarHora,
   OFERTAS_POR_VAGA,
   ofertaValida,
   rotuloDoDia,
   TEXTO_VAGA_PREENCHIDA,
   textoOfertaVaga,
   cabeNaFaixa,
+  usarModelo,
   variantesTelefone,
   type SessaoBot,
   type VagaLiberada,
@@ -94,6 +96,10 @@ export async function oferecerVaga(
       },
       include: { cliente: true, agendamento: true },
       orderBy: { criadoEm: 'asc' },
+    });
+    const unidade = await tx.unidade.findUniqueOrThrow({
+      where: { id: vaga.unidadeId },
+      select: { nome: true },
     });
     const prof = await tx.profissional.findUniqueOrThrow({
       where: { id: vaga.profissionalId },
@@ -192,6 +198,15 @@ export async function oferecerVaga(
           }),
           status: 'pendente',
           automacao: 'espera',
+          modelo: json(
+            usarModelo('vaga', [
+              primeiroNome(p.cliente.nome),
+              unidade.nome,
+              rotuloDoDia(dia, dataLocal(agora)),
+              formatarHora(inicio),
+              primeiroNome(prof.usuario.nome),
+            ]),
+          ),
         },
         select: { id: true },
       });

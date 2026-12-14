@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-451 rotas em 66 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+454 rotas em 67 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -201,6 +201,7 @@
 | POST | `/bot/simular` | GESTAO | Conversa de teste com o rascunho ou o menu publicado (não envia nada) |
 | GET | `/bot/conexao/:unidadeId` | GESTAO | Estado do WhatsApp da unidade e o QR Code enquanto aguarda a leitura |
 | POST | `/bot/conexao/:unidadeId` | GESTAO | Conectar (ou reconectar) o WhatsApp da unidade: devolve o QR Code |
+| POST | `/bot/conexao/:unidadeId/oficial` | dono | Conectar a unidade pela API oficial do WhatsApp (janela da Meta) |
 | POST | `/bot/conexao/:unidadeId/retomar` | GESTAO | Retomar as mensagens automáticas pausadas pela proteção do número (com motivo) |
 | DELETE | `/bot/conexao/:unidadeId` | GESTAO | Desconectar o WhatsApp da unidade |
 
@@ -864,6 +865,13 @@
 | GET | `/visitas` | plataforma: admin | Visitantes da página de vendas: hoje, 7 dias e o funil |
 
 ## whatsapp
+
+`apps/api/src/whatsapp/webhook-oficial.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/webhooks/whatsapp-oficial` | público |  |
+| POST | `/webhooks/whatsapp-oficial` | público |  |
 
 `apps/api/src/whatsapp/webhooks.controller.ts`
 

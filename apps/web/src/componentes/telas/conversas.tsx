@@ -518,7 +518,13 @@ function Conversa({
   const podeCadastrar = !instagram && !c.clienteId && !semCadastro;
   const soForaDoHorario = instagram && botNoDirect === 'fora_do_horario';
   // Regras da Meta (ADR 0026): a equipe só responde até 24 horas da última mensagem do cliente.
-  const janelaFechada = instagram && c.instagram?.podeResponder === false;
+  const motivoJanela = instagram
+    ? c.instagram?.podeResponder === false
+      ? c.instagram.motivo
+      : null
+    : (c.foraDaJanela ?? null);
+  const janelaFechada =
+    motivoJanela !== null || (instagram && c.instagram?.podeResponder === false);
   const podeEscrever = conectado && !janelaFechada && !semCadastro;
 
   async function enviar() {
@@ -724,7 +730,7 @@ function Conversa({
           </div>
         </div>
       )}
-      {janelaFechada && c.instagram?.motivo && <Aviso tom="aviso">{c.instagram.motivo}</Aviso>}
+      {motivoJanela && <Aviso tom="aviso">{motivoJanela}</Aviso>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       <form
         method="post"

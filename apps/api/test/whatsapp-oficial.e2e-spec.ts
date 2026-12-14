@@ -1,0 +1,259 @@
+// API oficial do WhatsApp (ADR 0038): ligar a unidade, receber os avisos da Meta e voltar ao QR Code.
+import type { INestApplication } from '@nestjs/common';
+import { criarPrisma, instanciaDaUnidade, naConta, type PrismaClient } from '@pente-fino/db';
+import {
+  FILA_WHATSAPP_ENTRADA,
+  TIPOS_MODELO,
+  type ConexaoBot,
+  type EstadoBot,
+} from '@pente-fino/shared';
+import type { ProvedorFalso, WhatsappOficialFalso } from '@pente-fino/whatsapp';
+import { Queue } from 'bullmq';
+import { createHmac } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { CONFIGURACAO, type Configuracao } from '../src/config/configuracao.js';
+import { PROVEDOR_WHATSAPP, WHATSAPP_OFICIAL } from '../src/whatsapp/provedor.js';
+import { como, criarApp, criarCenario, type Cenario } from './ajudantes.js';
+
+let app: INestApplication<App>;
+let a: Cenario;
+let b: Cenario;
+type Cliente = Awaited<ReturnType<typeof como>>;
+let dono: Cliente;
+let gestor: Cliente;
+let outroDono: Cliente;
+let meta: WhatsappOficialFalso;
+let fila: Queue;
+let prisma: PrismaClient;
+
+const sufixo = String(Date.now()).slice(-8);
+const NUMERO = `55119${sufixo}`;
+const TELEFONE_ID = `9${NUMERO}`;
+const WABA = `7${NUMERO}`;
+const CLIENTE = `55118${sufixo}`;
+const instancia = `wa-${TELEFONE_ID}`;
+const corpo = { codigo: `codigo-${NUMERO}`, wabaId: WABA };
+
+const avisar = (value: object, field = 'messages', segredo = process.env.WHATSAPP_APP_SECRET!) => {
+  const texto = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [{ id: WABA, changes: [{ field, value }] }],
+  });
+  return request(app.getHttpServer())
+    .post('/webhooks/whatsapp-oficial')
+    .set('content-type', 'application/json')
+    .set(
+      'x-hub-signature-256',
+      `sha256=${createHmac('sha256', segredo).update(texto).digest('hex')}`,
+    )
+    .send(texto);
+};
+const doNumero = (v: object) => ({ metadata: { phone_number_id: TELEFONE_ID }, ...v });
+const linha = () =>
+  naConta(prisma, a.contaId, (tx) =>
+    tx.whatsappOficial.findUnique({ where: { unidadeId: a.unidadeA } }),
+  );
+
+beforeAll(async () => {
+  app = await criarApp();
+  a = await criarCenario();
+  b = await criarCenario();
+  dono = await como(app, a.emails.dono);
+  gestor = await como(app, a.emails.gestor);
+  outroDono = await como(app, b.emails.dono);
+  meta = app.get(WHATSAPP_OFICIAL);
+  fila = new Queue(FILA_WHATSAPP_ENTRADA, { connection: { url: process.env.REDIS_URL! } });
+  prisma = criarPrisma();
+});
+
+afterAll(async () => {
+  const jobs = await fila.getJobs(['waiting', 'delayed', 'completed', 'failed']);
+  await Promise.all(jobs.filter((j) => j.data?.instancia === instancia).map((j) => j.remove()));
+  await fila.close();
+  await prisma.$disconnect();
+  await a.remover();
+  await b.remover();
+  await app.close();
+});
+
+describe('conectar', () => {
+  it('só o dono liga: a Meta cobra no cartão dele', async () => {
+    await gestor.post(`/bot/conexao/${a.unidadeA}/oficial`, corpo).expect(403);
+    expect(await linha()).toBeNull();
+  });
+
+  it('código vencido ou recusado não grava nada', async () => {
+    const r = await dono
+      .post(`/bot/conexao/${a.unidadeA}/oficial`, { ...corpo, codigo: 'vencido' })
+      .expect(409);
+    expect(JSON.stringify(r.body)).toContain('aceite as permissões');
+    expect(await linha()).toBeNull();
+  });
+
+  it('liga o número, assina os avisos, envia os modelos e encerra o QR Code', async () => {
+    await dono.post(`/bot/conexao/${a.unidadeA}`).expect(200);
+    const qr: ProvedorFalso = app.get(PROVEDOR_WHATSAPP);
+    const encerrar = vi.spyOn(qr, 'desconectar');
+    const r = await dono.post(`/bot/conexao/${a.unidadeA}/oficial`, corpo).expect(200);
+    const c = r.body as ConexaoBot;
+    expect(c).toMatchObject({ status: 'conectado', tipo: 'oficial', numero: NUMERO, qr: null });
+    expect(c.oficial?.modelos).toHaveLength(TIPOS_MODELO.length);
+    expect(c.oficial?.modelos.every((m) => m.situacao === 'aprovado')).toBe(true);
+    expect(c.oficial?.gasto.centavos).toBe(0);
+    expect(encerrar).toHaveBeenCalledWith(instanciaDaUnidade(a.unidadeA));
+    expect(meta.assinados.has(WABA)).toBe(true);
+  });
+
+  it('o acesso fica cifrado e nunca volta para a tela nem para a auditoria', async () => {
+    const token = `token-${NUMERO}`;
+    const l = await linha();
+    expect(l?.tokenCifrado).toBeTruthy();
+    expect(l?.tokenCifrado).not.toContain(token);
+    const tela = await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200);
+    expect(JSON.stringify(tela.body)).not.toContain(token);
+    expect(JSON.stringify(tela.body)).not.toContain(l!.tokenCifrado);
+    const auditoria = await naConta(prisma, a.contaId, (tx) =>
+      tx.auditoria.findMany({ where: { entidade: 'bot_conexao' } }),
+    );
+    expect(auditoria.some((x) => x.acao === 'conectar_oficial')).toBe(true);
+    expect(JSON.stringify(auditoria)).not.toContain(token);
+    expect(JSON.stringify(auditoria)).not.toContain(corpo.codigo);
+  });
+
+  it('com a API oficial ligada, o QR Code pede para desconectar antes', async () => {
+    await dono.post(`/bot/conexao/${a.unidadeA}`).expect(409);
+    const e = (await dono.get('/bot').expect(200)).body as EstadoBot;
+    expect(e.janelaOficial).toMatchObject({ teste: true });
+    expect(e.unidades.find((u) => u.id === a.unidadeA)?.conexao?.tipo).toBe('oficial');
+  });
+
+  it('o mesmo número não liga em outra conta', async () => {
+    await outroDono.post(`/bot/conexao/${b.unidadeA}/oficial`, corpo).expect(409);
+    const r = await outroDono.get(`/bot/conexao/${b.unidadeA}`).expect(200);
+    expect(r.body.status).toBe('desconectado');
+  });
+
+  it('piloto: quem não está na lista não vê nem liga', async () => {
+    const config: Configuracao = app.get(CONFIGURACAO);
+    const antes = config.whatsappOficial.liberado;
+    try {
+      config.whatsappOficial.liberado = [a.emails.dono.toLowerCase()];
+      expect((await outroDono.get('/bot').expect(200)).body.janelaOficial).toBeNull();
+      expect((await dono.get('/bot').expect(200)).body.janelaOficial).not.toBeNull();
+      await outroDono
+        .post(`/bot/conexao/${b.unidadeA}/oficial`, {
+          codigo: 'codigo-5511900000001',
+          wabaId: '123456',
+        })
+        .expect(403);
+    } finally {
+      config.whatsappOficial.liberado = antes;
+    }
+  });
+});
+
+describe('avisos da Meta', () => {
+  it('verificação: só com o token certo', async () => {
+    const pedir = (t: string) =>
+      request(app.getHttpServer()).get('/webhooks/whatsapp-oficial').query({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': t,
+        'hub.challenge': '12345',
+      });
+    const certo = await pedir(process.env.WHATSAPP_OFICIAL_WEBHOOK_TOKEN!).expect(200);
+    expect(certo.text).toBe('12345');
+    await pedir('errado').expect(403);
+  });
+
+  it('assinatura errada é recusada', async () => {
+    await avisar(doNumero({}), 'messages', 'outro-segredo-qualquer').expect(401);
+  });
+
+  it('mensagem e toque no botão vão para a fila do bot, uma vez só', async () => {
+    const v = doNumero({
+      contacts: [{ wa_id: CLIENTE, profile: { name: 'Cliente' } }],
+      messages: [
+        {
+          id: `wamid.${sufixo}`,
+          from: CLIENTE,
+          timestamp: String(Math.floor(Date.now() / 1000)),
+          type: 'interactive',
+          interactive: { type: 'button_reply', button_reply: { id: '1', title: 'Agendar' } },
+        },
+      ],
+    });
+    await avisar(v).expect(200);
+    await avisar(v).expect(200);
+    const jobs = (
+      await fila.getJobs(['waiting', 'delayed', 'completed', 'failed', 'active'])
+    ).filter((j) => j.data?.instancia === instancia);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]!.data).toMatchObject({ tipo: 'mensagem', telefone: CLIENTE, texto: '1' });
+    expect((await linha())?.ultimoWebhookEm).not.toBeNull();
+  });
+
+  it('mensagem não entregue por falta de cartão aparece para o dono', async () => {
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.mensagem.create({
+        data: {
+          unidadeId: a.unidadeA,
+          telefone: CLIENTE,
+          direcao: 'saida',
+          texto: 'Lembrete',
+          status: 'enviada',
+          enviadaEm: new Date(),
+          idExterno: `saiu.${sufixo}`,
+          tarifa: 'aviso',
+        },
+      }),
+    );
+    const gasto = async () =>
+      ((await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot).oficial!;
+    expect((await gasto()).gasto.avisos).toBe(1);
+    await avisar(
+      doNumero({
+        statuses: [{ id: `saiu.${sufixo}`, status: 'failed', errors: [{ code: 131042 }] }],
+      }),
+    ).expect(200);
+    const depois = await gasto();
+    expect(depois.problema).toContain('cartão');
+    expect(depois.gasto.avisos).toBe(0);
+  });
+
+  it('cliente que esconde o número vira um aviso por dia', async () => {
+    const v = doNumero({
+      contacts: [{ user_id: 'BR.1' }],
+      messages: [{ id: 'wamid.x', from_user_id: 'BR.1', type: 'text', text: { body: 'oi' } }],
+    });
+    await avisar(v).expect(200);
+    await avisar(v).expect(200);
+    const avisos = await naConta(prisma, a.contaId, (tx) =>
+      tx.aviso.findMany({ where: { chave: { startsWith: `sem_numero:${a.unidadeA}` } } }),
+    );
+    expect(avisos.length).toBeGreaterThan(0);
+    expect(new Set(avisos.map((x) => x.usuarioId)).size).toBe(avisos.length);
+  });
+
+  it('a Meta tirou o acesso: aparece como queda, e a outra conta não é afetada', async () => {
+    await avisar(
+      { event: 'PARTNER_REMOVED', waba_info: { waba_id: WABA } },
+      'account_update',
+    ).expect(200);
+    const r = (await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
+    expect(r).toMatchObject({ status: 'desconectado', tipo: 'oficial' });
+    expect(r.caiuEm).not.toBeNull();
+  });
+});
+
+describe('voltar ao QR Code', () => {
+  it('apaga o acesso, para os avisos da Meta e libera o número', async () => {
+    const r = (await dono.delete(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
+    expect(r).toMatchObject({ status: 'desconectado', tipo: 'qr', numero: null, caiuEm: null });
+    expect(await linha()).toBeNull();
+    expect(meta.assinados.has(WABA)).toBe(false);
+    const qr = (await dono.post(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
+    expect(qr.status).toBe('aguardando_qr');
+    await outroDono.post(`/bot/conexao/${b.unidadeA}/oficial`, corpo).expect(200);
+  });
+});

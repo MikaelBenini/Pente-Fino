@@ -457,6 +457,7 @@ model Conta {
   creditosIa         CreditoIa[]
   turmas             Turma[]
   instagramConexoes  InstagramConexao[]
+  whatsappOficiais   WhatsappOficial[]
   instagramPostagens InstagramPostagem[]
   instagramFotos     InstagramFoto[]
   reservasTurma      ReservaTurma[]
@@ -571,6 +572,7 @@ model Unidade {
   checkins           CheckIn[]
   turmas             Turma[]
   instagramConexao   InstagramConexao?
+  whatsappOficial    WhatsappOficial?
   instagramPostagens InstagramPostagem[]
 
   @@index([contaId])
@@ -1436,6 +1438,7 @@ model BotConexao {
   id            String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
   contaId       String           @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   unidadeId     String           @unique @map("unidade_id") @db.Uuid
+  /// evolution (QR Code), oficial (API da Meta, ADR 0038) ou falso (testes).
   provedor      String           @default("evolution")
   instancia     String           @unique
   numero        String?
@@ -1459,6 +1462,35 @@ model BotConexao {
 
   @@index([contaId])
   @@map("bot_conexao")
+}
+
+/// WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a
+/// unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não
+/// vir junto em nenhuma consulta da tela.
+model WhatsappOficial {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId         String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId       String    @unique @map("unidade_id") @db.Uuid
+  /// Id do número e da conta do WhatsApp na Meta.
+  telefoneId      String    @unique @map("telefone_id")
+  wabaId          String    @map("waba_id")
+  tokenCifrado    String    @map("token_cifrado")
+  /// Situação de cada modelo na Meta (ModelosNaMeta de @pente-fino/shared).
+  modelos         Json      @default("{}")
+  modelosEm       DateTime? @map("modelos_em") @db.Timestamptz(3)
+  /// O que o dono precisa resolver na Meta (pagamento, acesso, restrita). Some no próximo envio certo.
+  problema        String?
+  ultimoWebhookEm DateTime? @map("ultimo_webhook_em") @db.Timestamptz(3)
+  /// A janela de 24 horas e a estimativa do gasto contam só daqui.
+  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  conta   Conta   @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+
+  @@index([contaId])
+  @@index([wabaId])
+  @@map("whatsapp_oficial")
 }
 
 /// Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça.
@@ -1545,6 +1577,12 @@ model Mensagem {
   fotoId      String?         @map("foto_id") @db.Uuid
   /// Arquivo do menu em PDF (ADR 0025, etapa 3): sai como documento com este nome (FOTOS_DIR/<foto_id>.pdf).
   arquivoNome String?         @map("arquivo_nome")
+  /// Escrita pela IA: na API oficial (ADR 0038) sai como texto, nunca vira botão.
+  deIa        Boolean         @default(false) @map("de_ia")
+  /// API oficial: o modelo (tipo e valores) que sai no lugar do texto se a conversa estiver fechada.
+  modelo      Json?
+  /// API oficial: como a Meta cobra (resposta, aviso ou marketing). Nulo = saiu pelo QR Code.
+  tarifa      String?
   criadoEm    DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
 
   conta   Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)

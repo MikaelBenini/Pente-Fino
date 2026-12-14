@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-88 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+89 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -40,9 +40,10 @@
 | [Auditoria](#auditoria) | `auditoria` | 11 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
 | [AssistenteAlteracao](#assistentealteracao) | `assistente_alteracao` | 13 | sim | Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer. |
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
+| [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 12 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
 | [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
-| [Mensagem](#mensagem) | `mensagem` | 19 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
+| [Mensagem](#mensagem) | `mensagem` | 22 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
 | [BotMenu](#botmenu) | `bot_menu` | 11 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
@@ -188,6 +189,8 @@ erDiagram
   Usuario ||--o{ AssistenteAlteracao : "usuario"
   Conta ||--o{ BotConexao : "conta"
   Unidade ||--o{ BotConexao : "unidade"
+  Conta ||--o{ WhatsappOficial : "conta"
+  Unidade ||--o{ WhatsappOficial : "unidade"
   Conta ||--o{ BotSessao : "conta"
   Unidade ||--o{ BotSessao : "unidade"
   Cliente |o--o{ BotSessao : "cliente"
@@ -430,6 +433,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | creditosIa | CreditoIa[] | não | lista de CreditoIa |
 | turmas | Turma[] | não | lista de Turma |
 | instagramConexoes | InstagramConexao[] | não | lista de InstagramConexao |
+| whatsappOficiais | WhatsappOficial[] | não | lista de WhatsappOficial |
 | instagramPostagens | InstagramPostagem[] | não | lista de InstagramPostagem |
 | instagramFotos | InstagramFoto[] | não | lista de InstagramFoto |
 | reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
@@ -512,6 +516,7 @@ Tabela `unidade`.
 | checkins | CheckIn[] | não | lista de CheckIn |
 | turmas | Turma[] | não | lista de Turma |
 | instagramConexao | InstagramConexao | não | relação com InstagramConexao |
+| whatsappOficial | WhatsappOficial | não | relação com WhatsappOficial |
 | instagramPostagens | InstagramPostagem[] | não | lista de InstagramPostagem |
 
 Restrições: índice (contaId).
@@ -1284,7 +1289,7 @@ Tabela `bot_conexao`. Um número por unidade. "instancia" é o nome da instânci
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | unidadeId | String | sim | único; coluna `unidade_id` |
-| provedor | String | sim | padrão "evolution" |
+| provedor | String | sim | evolution (QR Code), oficial (API da Meta, ADR 0038) ou falso (testes).; padrão "evolution" |
 | instancia | String | sim | único |
 | numero | String | não |  |
 | status | StatusBotConexao | sim | enum StatusBotConexao; padrão desconectado |
@@ -1300,6 +1305,29 @@ Tabela `bot_conexao`. Um número por unidade. "instancia" é o nome da instânci
 | unidade | Unidade | sim | relação com Unidade |
 
 Restrições: índice (contaId).
+
+### WhatsappOficial
+
+Tabela `whatsapp_oficial`. WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | único; coluna `unidade_id` |
+| telefoneId | String | sim | Id do número e da conta do WhatsApp na Meta.; único; coluna `telefone_id` |
+| wabaId | String | sim | coluna `waba_id` |
+| tokenCifrado | String | sim | coluna `token_cifrado` |
+| modelos | Json | sim | Situação de cada modelo na Meta (ModelosNaMeta de @pente-fino/shared).; padrão "{}" |
+| modelosEm | DateTime | não | coluna `modelos_em` |
+| problema | String | não | O que o dono precisa resolver na Meta (pagamento, acesso, restrita). Some no próximo envio certo. |
+| ultimoWebhookEm | DateTime | não | coluna `ultimo_webhook_em` |
+| criadoEm | DateTime | sim | A janela de 24 horas e a estimativa do gasto contam só daqui.; padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+
+Restrições: índice (contaId) · índice (wabaId).
 
 ### BotSessao
 
@@ -1372,6 +1400,9 @@ Tabela `mensagem`. Mensagens do WhatsApp, recebidas e enviadas. Histórico no pe
 | proativa | Boolean | sim | Automática para quem não escreveu nas últimas 24 h: conta no limite diário do número.; padrão false |
 | fotoId | String | não | Foto do item do catálogo (sai como imagem, com o texto na legenda). Nulo = só texto.; coluna `foto_id` |
 | arquivoNome | String | não | Arquivo do menu em PDF (ADR 0025, etapa 3): sai como documento com este nome (FOTOS_DIR/<foto_id>.pdf).; coluna `arquivo_nome` |
+| deIa | Boolean | sim | Escrita pela IA: na API oficial (ADR 0038) sai como texto, nunca vira botão.; padrão false; coluna `de_ia` |
+| modelo | Json | não | API oficial: o modelo (tipo e valores) que sai no lugar do texto se a conversa estiver fechada. |
+| tarifa | String | não | API oficial: como a Meta cobra (resposta, aviso ou marketing). Nulo = saiu pelo QR Code. |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |

@@ -1,0 +1,258 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  chaveDaConta,
+  cifrar,
+  decifrar,
+  gastoNaMeta,
+  gravarModelos,
+  instanciaDaUnidade,
+  Prisma,
+  registrarEstadoConexao,
+  TEXTO_NUMERO_EM_USO,
+} from '@pente-fino/db';
+import {
+  lerModelosNaMeta,
+  modeloWhatsapp,
+  textoDoModelo,
+  TIPOS_MODELO,
+  type ConectarOficialEntrada,
+  type ConexaoOficial,
+  type JanelaDaMeta,
+} from '@pente-fino/shared';
+import {
+  ErroWhatsappOficial,
+  instanciaOficial,
+  VERSAO_API_WHATSAPP,
+  type NumeroOficial,
+  type ProvedorWhatsApp,
+  type WhatsappOficial,
+} from '@pente-fino/whatsapp';
+import { auditar } from '../auditoria/auditoria.js';
+import { BancoService } from '../comum/banco.service.js';
+import { Contexto } from '../comum/contexto.js';
+import { Erros } from '../comum/erros.js';
+import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
+import { PROVEDOR_WHATSAPP, WHATSAPP_OFICIAL } from './provedor.js';
+
+/** Modelo em análise ou recusado: a tela pergunta de novo à Meta, no máximo neste intervalo. */
+const RELER_MODELOS_MS = 60_000;
+
+/** API oficial do WhatsApp (ADR 0038): a conta é do cliente, e a Meta cobra dele. */
+@Injectable()
+export class OficialService {
+  constructor(
+    @Inject(BancoService) private readonly banco: BancoService,
+    @Inject(CONFIGURACAO) private readonly config: Configuracao,
+    @Inject(WHATSAPP_OFICIAL) private readonly meta: WhatsappOficial,
+    @Inject(PROVEDOR_WHATSAPP) private readonly qr: ProvedorWhatsApp,
+  ) {}
+
+  private readonly logger = new Logger('WhatsApp oficial');
+
+  private chave(contaId: string) {
+    return chaveDaConta(this.config.plataforma.chave, contaId, 'whatsapp-oficial');
+  }
+
+  /** O que a janela da Meta precisa; nulo enquanto a opção não está liberada para esta pessoa. */
+  async janela(): Promise<JanelaDaMeta | null> {
+    const { provedor, appId, appSecret, loginConfigId, liberado } = this.config.whatsappOficial;
+    const teste = provedor === 'falso';
+    if (!teste && (!appId || !appSecret || !loginConfigId)) return null;
+    if (!liberado.includes('*')) {
+      if (!liberado.length) return null;
+      const eu = await this.banco.daConta((tx) =>
+        tx.usuario.findUnique({ where: { id: Contexto.usuario().id }, select: { email: true } }),
+      );
+      if (!eu || !liberado.includes(eu.email.toLowerCase())) return null;
+    }
+    return { appId, configId: loginConfigId, versao: VERSAO_API_WHATSAPP, teste };
+  }
+
+  async detalhe(unidadeId: string): Promise<ConexaoOficial | null> {
+    const { contaId } = Contexto.usuario();
+    const buscar = () =>
+      this.banco.daConta((tx) => tx.whatsappOficial.findUnique({ where: { unidadeId } }));
+    let linha = await buscar();
+    if (!linha) return null;
+    const atuais = lerModelosNaMeta(linha.modelos);
+    const falta = TIPOS_MODELO.some((t) => atuais[t]?.situacao !== 'aprovado');
+    if (falta && Date.now() - (linha.modelosEm?.getTime() ?? 0) > RELER_MODELOS_MS) {
+      await this.atualizarModelos({ ...linha, contaId });
+      linha = (await buscar()) ?? linha;
+    }
+    const modelos = lerModelosNaMeta(linha.modelos);
+    return {
+      modelos: TIPOS_MODELO.map((tipo) => {
+        const m = modeloWhatsapp(tipo);
+        return {
+          tipo,
+          nome: m.nome,
+          texto: textoDoModelo({ tipo, valores: [...m.exemplos] }),
+          marketing: (modelos[tipo]?.categoria ?? m.categoria) === 'MARKETING',
+          situacao: modelos[tipo]?.situacao ?? 'nao_enviado',
+        };
+      }),
+      problema: linha.problema,
+      gasto: await this.banco.daConta((tx) => gastoNaMeta(tx, unidadeId)),
+      ultimoWebhookEm: linha.ultimoWebhookEm?.toISOString() ?? null,
+    };
+  }
+
+  /** Envia os modelos que faltam e guarda a situação de todos. Melhor esforço: a tela tenta de novo. */
+  async atualizarModelos(d: {
+    contaId: string;
+    unidadeId: string;
+    wabaId: string;
+    tokenCifrado: string;
+  }): Promise<void> {
+    try {
+      const token = decifrar(d.tokenCifrado, this.chave(d.contaId));
+      const modelos = await this.meta.prepararModelos(d.wabaId, token);
+      await gravarModelos(this.banco.prisma, d, modelos);
+    } catch (e) {
+      this.logger.warn(`Modelos da unidade ${d.unidadeId}: ${(e as Error).message}`);
+      // Sem isto, cada abertura da tela repetiria a chamada que acabou de falhar.
+      await this.banco.naConta(d.contaId, (tx) =>
+        tx.whatsappOficial.updateMany({
+          where: { unidadeId: d.unidadeId },
+          data: { modelosEm: new Date() },
+        }),
+      );
+    }
+  }
+
+  async conectar(unidadeId: string, d: ConectarOficialEntrada): Promise<void> {
+    if (!(await this.janela()))
+      throw Erros.semPermissao('A API oficial do WhatsApp ainda não está liberada.');
+    const { contaId } = Contexto.usuario();
+    let token: string;
+    let numero: NumeroOficial;
+    try {
+      token = await this.meta.trocarCodigo(d.codigo);
+      numero = this.escolher(await this.meta.numeros(d.wabaId, token), d.telefoneId);
+      // Confere antes de mexer na Meta; a gravação confere de novo.
+      await this.exigirNumeroLivre(unidadeId, numero.telefoneId);
+      await this.meta.assinarWebhook(d.wabaId, token);
+    } catch (e) {
+      if (!(e instanceof ErroWhatsappOficial)) throw e;
+      this.logger.warn(`Conectar a unidade ${unidadeId}: ${e.message}`);
+      throw Erros.conflito(
+        e.motivo === 'acesso'
+          ? 'A Meta não liberou o acesso a este número. Abra a janela de novo e aceite as permissões.'
+          : 'A Meta não respondeu como esperado. Tente de novo em alguns minutos.',
+      );
+    }
+    const agora = new Date();
+    const instancia = instanciaOficial(numero.telefoneId);
+    const tokenCifrado = cifrar(token, this.chave(contaId));
+    try {
+      await this.banco.daConta(async (tx) => {
+        const antes = await tx.whatsappOficial.findUnique({ where: { unidadeId } });
+        const mesmo = antes?.telefoneId === numero.telefoneId;
+        const dados = {
+          telefoneId: numero.telefoneId,
+          wabaId: d.wabaId,
+          tokenCifrado,
+          problema: null,
+          // Número novo: a conversa de antes não abre as 24 horas na Meta.
+          ...(mesmo ? {} : { criadoEm: agora, modelos: {}, modelosEm: null }),
+        };
+        await tx.whatsappOficial.upsert({
+          where: { unidadeId },
+          create: { unidadeId, ...dados },
+          update: dados,
+        });
+        await tx.botConexao.upsert({
+          where: { unidadeId },
+          create: { unidadeId, provedor: 'oficial', instancia },
+          update: { provedor: 'oficial', instancia, pausadoAte: null, pausaMotivo: null },
+        });
+        const linha = await registrarEstadoConexao(
+          tx,
+          unidadeId,
+          { status: 'conectado', numero: numero.numero },
+          agora,
+        );
+        // Lança para desfazer tudo: aqui não há QR Code novo para ler.
+        if (linha?.numeroEmUso) throw Erros.conflito(TEXTO_NUMERO_EM_USO);
+        await auditar(tx, {
+          entidade: 'bot_conexao',
+          entidadeId: linha!.id,
+          acao: 'conectar_oficial',
+          antes: { tipo: antes ? 'oficial' : 'qr' },
+          depois: { tipo: 'oficial', numero: numero.numero },
+        });
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+        throw Erros.conflito(TEXTO_NUMERO_EM_USO);
+      throw e;
+    }
+    await this.atualizarModelos({ contaId, unidadeId, wabaId: d.wabaId, tokenCifrado });
+  }
+
+  /** O cliente pode ter mais de um número na conta da Meta: vale o que ele usa no celular. */
+  private escolher(numeros: NumeroOficial[], pedido?: string): NumeroOficial {
+    const doCelular = numeros.filter((n) => n.noCelular);
+    const opcoes = pedido
+      ? numeros.filter((n) => n.telefoneId === pedido)
+      : doCelular.length
+        ? doCelular
+        : numeros;
+    if (opcoes.length === 1) return opcoes[0]!;
+    throw Erros.conflito(
+      opcoes.length
+        ? 'Esta conta da Meta tem mais de um número de WhatsApp. Deixe um número em cada conta e tente de novo.'
+        : 'A Meta não mostrou nenhum número nesta conta. Abra a janela de novo e escolha o número do WhatsApp Business.',
+    );
+  }
+
+  private async exigirNumeroLivre(unidadeId: string, telefoneId: string) {
+    const deOutra = await this.banco.daConta((tx) =>
+      tx.whatsappOficial.findFirst({
+        where: { telefoneId, unidadeId: { not: unidadeId } },
+        select: { id: true },
+      }),
+    );
+    if (deOutra) throw Erros.conflito(TEXTO_NUMERO_EM_USO);
+  }
+
+  /** Volta ao QR Code (desconectado). O número continua na Meta; quem cancela lá é o dono. */
+  async desconectar(unidadeId: string): Promise<void> {
+    const { contaId } = Contexto.usuario();
+    const r = await this.banco.daConta(async (tx) => {
+      const oficial = await tx.whatsappOficial.findUnique({ where: { unidadeId } });
+      const conexao = await tx.botConexao.update({
+        where: { unidadeId },
+        data: {
+          provedor: this.qr.nome,
+          instancia: instanciaDaUnidade(unidadeId),
+          status: 'desconectado',
+          caiuEm: null,
+          numero: null,
+        },
+      });
+      if (oficial) await tx.whatsappOficial.delete({ where: { unidadeId } });
+      await auditar(tx, {
+        entidade: 'bot_conexao',
+        entidadeId: conexao.id,
+        acao: 'desconectar',
+        antes: { tipo: 'oficial' },
+        depois: { status: 'desconectado' },
+      });
+      const outras = oficial
+        ? await tx.whatsappOficial.count({ where: { wabaId: oficial.wabaId } })
+        : 0;
+      return { oficial, outras };
+    });
+    if (!r.oficial || r.outras > 0) return;
+    try {
+      await this.meta.cancelarWebhook(
+        r.oficial.wabaId,
+        decifrar(r.oficial.tokenCifrado, this.chave(contaId)),
+      );
+    } catch (e) {
+      this.logger.warn(`Parar os avisos da unidade ${unidadeId}: ${(e as Error).message}`);
+    }
+  }
+}

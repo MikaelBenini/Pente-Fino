@@ -148,7 +148,8 @@ for (const a of textosFixos())
 
 // 7. Instagram (ADR 0026): a Meta só é chamada de dentro de packages/instagram, e o envio de
 //    mensagem no Direct exige a AutorizacaoInstagram de podeEnviarNoInstagram (janela de 24 horas,
-//    ninguém escreve primeiro). Vale só para o Instagram; o WhatsApp tem as regras dele.
+//    ninguém escreve primeiro). Vale só para o Instagram; o WhatsApp tem as regras dele, e a API
+//    oficial (ADR 0038) só é chamada de packages/whatsapp.
 {
   const META = /graph\.(facebook|instagram)\.com|rupload\.facebook\.com|api\.instagram\.com/;
   const foraDoPacote = arquivos(
@@ -161,9 +162,9 @@ for (const a of textosFixos())
       .forEach((linha, i) => {
         if (META.test(linha))
           falhar(
-            'Chamada à Meta fora de packages/instagram',
+            'Chamada à Meta fora de packages/instagram e packages/whatsapp',
             `${rel(p)}:${i + 1}`,
-            'use o ProvedorInstagram (@pente-fino/instagram): limites, erros e regras ficam num lugar só',
+            'use o ProvedorInstagram (@pente-fino/instagram) ou o WhatsappOficial (@pente-fino/whatsapp): limites, erros e regras ficam num lugar só',
           );
       });
   // Todo método que manda mensagem no provedor recebe a autorização da regra.

@@ -100,6 +100,26 @@ const SECOES: readonly SecaoLegal[] = [
     ),
   },
   {
+    id: 'whatsapp-oficial',
+    titulo: 'WhatsApp pela API oficial da Meta (opcional)',
+    conteudo: (
+      <>
+        <p>
+          O negócio pode ligar o número dele pela API oficial da Meta, pela janela da própria Meta.
+          Ligado, o Pente Fino recebe da Meta as mensagens enviadas para esse número (o telefone, o
+          nome do perfil e o texto) e envia por ela as respostas, os lembretes e os avisos do
+          negócio. A Meta trata esses dados conforme os termos que o negócio aceita com ela.
+        </p>
+        <p>
+          O acesso que a Meta gera fica guardado cifrado, nunca é mostrado e serve só para essa
+          conexão. Desconectar no Pente Fino apaga o acesso na hora. As mensagens seguem o prazo que
+          o negócio escolhe em Bot → Conexão, de até 90 dias. A tela de conexão carrega um programa
+          da Meta, que pode gravar cookies dela, só quando o dono escolhe essa opção.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'instagram',
     titulo: 'Instagram (opcional)',
     conteudo: (
