@@ -202,8 +202,8 @@ function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: Regras
             onChange={(e) => mudar('pelaConversa', e.target.checked)}
           />
           <p className="text-sm text-tinta-suave">
-            Desligado, a opção “Agendar” do bot manda o link do site. O link liga e desliga na aba
-            “Link de agendamento”.
+            Desligado, a opção “Agendar” do bot manda o link do site. O link liga e desliga em “Link
+            de agendamento”.
           </p>
           {f.pelaConversa && temBot === false && (
             <Aviso tom="aviso">

@@ -21,6 +21,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Melhorado (14/12/2026)
 
+- **Configurações → Agendamento online em três seções:** Link de agendamento, Página pública e Regras de horários (com os lembretes e as perguntas antes de marcar). Antes ficava tudo numa página comprida.
 - **Bot de WhatsApp a R$ 79,99 por mês** (anual R$ 66,90 por mês) para quem assinar a partir de 15/12/2026. Quem já assinou continua pagando R$ 49,90.
 - **O site pergunta o que você precisa:** "Responder no WhatsApp" mostra só o bot, e "Controlar o negócio" mostra só os planos do sistema. Antes os dois apareciam juntos e pareciam o mesmo produto.
 - **"Bot que marca sozinho" é o novo nome das Automações contratadas à parte no Básico,** por R$ 30,00 por mês (anual R$ 24,90) para quem assinar ou trocar de plano a partir de 15/12/2026. Quem já tinha continua pagando R$ 10,00. No Pro e no Premium o bot continua incluído.

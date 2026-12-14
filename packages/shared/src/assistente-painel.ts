@@ -335,11 +335,16 @@ export const TELAS_DO_ASSISTENTE = {
     serve: 'criar ou agendar postagem no Instagram',
   },
   link_agendamento: {
-    rotulo: 'Abrir Link e regras',
+    rotulo: 'Abrir Link de agendamento',
     rota: '/configuracoes?aba=link',
     menu: 'configuracoes',
-    serve:
-      'link de agendamento, regras de horário (antecedência, cancelamento) e perguntas antes de marcar',
+    serve: 'ligar e copiar o link de agendamento',
+  },
+  regras_agendamento: {
+    rotulo: 'Abrir Regras de horários',
+    rota: '/configuracoes?aba=regras',
+    menu: 'configuracoes',
+    serve: 'antecedência, cancelamento, lembretes e perguntas antes de marcar',
   },
   unidades: {
     rotulo: 'Abrir Unidades',

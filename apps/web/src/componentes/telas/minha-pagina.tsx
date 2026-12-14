@@ -374,7 +374,7 @@ function Editor({
             lugar de &ldquo;Agendar horário&rdquo; aparece &ldquo;Falar no WhatsApp&rdquo;. Para o
             cliente marcar pelo site, ligue o link em{' '}
             <Link href="/configuracoes?aba=link" className="font-semibold underline">
-              Configurações, Link e agendamento
+              Configurações, Link de agendamento
             </Link>
             .
           </Aviso>
@@ -1350,7 +1350,7 @@ function Enderecos({
             <p className="text-sm text-tinta-suave">
               É para onde vão os botões &ldquo;Agendar&rdquo; do site. Para trocar, vá em{' '}
               <Link href="/configuracoes?aba=link" className="font-semibold underline">
-                Configurações, Link e agendamento
+                Configurações, Link de agendamento
               </Link>
               ; o site não muda.
             </p>
@@ -1366,7 +1366,7 @@ function Enderecos({
           <p className="text-sm text-tinta-suave">
             Ainda sem link. Crie em{' '}
             <Link href="/configuracoes?aba=link" className="font-semibold underline">
-              Configurações, Link e agendamento
+              Configurações, Link de agendamento
             </Link>
             .
           </p>
@@ -1944,7 +1944,7 @@ function PreviaDoLinkEditor({
 
 /**
  * Quem tem o link de agendamento mas não o site (Bot de WhatsApp com a Agenda) cuida da aparência
- * em Configurações → Link e regras, onde fica o link: "Minha página" não faz parte da licença.
+ * em Configurações → Página pública: "Minha página" não faz parte da licença.
  */
 export function AparenciaDoAgendamento() {
   const { unidadeAtiva, usuario } = useApp();

@@ -18,7 +18,7 @@ e Resumo do dia ficam como estão.
 - [x] **2. Ficha do cliente:** Resumo, Histórico, Pacotes e Formulários, conforme o negócio e o plano;
       contato e edição no topo; exportar e excluir em Privacidade, separados; a mesma estrutura em todo
       negócio; em Unhas, saldo e validade do pacote à vista
-- [ ] **3. Configurações → Link e regras:** separar em Link de agendamento, Página pública e Regras de
+- [x] **3. Configurações → Link e regras:** separar em Link de agendamento, Página pública e Regras de
       horários, no menu que já existe (a aparência da página entrou nessa aba no #382)
 - [ ] **4. Configurações → Assinatura:** Plano e alterações separado de Faturas, com o plano atual e a
       situação no topo
