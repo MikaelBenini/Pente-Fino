@@ -82,11 +82,9 @@ const NOS_CARTOES = PLANOS.filter((p) => p !== 'agenda');
 function FaixaAgenda({
   ciclo,
   tabela,
-  compacto,
 }: {
   ciclo: Ciclo;
   tabela: ReturnType<typeof useTabelaPrecos>;
-  compacto: boolean;
 }) {
   const preco = precoPorMes('agenda', ciclo, 1, tabela);
   return (
@@ -103,14 +101,11 @@ function FaixaAgenda({
           Só precisa da agenda?
         </h3>
         <p className="text-tinta-suave">
-          Plano {NOME_PLANO.agenda}: {limiteTexto('agenda')}.{' '}
-          {DESTAQUES.agenda.slice(0, 3).join(', ')}.
-          {!compacto &&
-            ` Quer só o bot que responde no WhatsApp, sem comanda nem caixa? O Bot de WhatsApp sai por ${formatarMoeda(tabela.bot.numero.mensal)} por mês; para ele marcar horário pela conversa, some a Agenda (mais ${formatarMoeda(tabela.bot.agenda.mensal)}).`}
+          Plano {NOME_PLANO.agenda}: {limiteTexto('agenda')}. {DESTAQUES.agenda.join(', ')}.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <p className="flex items-baseline gap-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-4">
+        <p className="flex items-baseline gap-1 whitespace-nowrap">
           <span className="font-denso text-4xl font-bold tabular-nums">{formatarMoeda(preco)}</span>
           <span className="text-tinta-suave">/mês</span>
         </p>
@@ -256,7 +251,7 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
         })}
       </ul>
 
-      <FaixaAgenda ciclo={ciclo} tabela={tabela} compacto={compacto} />
+      <FaixaAgenda ciclo={ciclo} tabela={tabela} />
 
       {!compacto && (
         <section

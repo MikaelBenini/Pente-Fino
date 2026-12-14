@@ -605,6 +605,7 @@ test('vitrine: ver tudo do sistema leva aos recursos; comparação nova sem nota
   page,
 }) => {
   await page.goto('/');
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   await page.getByRole('link', { name: 'Ver tudo do sistema' }).click();
   await expect(page).toHaveURL(/\/recursos$/);
   await expect(

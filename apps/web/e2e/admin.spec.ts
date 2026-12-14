@@ -391,6 +391,7 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
 
   // Histórico de preços leva à auditoria filtrada.
   await area('Comercial');
+  await precos.getByText('Mudanças anteriores').click();
   await precos.getByRole('button', { name: 'Ver o histórico na auditoria' }).click();
   await expect(page).toHaveURL(/#auditoria\?acao=configurar_precos$/);
   await expect(page.getByRole('combobox', { name: 'Ação', exact: true })).toHaveValue(

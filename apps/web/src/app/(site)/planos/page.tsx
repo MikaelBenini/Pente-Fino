@@ -188,7 +188,7 @@ export default function Pagina() {
 
       <section
         aria-labelledby="duvidas"
-        className="mx-auto flex max-w-4xl flex-col gap-6 px-4 pb-16 sm:px-6"
+        className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-16 sm:px-6"
       >
         <h2 id="duvidas" className="font-denso text-4xl font-bold uppercase">
           Dúvidas sobre os planos

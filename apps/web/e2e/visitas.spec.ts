@@ -117,6 +117,7 @@ test('o cartão "a partir de" abre no plano anunciado; sem ramo, o cadastro perg
   page,
 }) => {
   await page.goto('/');
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   const cartao = page.getByRole('listitem').filter({
     has: page.getByRole('heading', { name: 'Sistema para barbearia' }),
   });
