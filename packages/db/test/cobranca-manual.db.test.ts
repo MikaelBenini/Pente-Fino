@@ -216,4 +216,28 @@ describe('avisos da assinatura', () => {
       await rotinaAvisosDaAssinatura(app, contaAsaas, { agora: new Date('2026-12-17T15:00:00Z') }),
     ).toEqual([]);
   });
+
+  it('cancelada pelo dono: nada até o último dia; no seguinte vira cancelada e avisa', async () => {
+    const em = (x: string) =>
+      rotinaAvisosDaAssinatura(app, contaAsaas, { agora: new Date(`${x}T12:00:00Z`), modelos: {} });
+    await naConta(app, contaAsaas, async (tx) => {
+      await tx.conta.update({
+        where: { id: contaAsaas },
+        data: { asaasAssinaturaId: null, cancelaEm: d('2026-12-10') },
+      });
+      const dono = await tx.usuario.create({
+        data: { nome: 'Caio Dono', email: `caio-${contaAsaas.slice(0, 8)}@teste.dev` },
+      });
+      await tx.papelUsuario.create({ data: { usuarioId: dono.id, papel: 'dono' } });
+    });
+    const lida = () => naConta(app, contaAsaas, (tx) => tx.conta.findFirstOrThrow());
+    expect(await em('2026-12-10')).toEqual([]);
+    expect((await lida()).status).toBe('ativa');
+    expect(await em('2026-12-11')).toEqual([
+      expect.objectContaining({ assunto: 'Barbearia Asaas está só para consulta' }),
+    ]);
+    expect(await lida()).toMatchObject({ status: 'cancelada', cancelaEm: null });
+    expect((await lida()).canceladaEm).not.toBeNull();
+    expect(await em('2026-12-12')).toEqual([]);
+  });
 });

@@ -385,6 +385,10 @@ model Conta {
   descontoBp              Int           @default(0) @map("desconto_bp")
   canceladaEm             DateTime?     @map("cancelada_em") @db.Timestamptz(3)
   motivoCancelamento      String?       @map("motivo_cancelamento")
+  /// O dono cancelou (ADR 0037): último dia de uso; no seguinte a rotina passa para cancelada.
+  cancelaEm               DateTime?     @map("cancela_em") @db.Date
+  /// Tinha cobrança automática ao cancelar: desfazer cria a assinatura de novo no Asaas.
+  cancelaRefazCobranca    Boolean       @default(false) @map("cancela_refaz_cobranca")
   /// Mensagens automáticas de quem vem de anúncio (pedido do dono em 16/11/2026); nulo = desligado.
   fluxoAnuncio            Json?         @map("fluxo_anuncio")
   criadoEm                DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)

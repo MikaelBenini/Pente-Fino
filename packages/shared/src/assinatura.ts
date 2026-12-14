@@ -16,6 +16,7 @@ import {
   type TabelaPrecosPlanos,
 } from './planos.js';
 import type { DataISO } from './vigencia.js';
+import type { CancelamentoNaTela } from './cancelamento.js';
 import { automacoesIncluidasNaLicenca, type Licenca } from './licencas.js';
 import { valorDoInstagram, type LugarDirect } from './instagram.js';
 
@@ -76,6 +77,8 @@ export function situacaoAssinatura(
     testeAte: Date | null;
     /** Cortesia do Pente Fino até este dia (AAAA-MM-DD ou data do banco). */
     cortesiaAte?: Date | string | null;
+    /** O dono cancelou (ADR 0037): último dia de uso. */
+    cancelaEm?: Date | string | null;
   },
   faturas: readonly FaturaParaSituacao[],
   agora: Date,
@@ -90,13 +93,26 @@ export function situacaoAssinatura(
       mensagem:
         'A conta está suspensa: dá para consultar tudo, mas não lançar. O bot do WhatsApp e as mensagens automáticas estão parados. Fale com o suporte.',
     };
-  if (conta.status === 'cancelada')
+  const cancelaEm =
+    conta.cancelaEm instanceof Date
+      ? conta.cancelaEm.toISOString().slice(0, 10)
+      : (conta.cancelaEm ?? null);
+  // Passou o último dia de uso: vale na hora, antes mesmo de a rotina diária trocar o status.
+  if (conta.status === 'cancelada' || (cancelaEm && cancelaEm < hoje))
     return {
       ...base,
       situacao: 'cancelada',
       somenteLeitura: true,
       mensagem:
         'A assinatura foi cancelada. O bot do WhatsApp e as mensagens automáticas estão parados. Seus dados continuam aqui para consulta.',
+    };
+
+  if (cancelaEm)
+    return {
+      ...base,
+      situacao: 'ativa',
+      somenteLeitura: false,
+      mensagem: `Assinatura cancelada. Você usa tudo até ${cancelaEm.slice(8, 10)}/${cancelaEm.slice(5, 7)}/${cancelaEm.slice(0, 4)}.`,
     };
 
   const pagou = faturas.some((f) => f.status === 'paga');
@@ -206,6 +222,8 @@ export interface AssinaturaDetalhe {
   faturas: FaturaDetalhe[];
   /** Já assinou pela cobrança automática (não mostra o formulário de assinar). */
   cobrancaAutomatica: boolean;
+  /** Cancelar a assinatura ou desfazer (ADR 0037). */
+  cancelamento: CancelamentoNaTela;
 }
 
 /** Contratar ou cancelar a Agenda adicional do bot (Licença Atendimento, ADR 0021). */

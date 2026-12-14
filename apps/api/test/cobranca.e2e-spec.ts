@@ -261,3 +261,80 @@ describe('troca de plano pelo dono', () => {
     await dono.get(`/rede?de=${hoje}&ate=${hoje}`).expect(200);
   });
 });
+
+// ADR 0037: o dono cancela, usa até o fim do período pago e pode desfazer.
+describe('cancelar a assinatura e desfazer', () => {
+  const cancelar = (motivo = 'caro') => dono.post('/conta/assinatura/cancelar', { motivo });
+  const detalhe = async () =>
+    (await dono.get('/conta/assinatura').expect(200)).body as AssinaturaDetalhe;
+  const emDia = async () => {
+    const c = await conta();
+    expect(c.status).toBe('ativa');
+    return c;
+  };
+
+  it('só o dono, e com motivo', async () => {
+    await gestor.post('/conta/assinatura/cancelar', { motivo: 'caro' }).expect(403);
+    await cancelar('nenhum').expect(400);
+  });
+
+  it('cancela: para no Asaas, usa até o fim do período pago e não troca de plano', async () => {
+    const antes = await emDia();
+    const ate = (await detalhe()).cancelamento.plano;
+    expect(ate).toMatchObject({ pode: true, tipo: 'agendado' });
+    const d = (await cancelar().expect(200)).body as AssinaturaDetalhe;
+    expect(provedor.canceladas.has(antes.asaasAssinaturaId!)).toBe(true);
+    expect(d).toMatchObject({ cobrancaAutomatica: false, pendente: null });
+    expect(d.cancelamento.marcadoPara).toBe(ate.pode ? ate.ate : '');
+    expect(d.estado).toMatchObject({ situacao: 'ativa', somenteLeitura: false });
+    expect((await conta()).motivoCancelamento).toBe('Está caro para mim');
+    // Continua lançando; cancelar de novo, assinar ou trocar de plano, não.
+    await dono.post('/clientes', { nome: 'Cliente Até o Fim' }).expect(201);
+    await cancelar().expect(409);
+    await dono
+      .post('/conta/assinatura', { plano: 'premium', ciclo: 'mensal', documento: '52998224725' })
+      .expect(409);
+    await dono.put('/conta/plano', { plano: 'pro' }).expect(409);
+  });
+
+  it('desfaz: assinatura nova no Asaas com o mesmo preço, a partir do dia seguinte', async () => {
+    const marcado = (await detalhe()).cancelamento.marcadoPara!;
+    const preco = (await detalhe()).precoPorMes;
+    const d = (await dono.post('/conta/assinatura/desfazer-cancelamento').expect(200))
+      .body as AssinaturaDetalhe;
+    expect(d).toMatchObject({ cobrancaAutomatica: true, cancelamento: { marcadoPara: null } });
+    const seguinte = new Date(Date.parse(`${marcado}T12:00:00Z`) + 86_400_000);
+    expect(d.pendente).toMatchObject({
+      vencimento: seguinte.toISOString().slice(0, 10),
+      valor: d.ciclo === 'anual' ? preco * 12 : preco,
+    });
+    await dono.post('/conta/assinatura/desfazer-cancelamento').expect(409);
+  });
+
+  it('passou o último dia: só consulta; assinar e pagar de novo volta a usar', async () => {
+    await cancelar('uso_pouco').expect(200);
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.conta.update({
+        where: { id: a.contaId },
+        data: { cancelaEm: new Date(Date.now() - 2 * 86_400_000) },
+      }),
+    );
+    app.get(AssinaturaGuard).esquecer(a.contaId);
+    expect(await situacao()).toMatchObject({ situacao: 'cancelada', somenteLeitura: true });
+    await dono.post('/clientes', { nome: 'Cliente Depois do Fim' }).expect(402);
+    await dono.post('/conta/assinatura/desfazer-cancelamento').expect(409);
+    await dono
+      .post('/conta/assinatura', { plano: 'premium', ciclo: 'mensal', documento: '52998224725' })
+      .expect(201);
+    // Assinou e ainda não pagou: segue só para consulta.
+    expect((await situacao()).somenteLeitura).toBe(true);
+    provedor.pagar((await conta()).asaasAssinaturaId!, 'PIX');
+    await dono.post('/conta/assinatura/conferir').expect(200);
+    expect(await emDia()).toMatchObject({
+      cancelaEm: null,
+      canceladaEm: null,
+      motivoCancelamento: null,
+    });
+    await dono.post('/clientes', { nome: 'Cliente da Volta' }).expect(201);
+  });
+});

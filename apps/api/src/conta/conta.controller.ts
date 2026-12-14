@@ -51,6 +51,8 @@ import {
   type EnvioFoto,
   carenciaCheckinSchema,
   agendaAdicionalSchema,
+  cancelarAssinaturaSchema,
+  type CancelarAssinaturaEntrada,
   agendaCobrada,
   instagramIncluso,
   valorDoInstagram,
@@ -97,6 +99,7 @@ export class ContaController {
   @Papeis('dono')
   @ApiOperation({ summary: 'Plano, situação, fatura pendente e histórico de faturas (dono)' })
   async assinatura(): Promise<AssinaturaDetalhe> {
+    const cancelamento = await this.cobranca.cancelamentoNaTela();
     return this.banco.daConta(async (tx) => {
       const conta = await tx.conta.findFirstOrThrow();
       const unidades = await tx.unidade.count({ where: { ativa: true } });
@@ -194,6 +197,7 @@ export class ContaController {
         pendente,
         faturas: lista,
         cobrancaAutomatica: conta.asaasAssinaturaId !== null,
+        cancelamento,
       };
     });
   }
@@ -209,6 +213,33 @@ export class ContaController {
   })
   assinar(@Corpo(assinarSchema) d: AssinarEntrada) {
     return this.cobranca.assinar(d);
+  }
+
+  @Post('assinatura/cancelar')
+  @Papeis('dono')
+  @LivreSemAssinatura()
+  @Auditada()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Cancelar a assinatura deste negócio: a cobrança para e o uso segue até o fim do período pago',
+  })
+  async cancelarAssinatura(
+    @Corpo(cancelarAssinaturaSchema) d: CancelarAssinaturaEntrada,
+  ): Promise<AssinaturaDetalhe> {
+    await this.cobranca.cancelar(d);
+    return this.assinatura();
+  }
+
+  @Post('assinatura/desfazer-cancelamento')
+  @Papeis('dono')
+  @LivreSemAssinatura()
+  @Auditada()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Desfazer o cancelamento marcado, com o mesmo preço' })
+  async desfazerCancelamento(): Promise<AssinaturaDetalhe> {
+    await this.cobranca.desfazerCancelamento();
+    return this.assinatura();
   }
 
   @Get('plano/previa')

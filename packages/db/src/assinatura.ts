@@ -18,6 +18,7 @@ export async function estadoAssinatura(
       status: true,
       testeAte: true,
       cortesiaAte: true,
+      cancelaEm: true,
       plano: true,
       automacoesContratadas: true,
       licenca: true,

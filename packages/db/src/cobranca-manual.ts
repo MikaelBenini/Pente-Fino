@@ -82,6 +82,33 @@ export async function rotinaAvisosDaAssinatura(
       );
     const saida: TrabalhoEmail[] = [];
 
+    // O dono cancelou (ADR 0037): passou o último dia de uso, a conta vira cancelada e os 90 dias
+    // dos dados começam. Antes disso, nada é cobrado nem avisado.
+    if (conta.cancelaEm) {
+      const ultimo = dia(conta.cancelaEm);
+      if (ultimo >= hoje) return [];
+      await tx.conta.update({
+        where: { id: contaId },
+        data: {
+          status: 'cancelada',
+          canceladaEm: agora,
+          cancelaEm: null,
+          cancelaRefazCobranca: false,
+        },
+      });
+      await tx.auditoria.create({
+        data: {
+          usuarioId: null,
+          entidade: 'conta',
+          entidadeId: contaId,
+          acao: 'fim_da_assinatura',
+          antes: { status: conta.status },
+          depois: { status: 'cancelada', ultimoDia: ultimo },
+        },
+      });
+      return avisar('assinatura_terminou', { data: ddmmaaaa(ultimo) }, linkAssinatura);
+    }
+
     // Fim do teste (quem nunca pagou).
     const pagou = faturas.some((f) => f.status === 'paga');
     if (conta.status === 'teste' && conta.testeAte && !pagou) {

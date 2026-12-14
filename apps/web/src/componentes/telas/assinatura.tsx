@@ -38,6 +38,7 @@ import { chaveAssinatura, useAcao, useAssinatura } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { Estado, Ficha, Tabela, td, th } from '../pagina';
 import { CampoDocumento } from '../campos';
+import { CancelarAssinatura } from './cancelar-assinatura';
 
 const TOM_SITUACAO: Record<SituacaoAssinatura, 'acao' | 'aviso' | 'neutro' | 'perigo'> = {
   teste: 'aviso',
@@ -77,6 +78,7 @@ export function Assinatura() {
         const d = a.data!;
         const comNota = d.faturas.some((f) => f.notaFiscal !== null);
         const { estado, pendente } = d;
+        const marcadoPara = d.cancelamento.marcadoPara;
         return (
           <div className="flex max-w-4xl flex-col gap-6">
             <section
@@ -123,6 +125,11 @@ export function Assinatura() {
                 <Ficha tom={TOM_SITUACAO[estado.situacao]}>
                   {NOME_SITUACAO_ASSINATURA[estado.situacao]}
                 </Ficha>
+                {marcadoPara && (
+                  <p className="text-sm text-tinta-suave">
+                    Cancelada, com uso até {formatarData(`${marcadoPara}T12:00:00Z`)}.
+                  </p>
+                )}
                 {estado.situacao === 'teste' && d.testeAte && (
                   <p className="text-sm text-tinta-suave">
                     {estado.mensagem} Até {formatarData(d.testeAte)}.
@@ -151,13 +158,17 @@ export function Assinatura() {
                   </p>
                 ) : (
                   <ProximaSemFatura
-                    r={proximaCobrancaSemFatura({
-                      situacao: estado.situacao,
-                      diasRestantesTeste: estado.diasRestantesTeste,
-                      faturas: d.faturas,
-                      valor: d.precoPorMes * (d.ciclo === 'anual' ? 12 : 1),
-                      cobrancaAutomatica: d.cobrancaAutomatica,
-                    })}
+                    r={
+                      marcadoPara || estado.situacao === 'cancelada'
+                        ? { titulo: 'Nenhuma', detalhe: 'A assinatura foi cancelada.' }
+                        : proximaCobrancaSemFatura({
+                            situacao: estado.situacao,
+                            diasRestantesTeste: estado.diasRestantesTeste,
+                            faturas: d.faturas,
+                            valor: d.precoPorMes * (d.ciclo === 'anual' ? 12 : 1),
+                            cobrancaAutomatica: d.cobrancaAutomatica,
+                          })
+                    }
                   />
                 )}
               </div>
@@ -212,7 +223,7 @@ export function Assinatura() {
             {d.cobrancaAutomatica && pendente && <ConferirPagamento />}
 
             {/* Licença Atendimento: um plano só, nada para trocar (ADR 0015). */}
-            {PLANOS_DA_LICENCA[d.licenca].length > 1 && (
+            {!marcadoPara && PLANOS_DA_LICENCA[d.licenca].length > 1 && (
               <MudarPlano
                 atual={d.plano}
                 automacoesAtual={d.automacoes}
@@ -222,7 +233,7 @@ export function Assinatura() {
                 tabelaContratada={d.tabelaContratada ?? d.tabelaPrecos}
               />
             )}
-            {d.agenda && (
+            {!marcadoPara && d.agenda && (
               <AgendaAdicional
                 agenda={d.agenda}
                 preco={formatarMoeda(
@@ -304,6 +315,7 @@ export function Assinatura() {
                 </Tabela>
               )}
             </section>
+            <CancelarAssinatura c={d.cancelamento} nomePlano={nomeDoPlano(d.plano, d.licenca)} />
           </div>
         );
       }}
