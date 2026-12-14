@@ -23,6 +23,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Melhorado (14/12/2026)
 
+- **Mudou o preço no painel, mudou no site inteiro:** o que você salva em Administração → Configurações → Planos e preços passa a valer também nas frases, nas dúvidas, nos comparativos e no resumo que aparece no Google. Antes só os cartões de preço acompanhavam. Comparação de preço com outro sistema some sozinha se deixar de ser verdade.
 - **Ajuda por assunto:** a busca no topo e os assuntos no menu ao lado (no celular, numa lista de escolha), com um artigo novo sobre a Agenda Google.
 - **Resultados do mês → Visão geral** ganhou atalhos para Metas, Faturamento, Clientes e Dia a dia.
 - **Configurações → Assinatura mais direta:** o plano, a situação e o que falta pagar ficam no alto; embaixo, "Plano e alterações" separado de "Faturas".

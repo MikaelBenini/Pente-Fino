@@ -14,7 +14,6 @@ import {
   proximaCobrancaSemFatura,
   documentoValido,
   NOME_ADICIONAL_BOT,
-  TABELA_ATUAL,
   automacoesAParte,
   podeContratarAutomacoes,
   automacoesIncluidasNaLicenca,
@@ -248,7 +247,7 @@ export function Assinatura() {
                         <AgendaAdicional
                           agenda={d.agenda}
                           preco={formatarMoeda(
-                            (d.tabelaContratada?.bot ?? TABELA_ATUAL.bot).agenda[
+                            (d.tabelaContratada ?? d.tabelaPrecos).bot.agenda[
                               d.ciclo === 'anual' ? 'anualPorMes' : 'mensal'
                             ],
                           )}

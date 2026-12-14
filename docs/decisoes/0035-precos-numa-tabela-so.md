@@ -25,5 +25,9 @@ não dava para ver nem mudar na tela, e trocar a constante mudaria também o pre
 
 - Mudar preço não pede mais código. As telas da conta, o cadastro e os cartões de planos seguem a
   tabela do dia.
-- Textos fixos do site (página inicial, perguntas frequentes, dados para o Google) e o vídeo usam
-  `TABELA_ATUAL`: depois de mudar um preço na administração, é preciso atualizar o código deles.
+- O site inteiro (frases, perguntas frequentes, comparativos, resumo e dados para o Google) lê a
+  tabela do dia (`tabelaDoSite`) e muda junto com a administração, na hora ou em até um minuto
+  (14/12/2026). O texto guarda um marcador (`{{bot.mensal}}`, `comPrecos`), nunca o valor. Frase que
+  compara o nosso preço com o de outro sistema sai sozinha quando deixa de ser verdade (`enquanto`).
+- O vídeo da página inicial é um arquivo pronto, com o preço gravado na imagem: mudou o preço do
+  bot, é preciso exportar o vídeo de novo (`apps/video`).

@@ -1,7 +1,7 @@
 // Site N1: uma página por termo dos anúncios e da busca do Google. O texto fica aqui, a página
 // é desenhada por componentes/site/pagina-busca.tsx. Regras: frases curtas, números de barbearia,
 // nada que o plano não entregue (o selo sai de RECURSOS, a mesma regra da API).
-import { formatarMoeda, TABELA_ATUAL, type Recurso } from '@pente-fino/shared';
+import type { Recurso } from '@pente-fino/shared';
 import type { TELAS } from '@/componentes/site/vitrine';
 import type { Pergunta } from '@/componentes/site/perguntas';
 
@@ -83,12 +83,12 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
   {
     caminho: '/agenda-para-barbeiro',
     nome: 'Agenda para barbeiro',
-    titulo: 'Agenda para barbeiro por R$ 10 por mês, com link e site',
+    titulo: 'Agenda para barbeiro por {{agenda.mensal}} por mês, com link e site',
     descricao:
-      'Agenda para barbeiro com link para o cliente marcar sozinho, site da barbearia e avisos no WhatsApp. Plano Agenda por R$ 10 por mês.',
+      'Agenda para barbeiro com link para o cliente marcar sozinho, site da barbearia e avisos no WhatsApp. Plano Agenda por {{agenda.mensal}} por mês.',
     h1: 'Agenda para barbeiro, com link para o cliente marcar sozinho',
     resposta:
-      'O plano Agenda custa R$ 10 por mês: a agenda de até 2 barbeiros, o link de agendamento para pôr no Instagram, o site da barbearia e os avisos no seu WhatsApp (confirmação, lembrete e remarcar). Quando precisar de comanda, caixa e comissão, é só passar para o Básico, sem perder nada.',
+      'O plano Agenda custa {{agenda.mensal}} por mês: a agenda de até 2 barbeiros, o link de agendamento para pôr no Instagram, o site da barbearia e os avisos no seu WhatsApp (confirmação, lembrete e remarcar). Quando precisar de comanda, caixa e comissão, é só passar para o Básico, sem perder nada.',
     secoes: [
       {
         titulo: 'Uma agenda para cada barbeiro',
@@ -121,7 +121,8 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
     perguntas: [
       {
         pergunta: 'Quanto custa?',
-        resposta: 'R$ 10 por mês, ou R$ 99 no ano. Teste grátis antes, sem cartão.',
+        resposta:
+          '{{agenda.mensal}} por mês, ou {{agenda.ano}} no ano. Teste grátis antes, sem cartão.',
       },
       {
         pergunta: 'E quando a barbearia crescer?',
@@ -374,7 +375,8 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       },
       {
         pergunta: 'Tem custo por mensagem?',
-        resposta: `Não. O bot está incluso nos planos Pro e Premium; no Básico, é contratado à parte (mais ${formatarMoeda(TABELA_ATUAL.automacoes.mensal)} por mês).`,
+        resposta:
+          'Não. O bot está incluso nos planos Pro e Premium; no Básico, é contratado à parte (mais {{automacoes.mensal}} por mês).',
       },
       {
         pergunta: 'E se o cliente quiser falar com uma pessoa?',

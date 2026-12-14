@@ -1,16 +1,18 @@
 // Site N1: página por termo de busca. H1 com o termo, resposta direta, seções com as telas do
 // sistema, quanto custa (da tabela de preços), perguntas com JSON-LD e chamada para o cadastro.
-import { DIAS_TESTE, formatarMoeda, precoPorMes } from '@pente-fino/shared';
+import { comPrecos, DIAS_TESTE, formatarMoeda, precoPorMes } from '@pente-fino/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PAGINAS_BUSCA, type PaginaBusca } from '@/conteudo/paginas-busca';
+import { tabelaDoSite } from '@/lib/servidor/precos';
 import { LinkCadastro } from './oferta-lancamento';
 import { Perguntas } from './perguntas';
 import { SeloPlano } from './selo-plano';
 import { TrilhaGoogle } from './trilha-google';
 import { Celular, Janela, TELAS } from './vitrine';
 
-export function metadadosBusca(p: PaginaBusca): Metadata {
+export async function metadadosBusca(pagina: PaginaBusca): Promise<Metadata> {
+  const p = comPrecos(pagina, await tabelaDoSite());
   return {
     title: p.titulo,
     description: p.descricao,
@@ -31,8 +33,10 @@ function perguntasJsonLd(p: PaginaBusca) {
   };
 }
 
-export function PaginaDeBusca({ pagina: p }: { pagina: PaginaBusca }) {
-  const aPartirDe = formatarMoeda(precoPorMes('basico', 'anual'));
+export async function PaginaDeBusca({ pagina }: { pagina: PaginaBusca }) {
+  const tabela = await tabelaDoSite();
+  const p = comPrecos(pagina, tabela);
+  const aPartirDe = formatarMoeda(precoPorMes('basico', 'anual', 1, tabela));
   const outras = PAGINAS_BUSCA.filter((x) => x.caminho !== p.caminho);
   return (
     <>

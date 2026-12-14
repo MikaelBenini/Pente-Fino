@@ -6,7 +6,6 @@ import {
   formatarMoeda,
   INSTAGRAM_LIBERADO,
   NOME_ADICIONAL_BOT,
-  TABELA_ATUAL,
   textoLimitesDoPlano,
   NOME_PLANO,
   PLANOS,

@@ -1,6 +1,7 @@
 // Site N2: páginas de comparação. Regras (docs/historico/melhorias-2026-11-10.md, N2): só fatos conferidos
 // na página oficial de cada sistema, com a data e o link; tom justo, dizendo onde o outro é
 // melhor (só nos dados: a página não faz propaganda do concorrente, pedido do dono em 15/11); sem logos. Ao mudar um preço aqui, atualizar CONFERIDO_EM e conferir a fonte de novo.
+import { comPrecos, type PlanoConta, type TabelaPrecosPlanos } from '@pente-fino/shared';
 
 /** Data da última conferência de todas as fontes abaixo (AAAA-MM-DD). */
 export const CONFERIDO_EM = '2026-11-12';
@@ -20,6 +21,20 @@ export interface Resumo {
   lucro: Sinal;
   notaFiscal: Sinal;
   app: Sinal;
+}
+
+/**
+ * Uma vantagem do Pente Fino. Preço nosso vai em marcador ({{pro.mensal}}, ver `comPrecos`), nunca
+ * digitado. `enquanto`: a frase compara preço e só aparece enquanto o mensal do plano ficar abaixo
+ * do valor do outro (em centavos); se o nosso subir no painel, ela sai sozinha.
+ */
+export type Vantagem =
+  string | { texto: string; enquanto: readonly [plano: PlanoConta, abaixoDe: number] };
+
+export function vantagens(itens: readonly Vantagem[], tabela: TabelaPrecosPlanos): string[] {
+  return itens
+    .filter((v) => typeof v === 'string' || tabela.planos[v.enquanto[0]].mensal < v.enquanto[1])
+    .map((v) => comPrecos(typeof v === 'string' ? v : v.texto, tabela));
 }
 
 export interface Concorrente {
@@ -49,7 +64,7 @@ export interface Concorrente {
   /** Onde o concorrente é melhor: referência interna, não aparece no site (pedido do dono em 15/11). */
   ondeEleEMelhor: readonly string[];
   /** Onde o Pente Fino é melhor, só com fato que o plano entrega. */
-  ondePenteFinoEMelhor: readonly string[];
+  ondePenteFinoEMelhor: readonly Vantagem[];
   /** Os mesmos fatos acima, resumidos para a tabela geral. */
   resumo: Resumo;
 }
@@ -72,10 +87,14 @@ export const CONCORRENTES: readonly Concorrente[] = [
       'Teste grátis mais longo: 30 dias, contra 14 do Pente Fino.',
       'App nas lojas para o cliente baixar.',
       'Todas as funções em todos os planos.',
-      'Equipe de 4 a 5 barbeiros paga menos no mensal: R$ 109,90, contra R$ 149,90 do Pro.',
+      'Equipe de 4 a 5 barbeiros paga menos no mensal: R$ 109,90, contra {{pro.mensal}} do Pro.',
     ],
     ondePenteFinoEMelhor: [
-      'Até 3 profissionais por R$ 79,90 no Básico; no AppBarber, 2 ou 3 já pagam R$ 109,90.',
+      {
+        texto:
+          'Até 3 profissionais por {{basico.mensal}} no Básico; no AppBarber, 2 ou 3 já pagam R$ 109,90.',
+        enquanto: ['basico', 10990],
+      },
       'Lucro e margem de cada serviço e produto (plano Premium), não só o faturamento.',
       'Bot de WhatsApp com a conta da barbearia, sem custo por mensagem (incluso no Pro e no Premium; no Básico, contratado à parte).',
       'Caixa do dia com a diferença apontada no fechamento.',
@@ -143,7 +162,11 @@ export const CONCORRENTES: readonly Concorrente[] = [
       'Plano único, com todos os recursos.',
     ],
     ondePenteFinoEMelhor: [
-      'Não cobra por agenda: 5 barbeiros no Pro pagam R$ 149,90, contra R$ 179,99 mais impostos.',
+      {
+        texto:
+          'Não cobra por agenda: 5 barbeiros no Pro pagam {{pro.mensal}}, contra R$ 179,99 mais impostos.',
+        enquanto: ['pro', 17999],
+      },
       'Comissão automática por item, com extrato do barbeiro, a partir do Básico.',
       'Bot de WhatsApp com a conta da barbearia (incluso no Pro e no Premium; no Básico, contratado à parte).',
       'Lucro e margem de cada serviço e produto (Premium).',
@@ -174,7 +197,7 @@ export const CONCORRENTES: readonly Concorrente[] = [
     appNasLojas: 'Não citado; funciona no navegador',
     ondeEleEMelhor: [
       'Tem plano grátis para 1 profissional.',
-      'Para 1 barbeiro sai mais barato: R$ 39,90, contra R$ 79,90 do Básico.',
+      'Para 1 barbeiro sai mais barato: R$ 39,90, contra {{basico.mensal}} do Básico.',
       'Lembrete pelo WhatsApp em todos os planos, até no grátis (com cota).',
     ],
     ondePenteFinoEMelhor: [
@@ -248,7 +271,7 @@ export const CONCORRENTES: readonly Concorrente[] = [
       'Emite a nota fiscal sozinho depois de cada atendimento.',
     ],
     ondePenteFinoEMelhor: [
-      'Preço aberto no site, a partir de R$ 79,90 no Básico, sem precisar falar com vendedor.',
+      'Preço aberto no site, a partir de {{basico.mensal}} no Básico, sem precisar falar com vendedor.',
       'Avisos e bot no WhatsApp da barbearia, sem custo por mensagem.',
       'Lucro e margem de cada serviço e produto (Premium).',
       'Caixa do dia com a diferença apontada no fechamento.',
@@ -314,7 +337,11 @@ export const CONCORRENTES: readonly Concorrente[] = [
     appNasLojas: 'Não citado (cita app personalizado)',
     ondeEleEMelhor: ['Cursos de estratégia e mentoria junto com o sistema.'],
     ondePenteFinoEMelhor: [
-      'Começa em R$ 10 por mês; o Pro, com bot e clube, custa R$ 149,90, contra a partir de R$ 300.',
+      {
+        texto:
+          'Começa em {{agenda.mensal}} por mês; o Pro, com bot e clube, custa {{pro.mensal}}, contra a partir de R$ 300.',
+        enquanto: ['pro', 30000],
+      },
       'Comissão automática por item, com o extrato de cada barbeiro.',
       'Bot e avisos no WhatsApp da barbearia, sem custo por mensagem.',
       'Teste de 14 dias, sem cartão.',

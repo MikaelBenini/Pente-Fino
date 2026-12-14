@@ -272,6 +272,33 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   await expect(novaTabela.getByRole('button', { name: 'Revisar e salvar' })).toBeDisabled();
   await novaTabela.getByRole('button', { name: 'Cancelar' }).click();
 
+  // O preço salvo aqui é o do site, na hora (14/12/2026): a frase das dúvidas muda junto.
+  const rotuloExtra = 'Bot de WhatsApp, Cada número a mais, mensal (R$)';
+  const trocarExtra = async (valor: string | null) => {
+    await precos.getByRole('button', { name: 'Mudar preços' }).click();
+    const campo = precos.getByLabel(rotuloExtra);
+    const antes = await campo.inputValue();
+    await campo.fill(valor ?? antes);
+    await precos.getByRole('button', { name: 'Revisar e salvar' }).click();
+    await page
+      .getByRole('dialog', { name: 'Salvar os preços novos?' })
+      .getByRole('button', { name: 'Salvar preços' })
+      .click();
+    await expect(precos.getByRole('form', { name: 'Mudar preços' })).toHaveCount(0);
+    return antes;
+  };
+  const duvidaDoNumero = async (preco: string) => {
+    const site = await page.context().newPage();
+    await site.goto('/bot-de-whatsapp');
+    await site.getByText('Posso ter mais de um número?').click();
+    await expect(site.getByText(`Cada número a mais custa R$ ${preco} por mês`)).toBeVisible();
+    await site.close();
+  };
+  const precoDeAntes = await trocarExtra('33,33');
+  await duvidaDoNumero('33,33');
+  await trocarExtra(precoDeAntes);
+  await duvidaDoNumero(precoDeAntes);
+
   // Cupom: 101% não salva; cria, vê o desconto no cadastro do site e desativa.
   const cupons = page.getByRole('region', { name: 'Cupons' });
   const codigoCupom = `PW${sufixoVenda.toUpperCase()}`.slice(0, 20);

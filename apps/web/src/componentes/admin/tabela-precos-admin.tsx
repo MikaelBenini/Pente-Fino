@@ -18,6 +18,7 @@ import {
 import { Botao, Campo, cn, ModalConfirmacao } from '@pente-fino/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { renovarPrecosDoSite } from '@/app/admin/acoes';
 import { ErroApi } from '@/lib/api';
 import { errosPorCampo } from '@/lib/validacao';
 import { Aviso } from '../aviso';
@@ -217,6 +218,7 @@ export function PrecosAdmin({ historico }: { historico: ReactNode }) {
     setErro(null);
     try {
       await adminApi(`configuracoes/precos/${desde}`, { metodo: 'DELETE' });
+      await renovarPrecosDoSite().catch(() => undefined);
       await atualizar();
     } catch (e) {
       setErro(mensagemDe(e));
@@ -377,6 +379,8 @@ function EditarPrecos({
     setErroEnvio(null);
     try {
       await adminApi('configuracoes/precos', { metodo: 'PUT', corpo });
+      // Sem isto o site muda sozinho em até um minuto.
+      await renovarPrecosDoSite().catch(() => undefined);
       setConfirmando(false);
       await onSalvo();
     } catch (e) {
