@@ -37,3 +37,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0031 | [Perguntas antes de marcar](0031-perguntas-antes-de-marcar.md) | Aceita | 2026-12-14 |
 | 0032 | [Etiquetas do WhatsApp Business no sistema](0032-etiquetas-do-whatsapp-business.md) | Aceita | 2026-12-14 |
 | 0033 | [Assistente do painel: cadastro, agenda, bot e botões que abrem a tela certa](0033-assistente-que-faz-mais.md) | Aceita | 2026-12-14 |
+| 0034 | [Uma fatura para quem tem dois negócios](0034-fatura-unica.md) | Proposta | 2026-12-14 |
