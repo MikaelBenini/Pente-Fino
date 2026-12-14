@@ -1,7 +1,39 @@
-# Retomada do trabalho (atualizado em 12/12/2026)
+# Retomada do trabalho (atualizado em 14/12/2026)
 
 Leia este arquivo primeiro ao abrir uma conversa nova. O que falta fazer, e onde parou, está em
 [a-fazer.md](a-fazer.md): o primeiro item sem `[x]` é o próximo passo.
+
+## Onde a conversa de 13 e 14/12/2026 parou
+
+Resumo da conversa, para continuar em outro Codespace. O repositório é público: aqui não entram
+prints, telefones, e-mails, senhas nem chaves.
+
+**O que o dono pediu e já foi entregue**
+
+| Pedido | PR | O que saber |
+| --- | --- | --- |
+| Agenda Google de quem atende | #377 | Chaves no servidor e conta conectada; marcar e ocupar conferidos pelo dono |
+| Remarcar e cancelar bloqueados fora do Básico | #378 | Falta o dono retestar |
+| Controle total do que o bot escreve, inclusive não enviar o aviso de IA | #379 | O dono declara que já avisa os clientes; perguntada, a IA sempre diz que é uma IA |
+| Perguntas antes de marcar, na conversa ou no link | #380 | Respostas no horário, na comanda e na ficha do cliente |
+| Etiquetas do WhatsApp Business sem passar pelo bot | #381 | Falta conferir com o número de verdade: o dono já criou a etiqueta "cliente" |
+| "Personalizar a página de agendamento" sem acesso no Bot com a Agenda | #382 | O editor passou a abrir em Configurações → Link e regras |
+| Assistente do painel que cadastra, marca, configura o bot e abre a tela certa | #383 | Testado só com a IA simulada; falta uso real com chave |
+
+Situação do #382 e do #383: `gh pr list`. Se ainda estiverem abertos, falta só o CI.
+
+**O que o dono disse sobre o assistente:** ele deve entender o pedido escrito do jeito da pessoa,
+fazer o que o sistema permite e "sempre mostrar e pedir confirmação no chat"; e trazer botões que
+levam à tela, "sem ter que ir atrás da configuração".
+
+**Próximo trabalho:** a organização das telas, que está em [a-fazer.md](a-fazer.md), um PR por item.
+
+**Dicas do ambiente**
+
+- No Codespace, `sleep` pode estar bloqueado; para esperar, use `gh pr checks <n> --watch`.
+- `pnpm docs:conferir` compara com o git: rode depois do commit.
+- Testes de tela: `pnpm build` antes, e um Playwright por vez.
+- O worker tem teste contra o banco: `npx vitest run --config vitest.config.db.ts` em `apps/worker`.
 
 ## Mapa da documentação
 
