@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-87 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+88 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -25,7 +25,8 @@
 | [Produto](#produto) | `produto` | 11 | sim |  |
 | [Cliente](#cliente) | `cliente` | 16 | sim | Telefone em dígitos com DDI (5511999998888); único por conta quando informado. |
 | [Etiqueta](#etiqueta) | `etiqueta` | 4 | sim | Etiqueta de cliente (ADR 0028). O nome é único na conta sem diferenciar maiúsculas (índice na migração). |
-| [ClienteEtiqueta](#clienteetiqueta) | `cliente_etiqueta` | 4 | sim |  |
+| [EtiquetaWhatsapp](#etiquetawhatsapp) | `etiqueta_whatsapp` | 13 | sim | Etiqueta do WhatsApp Business do número da unidade (ADR 0032). |
+| [ClienteEtiqueta](#clienteetiqueta) | `cliente_etiqueta` | 5 | sim |  |
 | [NotaCliente](#notacliente) | `nota_cliente` | 8 | sim |  |
 | [Agendamento](#agendamento) | `agendamento` | 20 | sim | Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se sobrepõem (restrição de exclusão na migração "restricoes"). |
 | [Comanda](#comanda) | `comanda` | 20 | sim | Só comanda fechada entra em faturamento, comissão e indicadores. |
@@ -132,9 +133,13 @@ erDiagram
   Conta ||--o{ Cliente : "conta"
   Unidade |o--o{ Cliente : "unidadeOrigem"
   Conta ||--o{ Etiqueta : "conta"
+  Conta ||--o{ EtiquetaWhatsapp : "conta"
+  Unidade ||--o{ EtiquetaWhatsapp : "unidade"
+  Etiqueta |o--o{ EtiquetaWhatsapp : "etiqueta"
   Conta ||--o{ ClienteEtiqueta : "conta"
   Cliente ||--o{ ClienteEtiqueta : "cliente"
   Etiqueta ||--o{ ClienteEtiqueta : "etiqueta"
+  EtiquetaWhatsapp |o--o{ ClienteEtiqueta : "doWhatsapp"
   Conta ||--o{ NotaCliente : "conta"
   Cliente ||--o{ NotaCliente : "cliente"
   Profissional |o--o{ NotaCliente : "profissional"
@@ -389,6 +394,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | botConexoes | BotConexao[] | não | lista de BotConexao |
 | etiquetas | Etiqueta[] | não | lista de Etiqueta |
 | clientesEtiquetas | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
+| etiquetasWhatsapp | EtiquetaWhatsapp[] | não | lista de EtiquetaWhatsapp |
 | botMenus | BotMenu[] | não | lista de BotMenu |
 | modelosMensagem | ModeloMensagem[] | não | lista de ModeloMensagem |
 | botSessoes | BotSessao[] | não | lista de BotSessao |
@@ -484,6 +490,7 @@ Tabela `unidade`.
 | despesas | Despesa[] | não | lista de Despesa |
 | metas | Meta[] | não | lista de Meta |
 | botConexao | BotConexao | não | relação com BotConexao |
+| etiquetasWhatsapp | EtiquetaWhatsapp[] | não | lista de EtiquetaWhatsapp |
 | botEtiqueta | Etiqueta | não | relação com Etiqueta |
 | botMenus | BotMenu[] | não | lista de BotMenu |
 | modelosMensagem | ModeloMensagem[] | não | lista de ModeloMensagem |
@@ -894,6 +901,33 @@ Tabela `etiqueta`. Etiqueta de cliente (ADR 0028). O nome é único na conta sem
 | clientes | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
 | unidadesDoBot | Unidade[] | não | lista de Unidade |
 | menus | BotMenu[] | não | lista de BotMenu |
+| doWhatsapp | EtiquetaWhatsapp[] | não | lista de EtiquetaWhatsapp |
+
+### EtiquetaWhatsapp
+
+Tabela `etiqueta_whatsapp`. Etiqueta do WhatsApp Business do número da unidade (ADR 0032).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | coluna `unidade_id` |
+| numero | String | sim | O número em que ela existe: outro número na unidade começa do zero. |
+| labelId | String | sim | coluna `label_id` |
+| nome | String | sim |  |
+| contatos | Int | sim | padrão 0 |
+| semNumero | Int | sim | padrão 0; coluna `sem_numero` |
+| encontrada | Boolean | sim | padrão true |
+| etiquetaId | String | não | A etiqueta do sistema que ela preenche; nulo = desligada.; coluna `etiqueta_id` |
+| vistos | String[] | não | Marca (hash) dos contatos já lidos: só a mudança feita no WhatsApp mexe aqui.; padrão [] |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| atualizadoEm | DateTime | sim | coluna `atualizado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+| etiqueta | Etiqueta | não | relação com Etiqueta |
+| clientes | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
+
+Restrições: único (unidadeId, labelId) · índice (contaId) · índice (etiquetaId).
 
 ### ClienteEtiqueta
 
@@ -905,11 +939,13 @@ Tabela `cliente_etiqueta`.
 | etiquetaId | String | sim | coluna `etiqueta_id` |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| doWhatsappId | String | não | Veio do WhatsApp (ADR 0032): sai daqui se sair de lá. Nulo = posta pela equipe.; coluna `do_whatsapp_id` |
 | conta | Conta | sim | relação com Conta |
 | cliente | Cliente | sim | relação com Cliente |
 | etiqueta | Etiqueta | sim | relação com Etiqueta |
+| doWhatsapp | EtiquetaWhatsapp | não | relação com EtiquetaWhatsapp |
 
-Restrições: índice (etiquetaId) · índice (contaId).
+Restrições: índice (etiquetaId) · índice (contaId) · índice (doWhatsappId).
 
 ### NotaCliente
 

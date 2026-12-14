@@ -299,6 +299,13 @@ ordem alfabética.
 > responde e o texto não fica no sistema. Maria, sem a etiqueta, responde "1" ao lembrete: o horário
 > é confirmado.
 
+As etiquetas do **WhatsApp Business** podem preencher as do sistema (ADR 0032, `mudancasDaEtiqueta`):
+o dono liga as que quer, e só a mudança feita no WhatsApp mexe aqui.
+
+> Exemplo: no celular, "cliente" está em Ana e Bia. Ligada, as duas ganham "Cliente" no sistema, e
+> Bia, que não estava em Clientes, é cadastrada. A recepção tira a etiqueta de Ana no sistema: ela
+> não volta sozinha. O dono tira a de Bia no celular: em até um minuto, sai daqui também.
+
 Também dá para fazer o contrário (ADR 0029): **todos, menos quem tem a etiqueta**. O contato com
 ela é pessoal: o bot não responde, nada é guardado (nem o que o dono escreve pelo celular) e ele não
 aparece em Conversas. As mesmas exceções valem.

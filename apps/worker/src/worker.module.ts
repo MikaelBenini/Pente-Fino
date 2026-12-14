@@ -9,6 +9,7 @@ import { AlertasProcessor } from './alertas.processor.js';
 import { LimpezaProcessor } from './limpeza.processor.js';
 import { WhatsappProcessor } from './whatsapp.processor.js';
 import { AgendaGoogleProcessor } from './agenda-google.processor.js';
+import { EtiquetasWhatsappProcessor } from './etiquetas-whatsapp.processor.js';
 import { InstagramProcessor } from './instagram.processor.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { InstagramProcessor } from './instagram.processor.js';
     WhatsappProcessor,
     InstagramProcessor,
     AgendaGoogleProcessor,
+    EtiquetasWhatsappProcessor,
   ],
 })
 export class WorkerModule {}

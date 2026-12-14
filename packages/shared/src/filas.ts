@@ -39,6 +39,8 @@ export const FILA_INSTAGRAM_SAIDA = 'instagram-saida';
 export const FILA_INSTAGRAM_POSTAGENS = 'instagram-postagens';
 /** Agenda Google (ADR 0030): a rotina de minuto em minuto e a de quem acabou de conectar. */
 export const FILA_AGENDA_GOOGLE = 'agenda-google';
+/** Etiquetas do WhatsApp Business (ADR 0032): de minuto em minuto. */
+export const FILA_ETIQUETAS_WHATSAPP = 'etiquetas-whatsapp';
 export interface TrabalhoAgendaGoogle {
   contaId?: string;
   conexaoId?: string;
@@ -94,6 +96,11 @@ export const ROTINAS_WORKER = [
   { rotina: 'instagram_tokens', nome: 'Renovação dos tokens do Instagram', prazoMin: 24 * 60 + 30 },
   { rotina: 'instagram_postagens', nome: 'Postagens agendadas do Instagram', prazoMin: 15 },
   { rotina: 'agenda_google', nome: 'Sincronização com a Agenda Google', prazoMin: 15 },
+  {
+    rotina: 'etiquetas_whatsapp',
+    nome: 'Leitura das etiquetas do WhatsApp Business',
+    prazoMin: 15,
+  },
   // Verificação final: os alertas da equipe (de hora em hora) não apareciam na Saúde do sistema.
   { rotina: 'alertas', nome: 'Alertas da equipe da administração', prazoMin: 90 },
 ] as const;

@@ -37,5 +37,5 @@ pediu que o bot responda só a quem tem uma etiqueta escolhida, e fluxos própri
   pôr em todos os já atendidos.
 - Um cliente novo que escreve para o número pessoal não é atendido pelo bot até alguém pôr a
   etiqueta. É o preço de não responder a estranhos, e a tela diz isso.
-- As etiquetas do próprio WhatsApp Business não são lidas: são outro cadastro, que só existe no
-  aplicativo Business.
+- As etiquetas do próprio WhatsApp Business são outro cadastro. Desde a
+  [0032](0032-etiquetas-do-whatsapp-business.md), o dono pode ligar as que quer repetir aqui.

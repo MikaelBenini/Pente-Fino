@@ -25,6 +25,7 @@ import type {
   EnvioParaCliente,
   EstadoBot,
   EtiquetaDetalhe,
+  EtiquetasWhatsapp,
   ListaConversas,
   EstadoConversaRegistro,
   MensagemDoCliente,
@@ -155,6 +156,16 @@ export const useEtiquetas = (ativo = true) =>
     queryKey: chaveEtiquetas,
     queryFn: () => api<EtiquetaDetalhe[]>('etiquetas'),
     enabled: ativo,
+  });
+
+export const chaveEtiquetasWhatsapp = (unidadeId: string) =>
+  ['etiquetas-whatsapp', unidadeId] as const;
+/** Etiquetas do WhatsApp Business no número da unidade (ADR 0032); o servidor relê a cada minuto. */
+export const useEtiquetasWhatsapp = (unidadeId: string) =>
+  useQuery({
+    queryKey: chaveEtiquetasWhatsapp(unidadeId),
+    queryFn: () => api<EtiquetasWhatsapp>(`bot/etiquetas-whatsapp/${unidadeId}`),
+    refetchInterval: 30_000,
   });
 
 export function useClientes(busca: string, etiquetaId = '') {

@@ -28,6 +28,7 @@ Os termos do produto e o nome deles no código (que é em português).
 | Sessão do bot / conversa | `BotSessao` | O estado da conversa de um número com uma unidade. |
 | Assistente do painel | `AssistenteAlteracao` | IA opcional para dono e gestor: responde sobre os números e propõe mudanças, que só valem com confirmação (ADR 0027). |
 | Etiqueta | `Etiqueta`, `ClienteEtiqueta` | Marca que a equipe põe no cliente. Diz a quem o bot responde na unidade e pode ter um fluxo próprio (ADR 0028). |
+| Etiqueta do WhatsApp | `EtiquetaWhatsapp` | Etiqueta criada no aplicativo WhatsApp Business. Ligada pelo dono, preenche a etiqueta do sistema (ADR 0032). |
 | Contato pessoal | `unidade.bot_etiqueta_modo = exceto` | Quem tem a etiqueta que o bot não atende (família, amigos). Nada dele é guardado (ADR 0029). |
 | Assistente da equipe | `AssistenteEquipe` | Avisos pelo WhatsApp para a própria equipe (próximo cliente, agenda do dia). |
 | Central de avisos | `Aviso` | Avisos por pessoa no painel e no celular (push). |

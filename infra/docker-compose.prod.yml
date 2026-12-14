@@ -187,6 +187,8 @@ services:
       <<: *ambiente-app
       # ADR 0029: apagar a cópia das conversas que a Evolution guarda, no prazo de cada unidade.
       EVOLUTION_DATABASE_URL: postgresql://${EVOLUTION_DB_USER:-evolution}:${EVOLUTION_DB_PASSWORD}@postgres:5432/evolution
+      # ADR 0032: o telefone dos contatos com etiqueta que o WhatsApp mostra com o número escondido.
+      EVOLUTION_REDIS_URL: redis://redis:6379/6
       # Foto do item no bot: o worker só lê o <id>-wa.jpg que a API gravou no mesmo volume.
       FOTOS_DIR: /dados/fotos
     volumes:

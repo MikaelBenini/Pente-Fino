@@ -129,6 +129,7 @@ import { RelatorioController, RelatorioService } from './resultados/relatorio.co
 import { EnvioRelatoriosService } from './resultados/envio-relatorios.service.js';
 import { ResultadosService } from './resultados/resultados.service.js';
 import { EtiquetasController } from './etiquetas/etiquetas.controller.js';
+import { EtiquetasWhatsappController } from './bot/etiquetas-whatsapp.controller.js';
 import { ClientesController } from './clientes/clientes.controller.js';
 import { DadosClienteController } from './clientes/dados-cliente.controller.js';
 import { ComandasController } from './comandas/comandas.controller.js';
@@ -214,6 +215,7 @@ export class ComumModule {}
     ProdutosController,
     ClientesController,
     EtiquetasController,
+    EtiquetasWhatsappController,
     DadosClienteController,
     AgendaController,
     ComandasController,

@@ -35,3 +35,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0029 | [Privacidade das conversas: contato pessoal, prazo de guarda e cadastro de quem escreve](0029-privacidade-das-conversas.md) | Aceita | 2026-12-13 |
 | 0030 | [Agenda Google: os horários no celular e os compromissos que fecham a agenda](0030-agenda-google.md) | Aceita | 2026-12-13 |
 | 0031 | [Perguntas antes de marcar](0031-perguntas-antes-de-marcar.md) | Aceita | 2026-12-14 |
+| 0032 | [Etiquetas do WhatsApp Business no sistema](0032-etiquetas-do-whatsapp-business.md) | Aceita | 2026-12-14 |
