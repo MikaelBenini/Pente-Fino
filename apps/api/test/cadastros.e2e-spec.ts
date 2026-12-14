@@ -333,7 +333,7 @@ describe('serviços e preços', () => {
     const recusa = await dono.delete(`/servicos/${id}`).expect(409);
     expect(JSON.stringify(recusa.body)).toContain('Plano que usa');
 
-    await dono.put(`/clube/itens/${planoId}`, { ...plano, ativo: false }).expect(200);
+    await dono.put(`/clube/itens/${planoId}`, { ...plano, ativo: false }).expect(204);
     await dono.delete(`/servicos/${id}`).expect(204);
     await dono.delete(`/servicos/${id}`).expect(404);
     await dono.patch(`/servicos/${id}`, { ativo: true }).expect(404);
