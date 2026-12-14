@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Marca } from '../marca';
-import { LinkBotao } from './link-botao';
+import { LinkCadastro } from './oferta-lancamento';
 
 export function CabecalhoSite() {
   return (
@@ -44,9 +44,7 @@ export function CabecalhoSite() {
           >
             Entrar
           </Link>
-          <LinkBotao href="/cadastro" className="px-3 whitespace-nowrap sm:px-5">
-            Testar grátis
-          </LinkBotao>
+          <LinkCadastro className="px-3 whitespace-nowrap sm:px-5">Testar grátis</LinkCadastro>
         </nav>
       </div>
     </header>

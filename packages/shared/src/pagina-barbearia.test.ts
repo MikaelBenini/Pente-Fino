@@ -26,14 +26,14 @@ describe('página da barbearia (painel P1, P4 e P6)', () => {
   it('prévia: "Agende na {Barbearia} · {Unidade}", os serviços e o preço inicial', () => {
     expect(metadadosDaPagina(unidade)).toEqual({
       titulo: 'Agende na Barbearia Navalha · Centro',
-      descricao: `Corte, Barba · a partir de ${formatarMoeda(3500)}. Escolha o serviço, o barbeiro e o horário online.`,
+      descricao: `Corte, Barba · a partir de ${formatarMoeda(3500)}. Escolha o serviço e o horário online.`,
     });
     // Unidade com o mesmo nome da barbearia: sem repetir.
     expect(metadadosDaPagina({ ...unidade, nome: 'barbearia navalha' }).titulo).toBe(
       'Agende na Barbearia Navalha',
     );
     expect(metadadosDaPagina({ ...unidade, servicos: [] }).descricao).toBe(
-      'Escolha o serviço, o barbeiro e o horário online.',
+      'Escolha o serviço e o horário online.',
     );
   });
 

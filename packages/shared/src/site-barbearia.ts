@@ -407,8 +407,7 @@ export function siteInicial(
             titulo: ehBarbearia
               ? 'Corte, barba e atendimento sem pressa.'
               : 'Atendimento sem pressa, com hora marcada.',
-            texto:
-              'Escolha o serviço, [[o profissional]] e o horário pelo site. Chegou, é a sua vez.',
+            texto: 'Escolha o serviço e o horário pelo site. Chegou, é a sua vez.',
           },
           { id: 'destaques', tipo: 'destaques', visivel: true },
           {
@@ -435,7 +434,7 @@ export function siteInicial(
             tipo: 'agendar',
             visivel: true,
             titulo: 'Marque seu horário',
-            texto: 'Escolha o serviço, [[o profissional]] e o horário. Leva menos de um minuto.',
+            texto: 'Escolha o serviço e o horário. Leva menos de um minuto.',
           },
         ],
         servicos: [

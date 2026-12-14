@@ -82,3 +82,53 @@ test('cadastro: abriu, começou e tentou vão com o id da visita', async ({ page
   await expect.poll(etapas).toEqual(['abriu', 'comecou', 'tentou']);
   expect(new Set(lotes.map((l) => l.visitaId)).size).toBe(1);
 });
+
+// 14/12/2026: "Viu os planos" subia sem ninguém ver preço, e não dava para saber qual botão levava
+// ao cadastro.
+test('preços na tela, botão que levou ao cadastro e ramo da página', async ({ page }) => {
+  const eventos: Record<string, unknown>[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/visitas') && r.method() === 'POST')
+      eventos.push(...(r.postDataJSON() as { eventos: typeof eventos }).eventos);
+  });
+  const pagina = '/sistema-para-clinica-de-estetica';
+  await page.goto(pagina);
+  await expect.poll(() => eventos).toContainEqual({ tipo: 'entrada', pagina });
+  expect(eventos.filter((e) => e.tipo === 'vista')).toEqual([]);
+  await page.getByRole('heading', { name: 'Quanto custa' }).scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 500);
+  await expect.poll(() => eventos).toContainEqual({ tipo: 'vista', pagina, valor: 'planos' });
+
+  await page.getByRole('link', { name: 'Ativar desconto' }).click();
+  await expect(page).toHaveURL(/cadastro\?cupom=LANCAMENTO&licenca=estetica&segmento=estetica/);
+  await expect(page.getByLabel('Nome da clínica')).toBeVisible();
+  await expect(page.getByLabel('Tipo de negócio')).toHaveCount(0);
+  await expect
+    .poll(() => eventos)
+    .toContainEqual({
+      tipo: 'cadastro',
+      pagina: '/cadastro',
+      valor: 'abriu',
+      de: `faixa-oferta ${pagina}`,
+    });
+});
+
+test('o cartão "a partir de" abre no plano anunciado; sem ramo, o cadastro pergunta', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const cartao = page.getByRole('listitem').filter({
+    has: page.getByRole('heading', { name: 'Sistema para barbearia' }),
+  });
+  await expect(cartao.getByRole('link', { name: 'Testar grátis' })).toHaveAttribute(
+    'href',
+    /licenca=barbearia&plano=agenda/,
+  );
+  await page.goto('/cadastro');
+  await expect(page.getByLabel('Nome da barbearia')).toBeVisible();
+  await page.getByLabel('Tipo de negócio').selectOption('atendimento');
+  await expect(page.getByLabel('Nome do negócio')).toBeVisible();
+  await expect(page.getByText(/R\$\s49,90\/mês/).first()).toBeVisible();
+  await page.getByLabel('Tipo de negócio').selectOption('salao');
+  await expect(page.getByLabel('Nome do salão')).toBeVisible();
+});

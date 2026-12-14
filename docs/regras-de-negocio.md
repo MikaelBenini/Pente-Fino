@@ -260,7 +260,8 @@ R$ 5.000 previstos) fecha em −R$ 800.
   profissional livre no horário, fica com quem tem menos atendimentos marcados no dia; empate, a
   ordem fixa do id (`ordemSemPreferencia`). Ao gravar, se quem foi mostrado acabou de ser ocupado
   e outro está livre na mesma hora, o horário fica com o outro. **(E17)** Às 14h, Bia tem 3
-  atendimentos no dia e Carla tem 1: o horário vai para **Carla**.
+  atendimentos no dia e Carla tem 1: o horário vai para **Carla**. Com uma pessoa só atendendo na unidade, o link e o bot não perguntam
+  com quem.
 - **Unidade do convite de retorno:** sai pelo WhatsApp da unidade que o cliente mais frequentou no
   último ano (`unidadeMaisFrequentada`); no empate, a da última visita.
 - **Retorno por serviço:** se a última visita teve serviço com "convidar a voltar depois de"

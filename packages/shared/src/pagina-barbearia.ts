@@ -48,8 +48,8 @@ export function metadadosDaPagina(u: ParaPagina): { titulo: string; descricao: s
     preco !== null ? `a partir de ${formatarMoeda(preco)}` : null,
   ].filter(Boolean);
   const descricao = partes.length
-    ? `${partes.join(' · ')}. Escolha o serviço, [[o profissional]] e o horário online.`
-    : 'Escolha o serviço, [[o profissional]] e o horário online.';
+    ? `${partes.join(' · ')}. Escolha o serviço e o horário online.`
+    : 'Escolha o serviço e o horário online.';
   return { titulo, descricao: comVocabulario(descricao, vocabulario(u.segmento)).slice(0, 155) };
 }
 

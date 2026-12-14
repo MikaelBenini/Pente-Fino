@@ -104,7 +104,11 @@ describe('visitas da página de vendas', () => {
         visitaId: visitas[1],
         novo: null,
         origem: null,
-        eventos: [{ tipo: 'entrada', pagina: '/blog' }],
+        eventos: [
+          { tipo: 'entrada', pagina: '/blog' },
+          { tipo: 'vista', pagina: '/barbearia', valor: 'planos' },
+          { tipo: 'cadastro', pagina: '/cadastro', valor: 'abriu', de: 'topo /barbearia' },
+        ],
       })
       .expect(204);
     await http()
@@ -124,6 +128,10 @@ describe('visitas da página de vendas', () => {
     expect(depois.hoje.novas - antes.hoje.novas).toBe(1);
     expect(depois.hoje.rolagem[50] - antes.hoje.rolagem[50]).toBe(1);
     expect(depois.hoje.cliques.cadastro - antes.hoje.cliques.cadastro).toBe(1);
+    const viram = (p: PainelVisitas) =>
+      p.hoje.funil.find((e) => e.etapa === 'Viu os planos')!.visitas;
+    expect(viram(depois) - viram(antes)).toBe(2);
+    expect(depois.hoje.chegadas.map((c) => c.de)).toContain('topo /barbearia');
     expect(depois.semana.visitas).toBeGreaterThanOrEqual(depois.hoje.visitas);
     expect(depois.porDia).toHaveLength(7);
     expect(depois.porDia.at(-1)!.visitas).toBe(depois.hoje.visitas);

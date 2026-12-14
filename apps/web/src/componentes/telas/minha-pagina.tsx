@@ -1849,14 +1849,11 @@ function PreviaDoLinkEditor({
   onMudar: (m: Partial<VisualAgendamento>) => void;
   semSite: boolean;
 }) {
-  const vocab = useVocabulario();
   const nomeConta = useConta().data?.nome ?? 'Seu negócio';
   const p = v.previa ?? { titulo: '', descricao: '', fundo: 'cor' as const };
   const mudarP = (m: Partial<typeof p>) => onMudar({ previa: { ...p, ...m } });
   const titulo = p.titulo.trim() || nomeConta;
-  const descricao =
-    p.descricao.trim() ||
-    vocab.t('Escolha o serviço, [[o profissional]] e o horário. Agende online.');
+  const descricao = p.descricao.trim() || 'Escolha o serviço e o horário. Agende online.';
   const cor = CORES_SITE[v.cor].hex;
   const fundo = p.fundo === 'capa' && v.capa ? urlDaFoto(v.capa, 640) : null;
   return (

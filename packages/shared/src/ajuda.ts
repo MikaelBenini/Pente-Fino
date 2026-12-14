@@ -184,6 +184,7 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'Cole na bio do Instagram, no status do WhatsApp e no perfil do Google.',
       'O cliente escolhe serviço, [[profissional]] e horário. O horário entra na agenda com a comanda pronta.',
       'Se não fizer questão de alguém, o cliente escolhe "Sem preferência": vê os horários de todos que fazem o serviço naquela unidade e fica com quem estiver livre, de preferência quem tem menos horários no dia.',
+      'Você atende sozinho? O link e o bot não perguntam com quem: vão direto aos horários. Entrou mais alguém na equipe, a pergunta aparece sozinha.',
       'Em Configurações → Link e agendamento, ajuste antecedência mínima, até quantos dias à frente e os intervalos.',
       'No celular, o cliente pode deixar a página na tela como um app, com o nome e a logo [[da estabelecimento]]: o convite aparece no fim da página. Ela mostra os horários marcados por aquele aparelho.',
     ],

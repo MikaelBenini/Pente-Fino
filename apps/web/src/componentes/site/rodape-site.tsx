@@ -4,6 +4,7 @@ import { PAGINAS_BUSCA } from '@/conteudo/paginas-busca';
 import { PAGINAS_RAMO } from '@/conteudo/paginas-ramo';
 import { CALCULADORAS } from './pagina-calculadora';
 import { EMPRESA } from '@/lib/contato';
+import { LinkCadastroTexto } from './oferta-lancamento';
 import { LinkWhatsappRodape } from './whatsapp-site';
 import { EMAIL_CONTATO } from '@/lib/site';
 import { Marca } from '../marca';
@@ -74,12 +75,18 @@ export function RodapeSite() {
           <ul className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm sm:grid-cols-1">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="inline-flex min-h-9 items-center text-tinta-suave hover:text-tinta"
-                >
-                  {l.rotulo}
-                </Link>
+                {l.href === '/cadastro' ? (
+                  <LinkCadastroTexto className="inline-flex min-h-9 items-center text-tinta-suave hover:text-tinta">
+                    {l.rotulo}
+                  </LinkCadastroTexto>
+                ) : (
+                  <Link
+                    href={l.href}
+                    className="inline-flex min-h-9 items-center text-tinta-suave hover:text-tinta"
+                  >
+                    {l.rotulo}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

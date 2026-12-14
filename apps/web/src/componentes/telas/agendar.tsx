@@ -359,7 +359,9 @@ function Formulario({
   const perguntas = servicos.length ? perguntasDosServicos(configPerguntas, servicos) : [];
   const [respostas, setRespostas] = useState<RespostasDadas>({});
   const blocoPerguntas = useRef<HTMLFieldSetElement>(null);
-  const passo = (n: number) => n + (perguntas.length ? 1 : 0);
+  // Quem atende sozinho (14/12/2026): não há o que escolher, como já era na conversa do bot.
+  const umSoAtende = u.profissionais.length === 1;
+  const passo = (n: number) => n + (perguntas.length ? 1 : 0) - (umSoAtende && n > 2 ? 1 : 0);
   const [lembretes, setLembretes] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const quando = useRef<HTMLFieldSetElement>(null);
@@ -668,41 +670,43 @@ function Formulario({
               </fieldset>
             )}
 
-            <fieldset className="min-w-0">
-              <legend className="mb-2 text-lg font-semibold">{passo(2)}. Com quem?</legend>
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: '', nome: 'Sem preferência' },
-                    // P5: só quem faz todos os serviços escolhidos.
-                    ...u.profissionais.filter((p) => fazOsServicos(p.servicoIds ?? [], servicos)),
-                  ].map((p) => (
-                    <button
-                      key={p.id || 'qualquer'}
-                      type="button"
-                      aria-pressed={profissional === p.id}
-                      className={chip(profissional === p.id)}
-                      onClick={() => {
-                        setProfissional(p.id);
-                        setHorario(null);
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        {'foto' in p && p.foto && (
-                          // eslint-disable-next-line @next/next/no-img-element -- foto já reduzida
-                          <img
-                            src={urlDaFoto(p.foto, 640)}
-                            alt=""
-                            className="size-8 rounded-full object-cover"
-                          />
-                        )}
-                        {p.nome}
-                      </span>
-                    </button>
-                  ))}
+            {!umSoAtende && (
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-lg font-semibold">{passo(2)}. Com quem?</legend>
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { id: '', nome: 'Sem preferência' },
+                      // P5: só quem faz todos os serviços escolhidos.
+                      ...u.profissionais.filter((p) => fazOsServicos(p.servicoIds ?? [], servicos)),
+                    ].map((p) => (
+                      <button
+                        key={p.id || 'qualquer'}
+                        type="button"
+                        aria-pressed={profissional === p.id}
+                        className={chip(profissional === p.id)}
+                        onClick={() => {
+                          setProfissional(p.id);
+                          setHorario(null);
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          {'foto' in p && p.foto && (
+                            // eslint-disable-next-line @next/next/no-img-element -- foto já reduzida
+                            <img
+                              src={urlDaFoto(p.foto, 640)}
+                              alt=""
+                              className="size-8 rounded-full object-cover"
+                            />
+                          )}
+                          {p.nome}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </fieldset>
+              </fieldset>
+            )}
 
             <fieldset ref={quando} className="min-w-0 scroll-mt-24">
               <legend className="mb-2 text-lg font-semibold">{passo(3)}. Quando?</legend>
