@@ -32,6 +32,7 @@ import {
   textoEconomiaAnual,
   valorDaCobranca,
   type CadastroContaEntrada,
+  NOME_ADICIONAL_BOT,
 } from '@pente-fino/shared';
 import { Botao, Campo, cn, Selecao } from '@pente-fino/ui';
 import { Check } from 'lucide-react';
@@ -487,13 +488,13 @@ export function FormularioCadastro() {
               />
               <span className="flex flex-col">
                 <span className="font-semibold">
-                  Automações, mais{' '}
+                  {NOME_ADICIONAL_BOT}, mais{' '}
                   {formatarMoeda(tabela.automacoes[ciclo === 'mensal' ? 'mensal' : 'anualPorMes'])}
                   /mês
                 </span>
                 <span className="text-sm text-tinta-suave">
-                  O bot que responde e marca pela conversa, a lista de espera, a pesquisa depois do
-                  atendimento, o retorno de quem sumiu e o aniversário.
+                  Responde no WhatsApp e marca pela conversa, com a lista de espera, a pesquisa
+                  depois do atendimento, o retorno de quem sumiu e o aniversário.
                 </span>
               </span>
             </label>
@@ -541,7 +542,7 @@ export function FormularioCadastro() {
             {ciclo === 'anual'
               ? `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por ano (${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda) / 12)}/mês)`
               : `${formatarMoeda(valorDaCobranca(plano, ciclo, 1, tabela, cupomAtivo?.descontoBp, automacoes, licenca, agenda))} por mês`}
-            {automacoes && automacoesAParte(plano) ? ', com as Automações' : ''}
+            {automacoes && automacoesAParte(plano) ? `, com o ${NOME_ADICIONAL_BOT}` : ''}
             {agenda ? ', com a Agenda' : ''}
             {cupomAtivo && descontoDe(plano) > 0
               ? `. Cupom ${cupomAtivo.codigo} aplicado: ${formatarPercentualBp(cupomAtivo.descontoBp)} de desconto.`

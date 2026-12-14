@@ -363,7 +363,20 @@ describe('plano Agenda', () => {
     expect(temRecurso('agenda', 'operacao', true)).toBe(false);
     expect(temRecurso('agenda', 'clube', true)).toBe(false);
     expect(temRecurso('pro', 'automacoes')).toBe(true);
-    expect(textoRecursoBloqueado('bot', 'agenda')).toMatch(/vem com as Automações/);
+    expect(textoRecursoBloqueado('bot', 'agenda')).toMatch(/no Básico com o Bot que marca sozinho/);
+    expect(textoRecursoBloqueado('bot', 'basico')).toMatch(/vem com o Bot que marca sozinho/);
+  });
+
+  it('desde 15/12/2026 o bot à parte soma R$ 30 no Básico; quem já tinha segue em R$ 10', () => {
+    const tabelas = lerTabelasPreco(null);
+    const basicoComBot = (dia: string, ciclo: 'mensal' | 'anual') =>
+      precoPorMes('basico', ciclo, 1, tabelaVigente(tabelas, dia), true);
+    expect(basicoComBot('2026-12-14', 'mensal')).toBe(8990);
+    expect(basicoComBot('2026-12-15', 'mensal')).toBe(10990);
+    expect(basicoComBot('2026-12-15', 'anual')).toBe(6690 + 2490);
+    // O Pro continua com tudo incluído, e o bot sozinho custa menos que o Básico com ele.
+    expect(precoPorMes('pro', 'mensal', 1, TABELA_ATUAL, true)).toBe(14990);
+    expect(TABELA_ATUAL.bot.numero.mensal).toBeLessThan(basicoComBot('2026-12-15', 'mensal'));
   });
 
   it('cupom no Agenda só com as Automações juntas', () => {
@@ -398,7 +411,7 @@ describe('plano Agenda', () => {
   });
 
   it('tabela antiga sem o Agenda usa o preço de lançamento dele', () => {
-    const [, nova] = lerTabelasPreco([
+    const nova = lerTabelasPreco([
       {
         desde: '2027-01-01',
         planos: {
@@ -408,7 +421,7 @@ describe('plano Agenda', () => {
         },
         unidadeExtra: { mensal: 10990, anualPorMes: 9190 },
       },
-    ]);
+    ]).at(-1);
     expect(nova!.planos.agenda).toEqual({ mensal: 1000, anualPorMes: 825 });
     expect(nova!.automacoes).toEqual({ mensal: 1000, anualPorMes: 825 });
   });

@@ -9,8 +9,14 @@ test('página inicial: os produtos, as telas em slides e o teste do bot', async 
   await expect(
     page.getByRole('heading', { level: 1, name: /Seu WhatsApp responde sozinho/ }),
   ).toBeVisible();
-  for (const nome of ['Bot de WhatsApp', 'Sistema para barbearia', 'Beleza, estética e tatuagem'])
-    await expect(page.getByRole('heading', { level: 3, name: nome })).toBeVisible();
+  // ADR 0036: cada público vê só o seu produto.
+  const produto = (name: string) => page.getByRole('heading', { level: 3, name });
+  await expect(produto('Bot de WhatsApp')).toBeVisible();
+  await expect(produto('Sistema para barbearia')).toBeHidden();
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
+  await expect(produto('Sistema para barbearia')).toBeVisible();
+  await expect(produto('Beleza, estética e tatuagem')).toBeVisible();
+  await expect(produto('Bot de WhatsApp')).toBeHidden();
   const slides = page.getByRole('region', { name: 'Telas do sistema' });
   await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeDisabled();
   await slides.getByRole('button', { name: 'Ir para: Agenda do dia' }).click();
@@ -50,6 +56,13 @@ test('planos: anual, calculadora do Premium e cadastro com plano escolhido', asy
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // Anual é o padrão: Pro a R$ 124,90/mês.
   await expect(page.getByText('R$ 124,90').first()).toBeVisible();
+  // ADR 0036: quem quer só o bot não vê os planos do sistema.
+  const planoDoBot = page.getByRole('region', { name: /Bot de WhatsApp, para qualquer negócio/ });
+  await expect(planoDoBot).toBeHidden();
+  await page.getByRole('radio', { name: /Responder no WhatsApp/ }).check();
+  await expect(planoDoBot).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'O que vem em cada plano' })).toBeHidden();
+  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   await page.getByRole('radio', { name: 'Mensal' }).click();
   await expect(page.getByText('R$ 149,90').first()).toBeVisible();
   // Premium mensal com 2 unidades: 249,90 + 99,90; com 3: + 99,90.

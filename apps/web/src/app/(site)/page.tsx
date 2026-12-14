@@ -19,6 +19,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BotaoVideo } from '@/componentes/site/botao-video';
+import { EscolhaPublico } from '@/componentes/site/escolha-publico';
 import { LinkBotao } from '@/componentes/site/link-botao';
 import { LinkCadastro } from '@/componentes/site/oferta-lancamento';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
@@ -116,7 +117,7 @@ const PRODUTOS: readonly Produto[] = [
       'Comissão calculada sem planilha',
       'Pix, cartão e dinheiro conferidos no caixa do dia',
       'Lucro real por serviço, barbeiro e unidade',
-      'Bot que marca pela conversa do Pro em diante',
+      'Bot que marca sozinho do Pro em diante; no Básico, à parte',
     ],
     extra: `O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Comanda, caixa e comissão entram no Básico, ${PRECO_BASICO}/mês.`,
     acao: {
@@ -233,6 +234,68 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
 ];
 
+function CartoesDeProdutos({ produtos }: { produtos: readonly Produto[] }) {
+  return (
+    <ul className={`grid gap-5 ${produtos.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+      {produtos.map((p) => (
+        <li
+          key={p.id}
+          className={`flex flex-col gap-5 rounded-2xl border bg-superficie p-6 ${
+            p.destaque ? 'border-modulo/70' : 'border-borda'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-lg bg-superficie-2 text-modulo-texto">
+              <p.icone aria-hidden className="size-6" />
+            </span>
+            <h3 className="text-2xl font-semibold">{p.nome}</h3>
+          </div>
+          <p className="text-tinta-suave">{p.paraQuem}</p>
+          <p className="flex flex-col">
+            <span className="font-denso text-4xl font-bold tabular-nums">
+              {p.id === 'bot' ? p.preco : `A partir de ${p.preco}`}
+            </span>
+            <span className="text-sm text-tinta-suave">{p.detalhePreco}</span>
+          </p>
+          <ul
+            className={
+              p.destaque ? 'grid gap-x-8 gap-y-2 md:grid-cols-2' : 'flex flex-1 flex-col gap-2'
+            }
+          >
+            {p.itens.map((i) => (
+              <li key={i} className="flex gap-2">
+                <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />
+                <span>{i}</span>
+              </li>
+            ))}
+          </ul>
+          {p.extra && (
+            <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm">{p.extra}</p>
+          )}
+          <div className="flex flex-col gap-2">
+            <LinkCadastro extra={p.acao.extra} variante={p.destaque ? 'acao' : 'contorno'}>
+              {p.acao.rotulo}
+            </LinkCadastro>
+            {p.saibaMais && (
+              <div className="flex flex-wrap justify-center gap-x-5">
+                {p.saibaMais.map((s) => (
+                  <Link
+                    key={s.href}
+                    href={s.href}
+                    className="inline-flex min-h-11 items-center justify-center rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
+                  >
+                    {s.rotulo}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Pagina() {
   return (
     <>
@@ -289,7 +352,7 @@ export default function Pagina() {
         </div>
       </section>
 
-      {/* Os produtos, lado a lado. */}
+      {/* Os produtos, separados por público (ADR 0036). */}
       <section
         id="produtos"
         data-medir-vista="planos"
@@ -301,64 +364,16 @@ export default function Pagina() {
             Escolha o que o seu negócio precisa
           </h2>
           <p className="text-lg text-tinta-suave">
-            Comece só com o bot ou leve o sistema inteiro. Dá para mudar depois, sem perder nada.
+            São produtos diferentes: um atende no WhatsApp, o outro cuida do negócio inteiro.
           </p>
         </div>
-        <ul className="grid gap-5 lg:grid-cols-3">
-          {PRODUTOS.map((p) => (
-            <li
-              key={p.id}
-              className={`flex flex-col gap-5 rounded-2xl border bg-superficie p-6 ${
-                p.destaque ? 'border-modulo/70 lg:-my-3 lg:py-9' : 'border-borda'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid size-11 place-items-center rounded-lg bg-superficie-2 text-modulo-texto">
-                  <p.icone aria-hidden className="size-6" />
-                </span>
-                <h3 className="text-2xl font-semibold">{p.nome}</h3>
-              </div>
-              <p className="text-tinta-suave">{p.paraQuem}</p>
-              <p className="flex flex-col">
-                <span className="font-denso text-4xl font-bold tabular-nums">
-                  {p.id === 'bot' ? p.preco : `A partir de ${p.preco}`}
-                </span>
-                <span className="text-sm text-tinta-suave">{p.detalhePreco}</span>
-              </p>
-              <ul className="flex flex-1 flex-col gap-2">
-                {p.itens.map((i) => (
-                  <li key={i} className="flex gap-2">
-                    <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />
-                    <span>{i}</span>
-                  </li>
-                ))}
-              </ul>
-              {p.extra && (
-                <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm">
-                  {p.extra}
-                </p>
-              )}
-              <div className="flex flex-col gap-2">
-                <LinkCadastro extra={p.acao.extra} variante={p.destaque ? 'acao' : 'contorno'}>
-                  {p.acao.rotulo}
-                </LinkCadastro>
-                {p.saibaMais && (
-                  <div className="flex flex-wrap justify-center gap-x-5">
-                    {p.saibaMais.map((s) => (
-                      <Link
-                        key={s.href}
-                        href={s.href}
-                        className="inline-flex min-h-11 items-center justify-center rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
-                      >
-                        {s.rotulo}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <EscolhaPublico
+          inicial="bot"
+          precoBot={PRECO_BOT}
+          precoSistema={PRECO_SISTEMA}
+          bot={<CartoesDeProdutos produtos={PRODUTOS.filter((p) => p.id === 'bot')} />}
+          sistema={<CartoesDeProdutos produtos={PRODUTOS.filter((p) => p.id !== 'bot')} />}
+        />
       </section>
 
       {/* As telas de verdade, em cartões que deslizam. */}

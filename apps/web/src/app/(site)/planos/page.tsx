@@ -11,6 +11,7 @@ import { LinkBotao } from '@/componentes/site/link-botao';
 import type { Metadata } from 'next';
 import { CartoesPlanos } from '@/componentes/site/cartoes-planos';
 import { ComparativoPlanos } from '@/componentes/site/comparativo-planos';
+import { EscolhaPublico } from '@/componentes/site/escolha-publico';
 import { EventoDaPagina } from '@/componentes/site/evento-da-pagina';
 import { TrilhaGoogle } from '@/componentes/site/trilha-google';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
@@ -44,7 +45,7 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
-    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, com as Automações (mais R$ 10 por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)} por mês por número.`,
+    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, é contratado à parte (mais ${formatarMoeda(TABELA_ATUAL.automacoes.mensal)} por mês). Só o bot, sem o sistema: Bot de WhatsApp, ${formatarMoeda(TABELA_ATUAL.bot.numero.mensal)} por mês por número.`,
   },
   {
     pergunta: 'Preciso pagar hospedagem ou domínio para ter o site?',
@@ -113,68 +114,77 @@ export default function Pagina() {
             implantação.
           </p>
         </div>
-        {/* Vitrine (04/12/2026): o bot de WhatsApp para qualquer negócio vem antes dos sistemas. */}
-        <section
-          aria-labelledby="plano-bot"
-          className="grid gap-6 rounded-2xl border border-modulo/70 bg-superficie p-6 md:grid-cols-[1fr_auto] md:items-center"
-        >
-          <div className="flex flex-col gap-3">
-            <h2 id="plano-bot" className="flex items-center gap-3 text-2xl font-semibold">
-              <Bot aria-hidden className="size-7 text-modulo-texto" /> Bot de WhatsApp, para
-              qualquer negócio
-            </h2>
-            <p className="font-denso text-4xl font-bold tabular-nums">
-              {formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}
-              <span className="font-sans text-base font-normal text-tinta-suave">
-                {' '}
-                por mês, por número de WhatsApp
-              </span>
-            </p>
-            <ul className="grid gap-1.5 sm:grid-cols-2">
-              {[
-                'Menu do seu jeito, respondendo na hora',
-                'Produtos e preços com foto ou PDF, pedido e orçamento',
-                'Atendente assume quando precisa',
-                'Sem custo por mensagem',
-              ].map((i) => (
-                <li key={i} className="flex gap-2">
-                  <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />
-                  {i}
-                </li>
-              ))}
-            </ul>
-            <p className="text-sm text-tinta-suave">
-              Atende com horário marcado? Some a Agenda por mais{' '}
-              {formatarMoeda(TABELA_ATUAL.bot.agenda.mensal)}/mês.
-            </p>
-          </div>
-          <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>
-            Testar o bot grátis
-          </LinkBotao>
-        </section>
-        <h2 className="font-denso text-3xl font-bold uppercase">
-          Sistema completo para barbearia e beleza
-        </h2>
-        <CartoesPlanos />
+        {/* ADR 0036: o bot e o sistema são para públicos diferentes; cada um vê só o seu. */}
+        <EscolhaPublico
+          inicial="sistema"
+          precoBot={formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}
+          precoSistema={formatarMoeda(TABELA_ATUAL.planos.agenda.mensal)}
+          bot={
+            <section
+              aria-labelledby="plano-bot"
+              className="grid gap-6 rounded-2xl border border-modulo/70 bg-superficie p-6 md:grid-cols-[1fr_auto] md:items-center"
+            >
+              <div className="flex flex-col gap-3">
+                <h2 id="plano-bot" className="flex items-center gap-3 text-2xl font-semibold">
+                  <Bot aria-hidden className="size-7 text-modulo-texto" /> Bot de WhatsApp, para
+                  qualquer negócio
+                </h2>
+                <p className="font-denso text-4xl font-bold tabular-nums">
+                  {formatarMoeda(TABELA_ATUAL.bot.numero.mensal)}
+                  <span className="font-sans text-base font-normal text-tinta-suave">
+                    {' '}
+                    por mês, por número de WhatsApp
+                  </span>
+                </p>
+                <ul className="grid gap-1.5 sm:grid-cols-2">
+                  {[
+                    'Menu do seu jeito, respondendo na hora',
+                    'Produtos e preços com foto ou PDF, pedido e orçamento',
+                    'Atendente assume quando precisa',
+                    'Sem custo por mensagem',
+                  ].map((i) => (
+                    <li key={i} className="flex gap-2">
+                      <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />
+                      {i}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm text-tinta-suave">
+                  Atende com horário marcado? Some a Agenda por mais{' '}
+                  {formatarMoeda(TABELA_ATUAL.bot.agenda.mensal)}/mês.
+                </p>
+              </div>
+              <LinkBotao href="/cadastro?licenca=atendimento&plano=agenda" grande>
+                Testar o bot grátis
+              </LinkBotao>
+            </section>
+          }
+          sistema={
+            <div className="flex flex-col gap-16">
+              <div className="flex flex-col gap-10">
+                <h2 className="font-denso text-3xl font-bold uppercase">
+                  Sistema completo para barbearia e beleza
+                </h2>
+                <CartoesPlanos />
+              </div>
+              <section aria-labelledby="comparativo" className="flex flex-col gap-6">
+                <h2 id="comparativo" className="font-denso text-4xl font-bold uppercase">
+                  O que vem em cada plano
+                </h2>
+                <div className="revelar">
+                  <ComparativoPlanos />
+                </div>
+                <p className="text-sm text-tinta-suave">
+                  “Em breve” é recurso em construção: entra no plano indicado sem aumento de preço
+                  quando for lançado.
+                </p>
+              </section>
+            </div>
+          }
+        />
       </section>
 
       <OfertaLancamento />
-
-      <section
-        aria-labelledby="comparativo"
-        className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 sm:px-6"
-      >
-        <h2 id="comparativo" className="font-denso text-4xl font-bold uppercase">
-          O que vem em cada plano
-        </h2>
-        <div className="revelar">
-          <ComparativoPlanos />
-        </div>
-        <p className="text-sm text-tinta-suave">
-          “Em breve” é recurso em construção: entra no plano indicado sem aumento de preço quando
-          for lançado.
-        </p>
-      </section>
 
       <section
         aria-labelledby="duvidas"

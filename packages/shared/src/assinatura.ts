@@ -252,7 +252,7 @@ export function documentoValido(valor: string): boolean {
 export const assinarSchema = z.object({
   plano: z.enum(PLANOS),
   ciclo: z.enum(['mensal', 'anual']),
-  /** Automações à parte (Agenda e Básico): mais R$ 10 por mês. */
+  /** Automações à parte (Agenda e Básico), pelo preço da tabela. */
   automacoes: z.boolean().default(false),
   documento: z
     .string()

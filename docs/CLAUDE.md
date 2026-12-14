@@ -87,7 +87,7 @@ Planos da Licença Barbearia (e Beleza):
 - Básico R$ 79,90/mês (anual R$ 66,90/mês): 1 unidade, até 3 profissionais
 - Pro R$ 149,90/mês (anual R$ 124,90/mês): 1 unidade, até 10 profissionais
 - Premium R$ 249,90/mês + R$ 99,90 por unidade extra (anual R$ 207,90 + R$ 82,90): profissionais ilimitados
-- **Automações** (bot que marca pela conversa, retorno, aniversário, pesquisa, lista de espera): R$ 10,00/mês à parte no Básico (anual R$ 8,25); já vêm no Pro, no Premium e na Licença Atendimento. No Agenda deixaram de ser vendidas em 27/11/2026: só quem já tinha continua (`podeContratarAutomacoes`, `temRecurso` em `packages/shared/src/planos.ts`)
+- **Automações** (bot que marca pela conversa, retorno, aniversário, pesquisa, lista de espera), na tela **Bot que marca sozinho** (`NOME_ADICIONAL_BOT`, ADR 0036): R$ 30,00/mês à parte no Básico desde 15/12/2026 (anual R$ 24,90; quem assinou antes segue em R$ 10,00); já vêm no Pro, no Premium e na Licença Atendimento. No Agenda deixaram de ser vendidas em 27/11/2026: só quem já tinha continua (`podeContratarAutomacoes`, `temRecurso` em `packages/shared/src/planos.ts`)
 
 ## Convenções
 

@@ -49,6 +49,7 @@ import {
   agendaCobrada,
   type Licenca,
   type PlanoConta,
+  NOME_ADICIONAL_BOT,
 } from '@pente-fino/shared';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
@@ -364,7 +365,7 @@ export class AdminContasService {
             licenca,
             ...(await this.adicionaisDaConta(contaId, licenca)),
           ),
-          descricao: `Pente Fino ${nomeNaCobranca(d.plano, licenca)}${antes.automacoes === true ? ' + Automações' : ''} (${d.ciclo})`,
+          descricao: `Pente Fino ${nomeNaCobranca(d.plano, licenca)}${antes.automacoes === true ? ` + ${NOME_ADICIONAL_BOT}` : ''} (${d.ciclo})`,
         });
         asaas = 'atualizado';
       } catch (e) {

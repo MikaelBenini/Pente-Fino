@@ -26,6 +26,7 @@ import {
   statusDaNotaAsaas,
   agendaCobrada,
   instagramCobrado,
+  NOME_ADICIONAL_BOT,
 } from '@pente-fino/shared';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
@@ -74,7 +75,7 @@ interface PagamentoParaAvisar {
   periodo: string;
 }
 
-/** Texto da assinatura no Asaas: "Pente Fino Agenda + Automações (mensal)". */
+/** Texto da assinatura no Asaas: "Pente Fino Básico + Bot que marca sozinho (mensal)". */
 const descricaoDaAssinatura = (
   plano: PlanoConta,
   ciclo: string,
@@ -86,7 +87,7 @@ const descricaoDaAssinatura = (
   const instagram = instagramCobrado(plano, licenca, instagramContas) ? ' + Instagram' : '';
   return licenca === 'atendimento'
     ? `Pente Fino Bot de WhatsApp${agenda ? ' + Agenda' : ''}${instagram} (${ciclo})`
-    : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ' + Automações' : ''}${instagram} (${ciclo})`;
+    : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ` + ${NOME_ADICIONAL_BOT}` : ''}${instagram} (${ciclo})`;
 };
 
 @Injectable()

@@ -13,6 +13,7 @@ import {
   tabelaPrecosPlanosSchema,
   type PrecoPlano,
   type TabelaPrecosPlanos,
+  NOME_ADICIONAL_BOT,
 } from '@pente-fino/shared';
 import { Botao, Campo, cn, ModalConfirmacao } from '@pente-fino/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -47,7 +48,7 @@ const GRUPOS: readonly Grupo[] = [
   {
     id: 'bot',
     nome: 'Bot de WhatsApp',
-    nota: 'Para qualquer negócio. As Automações já vêm no preço.',
+    nota: 'Para qualquer negócio. Já marca sozinho com a Agenda.',
     linhas: [
       { caminho: 'bot.numero', nome: '1 número de WhatsApp' },
       { caminho: 'bot.numeroExtra', nome: 'Cada número a mais' },
@@ -78,7 +79,7 @@ const GRUPOS: readonly Grupo[] = [
     nota: 'Somam ao plano, em qualquer sistema. O Instagram também vale para o bot.',
     linhas: [
       { caminho: 'unidadeExtra', nome: 'Unidade extra, no Premium' },
-      { caminho: 'automacoes', nome: 'Automações, no Básico' },
+      { caminho: 'automacoes', nome: `${NOME_ADICIONAL_BOT}, no Básico` },
       { caminho: 'instagram', nome: 'Instagram, por conta' },
     ],
   },

@@ -180,9 +180,12 @@ export const PRECOS_PLANO: Readonly<Record<PlanoConta, PrecoPlano>> = {
 /** Unidade além da primeira, só no Premium. */
 export const PRECO_UNIDADE_EXTRA: PrecoPlano = { mensal: 9990, anualPorMes: 8290 };
 
+/** O nome que o cliente vê para as Automações contratadas à parte (decisão do dono em 14/12/2026). */
+export const NOME_ADICIONAL_BOT = 'Bot que marca sozinho';
+
 /**
- * Automações (decisão do dono em 14/11): no Agenda e no Básico são contratadas à parte, por
- * R$ 10 a mais por mês; do Pro em diante já vêm incluídas. Trazem o bot que responde e marca pela
+ * Automações (decisão do dono em 14/11): no Agenda e no Básico são contratadas à parte. Este é o
+ * preço do lançamento; o de hoje está na tabela vigente (R$ 30 desde 15/12/2026, ADR 0036); do Pro em diante já vêm incluídas. Trazem o bot que responde e marca pela
  * conversa, a lista de espera, a pesquisa depois do atendimento, o retorno de quem sumiu e o
  * aniversário. Assim ninguém perde nada ao subir de plano.
  */
@@ -247,13 +250,15 @@ export const TABELA_PADRAO: TabelaPrecosPlanos = {
 };
 
 /**
- * Bot de WhatsApp a R$ 79,99 (decisão do dono em 14/12/2026). Quem já assinou continua com o preço
- * que contratou. O anual guarda a proporção dos outros planos (R$ 66,90 por mês).
+ * Bot de WhatsApp a R$ 79,99 e o bot à parte no Básico a R$ 30,00 (decisões do dono em 14/12/2026,
+ * ADR 0035 e 0036). Quem já assinou continua com o preço que contratou. O anual guarda a proporção
+ * dos outros planos (R$ 66,90 e R$ 24,90 por mês).
  */
 export const TABELA_ATUAL: TabelaPrecosPlanos = {
   ...TABELA_PADRAO,
   desde: '2026-12-15',
   bot: { ...TABELA_PADRAO.bot, numero: { mensal: 7999, anualPorMes: 6690 } },
+  automacoes: { mensal: 3000, anualPorMes: 2490 },
 };
 
 const precoPlanoSchema = z
@@ -305,8 +310,8 @@ export function tabelasCadastradas(json: unknown): TabelaPrecosPlanos[] {
 }
 
 /**
- * Todas as tabelas, em ordem de vigência: a do lançamento, a do preço novo do bot e as cadastradas.
- * A do bot só muda o bot: se a administração mudou outro preço antes dela, o preço continua. Uma
+ * Todas as tabelas, em ordem de vigência: a do lançamento, a dos preços novos do bot e as cadastradas.
+ * A do bot só muda o bot e o adicional dele no Básico: se a administração mudou outro preço antes dela, o preço continua. Uma
  * cadastrada na mesma data vale no lugar dela.
  */
 export function lerTabelasPreco(json: unknown): TabelaPrecosPlanos[] {
@@ -316,7 +321,14 @@ export function lerTabelasPreco(json: unknown): TabelaPrecosPlanos[] {
   const doBot =
     depois[0]?.desde === TABELA_ATUAL.desde
       ? []
-      : [{ ...(antes.at(-1) ?? TABELA_PADRAO), desde: TABELA_ATUAL.desde, bot: TABELA_ATUAL.bot }];
+      : [
+          {
+            ...(antes.at(-1) ?? TABELA_PADRAO),
+            desde: TABELA_ATUAL.desde,
+            bot: TABELA_ATUAL.bot,
+            automacoes: TABELA_ATUAL.automacoes,
+          },
+        ];
   return [TABELA_PADRAO, ...antes, ...doBot, ...depois];
 }
 
@@ -472,7 +484,9 @@ export function textoRecursoBloqueado(
   const { nome, desde } = RECURSOS[r];
   const seu = nomeDoPlano(plano, licenca);
   if (automacoesAParte(plano) && RECURSOS_DAS_AUTOMACOES.includes(r))
-    return `${nome}: vem com as Automações (mais R$ 10 por mês) ou a partir do plano Pro. Seu plano é o ${seu}.`;
+    return plano === 'agenda'
+      ? `${nome}: vem no plano Pro, ou no Básico com o ${NOME_ADICIONAL_BOT}. Seu plano é o ${seu}.`
+      : `${nome}: vem com o ${NOME_ADICIONAL_BOT}, contratado à parte, ou a partir do plano Pro. Seu plano é o ${seu}.`;
   return `${nome}: faz parte do plano ${NOME_PLANO[desde]}. Seu plano é o ${seu}; mude de plano para usar.`;
 }
 
@@ -499,7 +513,7 @@ export function oQueOPlanoJaTem(plano: PlanoConta, profissionais = 'profissionai
     ],
     pro: [
       'Tudo do Básico',
-      'Bot do WhatsApp e Automações (retorno, aniversário, lista de espera)',
+      'Bot que marca sozinho no WhatsApp (com retorno, aniversário e lista de espera)',
       'Clube de assinatura',
     ],
     premium: ['Tudo do Pro', 'Mais de uma unidade, com a visão da rede'],

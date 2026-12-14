@@ -48,15 +48,14 @@ test('falha passageira na conferência não apaga o cupom do link nem dos botõe
   );
 });
 
-test('planos: avisos, bot e Automações lado a lado', async ({ page }) => {
+test('planos: avisos, bot e Instagram lado a lado', async ({ page }) => {
   await page.goto('/planos');
   const quadro = page.getByRole('region', {
-    name: 'Avisos, bot, Automações e Instagram: o que vem em cada um',
+    name: 'Avisos, bot e Instagram: o que vem em cada plano',
   });
   await expect(quadro.getByRole('heading', { name: 'Avisos no WhatsApp' })).toBeVisible();
   await expect(quadro.getByText('Todos os planos')).toBeVisible();
-  await expect(quadro.getByRole('heading', { name: 'Bot que marca pela conversa' })).toBeVisible();
-  await expect(quadro.getByRole('heading', { name: 'Automações', exact: true })).toBeVisible();
+  await expect(quadro.getByRole('heading', { name: 'Bot que marca sozinho' })).toBeVisible();
   await expect(
     quadro.getByRole('heading', { name: 'Instagram', exact: false, level: 3 }),
   ).toBeVisible();

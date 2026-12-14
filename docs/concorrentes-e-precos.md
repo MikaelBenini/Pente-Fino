@@ -52,7 +52,7 @@ barato; Automações à parte no Agenda e no Básico). O preço sobe só onde a 
 
 **Por que fecha a conta para nós:** uma VPS atende muitas contas, o WhatsApp não cobra por
 mensagem (Evolution API) e não há implantação. Mesmo a R$ 69,90 sobra margem para o suporte.
-Receitas fora da mensalidade: Automações (R$ 10) e créditos de IA (Fase 4).
+Receitas fora da mensalidade: bot à parte no Básico (R$ 30 desde 15/12/2026) e créditos de IA (Fase 4).
 
 ## 3. O que falta para competir em cada segmento
 
