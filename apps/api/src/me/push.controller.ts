@@ -108,7 +108,7 @@ export class PushController {
       usuarioId: u.id,
       titulo: 'Notificações ligadas ✅',
       corpo: 'É assim que os avisos da sua agenda vão chegar.',
-      url: '/perfil',
+      url: '/perfil?aba=notificacoes',
       etiqueta: 'teste',
       ...(d.endpoint ? { endpoint: d.endpoint } : {}),
     });

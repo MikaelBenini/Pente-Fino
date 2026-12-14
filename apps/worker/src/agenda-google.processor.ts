@@ -9,8 +9,11 @@ import { ProvedorAgendaGoogleFalso, ProvedorAgendaGoogleReal } from '@pente-fino
 import {
   FILA_AGENDA_GOOGLE,
   FILA_NOTIFICACOES,
+  FILA_WHATSAPP_ENTRADA,
+  TENTATIVAS_REPETIVEIS,
   type TrabalhoAgendaGoogle,
   type TrabalhoNotificacao,
+  type TrabalhoWhatsappEntrada,
 } from '@pente-fino/shared';
 import { Queue, Worker } from 'bullmq';
 import {
@@ -28,6 +31,7 @@ export class AgendaGoogleProcessor implements OnModuleInit, OnApplicationShutdow
   private readonly logger = new Logger('AgendaGoogle');
   private fila?: Queue<TrabalhoAgendaGoogle>;
   private notificacoes?: Queue<TrabalhoNotificacao>;
+  private whatsapp?: Queue<TrabalhoWhatsappEntrada>;
   private worker?: Worker<TrabalhoAgendaGoogle>;
 
   constructor(
@@ -46,6 +50,11 @@ export class AgendaGoogleProcessor implements OnModuleInit, OnApplicationShutdow
       defaultJobOptions: padrao,
     });
     this.notificacoes = notificacoes;
+    const whatsapp = new Queue<TrabalhoWhatsappEntrada>(FILA_WHATSAPP_ENTRADA, {
+      connection,
+      defaultJobOptions: padrao,
+    });
+    this.whatsapp = whatsapp;
     this.fila = new Queue<TrabalhoAgendaGoogle>(FILA_AGENDA_GOOGLE, {
       connection,
       defaultJobOptions: padrao,
@@ -65,6 +74,18 @@ export class AgendaGoogleProcessor implements OnModuleInit, OnApplicationShutdow
             }),
       chavePlataforma: Buffer.from(c.PLATAFORMA_CHAVE, 'base64'),
       avisar: (n) => notificacoes.addBulk(n.map((data) => ({ name: 'push', data }))),
+      whatsapp: (ts) =>
+        whatsapp.addBulk(
+          ts.map((t) => ({
+            name: t.dados.tipo,
+            data: t.dados,
+            opts: {
+              delay: t.atrasoMs,
+              jobId: t.jobId,
+              ...(t.dados.tipo === 'lembrete' ? TENTATIVAS_REPETIVEIS : {}),
+            },
+          })),
+        ),
       log: (t) => this.logger.warn(t),
     };
     this.worker = new Worker<TrabalhoAgendaGoogle>(
@@ -88,5 +109,6 @@ export class AgendaGoogleProcessor implements OnModuleInit, OnApplicationShutdow
     await this.worker?.close();
     await this.fila?.close();
     await this.notificacoes?.close();
+    await this.whatsapp?.close();
   }
 }

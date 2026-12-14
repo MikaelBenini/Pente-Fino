@@ -11,7 +11,7 @@ async function entrar(page: Page, email: string) {
 
 test('barbeiro vê o assistente no Perfil; sem WhatsApp conectado, não liga', async ({ page }) => {
   await entrar(page, 'rafael@demo.pentefino.dev');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=integracoes');
   const secao = page.getByRole('region', { name: 'Assistente no WhatsApp' });
   await expect(secao).toContainText('horários novos, remarcados e cancelados');
   await expect(secao.getByText(/não está conectado/)).toBeVisible();
@@ -20,7 +20,7 @@ test('barbeiro vê o assistente no Perfil; sem WhatsApp conectado, não liga', a
 
 test('recepção (fora da agenda) não tem assistente', async ({ page }) => {
   await entrar(page, 'recepcao.centro@demo.pentefino.dev');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=seguranca');
   await expect(page.getByRole('heading', { name: 'Trocar senha' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Assistente no WhatsApp' })).toHaveCount(0);
 });

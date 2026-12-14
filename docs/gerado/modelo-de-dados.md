@@ -94,7 +94,7 @@
 | [InstagramPostagem](#instagrampostagem) | `instagram_postagem` | 17 | sim | Postagem no Instagram (ADR 0026, I4): rascunho, agendada, publicando, publicada ou falhou. "Publicar agora" é uma agendada para este minuto. O worker pega a que chegou em `proximaEm`. |
 | [InstagramFoto](#instagramfoto) | `instagram_foto` | 7 | sim | Foto de postagem (JPEG em FOTOS_DIR/instagram/<id>.jpg), já na proporção que o Instagram aceita. Sem postagem = enviada e ainda não usada (apagada depois de um dia). |
 | [PedidoExclusaoInstagram](#pedidoexclusaoinstagram) | `pedido_exclusao_instagram` | 6 | não | Pedido de exclusão de dados mandado pela Meta (ADR 0026, I5). Sem conta: vem com o id da pessoa na Meta, apagado quando o pedido termina. O código abre a página de acompanhamento. |
-| [AgendaGoogle](#agendagoogle) | `agenda_google` | 12 | sim | Agenda Google de uma pessoa (ADR 0030): cada um conecta a própria conta, no Perfil. |
+| [AgendaGoogle](#agendagoogle) | `agenda_google` | 13 | sim | Agenda Google de uma pessoa (ADR 0030): cada um conecta a própria conta, no Perfil. |
 | [AgendaGoogleEvento](#agendagoogleevento) | `agenda_google_evento` | 6 | sim | O que já foi para o Google: compara com a agenda e envia só o que mudou. |
 
 ## Relações
@@ -2484,6 +2484,7 @@ Tabela `agenda_google`. Agenda Google de uma pessoa (ADR 0030): cada um conecta 
 | ocupar | Boolean | sim | Os compromissos do Google fecham o horário aqui.; padrão false |
 | podeOcupar | Boolean | sim | A pessoa liberou a leitura dos períodos ocupados no login.; padrão false; coluna `pode_ocupar` |
 | ocupadoLidoEm | DateTime | não | coluna `ocupado_lido_em` |
+| conferidaEm | DateTime | não | Quando o sistema leu o que a pessoa mudou no Google. Nulo: a primeira leitura só acerta o Google, sem remarcar nem cancelar nada aqui.; coluna `conferida_em` |
 | sincronizadaEm | DateTime | não | coluna `sincronizada_em` |
 | erro | String | não | Por que a última sincronização não terminou. |
 | conectadaEm | DateTime | sim | padrão now(); coluna `conectada_em` |

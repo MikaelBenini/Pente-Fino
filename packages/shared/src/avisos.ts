@@ -30,6 +30,8 @@ export const TIPOS_AVISO = [
   'instagram_caiu',
   // Agenda Google (ADR 0030): a pessoa tirou o acesso ou ele venceu.
   'agenda_google_caiu',
+  // A pessoa moveu ou apagou o horário no Google: valeu aqui, ou voltou e por quê.
+  'agenda_google_mexida',
   // Postagem do Instagram que a Meta não aceitou (I4).
   'instagram_postagem_falhou',
   // Clube online: o cartão do assinante foi recusado ou a cobrança venceu.
@@ -51,6 +53,7 @@ export const NOME_TIPO_AVISO: Readonly<Record<TipoAviso, string>> = {
   ia_limite: 'Gasto do assistente com IA perto do limite do mês',
   instagram_caiu: 'Instagram da unidade desconectado (a Meta recusou o token)',
   agenda_google_caiu: 'Sua Agenda Google desconectada',
+  agenda_google_mexida: 'Horário que você mudou pelo Google',
   instagram_postagem_falhou: 'Postagem do Instagram que não saiu',
   clube_atrasado: 'Cobrança do clube online que não passou',
   cliente_esperando: 'Cliente esperando resposta no WhatsApp',
@@ -73,6 +76,7 @@ export const ASSUNTO_AVISO: Readonly<Record<TipoAviso, string>> = {
   ia_limite: 'Assistente',
   instagram_caiu: 'Instagram',
   agenda_google_caiu: 'Agenda',
+  agenda_google_mexida: 'Agenda',
   instagram_postagem_falhou: 'Instagram',
   clube_atrasado: 'Clube',
   cliente_esperando: 'WhatsApp',
@@ -101,6 +105,7 @@ export const QUEM_RECEBE: Readonly<Record<TipoAviso, readonly (readonly Papel[])
   instagram_caiu: [['dono']],
   // Vai só para quem conectou (`avisarAgendaGoogleCaiu`); aqui, quem pode escolher no Perfil.
   agenda_google_caiu: [['profissional', 'dono', 'gestor']],
+  agenda_google_mexida: [['profissional', 'dono', 'gestor']],
   instagram_postagem_falhou: [['dono', 'gestor']],
   clube_atrasado: [['recepcao', 'gestor', 'dono']],
   // Quem responde as conversas: a recepção; sem ela, o gestor; sem ele, o dono.
@@ -436,12 +441,12 @@ export function emailResumoDoDia(d: {
       '',
       `Ver no painel: ${d.link}`,
       '',
-      'Para parar de receber, desligue em Perfil → Avisos.',
+      'Para parar de receber, desligue em Perfil → Notificações.',
     ].join('\n'),
   };
 }
 
-// ─── Preferências (Perfil → Avisos) ───────────────────────────────────────
+// ─── Preferências (Perfil → Notificações) ───────────────────────────────────────
 
 export const preferenciasAvisosSchema = z.object({
   /** Tipo → vai para o celular? Sem a chave, vai (padrão ligado). */

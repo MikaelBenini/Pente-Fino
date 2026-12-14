@@ -254,11 +254,35 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
   },
   {
     id: 'senha',
-    titulo: 'Trocar senha, foto e avisos no celular',
-    onde: 'Perfil',
-    rota: '/perfil',
+    titulo: 'Trocar senha e entrar sem senha',
+    onde: 'Perfil › Segurança',
+    rota: '/perfil?aba=seguranca',
     tela: 'perfil',
-    palavras: ['senha', 'trocar senha', 'foto', 'notificacao', 'avisos no celular', 'meus precos'],
+    palavras: ['senha', 'trocar senha', 'passkey', 'digital', 'seguranca'],
+  },
+  {
+    id: 'notificacoes',
+    titulo: 'Notificações e avisos no celular',
+    onde: 'Perfil › Notificações',
+    rota: '/perfil?aba=notificacoes',
+    tela: 'perfil',
+    palavras: ['notificacao', 'avisos no celular', 'instalar app', 'push', 'relatorio por email'],
+  },
+  {
+    id: 'agenda-google',
+    titulo: 'Agenda Google e assistente no WhatsApp',
+    onde: 'Perfil › Integrações',
+    rota: '/perfil?aba=integracoes',
+    tela: 'perfil',
+    palavras: ['google agenda', 'calendario do google', 'conectar', 'integracao'],
+  },
+  {
+    id: 'tema-tela',
+    titulo: 'Tema claro ou escuro da tela',
+    onde: 'Perfil › Minha conta',
+    rota: '/perfil?aba=conta',
+    tela: 'perfil',
+    palavras: ['tema', 'escuro', 'claro', 'acessos', 'meus precos'],
   },
 ];
 
@@ -268,7 +292,8 @@ export function buscarOpcoes(menu: readonly ItemMenu[], termo: string): OpcaoDeB
     .split(/\s+/)
     .filter((p) => p.length >= 2);
   if (!palavras.length) return [];
-  const telas = new Set(menu.map((i) => i.id));
+  // Todo mundo tem Perfil, mesmo quando ele fica só no menu da pessoa (não no principal).
+  const telas = new Set<string>(['perfil', ...menu.map((i) => i.id)]);
   return OPCOES_DE_BUSCA.map((o) => {
     const titulo = normalizar(o.titulo);
     const resto = o.palavras.map(normalizar).join(' ');

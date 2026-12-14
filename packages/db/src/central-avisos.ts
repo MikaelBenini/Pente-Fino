@@ -150,8 +150,29 @@ export async function avisarAgendaGoogleCaiu(
     titulo: 'Agenda Google desconectada',
     texto:
       'O Google encerrou o acesso e os horários pararam de ir para lá. Conecte de novo no Perfil.',
-    link: '/perfil',
+    link: '/perfil?aba=integracoes',
     chave: `agenda_google_caiu:${c.id}:${c.conectadaEm.toISOString()}`,
+  });
+}
+
+/** Mudou um horário no Google: só ela recebe, dizendo se valeu aqui ou por que voltou. */
+export async function avisarMudancaNoGoogle(
+  tx: Tx,
+  contaId: string,
+  usuarioId: string,
+  aviso: { titulo: string; texto: string },
+  chave: string,
+): Promise<TrabalhoNotificacao[]> {
+  const p = await tx.profissional.findFirst({
+    where: { usuarioId, ativo: true },
+    select: { unidadeId: true },
+  });
+  if (!p) return [];
+  return gravarAvisoPara(tx, contaId, p.unidadeId, [usuarioId], {
+    tipo: 'agenda_google_mexida',
+    ...aviso,
+    link: '/agenda',
+    chave: `agenda_google_mexida:${chave}`,
   });
 }
 

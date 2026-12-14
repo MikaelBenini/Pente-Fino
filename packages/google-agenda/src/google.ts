@@ -3,6 +3,7 @@ import {
   ErroGoogle,
   type AcessoConcedido,
   type EventoGoogle,
+  type EventoNoGoogle,
   type ProvedorAgendaGoogle,
 } from './provedor.js';
 
@@ -30,6 +31,25 @@ const livreOcupado = z.object({
     }),
   ),
 });
+const quando = z.object({ dateTime: z.string().optional() }).optional();
+const umEvento = z.object({
+  id: z.string(),
+  status: z.string().optional(),
+  start: quando,
+  end: quando,
+});
+const lerEvento = (e: z.infer<typeof umEvento>): EventoNoGoogle => ({
+  id: e.id,
+  apagado: e.status === 'cancelled',
+  inicio: e.start?.dateTime ? new Date(e.start.dateTime) : null,
+  fim: e.end?.dateTime ? new Date(e.end.dateTime) : null,
+});
+const listaDeEventos = z.object({
+  items: z.array(umEvento).default([]),
+  nextPageToken: z.string().optional(),
+});
+/** Páginas de 2.500 eventos: passar disso em 60 dias é erro, não agenda. */
+const PAGINAS = 4;
 const erroDaApi = z.object({
   error: z.object({
     message: z.string().default(''),
@@ -100,6 +120,51 @@ export class ProvedorAgendaGoogleReal implements ProvedorAgendaGoogle {
 
   async apagarEvento(acesso: string, calendarioId: string, eventoId: string): Promise<void> {
     await this.chamar(acesso, 'DELETE', `${this.eventos(calendarioId)}/${eventoId}`);
+  }
+
+  async listarEventos(
+    acesso: string,
+    calendarioId: string,
+    de: Date,
+    ate: Date,
+  ): Promise<EventoNoGoogle[]> {
+    const todos: EventoNoGoogle[] = [];
+    let pagina: string | undefined;
+    for (let i = 0; i < PAGINAS; i++) {
+      const busca = new URLSearchParams({
+        timeMin: de.toISOString(),
+        timeMax: ate.toISOString(),
+        singleEvents: 'true',
+        maxResults: '2500',
+        fields: 'items(id,status,start,end),nextPageToken',
+        ...(pagina ? { pageToken: pagina } : {}),
+      });
+      const r = listaDeEventos.parse(
+        await this.chamar(acesso, 'GET', `${this.eventos(calendarioId)}?${busca}`),
+      );
+      todos.push(...r.items.map(lerEvento));
+      pagina = r.nextPageToken;
+      if (!pagina) return todos;
+    }
+    // Lista pela metade faria o sistema achar que a pessoa apagou o resto.
+    throw new ErroGoogle('O calendário tem eventos demais para conferir.');
+  }
+
+  async buscarEvento(
+    acesso: string,
+    calendarioId: string,
+    eventoId: string,
+  ): Promise<EventoNoGoogle | null> {
+    try {
+      return lerEvento(
+        umEvento.parse(
+          await this.chamar(acesso, 'GET', `${this.eventos(calendarioId)}/${eventoId}`),
+        ),
+      );
+    } catch (e) {
+      if (e instanceof ErroGoogle && e.motivo === 'naoEncontrado') return null;
+      throw e;
+    }
   }
 
   async ocupados(acesso: string, de: Date, ate: Date): Promise<{ inicio: Date; fim: Date }[]> {

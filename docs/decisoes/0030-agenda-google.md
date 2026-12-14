@@ -18,8 +18,16 @@ pessoa. Sem preço e sem trava de plano.
 
 **Daqui para o Google:** o sistema cria um calendário só dele, "Pente Fino · <negócio>", e mantém
 nele os próximos 60 dias. O evento leva os serviços e o primeiro nome do cliente; telefone,
-sobrenome, valor e observação nunca saem daqui. O que muda no Google não volta: remarcar e cancelar
-é na agenda do sistema. O que já passou fica no calendário como histórico.
+sobrenome, valor e observação nunca saem daqui. O que já passou fica no calendário como histórico.
+
+**O que muda no Google vale aqui (14/12/2026, pedido do dono: "as duas agendas é para estarem
+sincronizadas").** A primeira versão era só de ida, e o Google ficava com o horário errado. Agora, a
+cada 2 minutos, mover o evento remarca e apagar cancela, pelas mesmas regras da Agenda; o que não dá
+volta ao lugar com um aviso do motivo. Vale para qualquer pessoa que conecta, nos próprios horários:
+é o único caminho em que o profissional remarca e cancela sem o balcão. Cuidados: a primeira leitura
+de cada conexão só acerta o Google; apagar mais de 5 de uma vez não cancela nada; com sinal pago,
+cancelar é só pelo sistema; evento que o Google não conhece mais volta, sem cancelar. Evento criado
+pela pessoa no calendário do Pente Fino não vira horário aqui.
 
 **Do Google para cá (desligado por padrão):** os períodos ocupados do calendário principal viram
 bloqueio da agenda, com o motivo "Compromisso no Google". O sistema lê só início e fim, a cada 5

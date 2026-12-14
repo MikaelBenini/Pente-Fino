@@ -25,7 +25,7 @@ const navegadorQueInstala = (page: Page) =>
 test('instalar o app: botão no Perfil, e o convite só no celular', async ({ page }, info) => {
   await navegadorQueInstala(page);
   await entrar(page, 'rafael@demo.pentefino.dev');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=notificacoes');
   const secao = page.getByRole('region', { name: 'App na tela do celular' });
   await expect(secao).toBeVisible();
   const convite = page.getByRole('region', { name: 'Instale o Pente Fino no celular' });

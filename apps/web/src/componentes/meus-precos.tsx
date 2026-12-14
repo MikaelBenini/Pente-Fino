@@ -38,9 +38,9 @@ export function MeusPrecos() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titulo-meus-precos">
-      <h2 id="titulo-meus-precos" className="text-lg font-semibold">
+      <h3 id="titulo-meus-precos" className="text-lg font-semibold">
         Meus preços
-      </h2>
+      </h3>
       <p className="text-sm text-tinta-suave">
         Cobra diferente da tabela da unidade? Escreva o seu preço. Ele vale quando marcarem com você
         (agenda, WhatsApp e link de agendamento) e na sua comanda, de hoje em diante. Deixe vazio

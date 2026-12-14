@@ -95,7 +95,7 @@ test('Perfil → Avisos: a recepção escolhe o que vai para o celular e a escol
   page,
 }) => {
   await entrar(page, 'recepcao.jardins@demo.pentefino.dev');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=notificacoes');
   const secao = page.getByRole('region', { name: 'Avisos' });
   const pendentes = secao.getByLabel('Comandas esperando confirmação de quem atendeu');
   await expect(pendentes).toBeVisible();
@@ -117,7 +117,7 @@ test('Perfil → Avisos: o barbeiro escolhe se as mudanças da agenda vão para 
   page,
 }) => {
   await entrar(page, 'rafael@demo.pentefino.dev');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=notificacoes');
   const secao = page.getByRole('region', { name: 'Avisos' });
   await expect(
     secao.getByLabel('Horário novo, remarcado ou cancelado na minha agenda'),
@@ -130,7 +130,7 @@ test('Perfil → Avisos: o barbeiro liga e desliga as mudanças da agenda no cel
   page,
 }) => {
   await entrar(page, 'rafael@demo.pentefino.dev');
-  await page.goto('/perfil');
+  await page.goto('/perfil?aba=notificacoes');
   const agenda = page
     .getByRole('region', { name: 'Avisos' })
     .getByLabel('Horário novo, remarcado ou cancelado na minha agenda');

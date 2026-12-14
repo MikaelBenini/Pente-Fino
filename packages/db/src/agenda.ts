@@ -444,6 +444,55 @@ export async function moverAgendamento(
  * prevista sem contar como falta. Fica na auditoria sem usuário (foi o cliente).
  */
 export async function cancelarPeloCliente(tx: Tx, agendamentoId: string, canal: string) {
+  return cancelarPrevisto(tx, agendamentoId, {
+    usuarioId: null,
+    acao: 'cancelar_pelo_cliente',
+    motivo: `Cancelado pelo cliente (${canal})`,
+  });
+}
+
+/** Quem atende apagou o horário na Agenda Google dele (ADR 0030). */
+export async function cancelarPeloGoogle(tx: Tx, agendamentoId: string, usuarioId: string) {
+  // Dinheiro já recebido: devolver ou reter o sinal é escolha do balcão, na tela.
+  const sinal = await tx.pagamento.count({
+    where: { comanda: { agendamentoId }, sinal: true, devolvidoEm: null },
+  });
+  if (sinal > 0)
+    throw new ErroAgenda('conflito', 'O cliente pagou sinal: cancele pela Agenda do sistema.');
+  return cancelarPrevisto(tx, agendamentoId, {
+    usuarioId,
+    acao: 'cancelar_pelo_google',
+    motivo: 'Apagado na Agenda Google de quem atende',
+  });
+}
+
+/** Quem atende moveu o horário na Agenda Google dele: as mesmas conferências da Agenda. */
+export async function remarcarPeloGoogle(
+  tx: Tx,
+  agendamentoId: string,
+  inicio: Date,
+  usuarioId: string,
+) {
+  const r = await moverAgendamento(tx, agendamentoId, inicio);
+  await tx.auditoria.create({
+    data: {
+      usuarioId,
+      entidade: 'agendamento',
+      entidadeId: agendamentoId,
+      acao: 'remarcar_pelo_google',
+      antes: { inicio: r.antes.inicio.toISOString() },
+      depois: { inicio: inicio.toISOString() },
+      motivo: 'Movido na Agenda Google de quem atende',
+    },
+  });
+  return r;
+}
+
+async function cancelarPrevisto(
+  tx: Tx,
+  agendamentoId: string,
+  quem: { usuarioId: string | null; acao: string; motivo: string },
+) {
   const ag = await tx.agendamento.findUnique({
     where: { id: agendamentoId },
     include: { comanda: true },
@@ -454,7 +503,7 @@ export async function cancelarPeloCliente(tx: Tx, agendamentoId: string, canal: 
     (ag.comanda && ag.comanda.status !== 'prevista')
   )
     throw new ErroAgenda('conflito', 'Este horário não pode mais ser cancelado por aqui.');
-  const motivo = `Cancelado pelo cliente (${canal})`;
+  const { motivo } = quem;
   await tx.agendamento.update({ where: { id: ag.id }, data: { status: 'cancelado' } });
   if (ag.comanda)
     await tx.comanda.update({
@@ -463,10 +512,10 @@ export async function cancelarPeloCliente(tx: Tx, agendamentoId: string, canal: 
     });
   await tx.auditoria.create({
     data: {
-      usuarioId: null,
+      usuarioId: quem.usuarioId,
       entidade: 'agendamento',
       entidadeId: ag.id,
-      acao: 'cancelar_pelo_cliente',
+      acao: quem.acao,
       antes: { status: ag.status, inicio: ag.inicio.toISOString() },
       depois: { status: 'cancelado' },
       motivo,

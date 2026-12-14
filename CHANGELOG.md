@@ -9,12 +9,18 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
+- **A Agenda Google agora vale nos dois sentidos:** mover um horário no Google remarca no sistema, e apagar cancela, em até 3 minutos, com o aviso de sempre ao cliente. Se o novo horário estiver ocupado ou fora do expediente, o evento volta ao lugar e quem mexeu recebe o motivo. Apagar mais de 5 de uma vez não cancela nada.
 - **O assistente do painel faz mais:** peça por escrito e ele prepara serviços, produtos, convites da equipe, clientes, horários (marcar, remarcar e cancelar), expediente, perguntas antes de marcar e mensagens do bot. Ele pergunta o que faltar, mostra como vai ficar, e nada muda sem você confirmar. O que não dá para desfazer é avisado antes.
 - **O assistente abre a tela certa:** "quero conectar a Agenda Google" ou "como conecto o WhatsApp?" traz o botão na própria conversa.
 - **Etiquetas do WhatsApp Business:** em Bot → Conexão, marque as etiquetas do seu WhatsApp Business que o sistema deve usar. Quem já tem a etiqueta no celular entra em Clientes com ela, sem precisar falar com o bot, e as mudanças feitas no celular chegam em até um minuto.
 - **Perguntas antes de marcar:** em Configurações → Link e regras, monte quantas perguntas quiser (escrita, sim ou não, uma ou várias opções), para todos os serviços ou só alguns. O cliente responde na conversa do WhatsApp, uma por vez, ou só no link de agendamento, e depois escolhe o horário. As respostas aparecem no horário, na comanda e na ficha do cliente.
 - **Você decide o que o bot escreve:** em Bot → Respostas → Mensagens prontas, cada mensagem da conversa pode ser editada ou desligada, inclusive as que eram fixas ("Digite 0 para ver o menu", "Anotado", "Por nada", a resposta a áudio e o aviso de bot pausado). A tela ficou separada por assunto.
 - **Aviso do assistente com IA com o seu texto:** dá para escrever do seu jeito, desde que diga que é uma IA (regra de quem fornece o assistente). Quem já avisa os clientes por conta própria pode escolher não enviar, em Assistente com IA → "Quem avisa que é uma IA?"; perguntado, o assistente sempre diz que é uma IA. O convite para usar o assistente, embaixo do menu, pode ser desligado.
+
+### Melhorado (14/12/2026)
+
+- **Perfil separado por assunto:** Minha conta, Notificações, Integrações e Segurança, no mesmo formato de Configurações. As notificações mostram no topo se estão ativas naquele aparelho, e a busca encontra senha, avisos, Agenda Google e tema.
+- **Ficha do cliente por assunto:** Resumo, Histórico, Pacotes, Formulários, Conversa e Privacidade, com o telefone, "Mandar mensagem" e "Editar dados" sempre no topo. Só aparecem as partes que o seu negócio usa. Quem tem pacote mostra o saldo e a validade assim que a ficha abre, e baixar ou apagar os dados do cliente ficam separados, em Privacidade.
 
 ### Corrigido (14/12/2026)
 

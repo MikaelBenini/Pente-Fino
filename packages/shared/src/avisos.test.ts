@@ -108,7 +108,7 @@ describe('fim do dia', () => {
     });
     expect(e.assunto).toBe('Resumo de 01/12 · Centro');
     expect(e.texto).toMatch(/^Oi, Carlos\.\n\nHoje:/);
-    expect(e.texto).toContain('Perfil → Avisos');
+    expect(e.texto).toContain('Perfil → Notificações');
   });
 
   it('caixa aberto no fim do dia só se recebeu algo', () => {
@@ -158,7 +158,7 @@ describe('preferências de avisos', () => {
       'mensalidade_vencida',
       'clube_atrasado',
     ]);
-    expect(tiposDoPapel(['profissional'])).toEqual(['agenda_google_caiu']);
+    expect(tiposDoPapel(['profissional'])).toEqual(['agenda_google_caiu', 'agenda_google_mexida']);
     expect(tiposDoPapel(['gestor'])).toEqual([
       'comandas_pendentes',
       'caixa_divergente',
@@ -175,6 +175,7 @@ describe('preferências de avisos', () => {
       'mensalidade_vencida',
       'ia_limite',
       'agenda_google_caiu',
+      'agenda_google_mexida',
       'instagram_postagem_falhou',
       'clube_atrasado',
     ]);

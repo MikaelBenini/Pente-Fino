@@ -2858,6 +2858,9 @@ model AgendaGoogle {
   /// A pessoa liberou a leitura dos períodos ocupados no login.
   podeOcupar     Boolean   @default(false) @map("pode_ocupar")
   ocupadoLidoEm  DateTime? @map("ocupado_lido_em") @db.Timestamptz(3)
+  /// Quando o sistema leu o que a pessoa mudou no Google. Nulo: a primeira leitura só acerta o
+  /// Google, sem remarcar nem cancelar nada aqui.
+  conferidaEm    DateTime? @map("conferida_em") @db.Timestamptz(3)
   sincronizadaEm DateTime? @map("sincronizada_em") @db.Timestamptz(3)
   /// Por que a última sincronização não terminou.
   erro           String?
