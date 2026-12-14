@@ -9,7 +9,6 @@ import {
   formatarPercentualBp,
   OFERTA_LANCAMENTO,
   textoVagasOferta,
-  NOME_PLANO,
   NOME_SITUACAO_ASSINATURA,
   NOME_STATUS_FATURA,
   proximaCobrancaSemFatura,
@@ -29,7 +28,7 @@ import {
   type SituacaoAssinatura,
   NOME_STATUS_NOTA_FISCAL,
 } from '@pente-fino/shared';
-import { Botao, Campo, cn, EstadoVazio, ModalConfirmacao, Selecao } from '@pente-fino/ui';
+import { Abas, Botao, Campo, cn, EstadoVazio, ModalConfirmacao, Selecao } from '@pente-fino/ui';
 import { useQuery } from '@tanstack/react-query';
 import { CreditCard, ExternalLink, Receipt, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
@@ -67,18 +66,20 @@ const classeBotao =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-acao px-4 font-semibold text-sobre-acao hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco';
 
 /**
- * Aba Assinatura (só o dono): situação, plano e preço, o que falta pagar e o histórico.
+ * Aba Assinatura (só o dono): no alto, plano, situação e o que falta pagar; embaixo, as alterações
+ * do plano (trocar, Agenda, cancelar) separadas das faturas (pedido do dono em 14/12/2026).
  * Pagar abre a página do provedor; o retorno do pagamento chega pela cobrança automática.
  */
 export function Assinatura() {
   const a = useAssinatura(true);
+  const [aba, setAba] = useState('plano');
   return (
     <Estado consulta={a}>
       {() => {
         const d = a.data!;
-        const comNota = d.faturas.some((f) => f.notaFiscal !== null);
         const { estado, pendente } = d;
         const marcadoPara = d.cancelamento.marcadoPara;
+        const trocaDePlano = !marcadoPara && PLANOS_DA_LICENCA[d.licenca].length > 1;
         return (
           <div className="flex max-w-4xl flex-col gap-6">
             <section
@@ -222,104 +223,119 @@ export function Assinatura() {
             )}
             {d.cobrancaAutomatica && pendente && <ConferirPagamento />}
 
-            {/* Licença Atendimento: um plano só, nada para trocar (ADR 0015). */}
-            {!marcadoPara && PLANOS_DA_LICENCA[d.licenca].length > 1 && (
-              <MudarPlano
-                atual={d.plano}
-                automacoesAtual={d.automacoes}
-                licenca={d.licenca}
-                ciclo={d.ciclo ?? 'mensal'}
-                tabela={d.tabelaPrecos}
-                tabelaContratada={d.tabelaContratada ?? d.tabelaPrecos}
-              />
-            )}
-            {!marcadoPara && d.agenda && (
-              <AgendaAdicional
-                agenda={d.agenda}
-                preco={formatarMoeda(
-                  (d.tabelaContratada?.bot ?? TABELA_ATUAL.bot).agenda[
-                    d.ciclo === 'anual' ? 'anualPorMes' : 'mensal'
-                  ],
-                )}
-              />
-            )}
-
-            <section aria-labelledby="titulo-faturas" className="flex flex-col gap-3">
-              <h2 id="titulo-faturas" className="text-xl font-semibold">
-                Faturas
-              </h2>
-              {d.faturas.length === 0 ? (
-                <EstadoVazio
-                  icone={Receipt}
-                  titulo="Nenhuma fatura ainda"
-                  texto="As faturas da assinatura aparecem aqui, com o que foi pago e o que está em aberto."
-                />
-              ) : (
-                <Tabela rotulo="Faturas da assinatura">
-                  {/* A coluna só aparece quando já há nota: sem emissão, a tela fica igual. */}
-                  <thead className="bg-superficie-2">
-                    <tr>
-                      <th className={th}>Vencimento</th>
-                      <th className={th}>Período</th>
-                      <th className={`${th} text-right`}>Valor</th>
-                      <th className={th}>Situação</th>
-                      <th className={th}>Pagamento</th>
-                      {comNota && <th className={th}>Nota fiscal</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.faturas.map((f) => (
-                      <tr key={f.id} className="border-t border-borda">
-                        <td className={`${td} font-denso tabular-nums`}>
-                          {formatarData(f.vencimento)}
-                        </td>
-                        <td className={`${td} text-sm text-tinta-suave`}>
-                          {formatarData(f.periodoInicio)} a {formatarData(f.periodoFim)}
-                        </td>
-                        <td className={`${td} text-right font-denso tabular-nums`}>
-                          {formatarMoeda(f.valor)}
-                        </td>
-                        <td className={td}>
-                          <Ficha tom={TOM_FATURA[f.status]}>{NOME_STATUS_FATURA[f.status]}</Ficha>
-                          {f.status === 'recusada' && f.motivoRecusa && (
-                            <span className="mt-1 block text-xs text-perigo-texto">
-                              {f.motivoRecusa}
-                            </span>
+            <Abas
+              rotulo="Assinatura"
+              atual={aba}
+              onTrocar={setAba}
+              abas={[
+                {
+                  id: 'plano',
+                  rotulo: 'Plano e alterações',
+                  conteudo: (
+                    <div className="flex flex-col gap-6">
+                      {/* Licença Atendimento: um plano só, nada para trocar (ADR 0015). */}
+                      {trocaDePlano && (
+                        <MudarPlano
+                          atual={d.plano}
+                          automacoesAtual={d.automacoes}
+                          licenca={d.licenca}
+                          ciclo={d.ciclo ?? 'mensal'}
+                          tabela={d.tabelaPrecos}
+                          tabelaContratada={d.tabelaContratada ?? d.tabelaPrecos}
+                        />
+                      )}
+                      {!marcadoPara && d.agenda && (
+                        <AgendaAdicional
+                          agenda={d.agenda}
+                          preco={formatarMoeda(
+                            (d.tabelaContratada?.bot ?? TABELA_ATUAL.bot).agenda[
+                              d.ciclo === 'anual' ? 'anualPorMes' : 'mensal'
+                            ],
                           )}
-                        </td>
-                        <td className={`${td} text-sm`}>
-                          {f.status === 'paga' && f.pagaEm ? (
-                            `${f.forma ? NOME_FORMA[f.forma] : 'Pago'} em ${formatarData(f.pagaEm)}`
-                          ) : f.linkPagamento &&
-                            (f.status === 'aberta' || f.status === 'recusada') ? (
-                            <a
-                              href={f.linkPagamento}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-semibold text-acao-texto underline"
-                            >
-                              Pagar
-                            </a>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        {comNota && (
-                          <td className={`${td} text-sm`}>
-                            <NotaDaFaturaNaTela f={f} />
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </Tabela>
-              )}
-            </section>
-            <CancelarAssinatura c={d.cancelamento} nomePlano={nomeDoPlano(d.plano, d.licenca)} />
+                        />
+                      )}
+                      <CancelarAssinatura
+                        c={d.cancelamento}
+                        nomePlano={nomeDoPlano(d.plano, d.licenca)}
+                      />
+                      {!trocaDePlano && !d.agenda && !marcadoPara && !d.cancelamento.plano.pode && (
+                        <p className="text-tinta-suave">{d.cancelamento.plano.motivo}</p>
+                      )}
+                    </div>
+                  ),
+                },
+                { id: 'faturas', rotulo: 'Faturas', conteudo: <Faturas faturas={d.faturas} /> },
+              ]}
+            />
           </div>
         );
       }}
     </Estado>
+  );
+}
+
+function Faturas({ faturas }: { faturas: FaturaDetalhe[] }) {
+  // A coluna da nota só aparece quando já há nota: sem emissão, a tela fica igual.
+  const comNota = faturas.some((f) => f.notaFiscal !== null);
+  if (faturas.length === 0)
+    return (
+      <EstadoVazio
+        icone={Receipt}
+        titulo="Nenhuma fatura ainda"
+        texto="As faturas da assinatura aparecem aqui, com o que foi pago e o que está em aberto."
+      />
+    );
+  return (
+    <Tabela rotulo="Faturas da assinatura">
+      <thead className="bg-superficie-2">
+        <tr>
+          <th className={th}>Vencimento</th>
+          <th className={th}>Período</th>
+          <th className={`${th} text-right`}>Valor</th>
+          <th className={th}>Situação</th>
+          <th className={th}>Pagamento</th>
+          {comNota && <th className={th}>Nota fiscal</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {faturas.map((f) => (
+          <tr key={f.id} className="border-t border-borda">
+            <td className={`${td} font-denso tabular-nums`}>{formatarData(f.vencimento)}</td>
+            <td className={`${td} text-sm text-tinta-suave`}>
+              {formatarData(f.periodoInicio)} a {formatarData(f.periodoFim)}
+            </td>
+            <td className={`${td} text-right font-denso tabular-nums`}>{formatarMoeda(f.valor)}</td>
+            <td className={td}>
+              <Ficha tom={TOM_FATURA[f.status]}>{NOME_STATUS_FATURA[f.status]}</Ficha>
+              {f.status === 'recusada' && f.motivoRecusa && (
+                <span className="mt-1 block text-xs text-perigo-texto">{f.motivoRecusa}</span>
+              )}
+            </td>
+            <td className={`${td} text-sm`}>
+              {f.status === 'paga' && f.pagaEm ? (
+                `${f.forma ? NOME_FORMA[f.forma] : 'Pago'} em ${formatarData(f.pagaEm)}`
+              ) : f.linkPagamento && (f.status === 'aberta' || f.status === 'recusada') ? (
+                <a
+                  href={f.linkPagamento}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-acao-texto underline"
+                >
+                  Pagar
+                </a>
+              ) : (
+                '—'
+              )}
+            </td>
+            {comNota && (
+              <td className={`${td} text-sm`}>
+                <NotaDaFaturaNaTela f={f} />
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </Tabela>
   );
 }
 

@@ -9,7 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
-- **Cancelar a assinatura sem falar com ninguém:** em Configurações → Assinatura, no fim da página. Vale só para aquele negócio: a cobrança para na hora, você usa tudo até o fim do período pago e pode desfazer até lá, com o mesmo preço. Depois, o sistema fica só para consulta e os dados ficam guardados por 90 dias. Quem volta é só assinar de novo. O dono recebe a confirmação por e-mail.
+- **Cancelar a assinatura sem falar com ninguém:** em Configurações → Assinatura, em "Plano e alterações". Vale só para aquele negócio: a cobrança para na hora, você usa tudo até o fim do período pago e pode desfazer até lá, com o mesmo preço. Depois, o sistema fica só para consulta e os dados ficam guardados por 90 dias. Quem volta é só assinar de novo. O dono recebe a confirmação por e-mail.
 - **Excluir serviço:** em Serviços, abra o serviço e toque em "Excluir serviço". Ele sai da lista, da agenda, do bot e do site, e o nome fica livre. Horários já marcados, histórico e relatórios continuam. Se estiver no clube, num pacote à venda ou com sessões já pagas por clientes, o sistema avisa o que resolver antes.
 - **A Agenda Google agora vale nos dois sentidos:** mover um horário no Google remarca no sistema, e apagar cancela, em até 3 minutos, com o aviso de sempre ao cliente. Se o novo horário estiver ocupado ou fora do expediente, o evento volta ao lugar e quem mexeu recebe o motivo. Apagar mais de 5 de uma vez não cancela nada.
 - **O assistente do painel faz mais:** peça por escrito e ele prepara serviços, produtos, convites da equipe, clientes, horários (marcar, remarcar e cancelar), expediente, perguntas antes de marcar e mensagens do bot. Ele pergunta o que faltar, mostra como vai ficar, e nada muda sem você confirmar. O que não dá para desfazer é avisado antes.
@@ -21,6 +21,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Melhorado (14/12/2026)
 
+- **Configurações → Assinatura mais direta:** o plano, a situação e o que falta pagar ficam no alto; embaixo, "Plano e alterações" separado de "Faturas".
 - **Configurações → Agendamento online em três seções:** Link de agendamento, Página pública e Regras de horários (com os lembretes e as perguntas antes de marcar). Antes ficava tudo numa página comprida.
 - **Bot de WhatsApp a R$ 79,99 por mês** (anual R$ 66,90 por mês) para quem assinar a partir de 15/12/2026. Quem já assinou continua pagando R$ 49,90.
 - **O site pergunta o que você precisa:** "Responder no WhatsApp" mostra só o bot, e "Controlar o negócio" mostra só os planos do sistema. Antes os dois apareciam juntos e pareciam o mesmo produto.
