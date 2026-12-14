@@ -16,6 +16,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (14/12/2026)
 
+- **Aparência da página de agendamento no Bot de WhatsApp com a Agenda:** o botão "Personalizar a página de agendamento" levava a uma tela sem acesso. Agora a cor, o logotipo, a capa, o recado e a prévia do link se ajustam ali mesmo, em Configurações → Link e regras.
 - **Remarcar e cancelar pela Agenda em qualquer plano:** no Plano Agenda e no Bot de WhatsApp com a Agenda, tocar num horário dava "Esta tela não faz parte do seu acesso". Agora o horário abre na própria Agenda (e em Hoje, para quem atende), com mover, cancelar, marcar falta e confirmar o atendimento.
 
 ### Novo (13/12/2026)
