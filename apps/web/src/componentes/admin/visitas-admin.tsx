@@ -7,6 +7,7 @@ import {
   MARCAS_ROLAGEM,
   MARCAS_TEMPO,
   ROTULO_ALVO,
+  rotuloDaChegada,
   type PainelVisitas,
   type ResumoVisitas,
 } from '@pente-fino/shared';
@@ -58,7 +59,7 @@ function Resumo({ r }: { r: ResumoVisitas }) {
         </ol>
         <p className="text-sm text-tinta-suave">
           {r.novas} de {r.visitas} visitas são de quem veio pela primeira vez (só conta quem aceitou
-          os cookies).
+          os cookies). Quem vai direto ao cadastro não passa pelos planos.
         </p>
       </Bloco>
       <Bloco titulo="Até onde rolaram">
@@ -86,6 +87,15 @@ function Resumo({ r }: { r: ResumoVisitas }) {
           ))}
         </ul>
       </Bloco>
+      {r.chegadas.length > 0 && (
+        <Bloco titulo="Como chegaram ao cadastro">
+          <ul className="flex flex-col gap-2">
+            {r.chegadas.map((c) => (
+              <Barra key={c.de} rotulo={rotuloDaChegada(c.de)} n={c.visitas} total={r.visitas} />
+            ))}
+          </ul>
+        </Bloco>
+      )}
       <Bloco titulo="De onde vieram">
         <ul className="flex flex-col gap-2">
           {r.origens.map((o) => (

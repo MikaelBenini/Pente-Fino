@@ -41,6 +41,7 @@ const PRECO_BOT = formatarMoeda(
 );
 const PRECO_AGENDA = formatarMoeda(PRECO_AGENDA_ATENDIMENTO.mensal);
 const PRECO_SISTEMA = formatarMoeda(precoPorMes('agenda', 'mensal'));
+const PRECO_BASICO = formatarMoeda(precoPorMes('basico', 'mensal'));
 const CADASTRO_BOT = 'licenca=atendimento&plano=agenda';
 
 /** O bot atendendo um negócio que não marca horário: produtos, preço e pedido para a equipe. */
@@ -109,7 +110,7 @@ const PRODUTOS: readonly Produto[] = [
     nome: 'Sistema para barbearia',
     paraQuem: 'Agenda, comanda, caixa e comissão num lugar só.',
     preco: PRECO_SISTEMA,
-    detalhePreco: 'por mês, no plano de entrada',
+    detalhePreco: 'por mês, no plano Agenda',
     itens: [
       'Agenda e link para o cliente marcar sozinho',
       'Site do negócio, sem pagar hospedagem',
@@ -119,7 +120,11 @@ const PRODUTOS: readonly Produto[] = [
       'Lucro real por serviço, barbeiro e unidade',
       'Bot que marca pela conversa do Pro em diante',
     ],
-    acao: { rotulo: 'Testar grátis', extra: '' },
+    extra: `O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Comanda, caixa e comissão entram no Básico, ${PRECO_BASICO}/mês.`,
+    acao: {
+      rotulo: 'Testar grátis',
+      extra: 'licenca=barbearia&plano=agenda',
+    },
     saibaMais: [{ rotulo: 'Ver tudo do sistema', href: '/recursos' }],
   },
   {
@@ -128,14 +133,15 @@ const PRODUTOS: readonly Produto[] = [
     nome: 'Beleza, estética e tatuagem',
     paraQuem: 'Salão, unhas e sobrancelhas, clínica de estética, estúdio de tatuagem.',
     preco: PRECO_SISTEMA,
-    detalhePreco: 'por mês, no plano de entrada',
+    detalhePreco: 'por mês, no plano Agenda',
     itens: [
       'Tudo do sistema completo, com as palavras do seu ramo',
       'Pacotes de sessões com saldo',
       'Ficha e anamnese protegidas, fotos de antes e depois',
       'Termo de consentimento assinado pelo link',
     ],
-    acao: { rotulo: 'Testar grátis', extra: 'licenca=beleza' },
+    extra: `O plano Agenda traz a agenda, o link, o site e os avisos no WhatsApp. Pacotes, comanda e caixa entram no Básico, ${PRECO_BASICO}/mês.`,
+    acao: { rotulo: 'Testar grátis', extra: 'licenca=beleza&plano=agenda' },
     saibaMais: [
       { rotulo: 'Salão e unhas', href: '/sistema-para-salao-de-beleza' },
       { rotulo: 'Estética', href: '/sistema-para-clinica-de-estetica' },
@@ -233,7 +239,7 @@ export default function Pagina() {
   return (
     <>
       {/* Abertura: o que o Pente Fino faz e a conversa de um negócio qualquer. */}
-      <section className="relative overflow-hidden border-b border-borda">
+      <section data-posicao="abertura" className="relative overflow-hidden border-b border-borda">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_50%_at_80%_25%,color-mix(in_oklch,var(--modulo)_12%,transparent),transparent_70%)]"
@@ -288,6 +294,7 @@ export default function Pagina() {
       {/* Os produtos, lado a lado. */}
       <section
         id="produtos"
+        data-medir-vista="planos"
         aria-labelledby="titulo-produtos"
         className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 md:py-24"
       >
@@ -418,7 +425,7 @@ export default function Pagina() {
         <Perguntas itens={PERGUNTAS} />
       </section>
 
-      <section className="border-t border-borda">
+      <section data-posicao="fim" className="border-t border-borda">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:py-24">
           <h2 className="max-w-3xl font-denso text-5xl leading-[0.95] font-bold uppercase sm:text-6xl">
             Teste {DIAS_TESTE} dias sem pagar nada

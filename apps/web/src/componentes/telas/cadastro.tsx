@@ -12,6 +12,9 @@ import {
   textoLimitesDoPlano,
   LICENCAS_A_VENDA,
   NOME_PRODUTO,
+  licencaDoProduto,
+  PRODUTOS,
+  type Produto,
   produtoDaConta,
   PLANOS_DA_LICENCA,
   SEGMENTOS_DA_LICENCA,
@@ -31,7 +34,7 @@ import {
   type CadastroContaEntrada,
   PRECO_AGENDA_ATENDIMENTO,
 } from '@pente-fino/shared';
-import { Botao, Campo, cn } from '@pente-fino/ui';
+import { Botao, Campo, cn, Selecao } from '@pente-fino/ui';
 import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -101,12 +104,20 @@ export function FormularioCadastro() {
   const router = useRouter();
   const params = useSearchParams();
   // Licença escolhida na página de vendas (?licenca=estetica&segmento=...): ADR 0015.
-  const licenca = daUrl(params.get('licenca'), LICENCAS_A_VENDA, 'barbearia');
-  const segmento = daUrl(
+  const licencaDoLink = daUrl(params.get('licenca'), LICENCAS_A_VENDA, 'barbearia');
+  const segmentoDoLink = daUrl(
     params.get('segmento'),
-    SEGMENTOS_DA_LICENCA[licenca],
-    segmentoPadraoDaLicenca(licenca),
+    SEGMENTOS_DA_LICENCA[licencaDoLink],
+    segmentoPadraoDaLicenca(licencaDoLink),
   );
+  // O link não diz o ramo (14/12/2026): quem tinha salão ou loja caía em "Nome da barbearia".
+  const [produto, setProduto] = useState<Produto | null>(null);
+  const perguntarRamo =
+    params.get('licenca') !== licencaDoLink ||
+    (licencaDoLink === 'beleza' && params.get('segmento') !== segmentoDoLink);
+  const { licenca, segmento } = produto
+    ? licencaDoProduto(produto)
+    : { licenca: licencaDoLink, segmento: segmentoDoLink };
   const planosDaLicenca = PLANOS_DA_LICENCA[licenca];
   const incluidas = automacoesIncluidasNaLicenca(licenca);
   const hidratado = useHidratado();
@@ -135,6 +146,21 @@ export function FormularioCadastro() {
       indicacao: params.get('indicacao')?.slice(0, 20) ?? undefined,
     },
   });
+  function trocarProduto(novo: Produto) {
+    const alvo = licencaDoProduto(novo);
+    const planos = PLANOS_DA_LICENCA[alvo.licenca];
+    setProduto(novo);
+    setValue('licenca', alvo.licenca);
+    setValue('segmento', alvo.segmento);
+    // O Bot de WhatsApp só tem o plano dele; na volta, vale o do link ou o padrão.
+    if (licenca === 'atendimento' || alvo.licenca === 'atendimento')
+      setValue(
+        'plano',
+        daUrl(params.get('plano'), planos, planos.includes('pro') ? 'pro' : planos[0]!),
+      );
+    setValue('agenda', false);
+    setValue('automacoes', false);
+  }
   // Indique e ganhe: quem chega pelo link de um amigo ganha 30 dias de teste.
   const indicacaoDoLink = params.get('indicacao')?.trim().slice(0, 20) ?? '';
   const indicacao = useQuery({
@@ -275,6 +301,15 @@ export function FormularioCadastro() {
         <Aviso tom="sucesso">
           Você veio pela indicação de um amigo: são {DIAS_TESTE_INDICADA} dias grátis para testar.
         </Aviso>
+      )}
+      {perguntarRamo && (
+        <Selecao
+          id="cadastro-ramo"
+          rotulo="Tipo de negócio"
+          value={produto ?? produtoDaConta(licenca, segmento)}
+          onChange={(e) => trocarProduto(e.target.value as Produto)}
+          opcoes={PRODUTOS.map((p) => ({ valor: p, rotulo: NOME_PRODUTO[p] }))}
+        />
       )}
       <Campo
         id="cadastro-barbearia"

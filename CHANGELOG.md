@@ -21,9 +21,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 - **Perfil separado por assunto:** Minha conta, Notificações, Integrações e Segurança, no mesmo formato de Configurações. As notificações mostram no topo se estão ativas naquele aparelho, e a busca encontra senha, avisos, Agenda Google e tema.
 - **Ficha do cliente por assunto:** Resumo, Histórico, Pacotes, Formulários, Conversa e Privacidade, com o telefone, "Mandar mensagem" e "Editar dados" sempre no topo. Só aparecem as partes que o seu negócio usa. Quem tem pacote mostra o saldo e a validade assim que a ficha abre, e baixar ou apagar os dados do cliente ficam separados, em Privacidade.
+- **Quem atende sozinho não pergunta "Com quem?":** com uma pessoa só atendendo na unidade, o link de agendamento pula essa etapa, como o bot já fazia. É automático: entrou mais alguém na equipe, a pergunta volta. Os textos prontos também deixaram de pedir para escolher o profissional.
 
 ### Corrigido (14/12/2026)
 
+- **Site: o botão leva ao que foi anunciado.** Na página inicial, o cartão "a partir de R$ 10,00" abria o cadastro no plano Pro; agora abre no plano Agenda, e o cartão diz o que só entra no Básico. "Ativar desconto" e "Testar grátis" mantêm o ramo da página (na de estética, o cadastro abre para estética), e quem chega sem ramo escolhe o tipo de negócio no cadastro.
+- **Site: o desconto de lançamento diz onde vale:** Bot de WhatsApp e sistema do Básico em diante. Antes dizia "em qualquer plano", e o plano Agenda não entra.
+- **Administração → Visitas:** "Viu os planos" conta só quem teve os preços na tela ou abriu a página de planos (antes, toda ida ao cadastro somava um). Novo quadro "Como chegaram ao cadastro", com o botão e a página de onde a pessoa veio, ou "Direto".
 - **Aparência da página de agendamento no Bot de WhatsApp com a Agenda:** o botão "Personalizar a página de agendamento" levava a uma tela sem acesso. Agora a cor, o logotipo, a capa, o recado e a prévia do link se ajustam ali mesmo, em Configurações → Link e regras.
 - **Remarcar e cancelar pela Agenda em qualquer plano:** no Plano Agenda e no Bot de WhatsApp com a Agenda, tocar num horário dava "Esta tela não faz parte do seu acesso". Agora o horário abre na própria Agenda (e em Hoje, para quem atende), com mover, cancelar, marcar falta e confirmar o atendimento.
 

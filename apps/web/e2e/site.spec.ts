@@ -245,7 +245,7 @@ test('C1 e P1: faixa da oferta leva ao cupom; promessas parciais com o selo do p
   const faixa = page.getByRole('region', { name: 'Oferta de lançamento' });
   await expect(faixa.getByRole('link', { name: 'Ativar desconto' })).toHaveAttribute(
     'href',
-    '/cadastro?cupom=LANCAMENTO',
+    '/cadastro?cupom=LANCAMENTO&licenca=barbearia',
   );
   await expect(
     page.getByRole('heading', { name: /O que dá lucro, e o que só dá trabalho/ }),

@@ -14,12 +14,14 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useSyncExternalStore, type ComponentProps } from 'react';
 import { api, cupomRecusado } from '@/lib/api';
+import { comRamoDaPagina } from '@/lib/contexto-ramo';
 import { LinkBotao } from './link-botao';
 
 const DATA = formatarData(`${OFERTA_LANCAMENTO.ate}T12:00:00Z`);
-export const LINK_OFERTA = `/cadastro?cupom=${OFERTA_LANCAMENTO.codigo}`;
+const LINK_OFERTA = `/cadastro?cupom=${OFERTA_LANCAMENTO.codigo}`;
 
 /** A oferta vale agora? undefined enquanto confere (a página não pisca com um botão errado). */
 const nada = () => () => undefined;
@@ -47,6 +49,7 @@ export function useOfertaAtiva(): { ativa: boolean | undefined; restantes: numbe
 /** Bloco da oferta em /planos e na home. */
 export function OfertaLancamento() {
   const { ativa, restantes } = useOfertaAtiva();
+  const cadastro = useLinkCadastro();
   if (ativa === false) return null;
   const vagas = textoVagasOferta(restantes);
   return (
@@ -60,13 +63,13 @@ export function OfertaLancamento() {
             30% de desconto <span className="text-modulo-texto">para sempre</span>
           </h2>
           <p className="max-w-2xl text-tinta-suave">
-            Assine até {DATA}, em qualquer plano, e pague 30% a menos em todas as mensalidades
-            enquanto a assinatura estiver ativa. Os {DIAS_TESTE} dias de teste continuam grátis e
-            sem cartão: o desconto já fica guardado no cadastro.
+            Assine até {DATA} o Bot de WhatsApp ou o sistema, do Básico em diante, e pague 30% a
+            menos em todas as mensalidades enquanto a assinatura estiver ativa. Os {DIAS_TESTE} dias
+            de teste continuam grátis e sem cartão: o desconto já fica guardado no cadastro.
           </p>
           {vagas && <p className="font-semibold text-perigo-texto">{vagas} com este desconto.</p>}
         </div>
-        <LinkBotao href={LINK_OFERTA} variante="modulo" className="shrink-0">
+        <LinkBotao href={cadastro} variante="modulo" className="shrink-0">
           Testar grátis com 30% off
         </LinkBotao>
       </div>
@@ -91,6 +94,7 @@ const lerFechada = () => {
 /** Faixa fina no topo de todas as páginas do site; fechada, não volta neste navegador. */
 export function FaixaOferta() {
   const { ativa } = useOfertaAtiva();
+  const cadastro = useLinkCadastro();
   const fechada = useSyncExternalStore(assinar, lerFechada, () => false);
   if (ativa === false || fechada) return null;
   const fechar = () => {
@@ -105,6 +109,7 @@ export function FaixaOferta() {
     <div
       role="region"
       aria-label="Oferta de lançamento"
+      data-posicao="faixa-oferta"
       className="relative border-b border-modulo/40 bg-modulo/10 text-sm"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-center gap-x-3 gap-y-1 px-12 py-2 text-center sm:px-6">
@@ -113,9 +118,10 @@ export function FaixaOferta() {
           <strong>
             <span className="hidden sm:inline">Oferta de lançamento: </span>30% off para sempre
           </strong>
-          <span className="hidden sm:inline"> em qualquer plano</span>. Até {DATA}.{' '}
+          <span className="hidden sm:inline">, do Básico em diante ou no Bot de WhatsApp</span>. Até{' '}
+          {DATA}.{' '}
           <Link
-            href={LINK_OFERTA}
+            href={cadastro}
             aria-label="Ativar desconto"
             className="font-semibold whitespace-nowrap text-modulo-texto underline underline-offset-4"
           >
@@ -136,12 +142,21 @@ export function FaixaOferta() {
   );
 }
 
-/** Link de cadastro com o cupom enquanto a oferta vale; sem ela, o cadastro normal. */
+/**
+ * Link de cadastro com o cupom enquanto a oferta vale; sem ela, o cadastro normal. Numa página de
+ * ramo, o cadastro já abre no ramo dela.
+ */
 export function useLinkCadastro(extra = ''): string {
   const { ativa } = useOfertaAtiva();
   const base = ativa === false ? '/cadastro' : LINK_OFERTA;
-  if (!extra) return base;
-  return `${base}${base.includes('?') ? '&' : '?'}${extra}`;
+  const completo = comRamoDaPagina(extra, usePathname());
+  if (!completo) return base;
+  return `${base}${base.includes('?') ? '&' : '?'}${completo}`;
+}
+
+/** O mesmo destino num link de texto (rodapé). */
+export function LinkCadastroTexto(props: Omit<ComponentProps<typeof Link>, 'href'>) {
+  return <Link href={useLinkCadastro()} {...props} />;
 }
 
 /** Botão de cadastro que leva o cupom enquanto a oferta vale (o resto do link é o `extra`). */

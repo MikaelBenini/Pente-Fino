@@ -109,3 +109,21 @@ test('no link, o cliente responde antes do horário e a obrigatória não passa 
   await expect(page.getByText('Parou.')).toBeVisible();
   expect(enviado.respostas).toEqual({ ocasiao: 'Casamento', estilo: 'Moderno', bebida: ['Café'] });
 });
+
+// Pedido do dono em 14/12/2026: quem atende sozinho não precisa perguntar com quem marcar.
+test('com uma pessoa só atendendo, o link vai do serviço direto aos horários', async ({ page }) => {
+  await page.route(/\/api\/publico\/agendamento\/[a-z0-9-]+$/, async (r) => {
+    const resposta = await r.fetch();
+    const u = (await resposta.json()) as { profissionais: object[] };
+    await r.fulfill({
+      response: resposta,
+      json: { ...u, perguntas: [], profissionais: u.profissionais.slice(0, 1) },
+    });
+  });
+  await page.goto('/b/demo-centro');
+  await expect(page.getByText('1. O que você vai fazer?')).toBeVisible();
+  await expect(page.getByText('2. Quando?')).toBeVisible();
+  await expect(page.getByText('3. Seus dados')).toBeVisible();
+  await expect(page.getByText('Com quem?')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sem preferência' })).toHaveCount(0);
+});

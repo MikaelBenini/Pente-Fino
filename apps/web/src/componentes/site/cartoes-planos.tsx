@@ -149,7 +149,7 @@ export function CartoesPlanos({ compacto = false }: { compacto?: boolean }) {
   const textoOferta = `com o cupom ${OFERTA_LANCAMENTO.codigo} (${formatarPercentualBp(OFERTA_LANCAMENTO.descontoBp)} para sempre, até ${formatarData(`${OFERTA_LANCAMENTO.ate}T12:00:00Z`)})`;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8" data-medir-vista="planos">
       <div
         role="radiogroup"
         aria-label="Forma de pagamento"

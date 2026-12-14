@@ -39,6 +39,47 @@ const pagina = z
   .max(120)
   .regex(/^\/[\w\-/]*$/, 'Página inválida');
 
+/**
+ * O que apareceu na tela (14/12/2026): "Viu os planos" contava quem ia ao cadastro, mesmo sem ver
+ * preço nenhum. Agora conta quando o bloco de preços entra na tela.
+ */
+export const ALVOS_VISTA = ['planos'] as const;
+
+/**
+ * De onde a pessoa foi ao cadastro: o lugar do botão e a página ("topo /planos"), para saber qual
+ * botão traz gente. Sem botão medido: "direto" (link de anúncio, busca) ou "site" (clicou antes de
+ * a página terminar de carregar).
+ */
+export const CHEGADA_DIRETA = 'direto';
+export const CHEGADA_SEM_BOTAO = 'site';
+const chegada = z
+  .string()
+  .trim()
+  .max(120)
+  .regex(/^[\w-]+(?: \/[\w\-/]*)?$/, 'Chegada inválida');
+
+const NOME_DO_LUGAR: Readonly<Record<string, string>> = {
+  topo: 'Topo do site',
+  rodape: 'Rodapé',
+  'faixa-oferta': 'Faixa da oferta',
+  oferta: 'Bloco da oferta',
+  abertura: 'Botão da abertura',
+  fim: 'Botão do fim da página',
+  'titulo-produtos': 'Cartões de produtos',
+  precos: 'Cartões de planos',
+  'titulo-planos': 'Cartões de planos',
+};
+
+/** "topo /planos" vira "Topo do site, em /planos"; a página inicial tem nome. */
+export function rotuloDaChegada(de: string): string {
+  if (de === CHEGADA_DIRETA) return 'Direto, sem passar pelo site';
+  if (de === CHEGADA_SEM_BOTAO) return 'Do site, sem saber o botão';
+  const [lugar = '', pagina] = de.split(' ');
+  const nome = NOME_DO_LUGAR[lugar] ?? `Botão "${lugar}"`;
+  if (!pagina) return nome;
+  return `${nome}, ${pagina === '/' ? 'na página inicial' : `em ${pagina}`}`;
+}
+
 export const eventoVisitaSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('entrada'), pagina }),
   z.object({
@@ -48,7 +89,14 @@ export const eventoVisitaSchema = z.discriminatedUnion('tipo', [
   }),
   z.object({ tipo: z.literal('clique'), pagina, valor: z.enum(ALVOS_CLIQUE) }),
   z.object({ tipo: z.literal('tempo'), pagina, valor: z.literal(MARCAS_TEMPO) }),
-  z.object({ tipo: z.literal('cadastro'), pagina, valor: z.enum(ETAPAS_CADASTRO) }),
+  z.object({ tipo: z.literal('vista'), pagina, valor: z.enum(ALVOS_VISTA) }),
+  z.object({
+    tipo: z.literal('cadastro'),
+    pagina,
+    valor: z.enum(ETAPAS_CADASTRO),
+    /** Só na etapa "abriu": o botão que trouxe a pessoa. */
+    de: chegada.optional(),
+  }),
 ]);
 export type EventoVisita = z.infer<typeof eventoVisitaSchema>;
 
@@ -90,6 +138,10 @@ export interface VisitaResumida {
   cliques: string[];
   /** Etapas do cadastro a que a visita chegou (vazio = não abriu o cadastro). */
   cadastro?: string[];
+  /** Os preços apareceram na tela. */
+  viuPlanos?: boolean;
+  /** De onde foi ao cadastro (ver `rotuloDaChegada`); null = não foi ou medição antiga. */
+  chegada?: string | null;
 }
 
 export interface ResumoVisitas {
@@ -108,6 +160,8 @@ export interface ResumoVisitas {
    * preencher → tentou criar → criou a conta.
    */
   funil: { etapa: string; visitas: number }[];
+  /** De qual botão foram ao cadastro (até 8). */
+  chegadas: { de: string; visitas: number }[];
   /** As origens que mais trazem visita (até 8), "Direto" para sem origem. */
   origens: { origem: string; visitas: number }[];
 }
@@ -121,6 +175,7 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
     number
   >;
   const porOrigem = new Map<string, number>();
+  const porChegada = new Map<string, number>();
   let novas = 0;
   let planos = 0;
   let foiAoCadastro = 0;
@@ -132,10 +187,12 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
     for (const a of ALVOS_CLIQUE) if (unicos.has(a)) cliques[a]++;
     const etapas = new Set(v.cadastro ?? []);
     for (const e of ETAPAS_CADASTRO) if (etapas.has(e)) cadastro[e]++;
-    // Quem chegou direto ao cadastro (link de anúncio) também foi ao cadastro e viu os planos.
+    // Quem chegou direto ao cadastro (link de anúncio) também foi ao cadastro, mas não viu os
+    // planos: essa etapa do funil pode ser menor que a seguinte.
     const foi = unicos.has('cadastro') || etapas.size > 0;
     if (foi) foiAoCadastro++;
-    if (unicos.has('planos') || foi) planos++;
+    if (v.viuPlanos || unicos.has('planos')) planos++;
+    if (v.chegada) porChegada.set(v.chegada, (porChegada.get(v.chegada) ?? 0) + 1);
     const o = v.origem ?? 'Direto';
     porOrigem.set(o, (porOrigem.get(o) ?? 0) + 1);
   }
@@ -156,6 +213,10 @@ export function resumirVisitas(visitas: readonly VisitaResumida[]): ResumoVisita
       { etapa: 'Tentou criar a conta', visitas: cadastro.tentou },
       { etapa: 'Criou a conta', visitas: cadastro.concluiu },
     ],
+    chegadas: [...porChegada]
+      .map(([de, n]) => ({ de, visitas: n }))
+      .sort((a, b) => b.visitas - a.visitas || a.de.localeCompare(b.de))
+      .slice(0, 8),
     origens: [...porOrigem]
       .map(([origem, n]) => ({ origem, visitas: n }))
       .sort((a, b) => b.visitas - a.visitas || a.origem.localeCompare(b.origem))

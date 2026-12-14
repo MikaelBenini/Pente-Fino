@@ -436,7 +436,7 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
       {
         id: 'agendar',
         rotulo: 'Agendar horário',
-        resposta: 'Para agendar, escolha o serviço, [[o profissional]] e o horário por aqui:',
+        resposta: 'Para agendar, escolha o serviço e o horário por aqui:',
         acao: 'agendar',
         submenu: null,
       },
@@ -504,7 +504,7 @@ const MODELO_MENU_BOT: Readonly<MenuBot> = {
         'horário livre',
         'encaixe',
       ],
-      resposta: 'Para agendar, escolha o serviço, [[o profissional]] e o horário por aqui:',
+      resposta: 'Para agendar, escolha o serviço e o horário por aqui:',
       acao: 'agendar',
     },
     {
@@ -955,8 +955,9 @@ export const TEXTO_BOT_PAUSADO = MODELO_MENSAGENS_BOT.bot_pausado;
 export const ERROS_ATE_SILENCIO = 3;
 
 /** O texto que a opção "Agendar" traz de fábrica, em qualquer vocabulário (não personalizado). */
+// O texto antigo ("..., o profissional e o horário") continua nos menus que o dono já salvou.
 const ehTextoPadraoDoAgendar = (t: string) =>
-  /^Para agendar, escolha o serviço, .{1,40} e o horário por aqui:$/.test(t.trim());
+  /^Para agendar, escolha o serviço(?:, .{1,40})? e o horário por aqui:$/.test(t.trim());
 
 /** "Agendar" numa unidade que ainda não marca horário (sem link e sem agendamento pela conversa). */
 export const TEXTO_AGENDA_INDISPONIVEL =
