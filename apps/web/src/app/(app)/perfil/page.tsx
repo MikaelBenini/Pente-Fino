@@ -21,8 +21,8 @@ import { useHidratado } from '@/lib/hidratado';
 import { useNomePapel } from '@/lib/vocabulario';
 import { useTema } from '@/lib/tema';
 
-const trocarSecao = (aba: string) =>
-  window.history.replaceState(window.history.state, '', `/perfil?aba=${aba}`);
+// O estado vai nulo: com o do Next de volta, ele acha que já tratou a mudança e a tela não troca.
+const trocarSecao = (aba: string) => window.history.replaceState(null, '', `/perfil?aba=${aba}`);
 
 /** Links antigos, guardados em notificações e na conversa do assistente. */
 const ABA_DO_TITULO: Record<string, string> = {
