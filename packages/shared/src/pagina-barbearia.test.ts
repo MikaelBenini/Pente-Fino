@@ -78,7 +78,7 @@ describe('página da barbearia (painel P1, P4 e P6)', () => {
 });
 
 describe('página pública por segmento (Fase 1a)', () => {
-  it('estética: BeautySalon e "a esteticista" na descrição', () => {
+  it('estética: BeautySalon', () => {
     const u = {
       nome: 'Centro',
       barbearia: 'Clínica Bela',
@@ -88,8 +88,6 @@ describe('página pública por segmento (Fase 1a)', () => {
       segmento: 'estetica' as const,
     };
     expect(jsonLdDaBarbearia(u, 'https://x/b/bela')['@type']).toBe('BeautySalon');
-    expect(metadadosDaPagina(u).descricao).toBe(
-      'Escolha o serviço, a esteticista e o horário online.',
-    );
+    expect(metadadosDaPagina(u).descricao).toBe('Escolha o serviço e o horário online.');
   });
 });
