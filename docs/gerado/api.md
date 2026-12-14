@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-446 rotas em 65 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+448 rotas em 66 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -203,6 +203,13 @@
 | POST | `/bot/conexao/:unidadeId` | GESTAO | Conectar (ou reconectar) o WhatsApp da unidade: devolve o QR Code |
 | POST | `/bot/conexao/:unidadeId/retomar` | GESTAO | Retomar as mensagens automáticas pausadas pela proteção do número (com motivo) |
 | DELETE | `/bot/conexao/:unidadeId` | GESTAO | Desconectar o WhatsApp da unidade |
+
+`apps/api/src/bot/etiquetas-whatsapp.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/bot/etiquetas-whatsapp/:unidadeId` | GESTAO | Etiquetas do WhatsApp Business no número da unidade |
+| PUT | `/bot/etiquetas-whatsapp/:unidadeId/:id` | dono | Ligar ou desligar uma etiqueta do WhatsApp no sistema |
 
 ## caixa
 

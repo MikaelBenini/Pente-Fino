@@ -44,6 +44,8 @@ const esquema = z.object({
    * unidade (90 dias, o padrão). Sem ele (desenvolvimento), nada é apagado lá.
    */
   EVOLUTION_DATABASE_URL: z.string().startsWith('postgresql://').optional(),
+  /** Redis da Evolution (ADR 0032), só para leitura: o telefone por trás do número escondido. */
+  EVOLUTION_REDIS_URL: z.string().startsWith('redis://').optional(),
   /**
    * Pasta das fotos (a mesma da API): a foto do item sai daqui no WhatsApp. Em produção, o volume
    * das fotos montado só para leitura; em desenvolvimento, a pasta padrão da API.

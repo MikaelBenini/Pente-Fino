@@ -1182,6 +1182,7 @@ por conta do Instagram conectada, incluído no Pro e no Premium; o bot começa d
 - [ ] **I5 · Revisão da Meta** (dono): configuração do login, chaves no `.env`, vídeos de cada permissão e envio; roteiro em `docs/producao.md`
 - [ ] I6 · Depois, só se pedirem: Reels e vídeo, comentários, resposta automática a comentário, números da conta
 - [ ] **Pronto quando:** um negócio com o adicional recebe e responde o Direct em Conversas, o bot atende quando o dono liga, e uma postagem agendada sai na hora certa
+- [x] **Etiquetas do WhatsApp Business** (pedido do dono em 14/12/2026, ADR 0032): migração `20261214210000_etiquetas_do_whatsapp`, rotina `etiquetas_whatsapp` no worker (lê o banco e o Redis da Evolution), `GET/PUT /bot/etiquetas-whatsapp/:unidadeId`, bloco em Bot → Conexão.
 
 ## Etapa 24 · Premium completo
 

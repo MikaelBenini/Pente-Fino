@@ -193,3 +193,51 @@ test('Conversas: marcar contato pessoal e cadastrar quem não está em Clientes'
   await expect(conversa).toHaveCount(0);
   expect(marcou).toBe(true);
 });
+
+test('Bot, Conexão: etiquetas do WhatsApp Business', async ({ page }, info) => {
+  await entrar(page);
+  // O número conectado e as etiquetas são de mentira: no teste não há WhatsApp de verdade.
+  await page.route(/\/api\/bot(\?.*)?$/, async (rota) => {
+    const r = await rota.fetch();
+    const corpo = await r.json();
+    corpo.unidades[0].conexao = { status: 'conectado', numero: '5511900000001', caiuEm: null };
+    await rota.fulfill({ response: r, json: corpo });
+  });
+  let ligada = false;
+  await page.route(/\/api\/bot\/etiquetas-whatsapp\//, async (rota) => {
+    if (rota.request().method() === 'PUT') {
+      ligada = rota.request().postDataJSON().ligada;
+      return rota.fulfill({ status: 204 });
+    }
+    const base = { semNumero: 0, encontrada: true, etiqueta: null };
+    return rota.fulfill({
+      json: {
+        conectado: true,
+        etiquetas: [
+          {
+            ...base,
+            id: 'a',
+            nome: 'cliente',
+            contatos: 12,
+            semNumero: 2,
+            etiqueta: ligada ? { id: 'x', nome: 'Cliente' } : null,
+          },
+          { ...base, id: 'b', nome: 'Novo pedido', contatos: 1 },
+        ],
+      },
+    });
+  });
+  await page.goto('/bot?aba=conexao');
+  const grupo = page.getByRole('group', { name: 'Etiquetas do WhatsApp Business' }).first();
+  await expect(grupo.getByText('1 contato', { exact: true })).toBeVisible();
+  await grupo.getByText('cliente', { exact: true }).click();
+  await expect(grupo.getByLabel('cliente', { exact: true })).toBeChecked();
+  await expect(grupo.getByText(/entram em Clientes em até um minuto/)).toBeVisible();
+  await semFalhaGrave(page);
+  await grupo.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('etiquetas-whatsapp.png') });
+  const sobra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sobra).toBeLessThanOrEqual(0);
+});

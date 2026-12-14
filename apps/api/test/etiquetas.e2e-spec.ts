@@ -6,6 +6,7 @@ import type {
   ClienteResumo,
   EstadoBot,
   EtiquetaDetalhe,
+  EtiquetasWhatsapp,
   ListaConversas,
   RespostaSimulacao,
 } from '@pente-fino/shared';
@@ -229,5 +230,48 @@ describe('fluxo da etiqueta', () => {
     expect(await lista()).toEqual([]);
     const c = (await dono.get(`/clientes/${clienteId}`).expect(200)).body as ClienteDetalhe;
     expect(c.etiquetas).toEqual([]);
+  });
+});
+
+describe('etiquetas do WhatsApp Business (ADR 0032)', () => {
+  const criar = (nome: string, labelId: string) =>
+    naConta(
+      prisma,
+      a.contaId,
+      async (tx) =>
+        (
+          await tx.etiquetaWhatsapp.create({
+            data: { unidadeId: a.unidadeA, numero: '5511900000001', labelId, nome, contatos: 3 },
+          })
+        ).id,
+    );
+  const rota = () => `/bot/etiquetas-whatsapp/${a.unidadeA}`;
+
+  it('só o dono liga; usa a etiqueta de mesmo nome ou cria; desligar não tira de ninguém', async () => {
+    const igual = await dono.post('/etiquetas', { nome: 'Família' }).expect(201);
+    const familia = await criar('Famlia', '1');
+    const nova = await criar('Novo pedido', '2');
+    await recepcao.get(rota()).expect(403);
+    await intruso.put(`${rota()}/${nova}`, { ligada: true }).expect(404);
+    await dono.put(`${rota()}/${familia}`, { ligada: true }).expect(204);
+    await dono.put(`${rota()}/${nova}`, { ligada: true }).expect(204);
+    const ler = async () => (await dono.get(rota()).expect(200)).body as EtiquetasWhatsapp;
+    const r = await ler();
+    expect(r.etiquetas.find((e) => e.id === familia)).toMatchObject({
+      contatos: 3,
+      etiqueta: { id: igual.body.id, nome: 'Família' },
+    });
+    const criada = r.etiquetas.find((e) => e.id === nova)!.etiqueta!;
+    expect(criada.nome).toBe('Novo pedido');
+
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.clienteEtiqueta.create({
+        data: { clienteId, etiquetaId: criada.id, doWhatsappId: nova },
+      }),
+    );
+    await dono.put(`${rota()}/${nova}`, { ligada: false }).expect(204);
+    expect((await ler()).etiquetas.find((e) => e.id === nova)!.etiqueta).toBeNull();
+    const c = (await dono.get(`/clientes/${clienteId}`).expect(200)).body as ClienteDetalhe;
+    expect(c.etiquetas).toContainEqual(criada);
   });
 });
