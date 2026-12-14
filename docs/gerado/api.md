@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-444 rotas em 64 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+446 rotas em 65 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -110,6 +110,13 @@
 | GET | `/espera` | BALCAO | Lista de espera do dia na unidade, na ordem de chegada |
 | POST | `/espera` | BALCAO | Pôr o cliente na lista de espera do dia |
 | POST | `/espera/:id/cancelar` | BALCAO | Tirar da lista de espera |
+
+`apps/api/src/agenda/perguntas-agendamento.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| GET | `/conta/perguntas-agendamento` | dono,gestor | Perguntas feitas ao cliente antes de marcar (WhatsApp e link) |
+| PUT | `/conta/perguntas-agendamento` | dono | Salvar as perguntas de antes de marcar e onde o cliente responde |
 
 ## agenda-google
 

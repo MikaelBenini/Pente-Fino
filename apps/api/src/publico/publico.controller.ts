@@ -35,6 +35,8 @@ import {
 } from '@pente-fino/db';
 import {
   lerRegrasAgendamento,
+  conferirRespostasAgenda,
+  lerPerguntasAgendamento,
   NOME_ARQUIVO_FOTO_INSTAGRAM,
   CODIGO_EXCLUSAO_INSTAGRAM,
   type PedidoExclusaoPublico,
@@ -431,6 +433,10 @@ export class PublicoController {
           })
         ).map((o) => ({ slug: o.slug!, nome: o.nome, endereco: o.endereco })),
         visual: visualPublico(u),
+        perguntas: (() => {
+          const c = lerPerguntasAgendamento(conta.perguntasAgendamento);
+          return c.onde === 'desligado' ? [] : c.perguntas;
+        })(),
         previa: previaDoLink(
           lerVisualAgendamento(u.agendamentoVisual),
           siteBarbeariaSchema.safeParse(u.sitePublicado ?? u.siteRascunho).data ?? null,
@@ -691,6 +697,22 @@ export class PublicoController {
           throw Erros.conflito('Este link já foi usado. Preencha seus dados.');
         if (doLink.cliente.telefone) d = { ...d, telefone: doLink.cliente.telefone };
       }
+      // Perguntas do dono antes de marcar (ADR 0031): obrigatória sem resposta não passa.
+      const perguntas = conferirRespostasAgenda(
+        lerPerguntasAgendamento(
+          (await tx.conta.findFirstOrThrow({ select: { perguntasAgendamento: true } }))
+            .perguntasAgendamento,
+        ),
+        d.servicoIds,
+        d.respostas ?? {},
+      );
+      if (perguntas.erros.length)
+        throw Erros.validacao(
+          perguntas.erros.map((e) => ({
+            campo: `respostas.${e.perguntaId}`,
+            mensagem: e.mensagem,
+          })),
+        );
       // Conta só para consulta não recebe agendamento novo pelo link.
       if ((await estadoAssinatura(tx)).somenteLeitura)
         throw Erros.conflito(
@@ -759,6 +781,7 @@ export class PublicoController {
           confirmarEncaixe: false,
         },
         null,
+        perguntas.respostas,
       );
       const c = await tx.comanda.findUniqueOrThrow({
         where: { id: comandaId },

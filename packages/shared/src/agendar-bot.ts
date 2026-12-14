@@ -17,6 +17,8 @@ export const PASSOS_AGENDA = [
   'servico',
   // Depois do serviço: "quer adicionar mais algum?" (0 segue para o horário).
   'mais_servico',
+  // Perguntas do dono antes de marcar (ADR 0031): uma por mensagem.
+  'pergunta',
   'profissional',
   'dia',
   'horario',
@@ -58,6 +60,8 @@ export interface AgendaNaConversa {
    * hoje?"): depois do serviço, pula a escolha do profissional e vai direto aos horários do dia.
    */
   pedido?: { dia: string | null; profissionalId: string | null };
+  /** Respostas às perguntas de antes de marcar, por pergunta (vazia = pulou). */
+  respostas?: Record<string, string | string[]>;
 }
 
 /** O profissional citado pelo primeiro nome ("com o Bruno"); só quando um único combina. */

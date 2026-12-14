@@ -47,6 +47,7 @@ import {
   useMensagensCliente,
 } from '@/lib/consultas';
 import { Aviso } from '../aviso';
+import { ListaDeRespostas } from '../respostas-do-cliente';
 import { EtiquetasDoCliente, GerirEtiquetas } from '../etiquetas';
 import { DadosClienteLgpd } from '../dados-cliente-lgpd';
 import { ListaMensagens } from '../lista-mensagens';
@@ -535,6 +536,23 @@ export function FichaCliente({
                   ))}
                 </ul>
               </section>
+              {!!c!.respostasDoCliente?.length && (
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
+                    Respostas antes de marcar
+                  </h3>
+                  <ul className="flex flex-col gap-2">
+                    {c!.respostasDoCliente.map((r) => (
+                      <li key={r.inicio} className="rounded-md border border-borda px-3 py-2">
+                        <p className="mb-2 text-sm font-semibold">
+                          Horário de {formatarDataHora(r.inicio)}
+                        </p>
+                        <ListaDeRespostas respostas={r.respostas} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {veConversa && !semConversa && (
                 <ConversaWhatsapp clienteId={id!} nome={c!.nome} telefone={c!.telefone ?? null} />
               )}

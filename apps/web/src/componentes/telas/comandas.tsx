@@ -57,6 +57,7 @@ import {
 } from '@/lib/consultas';
 import { enfileirarLancamento, useOnline } from '@/lib/fila';
 import { Aviso } from '../aviso';
+import { RespostasDoCliente } from '../respostas-do-cliente';
 import { MoverComanda, useMoverHorario } from '../mover-horario';
 import { useApp } from '../contexto-app';
 import { AcoesDaTela, CabecalhoPagina, Estado } from '../pagina';
@@ -566,6 +567,7 @@ function Comanda({ c }: { c: ComandaDetalhe }) {
             </Botao>
           </div>
         )}
+        <RespostasDoCliente respostas={c.respostasDoCliente} />
         {c.motivoCancelamento && <Aviso tom="info">Cancelada: {c.motivoCancelamento}</Aviso>}
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         {aviso && <Aviso tom="sucesso">{aviso}</Aviso>}

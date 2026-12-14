@@ -8,7 +8,7 @@
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 46 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 47 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 33 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
 | [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
@@ -27,7 +27,7 @@
 | [Etiqueta](#etiqueta) | `etiqueta` | 4 | sim | Etiqueta de cliente (ADR 0028). O nome é único na conta sem diferenciar maiúsculas (índice na migração). |
 | [ClienteEtiqueta](#clienteetiqueta) | `cliente_etiqueta` | 4 | sim |  |
 | [NotaCliente](#notacliente) | `nota_cliente` | 8 | sim |  |
-| [Agendamento](#agendamento) | `agendamento` | 19 | sim | Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se sobrepõem (restrição de exclusão na migração "restricoes"). |
+| [Agendamento](#agendamento) | `agendamento` | 20 | sim | Cria a comanda prevista. Dois agendamentos ativos do mesmo profissional não se sobrepõem (restrição de exclusão na migração "restricoes"). |
 | [Comanda](#comanda) | `comanda` | 20 | sim | Só comanda fechada entra em faturamento, comissão e indicadores. |
 | [ItemComanda](#itemcomanda) | `item_comanda` | 22 | sim | Grava preço, custo, peso e comissão do momento: mudanças futuras não reescrevem o passado. |
 | [Pagamento](#pagamento) | `pagamento` | 10 | sim |  |
@@ -340,6 +340,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | automacoes | Json | sim | Automações do pós-atendimento (retorno, aniversário); JSON validado em packages/shared/src/automacoes.ts.; padrão "{}" |
 | checkinCarenciaDias | Int | sim | Fase 1c (A5): dias depois do vencimento em que o aluno ainda faz check-in (0 = bloqueia no vencimento).; padrão 0; coluna `checkin_carencia_dias` |
 | ia | Json | sim | Fase 4 (ADR 0020): configuração da IA do bot (modo, quando entra, limite mensal).; padrão "{}" |
+| perguntasAgendamento | Json | sim | Perguntas antes de marcar (ADR 0031): onde perguntar, a abertura e a lista de perguntas.; padrão "{}"; coluna `perguntas_agendamento` |
 | iaChaveCifrada | String | não | Chave própria da Anthropic, cifrada com a chave da conta (nunca em claro nem devolvida).; coluna `ia_chave_cifrada` |
 | pix | Json | não | Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe). |
 | documento | String | não | CPF ou CNPJ de quem paga a assinatura (só dígitos); o Asaas exige. |
@@ -947,6 +948,7 @@ Tabela `agendamento`. Cria a comanda prevista. Dois agendamentos ativos do mesmo
 | status | StatusAgendamento | sim | enum StatusAgendamento; padrão agendado |
 | origem | OrigemAgendamento | sim | enum OrigemAgendamento; padrão balcao |
 | observacao | String | não |  |
+| respostas | Json | não | O que o cliente respondeu antes de marcar (ADR 0031): a pergunta do dia e a resposta. |
 | criadoPorId | String | não | coluna `criado_por_id` |
 | lembrete24hEm | DateTime | não | Lembretes pelo WhatsApp já enviados (Etapa 11); null = ainda não.; coluna `lembrete_24h_em` |
 | lembrete2hEm | DateTime | não | coluna `lembrete_2h_em` |

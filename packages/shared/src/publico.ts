@@ -1,4 +1,5 @@
 // Esquemas das rotas sem login: cadastro de conta e agendamento pelo link público.
+import { respostasDadasSchema, type PerguntaAgendamento } from './perguntas-agendamento.js';
 import { z } from 'zod';
 import { telefoneCanonico } from './whatsapp.js';
 import { origemCadastroSchema } from './origem-cadastro.js';
@@ -89,6 +90,8 @@ export const agendamentoPublicoSchema = z.object({
     .optional(),
   /** Marcou a caixa "quero receber lembrete pelo WhatsApp" (aceite ativo, começa desmarcada). */
   lembretes: z.boolean().default(false),
+  /** Respostas às perguntas de antes de marcar (ADR 0031), por pergunta. */
+  respostas: respostasDadasSchema.optional(),
 });
 export type AgendamentoPublicoEntrada = z.infer<typeof agendamentoPublicoSchema>;
 
@@ -114,6 +117,8 @@ export interface UnidadePublica {
     preco: number | null;
     ehExtra: boolean;
   }[];
+  /** Perguntas do dono antes de marcar (ADR 0031); vazio = nenhuma. */
+  perguntas: PerguntaAgendamento[];
   /** `precos`: preço próprio do barbeiro por serviço (preço por barbeiro); sem ele, o da unidade. */
   /** `servicoIds`: os serviços que ele faz (P5); vazio = todos. */
   profissionais: {

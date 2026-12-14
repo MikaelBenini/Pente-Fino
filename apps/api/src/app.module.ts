@@ -26,6 +26,7 @@ import { PacotesController } from './pacotes/pacotes.controller.js';
 import { CheckinController } from './checkin/checkin.controller.js';
 import { CheckinPublicoController } from './checkin/checkin-publico.controller.js';
 import { TurmasController } from './turmas/turmas.controller.js';
+import { PerguntasAgendamentoController } from './agenda/perguntas-agendamento.controller.js';
 import { IaController } from './ia/ia.controller.js';
 import { CreditosIaService } from './ia/creditos-ia.service.js';
 import { TurmasPublicoController } from './turmas/turmas-publico.controller.js';
@@ -262,6 +263,7 @@ export class ComumModule {}
     CheckinPublicoController,
     TurmasController,
     IaController,
+    PerguntasAgendamentoController,
     TurmasPublicoController,
     FichasController,
     FichaPublicaController,

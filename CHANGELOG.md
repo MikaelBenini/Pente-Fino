@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (14/12/2026)
 
+- **Perguntas antes de marcar:** em Configurações → Link e regras, monte quantas perguntas quiser (escrita, sim ou não, uma ou várias opções), para todos os serviços ou só alguns. O cliente responde na conversa do WhatsApp, uma por vez, ou só no link de agendamento, e depois escolhe o horário. As respostas aparecem no horário, na comanda e na ficha do cliente.
 - **Você decide o que o bot escreve:** em Bot → Respostas → Mensagens prontas, cada mensagem da conversa pode ser editada ou desligada, inclusive as que eram fixas ("Digite 0 para ver o menu", "Anotado", "Por nada", a resposta a áudio e o aviso de bot pausado). A tela ficou separada por assunto.
 - **Aviso do assistente com IA com o seu texto:** dá para escrever do seu jeito, desde que diga que é uma IA (regra de quem fornece o assistente). Quem já avisa os clientes por conta própria pode escolher não enviar, em Assistente com IA → "Quem avisa que é uma IA?"; perguntado, o assistente sempre diz que é uma IA. O convite para usar o assistente, embaixo do menu, pode ser desligado.
 

@@ -54,6 +54,7 @@ import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 import { Assinatura } from './assinatura';
 import { BaixarDados } from './baixar-dados';
 import { IndiqueConta } from './indique-conta';
+import { PerguntasAntesDeMarcar } from './perguntas-agendamento';
 import { RegrasDeAgendamento } from './regras-agendamento';
 import { ImportarPlanilha, LinkAgendamento } from './link-e-importacao';
 import { HorarioFuncionamentoDialogo } from '../horario-funcionamento';
@@ -194,6 +195,12 @@ function LinkEAgendamento() {
         >
           Personalizar a página de agendamento
         </Link>
+      </section>
+      <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-3">
+        <h2 id="titulo-perguntas" className="text-xl font-semibold">
+          Perguntas antes de marcar
+        </h2>
+        <PerguntasAntesDeMarcar />
       </section>
       <section aria-labelledby="titulo-regras" className="flex flex-col gap-3">
         <h2 id="titulo-regras" className="text-xl font-semibold">

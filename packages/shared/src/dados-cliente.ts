@@ -30,7 +30,13 @@ export interface DadosDoCliente {
     cadastradoEm: string;
   };
   anotacoes: { texto: string; criadaEm: string }[];
-  horarios: { inicio: string; unidade: string; status: string; observacao: string | null }[];
+  horarios: {
+    inicio: string;
+    unidade: string;
+    status: string;
+    observacao: string | null;
+    respostas: { pergunta: string; resposta: string }[];
+  }[];
   atendimentos: {
     data: string;
     unidade: string;

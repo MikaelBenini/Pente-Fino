@@ -1,4 +1,5 @@
 // Entradas e respostas da API do bot (Etapa 10). Mesma validação no painel e na API.
+import { respostasDadasSchema } from './perguntas-agendamento.js';
 import { z } from 'zod';
 import { clienteNovoSchema } from './esquemas-operacao.js';
 import type { StatusConexaoWhatsapp } from './filas.js';
@@ -167,6 +168,7 @@ const agendaSchema = z.object({
   erros: z.number().int().min(0).max(5),
   remarcarId: z.uuid().nullable().default(null),
   temMais: z.boolean().optional(),
+  respostas: respostasDadasSchema.optional(),
 });
 
 const sessaoSchema: z.ZodType<SessaoBot> = z.object({

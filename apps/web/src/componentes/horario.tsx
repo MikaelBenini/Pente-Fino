@@ -28,6 +28,7 @@ import { Aviso } from './aviso';
 import { useApp } from './contexto-app';
 import { MoverComanda, useMoverHorario } from './mover-horario';
 import { Estado } from './pagina';
+import { RespostasDoCliente } from './respostas-do-cliente';
 import { Cancelamento } from './telas/comandas';
 
 /**
@@ -154,6 +155,7 @@ function DetalheHorario({
             </div>
             <EtiquetaEstado estado={c.status} />
           </div>
+          <RespostasDoCliente respostas={c.respostasDoCliente} />
           {c.motivoCancelamento && <Aviso tom="info">Cancelado: {c.motivoCancelamento}</Aviso>}
           {erro && <Aviso tom="erro">{erro}</Aviso>}
           {c.atrasado && <p className="font-semibold">Passou da tolerância. O cliente chegou?</p>}

@@ -22,6 +22,10 @@ import {
   fazOsServicos,
   urlDaFoto,
   type VisualAgendamentoPublico,
+  conferirRespostasAgenda,
+  perguntasDosServicos,
+  type PerguntasAgendamento,
+  type RespostasDadas,
 } from '@pente-fino/shared';
 import { Botao, Campo, Carregando, cn, EstadoVazio, Marcador } from '@pente-fino/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +50,7 @@ import { guardarHorario } from '@/lib/meus-horarios';
 import { InstalarNegocio, MeusHorarios } from './app-do-negocio';
 import { IconeMarca } from '../marca';
 import { CampoTelefone } from '../campos';
+import { PerguntasDoLink } from '../perguntas-do-link';
 
 export function proximosDias(n: number): string[] {
   const hoje = dataLocal(new Date());
@@ -345,6 +350,16 @@ function Formulario({
   const [nomeDigitado, setNome] = useState<string | null>(null);
   const nome = nomeDigitado ?? cliente?.nome ?? '';
   const [telefone, setTelefone] = useState('');
+  // Perguntas do dono antes de marcar (ADR 0031): as dos serviços escolhidos.
+  const configPerguntas: PerguntasAgendamento = {
+    onde: 'link',
+    abertura: '',
+    perguntas: u.perguntas ?? [],
+  };
+  const perguntas = servicos.length ? perguntasDosServicos(configPerguntas, servicos) : [];
+  const [respostas, setRespostas] = useState<RespostasDadas>({});
+  const blocoPerguntas = useRef<HTMLFieldSetElement>(null);
+  const passo = (n: number) => n + (perguntas.length ? 1 : 0);
   const [lembretes, setLembretes] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const quando = useRef<HTMLFieldSetElement>(null);
@@ -552,6 +567,12 @@ function Formulario({
               e.preventDefault();
               setErro(null);
               if (!horario) return setErro('Escolha um horário.');
+              const falta = conferirRespostasAgenda(configPerguntas, servicos, respostas).erros[0];
+              if (falta) {
+                setErro(falta.mensagem);
+                blocoPerguntas.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+              }
               setEnviando(true);
               try {
                 const criado = await api<AgendamentoPublicoCriado>(`publico/agendamento/${slug}`, {
@@ -562,6 +583,15 @@ function Formulario({
                     profissionalId: horario.profissionalId,
                     inicio: horario.inicio,
                     lembretes: u.lembretesWhatsapp && lembretes,
+                    ...(perguntas.length
+                      ? {
+                          respostas: Object.fromEntries(
+                            perguntas.flatMap((p) =>
+                              respostas[p.id] === undefined ? [] : [[p.id, respostas[p.id]!]],
+                            ),
+                          ),
+                        }
+                      : {}),
                     ...(cliente ? { c: token } : {}),
                   },
                 });
@@ -624,8 +654,22 @@ function Formulario({
               </div>
             </fieldset>
 
+            {perguntas.length > 0 && (
+              <fieldset ref={blocoPerguntas} className="min-w-0 scroll-mt-24">
+                <legend className="mb-2 text-lg font-semibold">2. Responda antes de marcar</legend>
+                <PerguntasDoLink
+                  perguntas={perguntas}
+                  respostas={respostas}
+                  onMudar={(r) => {
+                    setErro(null);
+                    setRespostas(r);
+                  }}
+                />
+              </fieldset>
+            )}
+
             <fieldset className="min-w-0">
-              <legend className="mb-2 text-lg font-semibold">2. Com quem?</legend>
+              <legend className="mb-2 text-lg font-semibold">{passo(2)}. Com quem?</legend>
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap gap-2">
                   {[
@@ -661,7 +705,7 @@ function Formulario({
             </fieldset>
 
             <fieldset ref={quando} className="min-w-0 scroll-mt-24">
-              <legend className="mb-2 text-lg font-semibold">3. Quando?</legend>
+              <legend className="mb-2 text-lg font-semibold">{passo(3)}. Quando?</legend>
               {horarioTomado && (
                 <div className="mb-3">
                   <Aviso tom="aviso">{horarioTomado}</Aviso>
@@ -748,7 +792,7 @@ function Formulario({
             </fieldset>
 
             <fieldset className="min-w-0">
-              <legend className="mb-2 text-lg font-semibold">4. Seus dados</legend>
+              <legend className="mb-2 text-lg font-semibold">{passo(4)}. Seus dados</legend>
               <div className="flex flex-col gap-4">
                 <Campo
                   id="agendar-nome"

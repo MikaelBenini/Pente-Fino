@@ -22,6 +22,7 @@ import {
   type AnonimizarClienteEntrada,
   type DadosDoCliente,
   type ResultadoAnonimizar,
+  lerRespostasAgendamento,
 } from '@pente-fino/shared';
 import { Papeis } from '../auth/decoradores.js';
 import { auditar, Auditada } from '../auditoria/auditoria.js';
@@ -31,7 +32,7 @@ import { Erros } from '../comum/erros.js';
 import { Corpo } from '../comum/validacao.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import { apagarFotoPrivada } from '../site/fotos.js';
-import { chaveDaConta, decifrar } from '@pente-fino/db';
+import { chaveDaConta, decifrar, Prisma } from '@pente-fino/db';
 import type { Pergunta, Respostas } from '@pente-fino/shared';
 
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
@@ -153,6 +154,10 @@ export class DadosClienteController {
           unidade: a.unidade.nome,
           status: a.status,
           observacao: a.observacao,
+          respostas: lerRespostasAgendamento(a.respostas).map((r) => ({
+            pergunta: r.pergunta,
+            resposta: r.resposta,
+          })),
         })),
         atendimentos: comandas.map((m) => ({
           data: (m.fechadaEm ?? m.criadoEm).toISOString(),
@@ -259,7 +264,10 @@ export class DadosClienteController {
           data: { comentario: null, telefone: '', motivo: null },
         })
       ).count;
-      await tx.agendamento.updateMany({ where: { clienteId: id }, data: { observacao: null } });
+      await tx.agendamento.updateMany({
+        where: { clienteId: id },
+        data: { observacao: null, respostas: Prisma.DbNull },
+      });
       await tx.cliente.update({
         where: { id },
         data: {
