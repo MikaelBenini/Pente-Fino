@@ -368,18 +368,24 @@ export function TelaDeAgendamento({
   // Ligada continua aparecendo, para dar para desligar mesmo se a Meta mudar de ideia.
   if (!tela.disponivel && !tela.ligada)
     return (
-      <p className="text-sm text-tinta-suave">
-        Marcar horário numa tela do WhatsApp: a Meta libera depois de verificar a sua empresa. Até
-        lá, o bot marca pela conversa.{' '}
-        <a
-          href={CENTRAL_SEGURANCA}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold underline underline-offset-4"
-        >
-          Verificar a empresa
-        </a>
-      </p>
+      <div className="flex flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">Marcar horário numa tela do WhatsApp</span>
+          <Ficha tom="neutro">Aguardando a Meta</Ficha>
+        </p>
+        <p className="text-sm text-tinta-suave">
+          A Meta só libera a tela depois de verificar a sua empresa, o que leva alguns dias. Quando
+          verificar, a opção de ligar aparece aqui sozinha. Até lá, o bot marca pela conversa.{' '}
+          <a
+            href={CENTRAL_SEGURANCA}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline underline-offset-4"
+          >
+            Pedir a verificação
+          </a>
+        </p>
+      </div>
     );
   return (
     <div className="flex flex-col gap-2">
