@@ -371,12 +371,12 @@ export const PAGINAS_BUSCA: readonly PaginaBusca[] = [
       {
         pergunta: 'Preciso de WhatsApp Business oficial?',
         resposta:
-          'Não. Você conecta o WhatsApp da barbearia lendo um QR Code, como no WhatsApp Web.',
+          'Não é obrigatório. Você conecta o WhatsApp da barbearia lendo um QR Code, como no WhatsApp Web, ou pela API oficial da Meta, que é autorizada e tem botões para o cliente tocar.',
       },
       {
         pergunta: 'Tem custo por mensagem?',
         resposta:
-          'Não. O bot está incluso nos planos Pro e Premium; no Básico, é contratado à parte (mais {{automacoes.mensal}} por mês).',
+          'Pelo QR Code, não. Pela API oficial da Meta, a Meta cobra por mensagem, direto no seu cartão. O bot está incluso nos planos Pro e Premium; no Básico, é contratado à parte (mais {{automacoes.mensal}} por mês).',
       },
       {
         pergunta: 'E se o cliente quiser falar com uma pessoa?',

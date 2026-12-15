@@ -217,12 +217,12 @@ const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'Paga por mensagem?',
     resposta:
-      'Não. São {{bot.mensal}} por mês por número de WhatsApp, sem custo por mensagem. O assistente com IA é opcional e só gasta quando você liga.',
+      'Pelo QR Code, não: são {{bot.mensal}} por mês por número de WhatsApp. Se preferir a API oficial da Meta, a Meta cobra por mensagem, direto no seu cartão. O assistente com IA é opcional e só gasta quando você liga.',
   },
   {
     pergunta: 'Preciso trocar de número?',
     resposta:
-      'Não. O bot usa o WhatsApp que você já tem, conectado pelo QR Code. Quando um atendente assume, o bot para naquela conversa.',
+      'Não. O bot usa o WhatsApp que você já tem, conectado pelo QR Code ou pela API oficial da Meta. O número continua no celular, e quando um atendente assume, o bot para naquela conversa.',
   },
   {
     pergunta: 'Qual a diferença entre o bot e o sistema para barbearia?',

@@ -14,6 +14,7 @@ import { EscolhaPublico } from '@/componentes/site/escolha-publico';
 import { EventoDaPagina } from '@/componentes/site/evento-da-pagina';
 import { TrilhaGoogle } from '@/componentes/site/trilha-google';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
+import { PERGUNTA_PRAZO_OFICIAL, PERGUNTA_QR_OU_OFICIAL } from '@/conteudo/whatsapp-oficial';
 import { tabelaDoSite } from '@/lib/servidor/precos';
 import { ofertasJsonLd, URL_SITE } from '@/lib/site';
 import { LinkCadastro, OfertaLancamento } from '@/componentes/site/oferta-lancamento';
@@ -49,8 +50,10 @@ const PERGUNTAS: readonly Pergunta[] = [
   },
   {
     pergunta: 'O bot de WhatsApp cobra por mensagem?',
-    resposta: `Não. Ele usa o WhatsApp do próprio negócio, conectado por QR Code, e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, é contratado à parte (mais {{automacoes.mensal}} por mês). Só o bot, sem o sistema: Bot de WhatsApp, {{bot.mensal}} por mês por número.`,
+    resposta: `Pelo QR Code, não. Pela API oficial da Meta, quem cobra por mensagem é a Meta, direto no seu cartão. O bot usa o WhatsApp do próprio negócio e responde com menus que você mesmo programa (o assistente com IA é opcional). Está incluso no Pro e no Premium; no Básico, é contratado à parte (mais {{automacoes.mensal}} por mês). Só o bot, sem o sistema: Bot de WhatsApp, {{bot.mensal}} por mês por número.`,
   },
+  PERGUNTA_QR_OU_OFICIAL,
+  PERGUNTA_PRAZO_OFICIAL,
   {
     pergunta: 'Preciso pagar hospedagem ou domínio para ter o site?',
     resposta:
@@ -148,7 +151,7 @@ export default async function Pagina() {
                     'Menu do seu jeito, respondendo na hora',
                     'Produtos e preços com foto ou PDF, pedido e orçamento',
                     'Atendente assume quando precisa',
-                    'Sem custo por mensagem',
+                    'Pelo QR Code ou pela API oficial da Meta',
                   ].map((i) => (
                     <li key={i} className="flex gap-2">
                       <Check aria-hidden className="mt-1 size-4 shrink-0 text-acao-texto" />

@@ -238,7 +238,7 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
   {
     titulo: 'WhatsApp, Instagram e automações',
     frase:
-      'Com o WhatsApp do próprio negócio, sem custo por mensagem, e o Direct do Instagram no mesmo painel, em breve. O assistente com IA é opcional.',
+      'Com o WhatsApp do próprio negócio, pelo QR Code (sem custo por mensagem) ou pela API oficial da Meta, e o Direct do Instagram no mesmo painel, em breve. O assistente com IA é opcional.',
     itens: [
       {
         nome: 'Bot que marca horário',
