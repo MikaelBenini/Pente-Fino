@@ -14,6 +14,7 @@ import {
 } from '@pente-fino/shared';
 import { Botao } from '@pente-fino/ui';
 import { useMutation } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import { lerAvisoDaJanela, type EscolhidoNaMeta } from '@/lib/janela-meta';
@@ -21,6 +22,7 @@ import { Aviso } from '../aviso';
 import { Ficha } from '../pagina';
 
 const GERENCIADOR = 'https://business.facebook.com/wa/manage/home/';
+const CENTRAL_SEGURANCA = 'https://business.facebook.com/settings/security';
 /** A tarifa tem mais casas que o centavo (R$ 0,035). */
 const tarifa = (t: number) =>
   (t / 10_000).toLocaleString('pt-BR', {
@@ -234,27 +236,6 @@ export function ApiOficial({
           <li>um cartão para cadastrar na Meta.</li>
         </ul>
       </div>
-      <div className="text-sm">
-        <p className="font-semibold">O que a Meta cobra</p>
-        <p className="mt-1">
-          As primeiras {RESPOSTAS_GRATIS_MES.toLocaleString('pt-BR')} respostas do mês são grátis.
-          Depois, cerca de {tarifa(TARIFA_META_BR.conversa)} por resposta ou lembrete e{' '}
-          {tarifa(TARIFA_META_BR.marketing)} por mensagem de divulgação (retorno e aniversário). A
-          cobrança é da Meta, direto no seu cartão; o Pente Fino não cobra nada a mais.
-        </p>
-      </div>
-      <div className="text-sm">
-        <p className="font-semibold">O que muda</p>
-        <ul className="mt-1 list-disc pl-5">
-          <li>O número continua funcionando no celular, com as conversas.</li>
-          <li>
-            Passadas 24 horas da última mensagem do cliente, o sistema só manda avisos com texto
-            aprovado pela Meta, que não dá para editar. A equipe responde pelo celular.
-          </li>
-          <li>As etiquetas do WhatsApp Business deixam de chegar ao sistema.</li>
-          <li>O Pix da mensalidade do clube não sai sozinho fora dessas 24 horas.</li>
-        </ul>
-      </div>
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {esperando && !janela.teste && (
         <p role="status" className="text-sm text-tinta-suave">
@@ -271,7 +252,86 @@ export function ApiOficial({
           Conectar com a Meta
         </Botao>
       </div>
+      <ComoFuncionaOficial />
     </div>
+  );
+}
+
+const linkFora = 'font-semibold underline underline-offset-4';
+
+/**
+ * Prazos, custo e o que muda, recolhidos abaixo do botão (pedido do dono em 15/12/2026: nada de
+ * texto empilhado acima dos botões). O mesmo bloco aparece antes e depois de conectar.
+ */
+export function ComoFuncionaOficial() {
+  return (
+    <details className="text-sm">
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+        Como funciona: prazos, custos e o que muda
+      </summary>
+      <div className="flex flex-col gap-4 pb-2">
+        <section aria-labelledby="oficial-prazos">
+          <h3 id="oficial-prazos" className="font-semibold">
+            Prazos
+          </h3>
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            <dt className="font-medium">Na hora</dt>
+            <dd>O número conecta e o bot já responde quem escreve, com botões para tocar.</dd>
+            <dt className="font-medium">Até 1 dia</dt>
+            <dd>
+              A Meta analisa os textos dos lembretes e avisos, enviados sozinhos ao conectar. Até
+              aprovar, os avisos para quem não escreveu nas últimas 24 horas ficam parados.
+            </dd>
+            <dt className="font-medium">Alguns dias</dt>
+            <dd>
+              A verificação da empresa na Meta, que você pede no{' '}
+              <a
+                href={CENTRAL_SEGURANCA}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkFora}
+              >
+                Gerenciador de Negócios
+              </a>
+              . Sem ela, o número só escreve primeiro para até 250 pessoas por dia.
+            </dd>
+          </dl>
+        </section>
+        <section aria-labelledby="oficial-custo">
+          <h3 id="oficial-custo" className="font-semibold">
+            O que a Meta cobra
+          </h3>
+          <p className="mt-1">
+            As primeiras {RESPOSTAS_GRATIS_MES.toLocaleString('pt-BR')} respostas do mês são grátis.
+            Depois, cerca de {tarifa(TARIFA_META_BR.conversa)} por resposta ou lembrete e{' '}
+            {tarifa(TARIFA_META_BR.marketing)} por mensagem de divulgação (retorno e aniversário). A
+            cobrança é da Meta, no cartão que você cadastra no{' '}
+            <a href={GERENCIADOR} target="_blank" rel="noopener noreferrer" className={linkFora}>
+              Gerenciador do WhatsApp
+            </a>
+            ; sem cartão, os avisos não saem. O Pente Fino não cobra nada a mais.
+          </p>
+        </section>
+        <section aria-labelledby="oficial-muda">
+          <h3 id="oficial-muda" className="font-semibold">
+            O que muda
+          </h3>
+          <ul className="mt-1 list-disc pl-5">
+            <li>O número continua funcionando no celular, com as conversas.</li>
+            <li>
+              Passadas 24 horas da última mensagem do cliente, o sistema só manda os avisos com
+              texto aprovado pela Meta, que não dá para editar. A equipe responde pelo celular.
+            </li>
+            <li>O assistente com IA continua funcionando, igual ao QR Code.</li>
+            <li>As etiquetas do WhatsApp Business deixam de chegar ao sistema.</li>
+            <li>O Pix da mensalidade do clube não sai sozinho fora dessas 24 horas.</li>
+          </ul>
+        </section>
+        <Link href="/ajuda?artigo=whatsapp-api-oficial" className={linkFora}>
+          Ler o passo a passo na Ajuda
+        </Link>
+      </div>
+    </details>
   );
 }
 
@@ -327,6 +387,9 @@ export function TelaDeAgendamento({
 
 export function PainelOficial({ o, children }: { o: ConexaoOficial; children?: ReactNode }) {
   const faltam = o.modelos.filter((m) => m.situacao !== 'aprovado').length;
+  const recusados = o.modelos.filter(
+    (m) => m.situacao === 'recusado' || m.situacao === 'pausado',
+  ).length;
   return (
     <div className="flex flex-col gap-3">
       {o.problema && (
@@ -364,6 +427,21 @@ export function PainelOficial({ o, children }: { o: ConexaoOficial; children?: R
         </p>
       </div>
       {children}
+      {recusados > 0 ? (
+        <Aviso tom="erro">
+          A Meta recusou {recusados === 1 ? 'um texto de aviso' : `${recusados} textos de avisos`}.
+          Esses avisos não saem pela API oficial; veja quais em “Textos dos avisos”, abaixo, e fale
+          com o suporte.
+        </Aviso>
+      ) : (
+        faltam > 0 && (
+          <p role="status" className="text-sm text-tinta-suave">
+            A Meta ainda analisa {faltam === 1 ? 'um texto de aviso' : `${faltam} textos de avisos`}
+            , o que costuma levar até um dia. Até lá, os lembretes e avisos para quem não escreveu
+            nas últimas 24 horas ficam parados; as respostas a quem escreve funcionam normalmente.
+          </p>
+        )
+      )}
       <details className="text-sm">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
           {faltam
@@ -399,6 +477,7 @@ export function PainelOficial({ o, children }: { o: ConexaoOficial; children?: R
           ))}
         </ul>
       </details>
+      <ComoFuncionaOficial />
     </div>
   );
 }

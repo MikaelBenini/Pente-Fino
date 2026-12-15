@@ -100,7 +100,8 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
   {
     id: 'conectar-whatsapp',
     titulo: 'Conectar o WhatsApp [[da estabelecimento]]',
-    resumo: 'Ler o QR Code, o risco de bloqueio e o que fazer se o WhatsApp desconectar.',
+    resumo:
+      'Pelo QR Code: ler o código, o risco de bloqueio e o que fazer se o WhatsApp desconectar.',
     categoria: 'WhatsApp',
     papeis: GESTAO,
     rota: '/bot',
@@ -111,7 +112,26 @@ const MODELO_ARTIGOS: readonly ArtigoAjuda[] = [
       'No celular [[da estabelecimento]], abra o WhatsApp → Aparelhos conectados → Conectar um aparelho e leia o código.',
       'Pronto: o status fica "Conectado" e o bot começa a responder quem escrever.',
     ],
-    dica: 'Se o WhatsApp cair (celular sem internet por muito tempo, aparelho desconectado), você recebe um aviso no sistema e por e-mail. É só ler o QR Code de novo.',
+    dica: 'Se o WhatsApp cair (celular sem internet por muito tempo, aparelho desconectado), você recebe um aviso no sistema e por e-mail. É só ler o QR Code de novo. Prefere a conexão autorizada pela Meta? Veja o artigo da API oficial.',
+  },
+  {
+    id: 'whatsapp-api-oficial',
+    titulo: 'WhatsApp pela API oficial da Meta: como funciona, prazos e custos',
+    resumo:
+      'A conexão autorizada pela Meta, com botões para o cliente tocar: o que fica pronto na hora, o que leva até um dia e quanto custa.',
+    categoria: 'WhatsApp',
+    papeis: GESTAO,
+    rota: '/bot',
+    passos: [
+      'Tenha em mãos o celular com o WhatsApp Business do número (o WhatsApp comum não serve), a sua conta do Facebook com o perfil da empresa e um cartão.',
+      'Em Bot → Conexão, escolha "API oficial da Meta" e toque em "Conectar com a Meta". Na janela da Meta, escolha conectar o WhatsApp Business que você já usa e leia o QR Code com o celular. O número continua no celular, com as conversas.',
+      'Na hora: o bot já responde quem escreve, com botões e listas para tocar, e o assistente com IA funciona igual.',
+      'Até 1 dia: o sistema manda sozinho os textos dos lembretes e avisos para a Meta aprovar. Acompanhe em Bot → Conexão → "Textos dos avisos". Até aprovar, os avisos para quem não escreveu nas últimas 24 horas ficam parados.',
+      'Cadastre um cartão no Gerenciador do WhatsApp → Configurações de pagamento. A Meta cobra por mensagem, direto no seu cartão, e sem ele os avisos não saem. O Pente Fino não cobra nada a mais; a tela mostra o gasto estimado do mês.',
+      'Em alguns dias: peça a verificação da empresa no Gerenciador de Negócios → Central de segurança. Sem ela, o número só escreve primeiro para até 250 pessoas por dia.',
+      'Depois de 24 horas da última mensagem do cliente, o sistema só manda os avisos aprovados, que não dá para editar. A equipe responde pelo celular.',
+    ],
+    dica: 'Pela API oficial, as etiquetas do WhatsApp Business não chegam ao sistema e o Pix da mensalidade do clube não sai sozinho fora das 24 horas. Se algum texto for recusado pela Meta, a tela avisa.',
   },
   {
     id: 'whatsapp-bloqueado',

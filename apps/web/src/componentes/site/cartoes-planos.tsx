@@ -22,6 +22,7 @@ import {
 import { eventoGoogle } from './tag-google';
 import { cn } from '@pente-fino/ui';
 import { Check, Minus, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { useTabelaPrecos } from '@/lib/consultas';
 import { LinkCadastro, useOfertaAtiva } from './oferta-lancamento';
@@ -376,6 +377,17 @@ function AvisosEBot({ preco, precoInstagram }: { preco: number; precoInstagram: 
           </li>
         ))}
       </ul>
+      <p className="mx-auto max-w-prose text-center text-sm text-tinta-suave">
+        O número do negócio conecta pelo QR Code, sem custo por mensagem, ou pela API oficial da
+        Meta, autorizada e com botões para o cliente tocar. Na oficial, a Meta cobra por mensagem,
+        direto no seu cartão.{' '}
+        <Link
+          href="/bot-de-whatsapp#duvidas"
+          className="font-semibold underline underline-offset-4"
+        >
+          Como funciona cada um
+        </Link>
+      </p>
     </section>
   );
 }

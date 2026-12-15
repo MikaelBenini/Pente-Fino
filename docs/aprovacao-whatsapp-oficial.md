@@ -17,7 +17,10 @@ do servidor.
       portfólio, então o WhatsApp ficou junto do Instagram e dos anúncios: começar com poucos clientes.
 - [x] Aplicativo "Seu pente fino Whats" criado, separado do aplicativo do Instagram.
 - [x] Login do Facebook para Empresas e configuração do Embedded Signup.
-- [ ] Da etapa 4 em diante.
+- [x] Chaves no servidor, avisos da Meta (webhook) e vídeos (14/12/2026).
+- [x] Análise aprovada em 15/12/2026: `whatsapp_business_messaging`, `whatsapp_business_management` e
+      `public_profile`. O número do dono, que está no WhatsApp Business do celular, conectou e funciona.
+- [x] Liberado para todos os clientes em 15/12/2026 (`WHATSAPP_OFICIAL_LIBERADO=*`).
 
 ## Antes de começar
 
@@ -68,7 +71,9 @@ Não use o aplicativo do Instagram: a análise dele está em andamento e não de
    com:
    - token **sem vencimento** (o modelo pronto vence em 60 dias, e cada cliente teria de reconectar);
    - só as permissões `whatsapp_business_management` e `whatsapp_business_messaging`;
-   - só a conta do WhatsApp como item pedido, sem catálogo nem anúncios.
+   - só a conta do WhatsApp como item pedido, sem catálogo nem anúncios;
+   - em **Products**, só **WhatsApp Cloud API**. Essa escolha não muda depois: sem ela, a janela pede
+     "Conjunto de dados" (pixel) e não termina.
 5. Guarde o **ID da configuração**.
 
 ## 4. Pôr as chaves no servidor
@@ -101,8 +106,10 @@ Em **Casos de uso → Personalizar → Configuração** (Webhooks), objeto **Wha
 A sua conta do Facebook precisa ser administradora do aplicativo: antes da análise, só
 administradores e desenvolvedores conseguem conectar.
 
-1. No Pente Fino, abra **Bot → Conexão → API oficial da Meta → Conectar com a Meta** e siga a janela,
-   escolhendo o número que está no WhatsApp Business do celular.
+1. No Pente Fino, abra **Bot → Conexão → API oficial da Meta → Conectar com a Meta** e siga a janela.
+   **Antes da análise, o número que está no WhatsApp Business do celular não conecta** (erro 3441107:
+   isso pede acesso avançado). Grave o vídeo 1 com o número de teste da Meta, em WhatsApp → Configuração
+   da API, ou conecte o número digital que a Meta oferece.
 2. Deve aparecer **Conectado**, com a lista "Textos dos avisos".
 3. Do outro celular, mande "oi" e veja o menu chegar com botões. Toque em um e siga a conversa.
 4. Cadastre o cartão em [business.facebook.com/wa/manage/home](https://business.facebook.com/wa/manage/home/).
@@ -156,9 +163,19 @@ ponha o e-mail dela em `WHATSAPP_OFICIAL_LIBERADO`. O acesso vai só no formulá
 
 ## 8. Depois de aprovado
 
-1. Ponha o aplicativo em modo **Ao vivo** (Live).
-2. Convide de um a três clientes para o piloto, com o e-mail deles em `WHATSAPP_OFICIAL_LIBERADO`.
-3. Com alguns dias sem problema, troque a lista por `*` e me avise para anunciar no site e na Ajuda.
+1. Ponha o aplicativo em modo **Publicado** (Live): sem isso, as mensagens de verdade não chegam.
+2. Cadastre o cartão na conta do WhatsApp (Configurações de pagamento): sem ele, os avisos não saem.
+3. Ponha `*` em `WHATSAPP_OFICIAL_LIBERADO` para todos verem a opção (feito em 15/12/2026).
+
+## Problemas que já aconteceram
+
+| O que aparece | Por quê | O que fazer |
+| --- | --- | --- |
+| A janela pede "Conjunto de dados" | Configuração sem o produto WhatsApp Cloud API | Criar outra configuração (etapa 3) e trocar o ID no servidor |
+| Erro 3441107 com o número do WhatsApp Business | Acesso avançado ainda não aprovado | Esperar a análise; até lá, número de teste ou digital |
+| "O número já está no seu portfólio" | O WhatsApp Business do celular foi ligado ao Facebook (conta do tipo "Aplicativo WhatsApp Business") | No celular: Configurações → Ferramentas comerciais → Facebook e Instagram → desvincular; depois conectar de novo |
+| Número digital da Meta conectado, mas sem mensagens | Número fora do celular precisa do registro com PIN | O sistema registra sozinho desde 15/12/2026 (#403); desconectar e conectar de novo |
+| Erro de "Verificação em duas etapas" ao conectar | O número já tem outra senha de 6 dígitos | Gerenciador do WhatsApp → Telefones → engrenagem → desligar a senha e conectar de novo |
 
 ## Se a Meta recusar
 

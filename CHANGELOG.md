@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (15/12/2026)
+
+- **WhatsApp pela API oficial da Meta para todos:** a Meta aprovou o Pente Fino. Em Bot → Conexão, cada unidade escolhe entre o QR Code e a conexão autorizada pela Meta, com botões e listas para o cliente tocar. O número continua no celular.
+- **Como funciona, com prazos:** abaixo do botão "Conectar com a Meta" (e também depois de conectado), um resumo do que fica pronto na hora, do que leva até um dia (a aprovação dos textos dos avisos), do que leva alguns dias (a verificação da empresa) e do que a Meta cobra. Enquanto a Meta analisa os textos, a tela diz quais avisos ficam parados; se algum for recusado, avisa.
+- **Ajuda:** artigo novo "WhatsApp pela API oficial da Meta: como funciona, prazos e custos".
+- **Site e planos:** as dúvidas da página do bot, dos planos e do início explicam a escolha entre QR Code e API oficial, quanto tempo leva e quem cobra o quê.
+
 ### Corrigido (15/12/2026)
 
 - WhatsApp pela API oficial: o número que não está no celular (chip novo ou o número digital que o

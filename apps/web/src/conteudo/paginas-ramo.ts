@@ -9,6 +9,7 @@ import {
   type Segmento,
 } from '@pente-fino/shared';
 import type { Pergunta } from '@/componentes/site/perguntas';
+import { PERGUNTA_PRAZO_OFICIAL, PERGUNTA_QR_OU_OFICIAL } from './whatsapp-oficial';
 
 /** O que não vem em todos os planos: um recurso da API ou o plano a partir do qual vem. */
 interface ComSelo {
@@ -457,7 +458,7 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
           hora: '2',
           titulo: 'Conecte o número',
           texto:
-            'Leia o QR Code com o celular do negócio, como no WhatsApp Web. O celular continua funcionando igual.',
+            'Pelo QR Code, como no WhatsApp Web, ou pela API oficial da Meta. O celular continua funcionando igual.',
         },
         {
           hora: '3',
@@ -505,11 +506,8 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
       ],
     },
     perguntas: [
-      {
-        pergunta: 'Preciso da API oficial do WhatsApp?',
-        resposta:
-          'Não. O bot usa o seu WhatsApp comum ou Business, conectado pelo QR Code, e por isso não há cobrança por mensagem. Recomendamos um número que já é usado pelo negócio.',
-      },
+      PERGUNTA_QR_OU_OFICIAL,
+      PERGUNTA_PRAZO_OFICIAL,
       {
         pergunta: 'Posso ter mais de um número?',
         resposta:
