@@ -90,7 +90,7 @@ import { ProntaParaAtender } from '../pronta-para-atender';
 import { Automacoes } from './automacoes';
 import { PrivacidadeDasConversas } from './bot-privacidade';
 import { EtiquetasDoWhatsapp } from './bot-etiquetas-whatsapp';
-import { ApiOficial, ComoConectar, PainelOficial } from './bot-oficial';
+import { ApiOficial, ComoConectar, PainelOficial, TelaDeAgendamento } from './bot-oficial';
 import { QuemOBotResponde } from './bot-quem-responde';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
@@ -2267,7 +2267,13 @@ function ConexaoUnidade({
         </Aviso>
       )}
 
-      {oficial && c.oficial && <PainelOficial o={c.oficial} />}
+      {oficial && c.oficial && (
+        <PainelOficial o={c.oficial}>
+          {conectado && podeEditar && (
+            <TelaDeAgendamento unidadeId={u.id} tela={c.oficial.tela} onMudar={guardar} />
+          )}
+        </PainelOficial>
+      )}
 
       {conectado && c.protecao && !oficial && (
         <ProtecaoDoNumeroBloco p={c.protecao} unidadeId={u.id} />

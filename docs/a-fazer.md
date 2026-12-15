@@ -36,6 +36,8 @@ e Resumo do dia ficam como estão.
 - [x] Aviso antes do QR Code, na Ajuda e nos termos
 - [x] **API oficial como opção:** construída ([ADR 0038](decisoes/0038-whatsapp-api-oficial.md)), escondida até a Meta aprovar
 - [ ] **Dono:** aprovação na Meta, pelo passo a passo em [aprovacao-whatsapp-oficial.md](aprovacao-whatsapp-oficial.md)
+- [x] **Agendar numa tela do WhatsApp:** construída ([ADR 0039](decisoes/0039-agendar-numa-tela-do-whatsapp.md)), opcional e desligada por padrão
+- [ ] Piloto: conferir se a tela abre num número que continua no celular
 - [ ] Piloto com um número de verdade (nada foi testado contra a Meta real) e, depois, liberar para todos, com artigo na Ajuda
 
 ## Agendamento (auditoria de 06/12/2026)

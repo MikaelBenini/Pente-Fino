@@ -2,7 +2,7 @@
 
 # Modelo de dados
 
-89 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+90 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
@@ -40,7 +40,8 @@
 | [Auditoria](#auditoria) | `auditoria` | 11 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
 | [AssistenteAlteracao](#assistentealteracao) | `assistente_alteracao` | 13 | sim | Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer. |
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
-| [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 12 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
+| [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 16 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
+| [TelaAgendamento](#telaagendamento) | `tela_agendamento` | 10 | sim | Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot marca o horário ou quando vence. |
 | [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
 | [Mensagem](#mensagem) | `mensagem` | 22 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
@@ -191,6 +192,9 @@ erDiagram
   Unidade ||--o{ BotConexao : "unidade"
   Conta ||--o{ WhatsappOficial : "conta"
   Unidade ||--o{ WhatsappOficial : "unidade"
+  Conta ||--o{ TelaAgendamento : "conta"
+  Unidade ||--o{ TelaAgendamento : "unidade"
+  Mensagem |o--o{ TelaAgendamento : "mensagem"
   Conta ||--o{ BotSessao : "conta"
   Unidade ||--o{ BotSessao : "unidade"
   Cliente |o--o{ BotSessao : "cliente"
@@ -434,6 +438,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | turmas | Turma[] | não | lista de Turma |
 | instagramConexoes | InstagramConexao[] | não | lista de InstagramConexao |
 | whatsappOficiais | WhatsappOficial[] | não | lista de WhatsappOficial |
+| telasAgendamento | TelaAgendamento[] | não | lista de TelaAgendamento |
 | instagramPostagens | InstagramPostagem[] | não | lista de InstagramPostagem |
 | instagramFotos | InstagramFoto[] | não | lista de InstagramFoto |
 | reservasTurma | ReservaTurma[] | não | lista de ReservaTurma |
@@ -517,6 +522,7 @@ Tabela `unidade`.
 | turmas | Turma[] | não | lista de Turma |
 | instagramConexao | InstagramConexao | não | relação com InstagramConexao |
 | whatsappOficial | WhatsappOficial | não | relação com WhatsappOficial |
+| telasAgendamento | TelaAgendamento[] | não | lista de TelaAgendamento |
 | instagramPostagens | InstagramPostagem[] | não | lista de InstagramPostagem |
 
 Restrições: índice (contaId).
@@ -1322,12 +1328,38 @@ Tabela `whatsapp_oficial`. WhatsApp pela API oficial da Meta (ADR 0038): o acess
 | modelosEm | DateTime | não | coluna `modelos_em` |
 | problema | String | não | O que o dono precisa resolver na Meta (pagamento, acesso, restrita). Some no próximo envio certo. |
 | ultimoWebhookEm | DateTime | não | coluna `ultimo_webhook_em` |
+| telaLigada | Boolean | sim | Agendar numa tela dentro do WhatsApp (ADR 0039): escolha do dono, a tela na Meta, a chave que abre o que ela manda (cifrada) e o aviso quando a Meta suspende a tela.; padrão false; coluna `tela_ligada` |
+| telaFlowId | String | não | coluna `tela_flow_id` |
+| telaChaveCifrada | String | não | coluna `tela_chave_cifrada` |
+| telaProblema | String | não | coluna `tela_problema` |
 | criadoEm | DateTime | sim | A janela de 24 horas e a estimativa do gasto contam só daqui.; padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |
 
 Restrições: índice (contaId) · índice (wabaId).
+
+### TelaAgendamento
+
+Tabela `tela_agendamento`. Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot marca o horário ou quando vence.
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| unidadeId | String | sim | coluna `unidade_id` |
+| telefone | String | sim |  |
+| codigo | String | sim | O código da tela (flow_token).; único |
+| mensagemId | String | não | único; coluna `mensagem_id` |
+| agenda | Json | sim | AgendaNaConversa de @pente-fino/shared. |
+| confirmadaEm | DateTime | não | coluna `confirmada_em` |
+| venceEm | DateTime | sim | coluna `vence_em` |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| unidade | Unidade | sim | relação com Unidade |
+| mensagem | Mensagem | não | relação com Mensagem |
+
+Restrições: índice (contaId, venceEm) · índice (unidadeId, telefone).
 
 ### BotSessao
 
@@ -1408,6 +1440,7 @@ Tabela `mensagem`. Mensagens do WhatsApp, recebidas e enviadas. Histórico no pe
 | unidade | Unidade | sim | relação com Unidade |
 | cliente | Cliente | não | relação com Cliente |
 | autor | Usuario | não | relação com Usuario |
+| tela | TelaAgendamento | não | relação com TelaAgendamento |
 
 Restrições: único (unidadeId, idExterno) · índice (contaId, clienteId, criadoEm) · índice (unidadeId, telefone, criadoEm).
 

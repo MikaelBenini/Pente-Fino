@@ -58,4 +58,30 @@ describe('enviarPelaOficial', () => {
     meta.falharCom = 'limite';
     await expect(enviarPelaOficial(meta, chave, d)).rejects.toBeInstanceOf(ErroWhatsappOficial);
   });
+
+  it('tela de agendamento: se a Meta recusar a tela, vai o botão da conversa', async () => {
+    const meta = new WhatsappOficialFalso();
+    const tela = { flowId: 'f1', codigo: 'c1' };
+    const d = { ...base, texto: 'Escolha', oficial: oficial({ tela }) };
+    await enviarPelaOficial(meta, chave, d);
+    expect(meta.enviados).toMatchObject([
+      { tipo: 'tela', conteudo: { ...tela, texto: 'Escolha' } },
+    ]);
+
+    const recusa = vi.spyOn(meta, 'enviarTela');
+    recusa.mockRejectedValueOnce(new ErroWhatsappOficial('modelo', 132068, 400));
+    await enviarPelaOficial(meta, chave, d);
+    expect(meta.enviados[1]).toMatchObject({
+      tipo: 'toque',
+      conteudo: { opcoes: [{ id: 'AGENDAR POR AQUI' }] },
+    });
+    // Fora do ar ou sem cartão não é problema da tela: segue o caminho normal de erro.
+    for (const e of [
+      new ErroWhatsappOficial('outro'),
+      new ErroWhatsappOficial('pagamento', 131042),
+    ]) {
+      recusa.mockRejectedValueOnce(e);
+      await expect(enviarPelaOficial(meta, chave, d)).rejects.toBe(e);
+    }
+  });
 });

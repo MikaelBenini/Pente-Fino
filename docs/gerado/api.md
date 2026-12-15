@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-454 rotas em 67 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+456 rotas em 68 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -202,6 +202,7 @@
 | GET | `/bot/conexao/:unidadeId` | GESTAO | Estado do WhatsApp da unidade e o QR Code enquanto aguarda a leitura |
 | POST | `/bot/conexao/:unidadeId` | GESTAO | Conectar (ou reconectar) o WhatsApp da unidade: devolve o QR Code |
 | POST | `/bot/conexao/:unidadeId/oficial` | dono | Conectar a unidade pela API oficial do WhatsApp (janela da Meta) |
+| PUT | `/bot/conexao/:unidadeId/tela` | dono | Ligar ou desligar o agendamento numa tela do WhatsApp (API oficial) |
 | POST | `/bot/conexao/:unidadeId/retomar` | GESTAO | Retomar as mensagens automáticas pausadas pela proteção do número (com motivo) |
 | DELETE | `/bot/conexao/:unidadeId` | GESTAO | Desconectar o WhatsApp da unidade |
 
@@ -865,6 +866,12 @@
 | GET | `/visitas` | plataforma: admin | Visitantes da página de vendas: hoje, 7 dias e o funil |
 
 ## whatsapp
+
+`apps/api/src/whatsapp/tela-agendamento.controller.ts`
+
+| Método | Rota | Quem | O que faz |
+| --- | --- | --- | --- |
+| POST | `/webhooks/whatsapp-tela/:telefoneId` | público |  |
 
 `apps/api/src/whatsapp/webhook-oficial.controller.ts`
 

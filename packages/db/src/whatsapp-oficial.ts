@@ -30,6 +30,8 @@ export interface EnvioOficial {
   modelo: UsoDeModelo | null;
   /** Menu do bot: botões ou listas para tocar. Null = texto. */
   toque: MensagemDeToque[] | null;
+  /** Botão que abre a tela de agendamento (ADR 0039). */
+  tela?: { flowId: string; codigo: string } | null;
   tarifa: TarifaMeta;
 }
 
@@ -72,14 +74,22 @@ export async function formatoOficial(
       { unidadeId: m.unidadeId, telefone: m.telefone, desde: oficial.criadoEm },
       d.agora,
     )
-  )
+  ) {
+    const tela = m.autorId
+      ? null
+      : await tx.telaAgendamento.findUnique({
+          where: { mensagemId: m.id },
+          select: { codigo: true },
+        });
     return {
       ...base,
       modelo: null,
+      tela: tela && oficial.telaFlowId ? { flowId: oficial.telaFlowId, ...tela } : null,
       // Só o texto montado pelo bot: a lista que a equipe ou a IA escreveu não é um menu.
       toque: m.autorId || m.deIa || m.fotoId ? null : paraToque(m.texto),
       tarifa: 'resposta',
     };
+  }
   if (m.autorId) return { motivo: TEXTO_FORA_DAS_24H };
   const modelo = lerUsoDeModelo(m.modelo);
   if (!modelo)

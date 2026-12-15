@@ -1,4 +1,4 @@
-import type { EventoWhatsapp } from '@pente-fino/shared';
+import { TEXTO_CONFIRMOU_NA_TELA, type EventoWhatsapp } from '@pente-fino/shared';
 
 /** A instância do sistema para um número da API oficial (`bot_conexao.instancia`). */
 export const instanciaOficial = (telefoneId: string) => `wa-${telefoneId}`;
@@ -14,6 +14,8 @@ export interface AvisosDaMeta {
   modelosMudaram: string[];
   /** Contas que tiraram o nosso acesso ou foram encerradas. */
   desligadas: string[];
+  /** Telas de agendamento (Flows) que a Meta suspendeu ou devolveu (ADR 0039). */
+  telas: { wabaId: string; flowId: string; situacao: string }[];
 }
 
 type Solto = Record<string, unknown>;
@@ -42,6 +44,17 @@ interface Conteudo {
   texto: string;
   conteudo: 'texto' | 'audio' | 'midia' | 'ilegivel';
   toque: { rotulo: string; mensagemId: string | null } | null;
+  tela?: string;
+}
+
+/** A resposta da tela vem como texto em JSON; o código é o que pusemos no botão. */
+function codigoDaTela(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  try {
+    return curto(objeto(JSON.parse(v))?.flow_token, 200);
+  } catch {
+    return null;
+  }
 }
 
 /** Null: não é mensagem do cliente (reação, apagada, editada, aviso do sistema). */
@@ -60,6 +73,13 @@ function conteudoDe(m: Solto): Conteudo | null {
   };
   if (tipo === 'interactive') {
     const i = objeto(m.interactive);
+    const tela = objeto(i?.nfm_reply);
+    if (tela) {
+      const codigo = codigoDaTela(tela.response_json);
+      return codigo
+        ? { texto: TEXTO_CONFIRMOU_NA_TELA, conteudo: 'texto', toque: null, tela: codigo }
+        : null;
+    }
     const r = objeto(i?.button_reply) ?? objeto(i?.list_reply);
     return tocou(r?.id, r?.title);
   }
@@ -90,6 +110,7 @@ export function lerWebhookOficial(corpo: unknown, agora = new Date()): AvisosDaM
     semNumero: [],
     modelosMudaram: [],
     desligadas: [],
+    telas: [],
   };
   const c = objeto(corpo);
   if (!c || c.object !== 'whatsapp_business_account') return saida;
@@ -101,6 +122,13 @@ export function lerWebhookOficial(corpo: unknown, agora = new Date()): AvisosDaM
       if (mudanca.field === 'account_update') {
         const conta = id(objeto(v.waba_info)?.waba_id) ?? waba;
         if (conta && ENCERROU.includes(id(v.event) ?? '')) saida.desligadas.push(conta);
+        continue;
+      }
+      if (mudanca.field === 'flows') {
+        const flowId = id(v.flow_id);
+        const situacao = id(v.new_status);
+        if (waba && flowId && situacao && v.event === 'FLOW_STATUS_CHANGE')
+          saida.telas.push({ wabaId: waba, flowId, situacao: situacao.toUpperCase() });
         continue;
       }
       if (
@@ -156,6 +184,7 @@ export function lerWebhookOficial(corpo: unknown, agora = new Date()): AvisosDaM
           texto: lido.texto,
           conteudo: lido.conteudo,
           toque: lido.toque,
+          ...(lido.tela ? { tela: lido.tela } : {}),
           // Clique para o WhatsApp num anúncio; publicação compartilhada não conta.
           anuncio:
             r && id(r.source_type) === 'ad'

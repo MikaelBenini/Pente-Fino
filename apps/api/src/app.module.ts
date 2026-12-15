@@ -108,6 +108,7 @@ import { BotController } from './bot/bot.controller.js';
 import { BotService } from './bot/bot.service.js';
 import { OficialService } from './whatsapp/oficial.service.js';
 import { provedorWhatsApp, provedorWhatsappOficial } from './whatsapp/provedor.js';
+import { TelaAgendamentoController } from './whatsapp/tela-agendamento.controller.js';
 import { WebhookOficialController } from './whatsapp/webhook-oficial.controller.js';
 import { WebhooksController } from './whatsapp/webhooks.controller.js';
 import { WebhookInstagramController } from './instagram/webhook-instagram.controller.js';
@@ -251,6 +252,7 @@ export class ComumModule {}
     ConversasController,
     WebhooksController,
     WebhookOficialController,
+    TelaAgendamentoController,
     WebhookInstagramController,
     AgendaGoogleController,
     InstagramController,

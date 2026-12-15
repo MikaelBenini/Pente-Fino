@@ -110,3 +110,31 @@ describe('avisos da Meta (API oficial)', () => {
       expect(lerWebhookOficial(c).eventos).toEqual([]);
   });
 });
+
+describe('tela de agendamento (ADR 0039)', () => {
+  it('o cliente terminou: chega com o código da tela', () => {
+    const m = (response_json: unknown) =>
+      lerWebhookOficial(
+        mensagem({
+          type: 'interactive',
+          interactive: {
+            type: 'nfm_reply',
+            nfm_reply: { name: 'flow', body: 'Sent', response_json },
+          },
+        }),
+      ).eventos;
+    expect(m('{"flow_token":"cod-1"}')).toMatchObject([
+      { tela: 'cod-1', toque: null, texto: 'Escolheu o horário pela tela' },
+    ]);
+    expect(m('{quebrado')).toEqual([]);
+    expect(m('{}')).toEqual([]);
+  });
+
+  it('a Meta suspendeu a tela', () => {
+    const v = { event: 'FLOW_STATUS_CHANGE', flow_id: 'f1', new_status: 'BLOCKED' };
+    expect(lerWebhookOficial(aviso('flows', v)).telas).toEqual([
+      { wabaId: '102', flowId: 'f1', situacao: 'BLOCKED' },
+    ]);
+    expect(lerWebhookOficial(aviso('flows', { event: 'OUTRO' })).telas).toEqual([]);
+  });
+});

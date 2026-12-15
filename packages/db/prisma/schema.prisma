@@ -458,6 +458,7 @@ model Conta {
   turmas             Turma[]
   instagramConexoes  InstagramConexao[]
   whatsappOficiais   WhatsappOficial[]
+  telasAgendamento   TelaAgendamento[]
   instagramPostagens InstagramPostagem[]
   instagramFotos     InstagramFoto[]
   reservasTurma      ReservaTurma[]
@@ -573,6 +574,7 @@ model Unidade {
   turmas             Turma[]
   instagramConexao   InstagramConexao?
   whatsappOficial    WhatsappOficial?
+  telasAgendamento   TelaAgendamento[]
   instagramPostagens InstagramPostagem[]
 
   @@index([contaId])
@@ -1481,6 +1483,12 @@ model WhatsappOficial {
   /// O que o dono precisa resolver na Meta (pagamento, acesso, restrita). Some no próximo envio certo.
   problema        String?
   ultimoWebhookEm DateTime? @map("ultimo_webhook_em") @db.Timestamptz(3)
+  /// Agendar numa tela dentro do WhatsApp (ADR 0039): escolha do dono, a tela na Meta, a chave que
+  /// abre o que ela manda (cifrada) e o aviso quando a Meta suspende a tela.
+  telaLigada       Boolean @default(false) @map("tela_ligada")
+  telaFlowId       String? @map("tela_flow_id")
+  telaChaveCifrada String? @map("tela_chave_cifrada")
+  telaProblema     String? @map("tela_problema")
   /// A janela de 24 horas e a estimativa do gasto contam só daqui.
   criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
@@ -1491,6 +1499,31 @@ model WhatsappOficial {
   @@index([contaId])
   @@index([wabaId])
   @@map("whatsapp_oficial")
+}
+
+/// Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot
+/// marca o horário ou quando vence.
+model TelaAgendamento {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId      String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId    String    @map("unidade_id") @db.Uuid
+  telefone     String
+  /// O código da tela (flow_token).
+  codigo       String    @unique
+  mensagemId   String?   @unique @map("mensagem_id") @db.Uuid
+  /// AgendaNaConversa de @pente-fino/shared.
+  agenda       Json
+  confirmadaEm DateTime? @map("confirmada_em") @db.Timestamptz(3)
+  venceEm      DateTime  @map("vence_em") @db.Timestamptz(3)
+  criadoEm     DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta    Conta     @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade  Unidade   @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  mensagem Mensagem? @relation(fields: [mensagemId], references: [id], onDelete: SetNull)
+
+  @@index([contaId, venceEm])
+  @@index([unidadeId, telefone])
+  @@map("tela_agendamento")
 }
 
 /// Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça.
@@ -1589,6 +1622,7 @@ model Mensagem {
   unidade Unidade  @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
   cliente Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
   autor   Usuario? @relation("MensagemAutor", fields: [autorId], references: [id], onDelete: SetNull)
+  tela    TelaAgendamento?
 
   @@unique([unidadeId, idExterno])
   @@index([contaId, clienteId, criadoEm])

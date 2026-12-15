@@ -21,6 +21,8 @@ import {
   type JanelaDaMeta,
 } from '@pente-fino/shared';
 import {
+  chavePublicaDe,
+  criarChavesDaTela,
   ErroWhatsappOficial,
   instanciaOficial,
   VERSAO_API_WHATSAPP,
@@ -108,6 +110,7 @@ export class OficialService {
       problema: linha.problema,
       gasto: await this.banco.daConta((tx) => gastoNaMeta(tx, unidadeId)),
       ultimoWebhookEm: linha.ultimoWebhookEm?.toISOString() ?? null,
+      tela: { ligada: linha.telaLigada, problema: linha.telaProblema },
     };
   }
 
@@ -176,7 +179,17 @@ export class OficialService {
           tokenCifrado,
           problema: null,
           // Número novo: a conversa de antes não abre as 24 horas na Meta.
-          ...(mesmo ? {} : { criadoEm: agora, modelos: {}, modelosEm: null }),
+          ...(mesmo
+            ? {}
+            : {
+                criadoEm: agora,
+                modelos: {},
+                modelosEm: null,
+                telaLigada: false,
+                telaFlowId: null,
+                telaChaveCifrada: null,
+                telaProblema: null,
+              }),
         };
         await tx.whatsappOficial.upsert({
           where: { unidadeId },
@@ -210,6 +223,78 @@ export class OficialService {
       throw e;
     }
     await this.atualizarModelos({ contaId, unidadeId, wabaId: d.wabaId, tokenCifrado });
+  }
+
+  /** Agendar numa tela dentro do WhatsApp (ADR 0039). Desligar volta à conversa na hora. */
+  async mudarTela(unidadeId: string, ligada: boolean): Promise<void> {
+    const { contaId } = Contexto.usuario();
+    const linha = await this.banco.daConta((tx) =>
+      tx.whatsappOficial.findUnique({ where: { unidadeId } }),
+    );
+    if (!linha)
+      throw Erros.conflito('A tela de agendamento só existe no número ligado pela API oficial.');
+    let telaFlowId = linha.telaFlowId;
+    if (ligada) {
+      const uso = chaveDaConta(this.config.plataforma.chave, contaId, 'whatsapp-tela');
+      let privada = linha.telaChaveCifrada && decifrar(linha.telaChaveCifrada, uso);
+      if (!privada) {
+        privada = criarChavesDaTela().privada;
+        // Antes de publicar: a Meta confere o nosso endereço, e ele já precisa abrir o que chega.
+        await this.banco.daConta((tx) =>
+          tx.whatsappOficial.update({
+            where: { unidadeId },
+            data: { telaChaveCifrada: cifrar(privada as string, uso) },
+          }),
+        );
+      }
+      try {
+        telaFlowId = await this.meta.prepararTela(
+          {
+            telefoneId: linha.telefoneId,
+            wabaId: linha.wabaId,
+            token: decifrar(linha.tokenCifrado, this.chave(contaId)),
+          },
+          {
+            chavePublica: chavePublicaDe(privada),
+            endereco: `${this.config.apiUrl}/webhooks/whatsapp-tela/${linha.telefoneId}`,
+          },
+        );
+      } catch (e) {
+        if (!(e instanceof ErroWhatsappOficial)) throw e;
+        this.logger.warn(`Tela da unidade ${unidadeId}: ${e.message}`);
+        throw Erros.conflito(
+          e.motivo === 'acesso'
+            ? 'A Meta recusou o acesso. Conecte o número de novo e tente outra vez.'
+            : 'A Meta não aceitou criar a tela agora. Ela pede empresa verificada e número sem restrição. Confira no Gerenciador do WhatsApp e tente de novo.',
+        );
+      }
+    }
+    await this.banco.daConta(async (tx) => {
+      await tx.whatsappOficial.update({
+        where: { unidadeId },
+        data: { telaLigada: ligada, telaFlowId, ...(ligada ? { telaProblema: null } : {}) },
+      });
+      await auditar(tx, {
+        entidade: 'whatsapp_oficial',
+        entidadeId: linha.id,
+        acao: ligada ? 'ligar_tela' : 'desligar_tela',
+        antes: { ligada: linha.telaLigada },
+        depois: { ligada },
+      });
+    });
+  }
+
+  /** A chave que abre o que o WhatsApp manda da tela; nula se o número não tem tela. */
+  async chaveDaTela(contaId: string, unidadeId: string): Promise<string | null> {
+    const linha = await this.banco.naConta(contaId, (tx) =>
+      tx.whatsappOficial.findUnique({ where: { unidadeId }, select: { telaChaveCifrada: true } }),
+    );
+    return linha?.telaChaveCifrada
+      ? decifrar(
+          linha.telaChaveCifrada,
+          chaveDaConta(this.config.plataforma.chave, contaId, 'whatsapp-tela'),
+        )
+      : null;
   }
 
   /** O cliente pode ter mais de um número na conta da Meta: vale o que ele usa no celular. */

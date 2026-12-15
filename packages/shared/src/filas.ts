@@ -159,6 +159,8 @@ export type EventoWhatsapp =
        * vêm o que estava escrito nela e a mensagem em que estava (a lista antiga continua tocável).
        */
       toque?: { rotulo: string; mensagemId: string | null } | null;
+      /** Terminou de escolher na tela do WhatsApp (ADR 0039): o código da tela que mandamos. */
+      tela?: string | null;
     }
   | {
       tipo: 'conexao';
