@@ -16,7 +16,7 @@ import { CabecalhoPagina, Estado } from '../pagina';
 import { TelaDeAgendamento } from './bot-oficial';
 import { LinkAgendamento } from './link-e-importacao';
 import { PerguntasAntesDeMarcar } from './perguntas-agendamento';
-import { RegrasDeAgendamento } from './regras-agendamento';
+import { MarcarPelaConversa, RegrasDeAgendamento } from './regras-agendamento';
 
 const SECOES = ['link', 'pagina-publica', 'regras'];
 
@@ -38,7 +38,7 @@ export function TelaAgendamentoOnline() {
           id: 'link',
           rotulo: comBot ? 'Link e WhatsApp' : 'Link de agendamento',
           descricao: comBot
-            ? 'O link de cada unidade e a tela para marcar sem sair do WhatsApp.'
+            ? 'O link de cada unidade e como o cliente marca pelo WhatsApp: por mensagens ou numa tela.'
             : 'O endereço de cada unidade para o cliente marcar sozinho.',
           conteudo: (
             <div className="flex flex-col gap-10">
@@ -90,15 +90,14 @@ function TelaNoWhatsapp({ rolar }: { rolar: boolean }) {
       className="flex max-w-3xl scroll-mt-24 flex-col gap-3"
     >
       <h3 id="titulo-tela-whatsapp" className="text-xl font-semibold">
-        Marcar pelo WhatsApp, numa tela
+        Marcar pelo WhatsApp
       </h3>
       <Estado consulta={unidades}>
         {() => (
           <>
             <p className="text-tinta-suave">
-              O cliente toca num botão na conversa e escolhe serviço, dia e horário sem sair do
-              WhatsApp. Só existe no número ligado pela API oficial da Meta; no QR Code, o bot marca
-              pela conversa.
+              Como o cliente marca quando escolhe “Agendar” na conversa com o bot. Pelas mensagens
+              funciona no QR Code e na API oficial; a tela, só na API oficial da Meta.
             </p>
             <ul className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie">
               {unidades.data!.map((u) => (
@@ -123,11 +122,10 @@ function TelaDaUnidade({ u, varias }: { u: UnidadeDetalhe; varias: boolean }) {
   };
   const naOficial = c?.tipo === 'oficial' && c.status === 'conectado' && !!c.oficial;
   return (
-    <li className="flex flex-col gap-2 p-4">
+    <li className="flex flex-col gap-4 p-4">
       {varias && <p className="font-semibold">{u.nome}</p>}
-      {conexao.isPending ? (
-        <p className="text-sm text-tinta-suave">Carregando…</p>
-      ) : naOficial ? (
+      <MarcarPelaConversa unidadeId={u.id} />
+      {conexao.isPending ? null : naOficial ? (
         <TelaDeAgendamento
           unidadeId={u.id}
           tela={c.oficial!.tela}
@@ -136,9 +134,10 @@ function TelaDaUnidade({ u, varias }: { u: UnidadeDetalhe; varias: boolean }) {
         />
       ) : (
         <p className="text-sm text-tinta-suave">
+          Marcar numa tela do WhatsApp:{' '}
           {c?.tipo === 'oficial'
-            ? 'O número da API oficial está desconectado.'
-            : 'Esta unidade está no QR Code.'}{' '}
+            ? 'o número da API oficial está desconectado.'
+            : 'só na API oficial; esta unidade está no QR Code.'}{' '}
           <Link
             href="/bot?aba=conexao"
             className="font-semibold text-modulo-texto underline-offset-4 hover:underline"
