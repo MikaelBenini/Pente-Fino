@@ -9,6 +9,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (15/12/2026)
 
+- WhatsApp pela API oficial: o número que não está no celular (chip novo ou o número digital que o
+  Facebook oferece) agora manda e recebe mensagens. Ao conectar, o sistema faz sozinho o "registro"
+  que a Meta pede. Se o número já tiver uma senha de confirmação em duas etapas, a tela diz como
+  desligar e conectar de novo.
 - **Resultados do mês, no celular:** o atalho "Clientes" (e os outros) levava até a parte certa, mas os números de cima chegavam depois e empurravam ela para fora da tela. Agora a parte escolhida fica no lugar até a página terminar de carregar.
 
 ### Novo (14/12/2026)

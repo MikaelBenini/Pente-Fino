@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { createHmac } from 'node:crypto';
 import {
   chaveDaConta,
   cifrar,
@@ -53,6 +54,18 @@ export class OficialService {
 
   private chave(contaId: string) {
     return chaveDaConta(this.config.plataforma.chave, contaId, 'whatsapp-oficial');
+  }
+
+  /**
+   * O PIN do registro, sempre o mesmo para o número: sem guardar nada, desconectar e conectar de
+   * novo continua valendo. Ninguém precisa dele, e ele nunca é mostrado.
+   */
+  private pin(telefoneId: string): string {
+    const n = createHmac('sha256', this.config.plataforma.chave)
+      .update(`whatsapp-pin:${telefoneId}`)
+      .digest()
+      .readUInt32BE(0);
+    return String(n % 1_000_000).padStart(6, '0');
   }
 
   /** O que a janela da Meta precisa; nulo enquanto a opção não está liberada para esta pessoa. */
@@ -135,10 +148,18 @@ export class OficialService {
       numero = this.escolher(await this.meta.numeros(d.wabaId, token), d.telefoneId);
       // Confere antes de mexer na Meta; a gravação confere de novo.
       await this.exigirNumeroLivre(unidadeId, numero.telefoneId);
+      // Número fora do celular (um chip novo ou o número digital da Meta) só manda e recebe depois
+      // de registrado. O do celular já está, e registrar de novo o tiraria do aplicativo.
+      if (!numero.noCelular && !numero.registrado)
+        await this.meta.registrar(numero.telefoneId, token, this.pin(numero.telefoneId));
       await this.meta.assinarWebhook(d.wabaId, token);
     } catch (e) {
       if (!(e instanceof ErroWhatsappOficial)) throw e;
       this.logger.warn(`Conectar a unidade ${unidadeId}: ${e.message}`);
+      if (e.codigo === 133005)
+        throw Erros.conflito(
+          'Este número já tem uma senha de confirmação em duas etapas. No Gerenciador do WhatsApp, abra Telefones → engrenagem do número → Verificação em duas etapas, desligue a senha e conecte de novo.',
+        );
       throw Erros.conflito(
         e.motivo === 'acesso'
           ? 'A Meta não liberou o acesso a este número. Abra a janela de novo e aceite as permissões.'
