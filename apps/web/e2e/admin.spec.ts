@@ -287,11 +287,17 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
     await expect(precos.getByRole('form', { name: 'Mudar preços' })).toHaveCount(0);
     return antes;
   };
+  // A primeira visita depois de gravar pode ainda trazer a página guardada; a seguinte já vem com
+  // o preço novo (o cache do site é renovado em segundo plano). Por isso, tenta de novo.
   const duvidaDoNumero = async (preco: string) => {
     const site = await page.context().newPage();
-    await site.goto('/bot-de-whatsapp');
-    await site.getByText('Posso ter mais de um número?').click();
-    await expect(site.getByText(`Cada número a mais custa R$ ${preco} por mês`)).toBeVisible();
+    await expect(async () => {
+      await site.goto('/bot-de-whatsapp');
+      await site.getByText('Posso ter mais de um número?').click();
+      await expect(site.getByText(`Cada número a mais custa R$ ${preco} por mês`)).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
     await site.close();
   };
   const precoDeAntes = await trocarExtra('33,33');

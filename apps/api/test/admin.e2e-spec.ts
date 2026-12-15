@@ -977,9 +977,12 @@ describe('configurações e saúde do sistema', () => {
       licenca: 'atendimento',
       segmento: 'estetica',
     });
+    // Preço da tabela do dia (R$ 49,90 até 14/12/2026, R$ 79,99 depois): nunca um valor fixo aqui.
+    const precoDoBot: number = (await http().get('/publico/precos').expect(200)).body.bot.numero
+      .mensal;
     expect((await atendimento.get('/conta/assinatura').expect(200)).body).toMatchObject({
       licenca: 'atendimento',
-      precoPorMes: (await http().get('/publico/precos').expect(200)).body.bot.numero.mensal,
+      precoPorMes: precoDoBot,
     });
     expect((await atendimento.get('/conta/situacao').expect(200)).body.automacoes).toBe(true);
     // ADR 0021: o bot atende qualquer negócio; a Agenda é adicional (R$ 10 a mais).
@@ -990,7 +993,9 @@ describe('configurações e saúde do sistema', () => {
     });
     await atendimento.put('/conta/assinatura/agenda').send({ contratar: true }).expect(204);
     await atendimento.put('/conta/assinatura/agenda').send({ contratar: true }).expect(409);
-    expect((await atendimento.get('/conta/assinatura').expect(200)).body.precoPorMes).toBe(5990);
+    expect((await atendimento.get('/conta/assinatura').expect(200)).body.precoPorMes).toBe(
+      precoDoBot + 1000,
+    );
     expect((await atendimento.get('/auth/eu').expect(200)).body.agenda).toBe(true);
     const agenda = await cadastrar(`site-agenda-${sufixo}@e2e.pentefino.dev`, {
       plano: 'agenda',
