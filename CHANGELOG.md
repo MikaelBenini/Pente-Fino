@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (15/12/2026)
+
+- **Resultados do mês, no celular:** o atalho "Clientes" (e os outros) levava até a parte certa, mas os números de cima chegavam depois e empurravam ela para fora da tela. Agora a parte escolhida fica no lugar até a página terminar de carregar.
+
 ### Novo (14/12/2026)
 
 - **WhatsApp pela API oficial da Meta (em teste, ainda não liberado):** em Bot → Conexão, cada unidade vai poder escolher entre o QR Code e a conexão autorizada pela Meta. O menu do bot sai com botões e listas para o cliente tocar, o número continua no celular, e a tela mostra o gasto estimado do mês. Quem paga a Meta é o dono, no próprio cartão. Só aparece depois da aprovação da Meta.
