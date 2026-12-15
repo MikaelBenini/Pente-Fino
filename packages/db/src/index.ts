@@ -54,6 +54,7 @@ export async function naConta<T>(
 }
 export * from './agenda.js';
 export * from './agendar-bot.js';
+export * from './tela-agendamento.js';
 export * from './ia-bot.js';
 export * from './ia-conta.js';
 export * from './lembretes.js';

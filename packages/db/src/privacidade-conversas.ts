@@ -33,6 +33,10 @@ export async function apagarConversasVencidas(
   const agora = opcoes.agora ?? new Date();
   const lote = opcoes.lote ?? LOTE_LIMPEZA;
   const total = { mensagens: 0, conversas: 0 };
+  // Tela de agendamento vencida (ADR 0039): guarda o telefone e o que o cliente escolheu.
+  await naConta(prisma, contaId, (tx) =>
+    tx.telaAgendamento.deleteMany({ where: { venceEm: { lte: agora } } }),
+  );
   const unidades = await naConta(prisma, contaId, (tx) =>
     tx.unidade.findMany({
       where: { conversasDias: { lt: DIAS_GUARDA } },

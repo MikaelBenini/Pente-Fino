@@ -7,6 +7,9 @@ import {
   type MensagemDeToque,
   type ModelosNaMeta,
   type UsoDeModelo,
+  BOTAO_TELA_AGENDAMENTO,
+  telasDoAgendamento,
+  VERSAO_TELA_AGENDAMENTO,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { ErroProvedorWhatsApp } from './provedor.js';
@@ -99,6 +102,9 @@ const numerosDaConta = z.object({
     }),
   ),
 });
+const telasDaConta = z.object({
+  data: z.array(z.object({ id: z.string(), name: z.string(), status: z.string() })),
+});
 const modelosDaConta = z.object({
   data: z.array(
     z.object({ name: z.string(), status: z.string(), category: z.string().optional() }),
@@ -134,6 +140,16 @@ export interface WhatsappOficial {
   /** Manda para aprovação os modelos que faltam e devolve a situação de todos. */
   prepararModelos(wabaId: string, token: string): Promise<ModelosNaMeta>;
   modelos(wabaId: string, token: string): Promise<ModelosNaMeta>;
+  /** Manda a chave pública e publica a tela de agendamento (ADR 0039); devolve o id dela. */
+  prepararTela(
+    c: CredencialOficial,
+    d: { chavePublica: string; endereco: string },
+  ): Promise<string>;
+  enviarTela(
+    c: CredencialOficial,
+    telefone: string,
+    d: { flowId: string; codigo: string; texto: string },
+  ): Promise<Enviado>;
 }
 export interface Enviado {
   idExterno: string;
@@ -379,6 +395,64 @@ export class WhatsappOficialMeta implements WhatsappOficial {
     }
     return saida;
   }
+
+  async prepararTela(
+    c: CredencialOficial,
+    d: { chavePublica: string; endereco: string },
+  ): Promise<string> {
+    await this.pedir(`${so(c.telefoneId)}/whatsapp_business_encryption`, c.token, {
+      method: 'POST',
+      body: new URLSearchParams({ business_public_key: d.chavePublica }),
+    });
+    const nome = `pente_fino_agendar_v${VERSAO_TELA_AGENDAMENTO}_${c.telefoneId}`;
+    const r = telasDaConta.safeParse(
+      await this.pedir(`${so(c.wabaId)}/flows?fields=id,name,status&limit=100`, c.token),
+    );
+    const nossas = r.success ? r.data.data.filter((t) => t.name.startsWith(nome)) : [];
+    const pronta = nossas.find((t) => t.status === 'PUBLISHED');
+    if (pronta) return pronta.id;
+    // Ficou pela metade numa tentativa anterior: começa de novo (só rascunho pode ser apagado).
+    for (const t of nossas.filter((x) => x.status === 'DRAFT'))
+      await this.pedir(so(t.id), c.token, { method: 'DELETE' });
+    const criada = comId.safeParse(
+      await this.json(`${so(c.wabaId)}/flows`, c.token, {
+        // O nome não pode repetir o de uma tela suspensa ou encerrada, que fica lá.
+        name: nossas.some((t) => t.status !== 'DRAFT') ? `${nome}_${Date.now()}` : nome,
+        categories: ['APPOINTMENT_BOOKING'],
+        endpoint_uri: d.endereco,
+        flow_json: JSON.stringify(telasDoAgendamento()),
+      }),
+    );
+    if (!criada.success) throw new ErroWhatsappOficial('outro');
+    const flow = so(criada.data.id);
+    if (this.aplicativo) await this.json(flow, c.token, { application_id: this.aplicativo.id });
+    await this.pedir(`${flow}/publish`, c.token, { method: 'POST' });
+    return criada.data.id;
+  }
+
+  enviarTela(
+    c: CredencialOficial,
+    telefone: string,
+    d: { flowId: string; codigo: string; texto: string },
+  ): Promise<Enviado> {
+    return this.enviar(c, telefone, {
+      type: 'interactive',
+      interactive: {
+        type: 'flow',
+        body: { text: d.texto },
+        action: {
+          name: 'flow',
+          parameters: {
+            flow_message_version: '3',
+            flow_id: d.flowId,
+            flow_token: d.codigo,
+            flow_cta: BOTAO_TELA_AGENDAMENTO,
+            flow_action: 'data_exchange',
+          },
+        },
+      },
+    });
+  }
 }
 
 /** Texto maior que o limite da Meta sai em partes, quebrando na linha ou no espaço. */
@@ -405,7 +479,7 @@ export class WhatsappOficialFalso implements WhatsappOficial {
   readonly enviados: {
     telefoneId: string;
     telefone: string;
-    tipo: 'texto' | 'toque' | 'imagem' | 'documento' | 'modelo';
+    tipo: 'texto' | 'toque' | 'imagem' | 'documento' | 'modelo' | 'tela';
     conteudo: unknown;
     idExterno: string;
   }[] = [];
@@ -457,6 +531,15 @@ export class WhatsappOficialFalso implements WhatsappOficial {
   }
   enviarModelo(c: CredencialOficial, telefone: string, m: UsoDeModelo) {
     return this.guardar(c, telefone, 'modelo', m);
+  }
+  /** Chave pública de cada número, para o teste fazer o papel do WhatsApp do cliente. */
+  readonly chaves = new Map<string, string>();
+  async prepararTela(c: CredencialOficial, d: { chavePublica: string }) {
+    this.chaves.set(c.telefoneId, d.chavePublica);
+    return `tela-${c.telefoneId}`;
+  }
+  enviarTela(c: CredencialOficial, telefone: string, d: unknown) {
+    return this.guardar(c, telefone, 'tela', d);
   }
   async modelos(): Promise<ModelosNaMeta> {
     return Object.fromEntries(

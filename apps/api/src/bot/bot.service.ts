@@ -992,6 +992,13 @@ export class BotService {
     return this.conexao(unidadeId);
   }
 
+  /** Agendar numa tela dentro do WhatsApp (ADR 0039). */
+  async mudarTela(unidadeId: string, ligada: boolean): Promise<ConexaoBot> {
+    exigirUnidade(unidadeId, GESTAO);
+    await this.oficial.mudarTela(unidadeId, ligada);
+    return this.conexao(unidadeId);
+  }
+
   /** Desliga o número. Gravado antes, para o aviso de "caiu" não aparecer. */
   async desconectar(unidadeId: string): Promise<ConexaoBot> {
     exigirUnidade(unidadeId, GESTAO);

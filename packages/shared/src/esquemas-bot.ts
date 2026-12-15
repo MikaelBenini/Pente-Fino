@@ -298,7 +298,13 @@ export interface ConexaoOficial {
   /** Estimativa deste mês; a conta de verdade está na Meta. */
   gasto: { respostas: number; avisos: number; marketing: number; centavos: number };
   ultimoWebhookEm: string | null;
+  /** Agendar numa tela dentro do WhatsApp (ADR 0039); `problema`: a Meta suspendeu a tela. */
+  tela: { ligada: boolean; problema: string | null };
 }
+
+/** Ligar ou desligar a tela de agendamento da unidade. */
+export const telaAgendamentoSchema = z.object({ ligada: z.boolean() });
+export type TelaAgendamentoEntrada = z.infer<typeof telaAgendamentoSchema>;
 
 export interface JanelaDaMeta {
   appId: string;

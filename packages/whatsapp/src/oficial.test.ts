@@ -118,3 +118,58 @@ describe('modelos na conta do cliente', () => {
     expect(pedidos.filter((p) => p.init.method === 'POST')).toHaveLength(TIPOS_MODELO.length - 1);
   });
 });
+
+describe('tela de agendamento (ADR 0039)', () => {
+  const d = { chavePublica: 'PUBLICA', endereco: 'https://api.teste/webhooks/whatsapp-tela/106' };
+  const caminho = (p: { url: string; init: RequestInit }) =>
+    `${p.init.method ?? 'GET'} ${p.url.split('v27.0/')[1]!.split('?')[0]}`;
+
+  it('manda a chave, cria com o nosso endereço, liga ao aplicativo e publica', async () => {
+    const { api, pedidos } = meta((url, init) =>
+      url.includes('/flows?')
+        ? [200, { data: [{ id: 'velha', name: 'pente_fino_agendar_v1_106', status: 'DRAFT' }] }]
+        : init.method === 'POST' && url.endsWith('/flows')
+          ? [200, { id: 'flow9' }]
+          : [200, { success: true }],
+    );
+    expect(await api.prepararTela(cred, d)).toBe('flow9');
+    expect(pedidos.map(caminho)).toEqual([
+      'POST 106/whatsapp_business_encryption',
+      'GET 102/flows',
+      'DELETE velha',
+      'POST 102/flows',
+      'POST flow9',
+      'POST flow9/publish',
+    ]);
+    expect((pedidos[0]!.corpo as URLSearchParams).get('business_public_key')).toBe('PUBLICA');
+    expect(pedidos[3]!.corpo).toMatchObject({
+      name: 'pente_fino_agendar_v1_106',
+      categories: ['APPOINTMENT_BOOKING'],
+      endpoint_uri: d.endereco,
+    });
+    expect(JSON.parse(pedidos[3]!.corpo.flow_json).screens).toHaveLength(6);
+    expect(pedidos[4]!.corpo).toEqual({ application_id: 'app' });
+  });
+
+  it('já publicada: usa a mesma', async () => {
+    const { api, pedidos } = meta(() => [
+      200,
+      { data: [{ id: 'pronta', name: 'pente_fino_agendar_v1_106', status: 'PUBLISHED' }] },
+    ]);
+    expect(await api.prepararTela(cred, d)).toBe('pronta');
+    expect(pedidos).toHaveLength(2);
+  });
+
+  it('o botão leva a tela e o código', async () => {
+    const { api, pedidos } = meta(ok);
+    await api.enviarTela(cred, '55', { flowId: 'flow9', codigo: 'cod', texto: 'Oi' });
+    expect(pedidos[0]!.corpo.interactive).toMatchObject({
+      type: 'flow',
+      body: { text: 'Oi' },
+      action: {
+        name: 'flow',
+        parameters: { flow_id: 'flow9', flow_token: 'cod', flow_action: 'data_exchange' },
+      },
+    });
+  });
+});
