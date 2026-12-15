@@ -3,6 +3,7 @@
 // rotas.test.ts confere esta lista contra as pastas: tela nova esquecida aqui quebra o teste.
 export const ROTAS_DO_APP = [
   'agenda',
+  'agendamento',
   'ajuda',
   'app',
   'avisos',
