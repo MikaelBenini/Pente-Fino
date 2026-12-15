@@ -15,7 +15,7 @@ test('dono monta as perguntas, muda a ordem e salva', async ({ page }, info) => 
     headers: { origin: new URL(page.url()).origin },
     data: {},
   });
-  await page.goto('/configuracoes?aba=regras');
+  await page.goto('/agendamento?aba=regras');
   const secao = page.getByRole('region', { name: 'Perguntas antes de marcar' });
   await secao.getByLabel('Só no link de agendamento').check();
   await secao.getByRole('button', { name: 'Salvar perguntas' }).click();

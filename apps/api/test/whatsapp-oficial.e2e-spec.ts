@@ -226,11 +226,26 @@ describe('tela de agendamento (ADR 0039)', () => {
   it('só o dono liga; a chave fica cifrada e fora da tela', async () => {
     await ligar(true, gestor).expect(403);
     const r = (await ligar(true).expect(200)).body as ConexaoBot;
-    expect(r.oficial?.tela).toEqual({ ligada: true, problema: null });
+    expect(r.oficial?.tela).toEqual({ ligada: true, problema: null, disponivel: true });
     expect(JSON.stringify(r)).not.toContain('PRIVATE');
     const l = await linha();
     expect(l?.telaFlowId).toBe(`tela-${TELEFONE_ID}`);
     expect(l?.telaChaveCifrada).not.toContain('PRIVATE');
+  });
+
+  it('empresa sem verificação: mostra o limite e não oferece a tela', async () => {
+    const antes = meta.saudeFalsa;
+    meta.saudeFalsa = { empresaVerificada: false, limite: 250, qualidade: 'media' };
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.whatsappOficial.update({ where: { unidadeId: a.unidadeA }, data: { saudeEm: null } }),
+    );
+    const r = (await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
+    expect(r.oficial?.saude).toEqual(meta.saudeFalsa);
+    expect(r.oficial?.tela.disponivel).toBe(false);
+    meta.saudeFalsa = antes;
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.whatsappOficial.update({ where: { unidadeId: a.unidadeA }, data: { saudeEm: null } }),
+    );
   });
 
   it('confere a assinatura e a cifra, e responde à conferência da Meta', async () => {

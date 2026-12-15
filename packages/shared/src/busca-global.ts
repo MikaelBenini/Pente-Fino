@@ -129,17 +129,17 @@ export const OPCOES_DE_BUSCA: readonly OpcaoDeBusca[] = [
   {
     id: 'link-agendamento',
     titulo: 'Link de agendamento',
-    onde: 'Configurações › Link de agendamento',
-    rota: '/configuracoes?aba=link',
-    tela: 'configuracoes',
+    onde: 'Agendamento online › Link de agendamento',
+    rota: '/agendamento?aba=link',
+    tela: 'agendamento',
     palavras: ['link', 'agendar online', 'aparecer no google', 'endereco do link', 'agendamento'],
   },
   {
     id: 'regras-agendamento',
     titulo: 'Regras: antecedência, prazo para cancelar e lembretes',
-    onde: 'Configurações › Regras de horários',
-    rota: '/configuracoes?aba=regras',
-    tela: 'configuracoes',
+    onde: 'Agendamento online › Regras de horários',
+    rota: '/agendamento?aba=regras',
+    tela: 'agendamento',
     palavras: [
       'antecedencia',
       'janela',

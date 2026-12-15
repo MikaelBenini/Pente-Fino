@@ -40,7 +40,7 @@
 | [Auditoria](#auditoria) | `auditoria` | 11 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
 | [AssistenteAlteracao](#assistentealteracao) | `assistente_alteracao` | 13 | sim | Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer. |
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
-| [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 16 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
+| [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 18 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
 | [TelaAgendamento](#telaagendamento) | `tela_agendamento` | 10 | sim | Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot marca o horário ou quando vence. |
 | [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
@@ -1332,6 +1332,8 @@ Tabela `whatsapp_oficial`. WhatsApp pela API oficial da Meta (ADR 0038): o acess
 | telaFlowId | String | não | coluna `tela_flow_id` |
 | telaChaveCifrada | String | não | coluna `tela_chave_cifrada` |
 | telaProblema | String | não | coluna `tela_problema` |
+| saude | Json | sim | O que a Meta diz do número (SaudeDoNumero de @pente-fino/shared): limite diário, qualidade e empresa verificada. Relido de tempos em tempos quando a tela do Bot abre.; padrão "{}" |
+| saudeEm | DateTime | não | coluna `saude_em` |
 | criadoEm | DateTime | sim | A janela de 24 horas e a estimativa do gasto contam só daqui.; padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
@@ -2609,7 +2611,7 @@ Restrições: único (agendaGoogleId, eventoId) · índice (contaId).
 | TipoToken | renovacao, redefinir_senha, convite, confirmar_email, @@map("tipo_token") |
 | TipoModeloMensagem | lembrete, confirmacao, retorno, aniversario, boas_vindas, fora_horario, nao_entendi, nao_entendi_de_novo, transferencia, encerramento, saida_avisos, volta_avisos, convite_avisos, pesquisa_atendimento, pesquisa_barbearia, pesquisa_comentario, pesquisa_obrigado, lembrete_primeiro, lembrete_segundo, atendente_sem_resposta, convite_google, convite_retorno, parabens, aviso_clube, cobranca_clube, digite_zero, anotado, por_nada, audio, bot_pausado, oferta_assistente, aviso_ia, @@map("tipo_modelo_mensagem") |
 | DirecaoMensagem | entrada, saida, @@map("direcao_mensagem") |
-| StatusMensagem | recebida, pendente, enviada, falhou, descartada, @@map("status_mensagem") |
+| StatusMensagem | recebida, pendente, aguardando, enviada, falhou, descartada, @@map("status_mensagem") |
 | StatusAvaliacao | agendada, enviada, respondida, cancelada, @@map("status_avaliacao") |
 | StatusFatura | aberta, paga, recusada, cancelada, @@map("status_fatura") |
 | FormaPagamentoFatura | pix, cartao, boleto, dinheiro, transferencia, @@map("forma_pagamento_fatura") |

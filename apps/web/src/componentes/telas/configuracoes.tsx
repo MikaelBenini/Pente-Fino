@@ -38,8 +38,6 @@ import { useEffect, useState } from 'react';
 import { AcessoSuporte } from './acesso-suporte';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useRouter, useSearchParams } from 'next/navigation';
-import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { ProntaParaAtender } from '../pronta-para-atender';
 import { z } from 'zod';
 import { api, ErroApi } from '@/lib/api';
@@ -54,9 +52,7 @@ import { CabecalhoPagina, Estado, Ficha } from '../pagina';
 import { Assinatura } from './assinatura';
 import { BaixarDados } from './baixar-dados';
 import { IndiqueConta } from './indique-conta';
-import { PerguntasAntesDeMarcar } from './perguntas-agendamento';
-import { RegrasDeAgendamento } from './regras-agendamento';
-import { ImportarPlanilha, LinkAgendamento } from './link-e-importacao';
+import { ImportarPlanilha } from './link-e-importacao';
 import { HorarioFuncionamentoDialogo } from '../horario-funcionamento';
 import { CopiarConfiguracoes } from '../copiar-configuracoes';
 
@@ -64,17 +60,17 @@ export function TelaConfiguracoes() {
   const { papeis } = useApp();
   const v = useVocabulario();
   const router = useRouter();
-  // Avisos do painel e a busca abrem direto na seção (?aba=assinatura, ?aba=link, ?aba=unidades...).
-  // "agendamento" é o endereço antigo das regras. Link, página e regras voltaram a ser três seções,
-  // agora no mesmo setor do menu (pedido do dono em 14/12/2026).
+  // Avisos do painel e a busca abrem direto na seção (?aba=assinatura, ?aba=unidades...).
   const abaDoLink = useSearchParams().get('aba');
   const ehDono = papeis.includes('dono');
   // O Instagram ganhou aba própria no menu (ADR 0026): links antigos vão para lá.
   useEffect(() => {
     if (abaDoLink === 'instagram') router.replace('/instagram?aba=conta');
+    const doAgendamento = abaDoLink && ABAS_DO_AGENDAMENTO[abaDoLink];
+    if (doAgendamento) router.replace(`/agendamento?aba=${doAgendamento}`);
   }, [abaDoLink, router]);
   const [aba, setAba] = useState(() => {
-    const pedida = abaDoLink === 'agendamento' ? 'regras' : abaDoLink;
+    const pedida = abaDoLink;
     if (pedida && ABAS_DO_DONO.includes(pedida)) return ehDono ? pedida : 'barbearia';
     return pedida && ABAS_DE_TODOS.includes(pedida) ? pedida : 'barbearia';
   });
@@ -100,29 +96,6 @@ export function TelaConfiguracoes() {
           rotulo: 'Folgas e feriados',
           descricao: 'Dias em que a agenda fecha, para ninguém marcar.',
           conteudo: <Calendario />,
-        },
-      ],
-    },
-    {
-      titulo: 'Agendamento online',
-      secoes: [
-        {
-          id: 'link',
-          rotulo: 'Link de agendamento',
-          descricao: 'O endereço de cada unidade para o cliente marcar sozinho.',
-          conteudo: <LinkAgendamento />,
-        },
-        {
-          id: 'pagina-publica',
-          rotulo: 'Página pública',
-          descricao: 'Como a página de agendamento aparece para o cliente.',
-          conteudo: <PaginaPublica />,
-        },
-        {
-          id: 'regras',
-          rotulo: 'Regras de horários',
-          descricao: 'Antecedência, prazo para cancelar, lembretes e perguntas antes de marcar.',
-          conteudo: <RegrasEPerguntas />,
         },
       ],
     },
@@ -174,48 +147,15 @@ export function TelaConfiguracoes() {
   );
 }
 
-// O editor da página é grande: só baixa para quem usa.
-const AparenciaDoAgendamento = dynamic(() =>
-  import('./minha-pagina').then((m) => m.AparenciaDoAgendamento),
-);
-
-const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario', 'link', 'pagina-publica', 'regras'];
+const ABAS_DE_TODOS = ['barbearia', 'unidades', 'calendario'];
+/** Endereços antigos: link, página e regras foram para Agendamento online (15/12/2026). */
+const ABAS_DO_AGENDAMENTO: Record<string, string> = {
+  link: 'link',
+  'pagina-publica': 'pagina-publica',
+  regras: 'regras',
+  agendamento: 'regras',
+};
 const ABAS_DO_DONO = ['importar', 'exportar', 'assinatura', 'indique', 'suporte'];
-
-/** Como a página de agendamento aparece: o editor fica na Minha página ou, sem o site, aqui. */
-function PaginaPublica() {
-  const { menu } = useApp();
-  if (!menu.some((i) => i.id === 'pagina')) return <AparenciaDoAgendamento />;
-  return (
-    <div className="flex max-w-3xl flex-col gap-2 rounded-lg border border-borda bg-superficie p-4">
-      <p className="text-tinta-suave">
-        Você muda a aparência na Minha página, junto com o seu site: cor, logotipo, capa, mensagem
-        de boas-vindas e a prévia que aparece quando o link é enviado no WhatsApp e nas redes.
-      </p>
-      <Link
-        href="/pagina?secao=agendamento"
-        className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-modulo-texto underline-offset-4 hover:underline"
-      >
-        Personalizar a página de agendamento
-      </Link>
-    </div>
-  );
-}
-
-/** As regras da unidade e as perguntas: valem para o link e para o bot. */
-function RegrasEPerguntas() {
-  return (
-    <div className="flex flex-col gap-10">
-      <RegrasDeAgendamento />
-      <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-3">
-        <h3 id="titulo-perguntas" className="text-xl font-semibold">
-          Perguntas antes de marcar
-        </h3>
-        <PerguntasAntesDeMarcar />
-      </section>
-    </div>
-  );
-}
 
 // ─── Barbearia ────────────────────────────────────────────────────────────
 

@@ -23,6 +23,7 @@ export type IdMenu =
   | 'pacotes'
   | 'fichas'
   | 'pagina'
+  | 'agendamento'
   | 'servicos'
   | 'produtos'
   | 'clientes'
@@ -95,6 +96,14 @@ export const ITENS_MENU: readonly ItemMenu[] = [
   { id: 'fichas', rotulo: 'Fichas', rota: '/fichas', papeis: GESTAO },
   { id: 'pagina', rotulo: 'Minha página', rota: '/pagina', papeis: GESTAO },
   { id: 'bot', rotulo: 'Bot', rota: '/bot', papeis: GESTAO },
+  // Link, tela no WhatsApp, página e regras: tudo de marcar sozinho num lugar (pedido do dono em
+  // 15/12/2026; antes ficava em Configurações e a tela no WhatsApp, em Bot → Conexão).
+  {
+    id: 'agendamento',
+    rotulo: 'Agendamento online',
+    rota: '/agendamento',
+    papeis: GESTAO,
+  },
   {
     id: 'conversas',
     rotulo: 'Conversas do bot',
@@ -214,7 +223,7 @@ const BOLINHAS_GESTAO: readonly { id: IdBolinha; rotulo: string; itens: readonly
   {
     id: 'atendimento',
     rotulo: 'Atendimento',
-    itens: ['clientes', 'conversas', 'instagram', 'bot', 'pagina'],
+    itens: ['clientes', 'conversas', 'instagram', 'bot', 'agendamento', 'pagina'],
   },
   { id: 'financeiro', rotulo: 'Financeiro', itens: ['financeiro', 'mentoria'] },
   { id: 'relatorios', rotulo: 'Relatórios', itens: ['resultados'] },

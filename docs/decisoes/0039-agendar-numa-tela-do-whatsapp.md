@@ -31,3 +31,8 @@ tirar o que já funciona. O Pix com botão foi avaliado e ficou de fora.
 - A API precisa responder rápido: se demorar, a Meta mostra erro na tela do cliente.
 - Nada foi testado contra a Meta de verdade até 14/12/2026. Falta confirmar, no piloto, se a tela
   abre num número que continua no celular (coexistência).
+- **Onde fica e para quem (15/12/2026, pedido do dono):** a opção saiu de Bot → Conexão e foi para
+  Atendimento → Agendamento online, junto com o link, a página pública e as regras. A Meta só
+  publica a tela para empresa verificada ou número que passou do primeiro limite diário; o sistema
+  lê isso da Meta (`SaudeDoNumero`) e, antes, mostra só uma linha com o caminho da verificação
+  (`telaDisponivel`). Sem conseguir ler, oferece, e a Meta responde ao ligar.

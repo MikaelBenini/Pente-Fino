@@ -731,6 +731,11 @@ function Conversa({
         </div>
       )}
       {motivoJanela && <Aviso tom="aviso">{motivoJanela}</Aviso>}
+      {!instagram && !motivoJanela && c.aguardaResposta && (
+        <p role="status" className="text-sm text-tinta-suave">
+          {c.aguardaResposta}
+        </p>
+      )}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       <form
         method="post"

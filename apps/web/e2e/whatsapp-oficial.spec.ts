@@ -53,18 +53,39 @@ test('dono liga a unidade pela Meta, vê o gasto e os textos, e volta ao QR Code
   await expect(ligada.getByText('Aprovado').first()).toBeVisible();
   expect(await semSobra(page)).toBeLessThanOrEqual(0);
 
-  // Agendar numa tela do WhatsApp (ADR 0039): desligada até o dono ligar.
-  const tela = ligada.getByRole('checkbox', { name: /Marcar horário numa tela do WhatsApp/ });
+  // Agendar numa tela do WhatsApp (ADR 0039): fica em Agendamento online, junto com o link.
+  await expect(ligada.getByText(/Marcar horário numa tela do WhatsApp: desligada/)).toBeVisible();
+  await expect(ligada.getByText(/Avisos para até 1\.000 pessoas por dia/)).toBeVisible();
+  await ligada.getByRole('link', { name: 'Agendamento online' }).click();
+  await expect(page.getByRole('heading', { name: 'Agendamento online' })).toBeVisible();
+  const daUnidade = page.getByRole('listitem').filter({ hasText: 'Centro' }).first();
+  const tela = daUnidade.getByRole('checkbox', { name: /Marcar horário numa tela do WhatsApp/ });
   await expect(tela).not.toBeChecked();
   await tela.click();
   await expect(tela).toBeEnabled();
   await expect(tela).toBeChecked();
   await page.reload();
   await expect(tela).toBeChecked();
+  expect(await semSobra(page)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: test.info().outputPath('tela.png'), fullPage: true });
   await tela.click();
   await expect(tela).not.toBeChecked();
 
+  // Empresa sem a verificação da Meta: nada de chave, só o caminho para verificar.
+  await page.route('**/bot/conexao/*', async (r) => {
+    const resposta = await r.fetch();
+    const c = (await resposta.json()) as { oficial?: { tela: { disponivel: boolean } } };
+    if (c.oficial) c.oficial.tela.disponivel = false;
+    await r.fulfill({ response: resposta, json: c });
+  });
+  await page.reload();
+  await expect(
+    daUnidade.getByText(/a Meta libera depois de verificar a sua empresa/),
+  ).toBeVisible();
+  await expect(tela).toHaveCount(0);
+  await page.unroute('**/bot/conexao/*');
+
+  await page.goto('/bot?aba=conexao');
   await ligada.getByRole('button', { name: 'Desconectar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desconectar' }).click();
   await expect(centro.getByRole('button', { name: 'Conectar pelo QR Code' })).toBeVisible();

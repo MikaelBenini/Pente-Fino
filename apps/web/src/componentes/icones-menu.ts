@@ -1,6 +1,7 @@
 import type { IdBolinha, IdMenu } from '@pente-fino/shared';
 import {
   AtSign,
+  CalendarClock,
   Layers,
   ListPlus,
   Lightbulb,
@@ -51,6 +52,7 @@ export const ICONES_MENU: Record<IdMenu, LucideIcon> = {
   checkin: DoorOpen,
   turmas: UsersRound,
   pagina: Globe,
+  agendamento: CalendarClock,
   servicos: Scissors,
   produtos: Package,
   clientes: Contact,

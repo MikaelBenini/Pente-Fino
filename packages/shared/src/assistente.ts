@@ -77,7 +77,9 @@ const FOLGA_DEPOIS_MIN = 30;
 
 export type ComandoEquipe =
   | { tipo: 'ativar'; codigo: string }
-  | { tipo: 'agenda' | 'amanha' | 'comissao' | 'resumo' | 'parar' | 'ligar' | 'ajuda' };
+  | {
+      tipo: 'agenda' | 'amanha' | 'comissao' | 'resumo' | 'parar' | 'ligar' | 'ajuda' | 'receber';
+    };
 
 const sem = (t: string) =>
   t
@@ -99,6 +101,8 @@ export function lerComandoEquipe(entrada: string): ComandoEquipe | null {
   if (/^(parar|pare|sair|desligar)$/.test(t)) return { tipo: 'parar' };
   if (/^(ligar|voltar|religar)$/.test(t)) return { tipo: 'ligar' };
   if (/^(ajuda|menu|oi|ola|comandos)$/.test(t)) return { tipo: 'ajuda' };
+  // Botão do aviso aprovado pela Meta (API oficial): os avisos que esperavam saem, sem resposta a mais.
+  if (/^(receber|receber avisos)$/.test(t)) return { tipo: 'receber' };
   return null;
 }
 

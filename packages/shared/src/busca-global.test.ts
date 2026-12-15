@@ -52,6 +52,7 @@ describe('opções dentro das telas (20/11/2026)', () => {
   const menuDono = [
     { id: 'configuracoes', rotulo: 'Configurações', rota: '/configuracoes', grupo: 'Conta' },
     { id: 'pagina', rotulo: 'Minha página', rota: '/pagina', grupo: 'Cadastros' },
+    { id: 'agendamento', rotulo: 'Agendamento online', rota: '/agendamento', grupo: 'Cadastros' },
   ] as unknown as Parameters<typeof buscarOpcoes>[0];
   it('acha o Instagram e a cidade da unidade', () => {
     expect(buscarOpcoes(menuDono, 'instagram')[0]?.rota).toBe('/pagina');

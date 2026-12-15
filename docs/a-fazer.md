@@ -103,9 +103,9 @@ Detalhe, esforço, riscos e perguntas de cada fase em
 
 - [x] Código: conectar no Perfil, horários no Google e compromissos que fecham a agenda
 - [x] **Dono:** aplicativo publicado no Google Cloud e verificação pedida (14/12/2026)
-- [ ] Google aprovou a verificação (até lá, quem conecta vê uma tela de aviso e há limite de 100 pessoas)
+- [x] Google aprovou a verificação (15/12/2026): sem tela de aviso nem limite de pessoas
 - [x] **Dono:** chaves no servidor e a conta conectada (14/12/2026); marcar e ocupar conferidos com uma conta de verdade
-- [ ] Escrever o artigo da Ajuda e anunciar em `/recursos`
+- [x] Escrever o artigo da Ajuda e anunciar em `/recursos`
 
 ## Instagram adicional (pedido do dono em 11/12/2026)
 

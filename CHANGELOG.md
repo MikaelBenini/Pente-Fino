@@ -13,6 +13,12 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 - **Como funciona, com prazos:** abaixo do botão "Conectar com a Meta" (e também depois de conectado), um resumo do que fica pronto na hora, do que leva até um dia (a aprovação dos textos dos avisos), do que leva alguns dias (a verificação da empresa) e do que a Meta cobra. Enquanto a Meta analisa os textos, a tela diz quais avisos ficam parados; se algum for recusado, avisa.
 - **Ajuda:** artigo novo "WhatsApp pela API oficial da Meta: como funciona, prazos e custos".
 - **Site e planos:** as dúvidas da página do bot, dos planos e do início explicam a escolha entre QR Code e API oficial, quanto tempo leva e quem cobra o quê.
+- **Agendamento online, num lugar só:** link de agendamento, página pública, regras de horários e a opção "Marcar horário numa tela do WhatsApp" agora ficam juntos em Atendimento → Agendamento online. Saíram de Configurações e de Bot → Conexão; os endereços antigos levam para lá.
+- **A tela do WhatsApp só aparece para quem pode usar:** a Meta só libera a tela de agendamento depois de verificar a empresa. Antes disso, no lugar da opção, fica uma linha com o caminho para pedir a verificação.
+- **Limite diário da Meta na tela:** em Bot → Conexão, na API oficial, aparece para quantas pessoas por dia o número pode mandar avisos e, se a qualidade do número cair, um alerta.
+- **Responder depois das 24 horas na API oficial:** a equipe escreve em Conversas como sempre; o cliente recebe o aviso aprovado "Resposta da equipe" e a mensagem sai assim que ele tocar em "Ver resposta" ou escrever. Um aviso por dia, no máximo. O mesmo vale para os avisos do assistente da equipe ("Receber avisos"). Dois textos novos vão para a aprovação da Meta sozinhos.
+- **QR Code ou API oficial:** artigo novo na Ajuda com todas as diferenças, aberto por um botão pequeno em Bot → Conexão.
+- **Agenda do Google liberada:** o Google aprovou; quem atende conecta no Perfil sem tela de aviso nem limite de pessoas. Anunciada em Recursos.
 
 ### Corrigido (15/12/2026)
 

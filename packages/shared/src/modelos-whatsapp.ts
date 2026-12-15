@@ -117,6 +117,24 @@ export const MODELOS_WHATSAPP = {
     exemplos: ['Ana', 'Studio Central'],
     botoes: [AGENDAR, { rotulo: 'Parar avisos', valor: 'SAIR' }],
   },
+  // Depois das 24 horas, a mensagem da equipe espera a resposta do cliente: este aviso o chama.
+  chamar_cliente: {
+    nome: 'Resposta da equipe',
+    categoria: 'UTILITY',
+    texto:
+      'Oi, {{1}}! A equipe da {{2}} respondeu a sua mensagem. Toque no botão para ver a resposta.',
+    exemplos: ['Ana', 'Studio Central'],
+    botoes: [{ rotulo: 'Ver resposta', valor: 'VER RESPOSTA' }],
+  },
+  // O mesmo para quem ligou o assistente da equipe: os avisos dele esperam o toque no botão.
+  aviso_equipe: {
+    nome: 'Avisos para a equipe',
+    categoria: 'UTILITY',
+    texto:
+      'Oi, {{1}}! Você tem avisos novos da {{2}} no assistente da equipe. Toque no botão para receber.',
+    exemplos: ['Rafael', 'Studio Central'],
+    botoes: [{ rotulo: 'Receber avisos', valor: 'RECEBER AVISOS' }],
+  },
 } as const satisfies Record<string, ModeloWhatsapp>;
 
 export type TipoModelo = keyof typeof MODELOS_WHATSAPP;

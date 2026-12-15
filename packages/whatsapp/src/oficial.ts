@@ -10,6 +10,10 @@ import {
   BOTAO_TELA_AGENDAMENTO,
   telasDoAgendamento,
   VERSAO_TELA_AGENDAMENTO,
+  limiteDoNivel,
+  qualidadeDaMeta,
+  verificadaNaMeta,
+  type SaudeDoNumero,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import { ErroProvedorWhatsApp } from './provedor.js';
@@ -148,6 +152,8 @@ export interface WhatsappOficial {
   /** Manda para aprovação os modelos que faltam e devolve a situação de todos. */
   prepararModelos(wabaId: string, token: string): Promise<ModelosNaMeta>;
   modelos(wabaId: string, token: string): Promise<ModelosNaMeta>;
+  /** Limite diário e qualidade do número, e se a empresa foi verificada. Só leitura. */
+  saude(c: CredencialOficial): Promise<SaudeDoNumero>;
   /** Manda a chave pública e publica a tela de agendamento (ADR 0039); devolve o id dela. */
   prepararTela(
     c: CredencialOficial,
@@ -375,6 +381,23 @@ export class WhatsappOficialMeta implements WhatsappOficial {
     return saida;
   }
 
+  async saude(c: CredencialOficial): Promise<SaudeDoNumero> {
+    // Cada leitura vale sozinha: sem uma, a outra ainda serve.
+    const [numero, conta] = await Promise.all([
+      this.pedir(`${so(c.telefoneId)}?fields=quality_rating,messaging_limit_tier`, c.token).catch(
+        () => null,
+      ),
+      this.pedir(`${so(c.wabaId)}?fields=business_verification_status`, c.token).catch(() => null),
+    ]);
+    const n = (numero ?? {}) as Record<string, unknown>;
+    const w = (conta ?? {}) as Record<string, unknown>;
+    return {
+      empresaVerificada: verificadaNaMeta(w.business_verification_status),
+      limite: limiteDoNivel(n.messaging_limit_tier),
+      qualidade: qualidadeDaMeta(n.quality_rating),
+    };
+  }
+
   async prepararModelos(wabaId: string, token: string): Promise<ModelosNaMeta> {
     const saida = await this.modelos(wabaId, token);
     for (const tipo of TIPOS_MODELO) {
@@ -583,5 +606,10 @@ export class WhatsappOficialFalso implements WhatsappOficial {
   }
   prepararModelos() {
     return this.modelos();
+  }
+  /** O teste muda para simular empresa sem verificação. */
+  saudeFalsa: SaudeDoNumero = { empresaVerificada: true, limite: 1000, qualidade: 'alta' };
+  async saude(): Promise<SaudeDoNumero> {
+    return this.saudeFalsa;
   }
 }

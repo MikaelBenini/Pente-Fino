@@ -44,3 +44,12 @@ conectar. Quem não pode perder o número precisava de outra opção. Custos e c
   senha de confirmação em duas etapas do número. O sistema registra sozinho ao conectar, com um PIN
   tirado da chave da plataforma e do id do número (sempre o mesmo, nunca guardado). Se o número já
   tem outra senha, o dono desliga a senha no Gerenciador do WhatsApp e conecta de novo (15/12/2026).
+- **Depois das 24 horas (15/12/2026, pedido do dono):** a resposta da equipe pelo painel e os
+  avisos do assistente da equipe não são mais descartados. A mensagem fica `aguardando`, sai um
+  modelo aprovado (`chamar_cliente`, "Resposta da equipe"; `aviso_equipe`, "Avisos para a equipe"),
+  no máximo um por telefone a cada 24 horas, e a próxima mensagem da pessoa (o toque no botão ou
+  qualquer texto) solta tudo na ordem. Sem o modelo aprovado, a mensagem falha com o motivo e o
+  painel continua pedindo o celular. O Pix do clube continua só dentro das 24 horas.
+- **Limite diário e qualidade:** lidos da Meta (`messaging_limit_tier`, `quality_rating` e
+  `business_verification_status`) a cada 6 horas, quando a tela do Bot abre, e mostrados em
+  Bot → Conexão.

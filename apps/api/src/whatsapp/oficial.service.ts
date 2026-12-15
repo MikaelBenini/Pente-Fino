@@ -13,6 +13,9 @@ import {
 } from '@pente-fino/db';
 import {
   lerModelosNaMeta,
+  lerSaudeDoNumero,
+  telaDisponivel,
+  type SaudeDoNumero,
   modeloWhatsapp,
   textoDoModelo,
   TIPOS_MODELO,
@@ -39,6 +42,8 @@ import { PROVEDOR_WHATSAPP, WHATSAPP_OFICIAL } from './provedor.js';
 
 /** Modelo em análise ou recusado: a tela pergunta de novo à Meta, no máximo neste intervalo. */
 const RELER_MODELOS_MS = 60_000;
+/** A Meta muda limite e qualidade em dias; ler de 6 em 6 horas basta. */
+const RELER_SAUDE_MS = 6 * 3_600_000;
 
 /** API oficial do WhatsApp (ADR 0038): a conta é do cliente, e a Meta cobra dele. */
 @Injectable()
@@ -95,6 +100,11 @@ export class OficialService {
       await this.atualizarModelos({ ...linha, contaId });
       linha = (await buscar()) ?? linha;
     }
+    if (Date.now() - (linha.saudeEm?.getTime() ?? 0) > RELER_SAUDE_MS) {
+      await this.atualizarSaude({ ...linha, contaId });
+      linha = (await buscar()) ?? linha;
+    }
+    const saude = lerSaudeDoNumero(linha.saude);
     const modelos = lerModelosNaMeta(linha.modelos);
     return {
       modelos: TIPOS_MODELO.map((tipo) => {
@@ -110,8 +120,39 @@ export class OficialService {
       problema: linha.problema,
       gasto: await this.banco.daConta((tx) => gastoNaMeta(tx, unidadeId)),
       ultimoWebhookEm: linha.ultimoWebhookEm?.toISOString() ?? null,
-      tela: { ligada: linha.telaLigada, problema: linha.telaProblema },
+      saude,
+      tela: {
+        ligada: linha.telaLigada,
+        problema: linha.telaProblema,
+        disponivel: telaDisponivel(saude),
+      },
     };
+  }
+
+  /** Limite diário, qualidade e verificação. Melhor esforço: falhou, fica o que já estava. */
+  private async atualizarSaude(d: {
+    contaId: string;
+    unidadeId: string;
+    telefoneId: string;
+    wabaId: string;
+    tokenCifrado: string;
+  }): Promise<void> {
+    let saude: SaudeDoNumero | null = null;
+    try {
+      const token = decifrar(d.tokenCifrado, this.chave(d.contaId));
+      saude = await this.meta.saude({ telefoneId: d.telefoneId, wabaId: d.wabaId, token });
+    } catch (e) {
+      this.logger.warn(`Saúde do número da unidade ${d.unidadeId}: ${(e as Error).message}`);
+    }
+    await this.banco.naConta(d.contaId, (tx) =>
+      tx.whatsappOficial.updateMany({
+        where: { unidadeId: d.unidadeId },
+        data: {
+          saudeEm: new Date(),
+          ...(saude ? { saude: saude as unknown as Prisma.InputJsonObject } : {}),
+        },
+      }),
+    );
   }
 
   /** Envia os modelos que faltam e guarda a situação de todos. Melhor esforço: a tela tenta de novo. */

@@ -2,13 +2,14 @@
 
 # Telas
 
-95 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
+96 páginas do Next (`apps/web/src/app`). As telas do painel ficam em `apps/web/src/componentes/telas`; o menu por papel está em [menu-por-papel.md](menu-por-papel.md).
 
 ## Painel (logado)
 
 | Rota | Componente | Arquivo |
 | --- | --- | --- |
 | `/agenda` | TelaAgenda (`componentes/telas/agenda.tsx`) | `apps/web/src/app/(app)/agenda/page.tsx` |
+| `/agendamento` | TelaAgendamentoOnline (`componentes/telas/agendamento-online.tsx`) | `apps/web/src/app/(app)/agendamento/page.tsx` |
 | `/ajuda` | TelaAjuda (`componentes/telas/ajuda.tsx`) | `apps/web/src/app/(app)/ajuda/page.tsx` |
 | `/app` | useApp (`componentes/contexto-app.tsx`) | `apps/web/src/app/(app)/app/page.tsx` |
 | `/avisos` | TelaAvisos (`componentes/telas/avisos.tsx`) | `apps/web/src/app/(app)/avisos/page.tsx` |

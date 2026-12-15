@@ -1,6 +1,6 @@
 'use client';
 
-// Configurações → Regras de horários → Perguntas antes de marcar (ADR 0031, pedido do dono em
+// Agendamento online → Regras de horários → Perguntas antes de marcar (ADR 0031, pedido do dono em
 // 14/12/2026): o dono monta quantas perguntas quiser e escolhe se o cliente responde na conversa do
 // WhatsApp ou só no link de agendamento.
 import {

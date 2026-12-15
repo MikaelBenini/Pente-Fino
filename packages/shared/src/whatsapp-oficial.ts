@@ -164,3 +164,62 @@ export function paraToque(texto: string): MensagemDeToque[] | null {
     });
   return listas;
 }
+
+/** O que a Meta diz do número: limite diário, qualidade e se a empresa foi verificada. */
+export interface SaudeDoNumero {
+  /** Nulo: a Meta não informou (ou não deu para ler). */
+  empresaVerificada: boolean | null;
+  /** Pessoas novas por dia que o número pode chamar primeiro; 'ilimitado' no último nível. */
+  limite: number | 'ilimitado' | null;
+  qualidade: 'alta' | 'media' | 'baixa' | null;
+}
+
+export const SAUDE_DESCONHECIDA: SaudeDoNumero = {
+  empresaVerificada: null,
+  limite: null,
+  qualidade: null,
+};
+
+/** TIER_250, TIER_1K, TIER_2K, TIER_10K, TIER_100K, TIER_UNLIMITED (messaging_limit_tier). */
+export function limiteDoNivel(nivel: unknown): SaudeDoNumero['limite'] {
+  if (typeof nivel !== 'string') return null;
+  if (nivel === 'TIER_UNLIMITED') return 'ilimitado';
+  const m = /^TIER_(\d+)(K)?$/.exec(nivel);
+  return m ? Number(m[1]) * (m[2] ? 1000 : 1) : null;
+}
+
+/** quality_rating: GREEN, YELLOW, RED (UNKNOWN em número novo). */
+export function qualidadeDaMeta(q: unknown): SaudeDoNumero['qualidade'] {
+  return q === 'GREEN' ? 'alta' : q === 'YELLOW' ? 'media' : q === 'RED' ? 'baixa' : null;
+}
+
+/** business_verification_status da conta do WhatsApp. */
+export function verificadaNaMeta(s: unknown): boolean | null {
+  if (typeof s !== 'string' || !s) return null;
+  return s.toLowerCase() === 'verified';
+}
+
+/** Lê o que foi guardado no banco; o que não reconhece vira desconhecido. */
+export function lerSaudeDoNumero(v: unknown): SaudeDoNumero {
+  if (!v || typeof v !== 'object') return SAUDE_DESCONHECIDA;
+  const o = v as Record<string, unknown>;
+  return {
+    empresaVerificada: typeof o.empresaVerificada === 'boolean' ? o.empresaVerificada : null,
+    limite:
+      o.limite === 'ilimitado' || (typeof o.limite === 'number' && o.limite > 0)
+        ? (o.limite as number | 'ilimitado')
+        : null,
+    qualidade: ['alta', 'media', 'baixa'].includes(o.qualidade as string)
+      ? (o.qualidade as SaudeDoNumero['qualidade'])
+      : null,
+  };
+}
+
+/**
+ * A Meta só publica a tela de agendamento (WhatsApp Flows) para empresa verificada ou número que já
+ * passou do primeiro nível de limite. Sem saber (leitura falhou), oferece: a Meta diz na hora.
+ */
+export function telaDisponivel(s: SaudeDoNumero): boolean {
+  if (s.empresaVerificada === null && s.limite === null) return true;
+  return s.empresaVerificada === true || s.limite === 'ilimitado' || (s.limite ?? 0) > 250;
+}

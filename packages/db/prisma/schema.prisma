@@ -291,6 +291,8 @@ enum DirecaoMensagem {
 enum StatusMensagem {
   recebida
   pendente
+  /// API oficial: depois das 24 horas, espera o cliente (ou a equipe) responder ao aviso aprovado.
+  aguardando
   enviada
   falhou
   descartada
@@ -1489,6 +1491,10 @@ model WhatsappOficial {
   telaFlowId       String? @map("tela_flow_id")
   telaChaveCifrada String? @map("tela_chave_cifrada")
   telaProblema     String? @map("tela_problema")
+  /// O que a Meta diz do número (SaudeDoNumero de @pente-fino/shared): limite diário, qualidade e
+  /// empresa verificada. Relido de tempos em tempos quando a tela do Bot abre.
+  saude            Json      @default("{}")
+  saudeEm          DateTime? @map("saude_em") @db.Timestamptz(3)
   /// A janela de 24 horas e a estimativa do gasto contam só daqui.
   criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)

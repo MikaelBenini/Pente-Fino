@@ -26,6 +26,7 @@ import {
   type TipoMensagemBot,
   type TurnoBot,
 } from './bot.js';
+import type { SaudeDoNumero } from './whatsapp-oficial.js';
 import type { HistoricoNaConversa } from './cliente-na-conversa.js';
 import type { Etiqueta, ModoEtiqueta } from './etiquetas.js';
 import type { PrivacidadeConversas } from './privacidade-conversas.js';
@@ -298,8 +299,13 @@ export interface ConexaoOficial {
   /** Estimativa deste mês; a conta de verdade está na Meta. */
   gasto: { respostas: number; avisos: number; marketing: number; centavos: number };
   ultimoWebhookEm: string | null;
-  /** Agendar numa tela dentro do WhatsApp (ADR 0039); `problema`: a Meta suspendeu a tela. */
-  tela: { ligada: boolean; problema: string | null };
+  /** Limite diário, qualidade e verificação da empresa, como a Meta informou. */
+  saude: SaudeDoNumero;
+  /**
+   * Agendar numa tela dentro do WhatsApp (ADR 0039); `problema`: a Meta suspendeu a tela;
+   * `disponivel`: a Meta deixa publicar (empresa verificada ou número fora do primeiro limite).
+   */
+  tela: { ligada: boolean; problema: string | null; disponivel: boolean };
 }
 
 /** Ligar ou desligar a tela de agendamento da unidade. */
@@ -352,7 +358,8 @@ export interface MensagemDoCliente {
   id: string;
   direcao: 'entrada' | 'saida';
   texto: string;
-  status: 'recebida' | 'pendente' | 'enviada' | 'falhou' | 'descartada';
+  /** `aguardando`: API oficial, depois das 24 horas; sai quando o cliente responder. */
+  status: 'recebida' | 'pendente' | 'aguardando' | 'enviada' | 'falhou' | 'descartada';
   /** Por que não saiu (falhou ou descartada), em palavras de quem usa (motivoDaFalha). */
   motivo?: string | null;
   /** Saída escrita pela equipe (painel ou celular); falso = o bot ou uma automática mandou. */
@@ -383,6 +390,8 @@ export interface ConversaResumo {
   instagram: { podeResponder: boolean; motivo: string | null; botModo: ModoBotInstagram } | null;
   /** API oficial (ADR 0038): por que a equipe não pode escrever agora (passou das 24 horas). */
   foraDaJanela?: string | null;
+  /** API oficial depois das 24 horas: dá para escrever, e a mensagem espera o cliente responder. */
+  aguardaResposta?: string | null;
   /**
    * O bot desta unidade só responde a quem tem esta etiqueta, e este contato não tem (ADR 0028).
    * Nulo = o bot responde. Sem `clienteId`, a mensagem dele não foi guardada.

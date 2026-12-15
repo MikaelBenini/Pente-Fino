@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { opcaoZero, textoDoMenu } from './bot.js';
 import { textoPerguntaAgenda } from './perguntas-agendamento.js';
-import { cabeTextoLivre, estimarCustoMeta, LIMITES_TOQUE, paraToque } from './whatsapp-oficial.js';
+import {
+  cabeTextoLivre,
+  estimarCustoMeta,
+  lerSaudeDoNumero,
+  limiteDoNivel,
+  LIMITES_TOQUE,
+  paraToque,
+  qualidadeDaMeta,
+  SAUDE_DESCONHECIDA,
+  telaDisponivel,
+  verificadaNaMeta,
+} from './whatsapp-oficial.js';
 
 const agora = new Date('2026-12-15T15:00:00Z');
 const antes = (h: number) => new Date(agora.getTime() - h * 3_600_000);
@@ -114,5 +125,49 @@ describe('lista numerada vira toque', () => {
     ]);
     expect(paraToque('Seu horário está marcado para 15/12 às 14:00.')).toBeNull();
     expect(paraToque('O corte leva 30 min.\nDigite 0 para ver o menu.')).toBeNull();
+  });
+});
+
+describe('saúde do número na Meta', () => {
+  it('lê o nível do limite diário', () => {
+    expect(limiteDoNivel('TIER_250')).toBe(250);
+    expect(limiteDoNivel('TIER_2K')).toBe(2000);
+    expect(limiteDoNivel('TIER_100K')).toBe(100_000);
+    expect(limiteDoNivel('TIER_UNLIMITED')).toBe('ilimitado');
+    expect(limiteDoNivel('OUTRO')).toBeNull();
+    expect(limiteDoNivel(undefined)).toBeNull();
+  });
+
+  it('lê qualidade e verificação', () => {
+    expect(qualidadeDaMeta('GREEN')).toBe('alta');
+    expect(qualidadeDaMeta('RED')).toBe('baixa');
+    expect(qualidadeDaMeta('UNKNOWN')).toBeNull();
+    expect(verificadaNaMeta('verified')).toBe(true);
+    expect(verificadaNaMeta('not_verified')).toBe(false);
+    expect(verificadaNaMeta(undefined)).toBeNull();
+  });
+
+  it('a tela só aparece para quem a Meta deixa publicar', () => {
+    const base = { qualidade: null } as const;
+    expect(telaDisponivel({ ...base, empresaVerificada: false, limite: 250 })).toBe(false);
+    expect(telaDisponivel({ ...base, empresaVerificada: true, limite: 250 })).toBe(true);
+    expect(telaDisponivel({ ...base, empresaVerificada: false, limite: 2000 })).toBe(true);
+    expect(telaDisponivel({ ...base, empresaVerificada: null, limite: 'ilimitado' })).toBe(true);
+    // Sem saber, oferece: a Meta responde na hora ao ligar.
+    expect(telaDisponivel(SAUDE_DESCONHECIDA)).toBe(true);
+  });
+
+  it('o guardado estranho vira desconhecido', () => {
+    expect(lerSaudeDoNumero(null)).toEqual(SAUDE_DESCONHECIDA);
+    expect(lerSaudeDoNumero({ empresaVerificada: 'sim', limite: -1, qualidade: 'x' })).toEqual(
+      SAUDE_DESCONHECIDA,
+    );
+    expect(lerSaudeDoNumero({ empresaVerificada: true, limite: 1000, qualidade: 'media' })).toEqual(
+      {
+        empresaVerificada: true,
+        limite: 1000,
+        qualidade: 'media',
+      },
+    );
   });
 });

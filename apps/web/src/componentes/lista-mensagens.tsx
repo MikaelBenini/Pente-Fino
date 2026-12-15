@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 // saiu ou por que não saiu. Cada estado com o seu nome, e o motivo quando não saiu.
 const SITUACAO_ENVIO: Partial<Record<MensagemDoCliente['status'], string>> = {
   pendente: 'na fila para enviar',
+  aguardando: 'sai quando o cliente responder',
   enviada: 'enviada',
   falhou: 'falha no envio',
   descartada: 'não enviada',

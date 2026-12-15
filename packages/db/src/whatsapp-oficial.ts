@@ -38,6 +38,14 @@ export interface EnvioOficial {
 export const TEXTO_FORA_DAS_24H =
   'Passaram 24 horas da última mensagem deste cliente. Responda pelo WhatsApp do celular.';
 
+/** Depois das 24 horas, com o aviso "Resposta da equipe" aprovado: a resposta espera o cliente. */
+export const TEXTO_ESPERA_RESPOSTA =
+  'Passaram 24 horas da última mensagem deste cliente. Ao enviar, ele recebe um aviso aprovado pela Meta e a sua resposta sai assim que ele tocar no botão ou escrever.';
+
+/** Depois das 24 horas, a equipe ainda pode responder? Só com o aviso que chama o cliente aprovado. */
+export const respostaEspera = (modelos: unknown) =>
+  lerModelosNaMeta(modelos).chamar_cliente?.situacao === 'aprovado';
+
 /** A última mensagem do cliente que abriu a janela: a de antes de conectar à API não conta. */
 export async function janelaOficialAberta(
   tx: Tx,
@@ -57,10 +65,61 @@ export async function janelaOficialAberta(
   return cabeTextoLivre(ultima?.criadoEm ?? null, agora);
 }
 
+/**
+ * Depois das 24 horas, a mensagem que não tem modelo espera um toque no aviso aprovado (pedido do
+ * dono em 15/12/2026): a resposta da equipe pelo painel e os avisos do assistente da equipe. O que
+ * é automático para o cliente não espera, falha como antes (não insiste com quem não escreveu).
+ */
+export async function quemChamar(
+  tx: Tx,
+  m: Pick<Mensagem, 'unidadeId' | 'telefone' | 'autorId' | 'automacao' | 'modelo'>,
+): Promise<{ tipo: 'chamar_cliente' | 'aviso_equipe'; nome: string | null } | null> {
+  if (m.automacao || m.modelo) return null;
+  const equipe = await tx.assistenteEquipe.findFirst({
+    where: {
+      unidadeId: m.unidadeId,
+      telefone: { in: variantesTelefone(m.telefone) },
+      confirmadoEm: { not: null },
+    },
+    select: { usuario: { select: { nome: true } } },
+  });
+  if (equipe) return { tipo: 'aviso_equipe', nome: equipe.usuario.nome };
+  if (!m.autorId) return null;
+  const cliente = await tx.cliente.findFirst({
+    where: { telefone: { in: variantesTelefone(m.telefone) } },
+    orderBy: { criadoEm: 'asc' },
+    select: { nome: true },
+  });
+  return { tipo: 'chamar_cliente', nome: cliente?.nome ?? null };
+}
+
+/** A resposta chegou: o que esperava sai agora, na ordem em que foi escrito. */
+export async function soltarAguardando(
+  tx: Tx,
+  unidadeId: string,
+  telefone: string,
+): Promise<string[]> {
+  const presas = await tx.mensagem.findMany({
+    where: { unidadeId, telefone: { in: variantesTelefone(telefone) }, status: 'aguardando' },
+    orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
+    select: { id: true },
+  });
+  if (!presas.length) return [];
+  await tx.mensagem.updateMany({
+    where: { id: { in: presas.map((p) => p.id) }, status: 'aguardando' },
+    data: { status: 'pendente' },
+  });
+  return presas.map((p) => p.id);
+}
+
 export async function formatoOficial(
   tx: Tx,
   d: { m: Mensagem; oficial: WhatsappOficial; agora: Date },
-): Promise<EnvioOficial | { motivo: string }> {
+): Promise<
+  | EnvioOficial
+  | { motivo: string }
+  | { aguardar: 'chamar_cliente' | 'aviso_equipe'; nome: string | null }
+> {
   const { m, oficial } = d;
   const base = {
     contaId: m.contaId,
@@ -90,12 +149,16 @@ export async function formatoOficial(
       tarifa: 'resposta',
     };
   }
-  if (m.autorId) return { motivo: TEXTO_FORA_DAS_24H };
   const modelo = lerUsoDeModelo(m.modelo);
-  if (!modelo)
+  if (!modelo) {
+    const chamar = await quemChamar(tx, m);
+    if (chamar) return { aguardar: chamar.tipo, nome: chamar.nome };
     return {
-      motivo: 'Passaram 24 horas da última mensagem do cliente, e a Meta só aceita modelo.',
+      motivo: m.autorId
+        ? TEXTO_FORA_DAS_24H
+        : 'Passaram 24 horas da última mensagem do cliente, e a Meta só aceita modelo.',
     };
+  }
   const naMeta = lerModelosNaMeta(oficial.modelos)[modelo.tipo];
   if (naMeta?.situacao !== 'aprovado')
     return {
