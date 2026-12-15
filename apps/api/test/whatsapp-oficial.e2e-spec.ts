@@ -134,6 +134,31 @@ describe('conectar', () => {
     expect(r.body.status).toBe('desconectado');
   });
 
+  it('número fora do celular (chip novo ou o digital da Meta) é registrado, sempre com o mesmo PIN', async () => {
+    const novo = `55117${sufixo}`;
+    const telefoneId = `9${novo}`;
+    const ligar = () =>
+      outroDono.post(`/bot/conexao/${b.unidadeA}/oficial`, {
+        codigo: `codigo-novo-${novo}`,
+        wabaId: `7${novo}`,
+      });
+    const desligar = () => outroDono.delete(`/bot/conexao/${b.unidadeA}`).expect(200);
+    await ligar().expect(200);
+    const pin = meta.registrados.get(telefoneId)!;
+    expect(pin).toMatch(/^\d{6}$/);
+    await desligar();
+    // Fora da nuvem de novo: registra com o mesmo PIN, que a Meta guardou como senha do número.
+    meta.naNuvem.delete(telefoneId);
+    await ligar().expect(200);
+    expect(meta.registrados.get(telefoneId)).toBe(pin);
+    await desligar();
+    // Senha de duas etapas posta por outra pessoa: o dono sabe o que fazer.
+    meta.naNuvem.delete(telefoneId);
+    meta.registrados.set(telefoneId, '000000');
+    const r = await ligar().expect(409);
+    expect(r.body.erro.mensagem).toMatch(/Verificação em duas etapas/);
+  });
+
   it('piloto: quem não está na lista não vê nem liga', async () => {
     const config: Configuracao = app.get(CONFIGURACAO);
     const antes = config.whatsappOficial.liberado;

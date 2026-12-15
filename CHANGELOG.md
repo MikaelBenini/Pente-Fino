@@ -7,6 +7,13 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (15/12/2026)
+
+- WhatsApp pela API oficial: o número que não está no celular (chip novo ou o número digital que o
+  Facebook oferece) agora manda e recebe mensagens. Ao conectar, o sistema faz sozinho o "registro"
+  que a Meta pede. Se o número já tiver uma senha de confirmação em duas etapas, a tela diz como
+  desligar e conectar de novo.
+
 ### Novo (14/12/2026)
 
 - **WhatsApp pela API oficial da Meta (em teste, ainda não liberado):** em Bot → Conexão, cada unidade vai poder escolher entre o QR Code e a conexão autorizada pela Meta. O menu do bot sai com botões e listas para o cliente tocar, o número continua no celular, e a tela mostra o gasto estimado do mês. Quem paga a Meta é o dono, no próprio cartão. Só aparece depois da aprovação da Meta.

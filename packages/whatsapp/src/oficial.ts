@@ -30,6 +30,8 @@ export interface NumeroOficial {
   numero: string;
   /** Continua no aplicativo WhatsApp Business do celular (coexistência). */
   noCelular: boolean;
+  /** Já registrado na API de Nuvem. Número novo (inclusive o digital da Meta) chega sem isto. */
+  registrado: boolean;
 }
 export interface AplicativoWhatsapp {
   id: string;
@@ -96,6 +98,7 @@ const numerosDaConta = z.object({
       id: z.string().min(1),
       display_phone_number: z.string().min(1),
       is_on_biz_app: z.boolean().optional(),
+      platform_type: z.string().optional(),
     }),
   ),
 });
@@ -114,6 +117,11 @@ export interface WhatsappOficial {
   /** Troca o código da janela da Meta (vale 5 minutos) pelo acesso à conta do cliente. */
   trocarCodigo(codigo: string): Promise<string>;
   numeros(wabaId: string, token: string): Promise<NumeroOficial[]>;
+  /**
+   * Liga na API de Nuvem um número que não está no celular (ADR 0038). O PIN vira a confirmação em
+   * duas etapas do número; para registrar de novo, tem de ser o mesmo.
+   */
+  registrar(telefoneId: string, token: string, pin: string): Promise<void>;
   assinarWebhook(wabaId: string, token: string): Promise<void>;
   cancelarWebhook(wabaId: string, token: string): Promise<void>;
   enviarTexto(c: CredencialOficial, telefone: string, texto: string): Promise<Enviado>;
@@ -205,7 +213,7 @@ export class WhatsappOficialMeta implements WhatsappOficial {
   async numeros(wabaId: string, token: string): Promise<NumeroOficial[]> {
     const r = numerosDaConta.safeParse(
       await this.pedir(
-        `${so(wabaId)}/phone_numbers?fields=id,display_phone_number,is_on_biz_app`,
+        `${so(wabaId)}/phone_numbers?fields=id,display_phone_number,is_on_biz_app,platform_type`,
         token,
       ),
     );
@@ -214,7 +222,12 @@ export class WhatsappOficialMeta implements WhatsappOficial {
       telefoneId: n.id,
       numero: n.display_phone_number.replace(/\D/g, ''),
       noCelular: n.is_on_biz_app === true,
+      registrado: n.platform_type === 'CLOUD_API',
     }));
+  }
+
+  async registrar(telefoneId: string, token: string, pin: string): Promise<void> {
+    await this.json(`${so(telefoneId)}/register`, token, { messaging_product: 'whatsapp', pin });
   }
 
   async assinarWebhook(wabaId: string, token: string): Promise<void> {
@@ -410,6 +423,9 @@ export class WhatsappOficialFalso implements WhatsappOficial {
     idExterno: string;
   }[] = [];
   readonly assinados = new Set<string>();
+  /** O PIN de cada número registrado, e os que estão ligados agora na API de Nuvem. */
+  readonly registrados = new Map<string, string>();
+  readonly naNuvem = new Set<string>();
   /** Próximo envio falha com este motivo. */
   falharCom: MotivoOficial | null = null;
 
@@ -430,12 +446,28 @@ export class WhatsappOficialFalso implements WhatsappOficial {
   }
 
   async trocarCodigo(codigo: string): Promise<string> {
-    if (!/^codigo-\d{10,15}$/.test(codigo)) throw new ErroWhatsappOficial('acesso');
+    // codigo-novo-<número>: um número fora do celular, que ainda precisa ser registrado.
+    if (!/^codigo-(novo-)?\d{10,15}$/.test(codigo)) throw new ErroWhatsappOficial('acesso');
     return `token-${codigo.slice('codigo-'.length)}`;
   }
   async numeros(_wabaId: string, token: string): Promise<NumeroOficial[]> {
-    const numero = token.replace('token-', '');
-    return [{ telefoneId: `9${numero}`, numero, noCelular: true }];
+    const novo = token.startsWith('token-novo-');
+    const numero = token.replace(/^token-(novo-)?/, '');
+    const telefoneId = `9${numero}`;
+    return [
+      {
+        telefoneId,
+        numero,
+        noCelular: !novo,
+        registrado: !novo || this.naNuvem.has(telefoneId),
+      },
+    ];
+  }
+  async registrar(telefoneId: string, _token: string, pin: string): Promise<void> {
+    const antes = this.registrados.get(telefoneId);
+    if (antes && antes !== pin) throw new ErroWhatsappOficial('outro', 133005);
+    this.registrados.set(telefoneId, pin);
+    this.naNuvem.add(telefoneId);
   }
   async assinarWebhook(wabaId: string): Promise<void> {
     this.assinados.add(wabaId);

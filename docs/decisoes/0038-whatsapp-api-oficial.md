@@ -39,3 +39,8 @@ conectar. Quem não pode perder o número precisava de outra opção. Custos e c
 - O assistente com IA atende clientes do próprio negócio. Os termos da Meta vetam quem oferece a IA
   como produto principal, e quem julga isso é ela. Se mudar, a IA pode ser desligada só na oficial.
 - Nada foi testado contra a Meta de verdade até 14/12/2026: só com o provedor falso.
+- **Número fora do celular** (chip novo ou o número digital que a Meta oferece): chega à conta sem
+  estar na API de Nuvem e precisa do registro (`/register`) com um PIN de 6 dígitos, que vira a
+  senha de confirmação em duas etapas do número. O sistema registra sozinho ao conectar, com um PIN
+  tirado da chave da plataforma e do id do número (sempre o mesmo, nunca guardado). Se o número já
+  tem outra senha, o dono desliga a senha no Gerenciador do WhatsApp e conecta de novo (15/12/2026).

@@ -118,3 +118,32 @@ describe('modelos na conta do cliente', () => {
     expect(pedidos.filter((p) => p.init.method === 'POST')).toHaveLength(TIPOS_MODELO.length - 1);
   });
 });
+
+describe('número fora do celular', () => {
+  it('lê se já está na API de Nuvem e registra com o PIN', async () => {
+    const { api, pedidos } = meta((url) =>
+      url.includes('phone_numbers')
+        ? [
+            200,
+            {
+              data: [
+                {
+                  id: '1',
+                  display_phone_number: '+55 15 5592-1391',
+                  platform_type: 'NOT_APPLICABLE',
+                },
+                { id: '2', display_phone_number: '+55 11 9999-0000', is_on_biz_app: true },
+              ],
+            },
+          ]
+        : [200, { success: true }],
+    );
+    expect(await api.numeros('77', 'tk')).toEqual([
+      { telefoneId: '1', numero: '551555921391', noCelular: false, registrado: false },
+      { telefoneId: '2', numero: '551199990000', noCelular: true, registrado: false },
+    ]);
+    await api.registrar('1', 'tk', '123456');
+    expect(pedidos[1]!.url).toBe('https://graph.facebook.com/v27.0/1/register');
+    expect(pedidos[1]!.corpo).toEqual({ messaging_product: 'whatsapp', pin: '123456' });
+  });
+});
