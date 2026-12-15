@@ -37,6 +37,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { irParaSecao } from '@/lib/ir-para-secao';
 import { useVocabulario } from '@/lib/vocabulario';
 import { limitesDoMes, mesAtual, nomeDoMes } from '@/lib/periodo';
 import { useApp } from '../contexto-app';
@@ -180,15 +181,21 @@ export function TelaResultados() {
               <div className="flex flex-col gap-8">
                 {/* A página é comprida: os atalhos levam a cada parte (dono, 14/12/2026). */}
                 <nav aria-label="Ir para" className="flex flex-wrap gap-2">
-                  {[
-                    ['#titulo-metas', 'Metas'],
-                    ['#rel-numeros', 'Faturamento'],
-                    ['#saude-clientes', 'Clientes'],
-                    ['#res-dia-a-dia', 'Dia a dia'],
-                  ].map(([href, rotulo]) => (
+                  {(
+                    [
+                      ['#titulo-metas', 'Metas'],
+                      ['#rel-numeros', 'Faturamento'],
+                      ['#saude-clientes', 'Clientes'],
+                      ['#res-dia-a-dia', 'Dia a dia'],
+                    ] as const
+                  ).map(([href, rotulo]) => (
                     <a
                       key={href}
                       href={href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        irParaSecao(href.slice(1));
+                      }}
                       className="inline-flex min-h-11 items-center rounded-md border border-borda bg-superficie px-4 font-semibold hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-foco"
                     >
                       {rotulo}
