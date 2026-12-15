@@ -153,9 +153,17 @@ export function processadorDeSaida(
   } = {},
 ) {
   return async (job: Job<TrabalhoWhatsappSaida>, token?: string): Promise<'enviada' | 'pulada'> => {
-    const { contaId, mensagemId } = job.data;
-    const preparo = await prepararEnvio(prisma, contaId, mensagemId);
-    if (preparo.tipo === 'pular') return 'pulada';
+    const { contaId } = job.data;
+    let { mensagemId } = job.data;
+    let preparo = await prepararEnvio(prisma, contaId, mensagemId);
+    // API oficial depois das 24 horas: a mensagem espera, e este trabalho manda o aviso aprovado
+    // que chama a pessoa. Guardado no trabalho para que adiar ou repetir siga com o aviso.
+    if (preparo.tipo === 'chamar') {
+      mensagemId = preparo.mensagemId;
+      await job.updateData({ ...job.data, mensagemId });
+      preparo = await prepararEnvio(prisma, contaId, mensagemId);
+    }
+    if (preparo.tipo === 'pular' || preparo.tipo === 'chamar') return 'pulada';
     // Automática de madrugada, pausa por risco ou limite do dia: volta para a fila e sai depois.
     if (preparo.tipo === 'adiar') {
       await job.moveToDelayed(Date.parse(preparo.ate), token);

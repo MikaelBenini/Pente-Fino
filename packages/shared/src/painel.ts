@@ -135,7 +135,7 @@ export function pendenciasDoDia(d: DadosPainelDia): PendenciaDoDia[] {
     r.push({
       chave: 'link',
       tom: 'neutro',
-      rota: '/configuracoes?aba=link',
+      rota: '/agendamento?aba=link',
       texto: `Link de agendamento desligado em ${d.linkDesligado.join(', ')}: o cliente não consegue marcar sozinho`,
     });
   if (d.totais.faltas)

@@ -3,6 +3,8 @@ import {
   apagarConversaDoContato,
   janelaOficialAberta,
   TEXTO_FORA_DAS_24H,
+  TEXTO_ESPERA_RESPOSTA,
+  respostaEspera,
   json,
   NOME_PADRAO_CLIENTE,
   mensagensDoBot,
@@ -199,9 +201,11 @@ export class ConversasService {
       // Instagram (ADR 0026): a última mensagem do cliente decide se a equipe ainda responde.
       // Na API oficial do WhatsApp (ADR 0038) é igual, e só conta o que chegou depois de conectar.
       const oficiais = new Map(
-        (await tx.whatsappOficial.findMany({ select: { unidadeId: true, criadoEm: true } })).map(
-          (o) => [o.unidadeId, o.criadoEm],
-        ),
+        (
+          await tx.whatsappOficial.findMany({
+            select: { unidadeId: true, criadoEm: true, modelos: true },
+          })
+        ).map((o) => [o.unidadeId, o]),
       );
       const doDirect = sessoes.filter((s) => s.canal === 'instagram' || oficiais.has(s.unidadeId));
       const entradasDirect = doDirect.length
@@ -366,13 +370,16 @@ export class ConversasService {
                   };
                 })()
               : null,
-          foraDaJanela: (() => {
-            const desde = s.canal === 'whatsapp' ? oficiais.get(s.unidadeId) : undefined;
-            if (!desde) return null;
+          ...(() => {
+            const o = s.canal === 'whatsapp' ? oficiais.get(s.unidadeId) : undefined;
+            if (!o) return { foraDaJanela: null, aguardaResposta: null };
             const ultima = entradaDe.get(`${s.unidadeId}:${s.telefone}`) ?? null;
-            return ultima && ultima >= desde && cabeTextoLivre(ultima, agora)
-              ? null
-              : TEXTO_FORA_DAS_24H;
+            if (ultima && ultima >= o.criadoEm && cabeTextoLivre(ultima, agora))
+              return { foraDaJanela: null, aguardaResposta: null };
+            // Com o aviso aprovado, a resposta espera o cliente (pedido do dono em 15/12/2026).
+            return respostaEspera(o.modelos)
+              ? { foraDaJanela: null, aguardaResposta: TEXTO_ESPERA_RESPOSTA }
+              : { foraDaJanela: TEXTO_FORA_DAS_24H, aguardaResposta: null };
           })(),
           semEtiqueta: (() => {
             const e = s.canal === 'whatsapp' ? limitadas.get(s.unidadeId) : undefined;
@@ -827,10 +834,11 @@ export class ConversasService {
       return nao(`O WhatsApp da unidade ${u.nome} está desconectado.`, u);
     const oficial = await tx.whatsappOficial.findUnique({
       where: { unidadeId: u.id },
-      select: { criadoEm: true },
+      select: { criadoEm: true, modelos: true },
     });
     if (
       oficial &&
+      !respostaEspera(oficial.modelos) &&
       !(await janelaOficialAberta(
         tx,
         { unidadeId: u.id, telefone: ultima.telefone, desde: oficial.criadoEm },
@@ -881,14 +889,18 @@ export class ConversasService {
     return { id: r.mensagemId, conversaId: r.conversaId };
   }
 
-  /** API oficial (ADR 0038): fora das 24 horas, a Meta não aceita texto livre. */
+  /**
+   * API oficial (ADR 0038): fora das 24 horas, a Meta não aceita texto livre. Com o aviso que chama
+   * o cliente aprovado, a resposta é gravada e espera (prepararEnvio).
+   */
   private async conferirJanelaOficial(tx: Tx, unidadeId: string, telefone: string) {
     const o = await tx.whatsappOficial.findUnique({
       where: { unidadeId },
-      select: { criadoEm: true },
+      select: { criadoEm: true, modelos: true },
     });
     if (
       o &&
+      !respostaEspera(o.modelos) &&
       !(await janelaOficialAberta(tx, { unidadeId, telefone, desde: o.criadoEm }, new Date()))
     )
       throw Erros.conflito(TEXTO_FORA_DAS_24H);

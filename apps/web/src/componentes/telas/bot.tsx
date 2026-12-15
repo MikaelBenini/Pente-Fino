@@ -90,7 +90,7 @@ import { ProntaParaAtender } from '../pronta-para-atender';
 import { Automacoes } from './automacoes';
 import { PrivacidadeDasConversas } from './bot-privacidade';
 import { EtiquetasDoWhatsapp } from './bot-etiquetas-whatsapp';
-import { ApiOficial, ComoConectar, PainelOficial, TelaDeAgendamento } from './bot-oficial';
+import { ApiOficial, ComoConectar, PainelOficial } from './bot-oficial';
 import { QuemOBotResponde } from './bot-quem-responde';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
@@ -699,7 +699,7 @@ function EditorDoBot({
           O link de agendamento está desligado em {semLink.map((u) => u.nome).join(', ')}. Quando o
           bot não consegue marcar pela conversa (sem serviço com preço ou profissional), “Agendar”
           manda o link; sem ele, o bot avisa que ainda não dá para marcar por ali.{' '}
-          <Link href="/configuracoes?aba=link" className="font-semibold underline">
+          <Link href="/agendamento?aba=link" className="font-semibold underline">
             Ligar o link
           </Link>
         </Aviso>
@@ -2269,8 +2269,18 @@ function ConexaoUnidade({
 
       {oficial && c.oficial && (
         <PainelOficial o={c.oficial}>
-          {conectado && podeEditar && (
-            <TelaDeAgendamento unidadeId={u.id} tela={c.oficial.tela} onMudar={guardar} />
+          {conectado && (
+            <p className="text-sm text-tinta-suave">
+              Marcar horário numa tela do WhatsApp: {c.oficial.tela.ligada ? 'ligada' : 'desligada'}
+              . Fica em{' '}
+              <Link
+                href="/agendamento?aba=whatsapp"
+                className="font-semibold underline underline-offset-4"
+              >
+                Agendamento online
+              </Link>
+              , junto com o link.
+            </p>
           )}
         </PainelOficial>
       )}

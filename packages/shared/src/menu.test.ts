@@ -34,6 +34,7 @@ describe('menu por papel', () => {
       'Fichas',
       'Minha página',
       'Bot',
+      'Agendamento online',
       'Conversas do bot',
       'Instagram',
       'Configurações',

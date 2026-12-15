@@ -158,7 +158,7 @@ describe('saúde da conta no Início (seção 7)', () => {
     ]);
     expect(r[0]!.texto).toBe('O caixa de 13/11 (Centro) ficou aberto: feche para o dinheiro bater');
     expect(r[1]!.texto).toBe('3 comandas de dias anteriores sem fechar');
-    expect(r[2]!.rota).toBe('/configuracoes?aba=link');
+    expect(r[2]!.rota).toBe('/agendamento?aba=link');
     expect(
       pendenciasDoDia({ ...base, saude: { caixaAnterior: null, comandasParadas: 0 } }),
     ).toEqual([]);

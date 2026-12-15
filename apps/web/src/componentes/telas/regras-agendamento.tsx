@@ -22,7 +22,7 @@ const chave = (unidadeId: string) => ['unidades', unidadeId, 'regras-agendamento
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? e.message : 'Não foi possível salvar. Tente de novo.';
 
-/** Aba "Agendamento" de Configurações: as regras de cada unidade para o bot e o site. */
+/** Seção "Regras de horários" de Agendamento online: as regras de cada unidade para o bot e o site. */
 export function RegrasDeAgendamento() {
   const { unidades, unidadeAtiva, usuario } = useApp();
   const permitidas = unidades.filter(

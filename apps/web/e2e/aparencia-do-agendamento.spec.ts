@@ -25,7 +25,7 @@ for (const semSite of [true, false])
       gravado = r.request().postDataJSON() as Record<string, unknown>;
       return r.fulfill({ json: gravado });
     });
-    await page.goto('/configuracoes?aba=pagina-publica');
+    await page.goto('/agendamento?aba=pagina-publica');
     const secao = page.getByRole('region', { name: 'Página pública' });
     const atalho = secao.getByRole('link', { name: 'Personalizar a página de agendamento' });
     if (!semSite) {

@@ -336,14 +336,14 @@ export const TELAS_DO_ASSISTENTE = {
   },
   link_agendamento: {
     rotulo: 'Abrir Link de agendamento',
-    rota: '/configuracoes?aba=link',
-    menu: 'configuracoes',
+    rota: '/agendamento?aba=link',
+    menu: 'agendamento',
     serve: 'ligar e copiar o link de agendamento',
   },
   regras_agendamento: {
     rotulo: 'Abrir Regras de horários',
-    rota: '/configuracoes?aba=regras',
-    menu: 'configuracoes',
+    rota: '/agendamento?aba=regras',
+    menu: 'agendamento',
     serve: 'antecedência, cancelamento, lembretes e perguntas antes de marcar',
   },
   unidades: {

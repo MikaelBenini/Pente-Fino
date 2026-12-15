@@ -373,8 +373,8 @@ function Editor({
             O link de agendamento desta unidade está desligado: o site funciona normalmente, mas no
             lugar de &ldquo;Agendar horário&rdquo; aparece &ldquo;Falar no WhatsApp&rdquo;. Para o
             cliente marcar pelo site, ligue o link em{' '}
-            <Link href="/configuracoes?aba=link" className="font-semibold underline">
-              Configurações, Link de agendamento
+            <Link href="/agendamento?aba=link" className="font-semibold underline">
+              Agendamento online, Link de agendamento
             </Link>
             .
           </Aviso>
@@ -1242,7 +1242,7 @@ function Tema({ site, onMudar }: { site: SiteBarbearia; onMudar: (s: SiteBarbear
 
 /**
  * Os dois endereços da unidade (lote 7d): o do site, que o dono escolhe aqui, e o do link de
- * agendamento, que fica em Configurações. Trocar um não muda o outro; o antigo leva ao novo.
+ * agendamento, que fica em Agendamento online. Trocar um não muda o outro; o antigo leva ao novo.
  */
 function Enderecos({
   unidadeId,
@@ -1349,8 +1349,8 @@ function Enderecos({
             <p className="break-all">{linkAgenda.replace(/^https?:\/\//, '')}</p>
             <p className="text-sm text-tinta-suave">
               É para onde vão os botões &ldquo;Agendar&rdquo; do site. Para trocar, vá em{' '}
-              <Link href="/configuracoes?aba=link" className="font-semibold underline">
-                Configurações, Link de agendamento
+              <Link href="/agendamento?aba=link" className="font-semibold underline">
+                Agendamento online, Link de agendamento
               </Link>
               ; o site não muda.
             </p>
@@ -1365,8 +1365,8 @@ function Enderecos({
         ) : (
           <p className="text-sm text-tinta-suave">
             Ainda sem link. Crie em{' '}
-            <Link href="/configuracoes?aba=link" className="font-semibold underline">
-              Configurações, Link de agendamento
+            <Link href="/agendamento?aba=link" className="font-semibold underline">
+              Agendamento online, Link de agendamento
             </Link>
             .
           </p>
@@ -1944,7 +1944,7 @@ function PreviaDoLinkEditor({
 
 /**
  * Quem tem o link de agendamento mas não o site (Bot de WhatsApp com a Agenda) cuida da aparência
- * em Configurações → Página pública: "Minha página" não faz parte da licença.
+ * em Agendamento online → Página pública: "Minha página" não faz parte da licença.
  */
 export function AparenciaDoAgendamento() {
   const { unidadeAtiva, usuario } = useApp();

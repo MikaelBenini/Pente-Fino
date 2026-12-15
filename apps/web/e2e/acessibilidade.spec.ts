@@ -8,6 +8,7 @@ const ROTAS = [
   ...new Set([
     ...menuPara(['dono']).map((i) => i.rota),
     '/configuracoes',
+    '/agendamento',
     '/ajuda',
     '/perfil',
     ...['notificacoes', 'integracoes', 'seguranca'].map((a) => `/perfil?aba=${a}`),

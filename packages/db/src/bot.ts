@@ -72,6 +72,9 @@ import {
   limiteProativasDoDia,
   LIMITE_PROATIVAS_DIA,
   textoDoModelo,
+  usarModelo,
+  lerModelosNaMeta,
+  modeloWhatsapp,
   type TarifaMeta,
   fimDoAquecimento,
   type ProtecaoDoNumero,
@@ -103,6 +106,7 @@ import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
 import {
   formatoOficial,
+  soltarAguardando,
   textoDaEntrada,
   toqueAntigo,
   type EnvioOficial,
@@ -1123,7 +1127,8 @@ export async function atenderMensagem(
           criadoEm: new Date(evento.recebidaEm),
         },
       });
-      const saidas: string[] = [];
+      // O que esperava a resposta (API oficial depois das 24 horas) sai primeiro.
+      const saidas = await soltarAguardando(tx, unidadeId, evento.telefone);
       for (const texto of equipe.respostas) {
         const m = await tx.mensagem.create({
           data: {
@@ -1472,7 +1477,8 @@ export async function atenderMensagem(
         data: { consentimentoMsg: r.consentimento, consentimentoEm: agora },
       });
     }
-    const saidas: string[] = [];
+    // O que esperava a resposta (API oficial depois das 24 horas) sai primeiro.
+    const saidas = await soltarAguardando(tx, unidadeId, evento.telefone);
     for (const texto of r.respostas) {
       const m = await tx.mensagem.create({
         data: {
@@ -1810,6 +1816,11 @@ export type PreparoEnvio =
       oficial: EnvioOficial | null;
     }
   | { tipo: 'pular' }
+  /**
+   * API oficial depois das 24 horas: a mensagem ficou esperando a resposta e esta (o aviso aprovado
+   * que chama a pessoa) sai no lugar dela.
+   */
+  | { tipo: 'chamar'; mensagemId: string }
   /** Automático de madrugada (não é resposta): segura até o horário de envio. */
   | { tipo: 'adiar'; ate: string };
 
@@ -1993,6 +2004,53 @@ export async function prepararEnvio(
     if (oficial) {
       const f = await formatoOficial(tx, { m, oficial, agora });
       if ('motivo' in f) return descartar(f.motivo);
+      if ('aguardar' in f) {
+        const tipo = f.aguardar;
+        if (lerModelosNaMeta(oficial.modelos)[tipo]?.situacao !== 'aprovado') {
+          await tx.mensagem.update({
+            where: { id: m.id },
+            data: {
+              status: 'falhou',
+              erro: `Passaram 24 horas da última mensagem. O aviso "${modeloWhatsapp(tipo).nome}" ainda não foi aprovado pela Meta.`,
+            },
+          });
+          return { tipo: 'pular' } as const;
+        }
+        // Espera a resposta; soltarAguardando a manda quando a pessoa escrever.
+        await tx.mensagem.update({ where: { id: m.id }, data: { status: 'aguardando' } });
+        // Um chamado por dia basta: as outras mensagens esperam junto.
+        const jaChamou = await tx.mensagem.findFirst({
+          where: {
+            unidadeId: m.unidadeId,
+            telefone: { in: variantesTelefone(m.telefone) },
+            direcao: 'saida',
+            status: { in: ['pendente', 'enviada'] },
+            criadoEm: { gte: new Date(agora.getTime() - 86_400_000) },
+            modelo: { path: ['tipo'], equals: tipo },
+          },
+          select: { id: true },
+        });
+        if (jaChamou) return { tipo: 'pular' } as const;
+        const conta = await tx.conta.findFirst({ select: { nome: true } });
+        const uso = usarModelo(tipo, [
+          f.nome?.trim().split(/\s+/)[0] || 'tudo bem',
+          conta?.nome ?? m.unidade.nome,
+        ]);
+        const chamado = await tx.mensagem.create({
+          data: {
+            unidadeId: m.unidadeId,
+            telefone: m.telefone,
+            clienteId: m.clienteId,
+            autorId: m.autorId,
+            direcao: 'saida',
+            texto: textoDoModelo(uso),
+            status: 'pendente',
+            modelo: json(uso),
+          },
+          select: { id: true },
+        });
+        return { tipo: 'chamar', mensagemId: chamado.id } as const;
+      }
       formato = f;
     }
     // Abertura variada nas proativas: nada de texto idêntico em massa. O histórico guarda o que saiu.

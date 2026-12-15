@@ -140,6 +140,8 @@ async function responderEquipe(
   });
   if (!a) return null;
 
+  // Tocou em "Receber avisos": os que esperavam já saem com esta mensagem.
+  if (comando?.tipo === 'receber') return [];
   if (comando?.tipo === 'parar') {
     await tx.assistenteEquipe.update({ where: { id: a.id }, data: { ativo: false } });
     return [

@@ -14,7 +14,6 @@ import {
   prepararEnvio,
   registrarEnvio,
   registrarFalhaDeEntrega,
-  TEXTO_FORA_DAS_24H,
   type PrismaClient,
 } from '../src/index.js';
 
@@ -63,6 +62,15 @@ const ultimaEntrada = async (quando: Date) => {
     }),
   );
 };
+let equipes = 0;
+const equipe = async () =>
+  (
+    await minha((tx) =>
+      tx.usuario.create({
+        data: { nome: 'R', email: `r${++equipes}-${marca}@t.dev`, senhaHash: 'x' },
+      }),
+    )
+  ).id;
 const preparar = (id: string) => prepararEnvio(prisma, conta, id, agora);
 const lida = (id: string) => minha((tx) => tx.mensagem.findUniqueOrThrow({ where: { id } }));
 
@@ -162,16 +170,74 @@ describe('formato do envio', () => {
     );
   });
 
-  it('equipe fora das 24 horas: não sai e explica', async () => {
+  it('equipe fora das 24 horas, sem o aviso aprovado: não sai e explica', async () => {
     await ultimaEntrada(h(30));
-    const u = await minha((tx) =>
-      tx.usuario.create({
-        data: { nome: 'R', email: `r-${marca}@t.dev`, senhaHash: 'x' },
+    const m = await saida({ autorId: await equipe() });
+    expect((await preparar(m.id)).tipo).toBe('pular');
+    expect(await lida(m.id)).toMatchObject({ status: 'falhou' });
+    expect((await lida(m.id)).erro).toContain('ainda não foi aprovado pela Meta');
+  });
+
+  it('equipe fora das 24 horas, com o aviso aprovado: espera, chama uma vez e sai na resposta', async () => {
+    await minha((tx) =>
+      tx.whatsappOficial.update({
+        where: { unidadeId: unidade },
+        data: {
+          modelos: {
+            lembrete_primeiro: { situacao: 'aprovado', categoria: 'UTILITY' },
+            chamar_cliente: { situacao: 'aprovado', categoria: 'UTILITY' },
+          },
+        },
       }),
     );
-    const m = await saida({ autorId: u.id });
-    expect((await preparar(m.id)).tipo).toBe('pular');
-    expect((await lida(m.id)).erro).toBe(TEXTO_FORA_DAS_24H);
+    await ultimaEntrada(h(30));
+    const autorId = await equipe();
+    const primeira = await saida({ autorId, texto: 'Temos horário amanhã às 10h.' });
+    const r = await preparar(primeira.id);
+    expect(r.tipo).toBe('chamar');
+    expect((await lida(primeira.id)).status).toBe('aguardando');
+    const chamado = r.tipo === 'chamar' ? r.mensagemId : '';
+    expect(await preparar(chamado)).toMatchObject({
+      tipo: 'enviar',
+      oficial: { modelo: { tipo: 'chamar_cliente' } },
+    });
+    expect((await lida(chamado)).texto).toBe(
+      'Oi, tudo bem! A equipe da API oficial respondeu a sua mensagem. Toque no botão para ver a resposta.',
+    );
+    // A segunda espera junto, sem outro aviso.
+    const segunda = await saida({
+      autorId,
+      texto: 'Pode ser?',
+      criadoEm: new Date(agora.getTime() + 1),
+    });
+    expect((await preparar(segunda.id)).tipo).toBe('pular');
+    expect((await lida(segunda.id)).status).toBe('aguardando');
+
+    // O cliente toca no botão: as duas saem primeiro, na ordem em que foram escritas.
+    const resposta = await atenderMensagem(
+      prisma,
+      {
+        tipo: 'mensagem',
+        instancia,
+        idExterno: randomUUID(),
+        telefone,
+        nome: 'Ana',
+        texto: 'Ver resposta',
+        conteudo: 'texto',
+        recebidaEm: agora.toISOString(),
+      },
+      { appUrl: 'https://x.dev', agora },
+    );
+    expect(resposta.tipo === 'respondida' && resposta.saidas.slice(0, 2)).toEqual([
+      primeira.id,
+      segunda.id,
+    ]);
+    expect((await lida(primeira.id)).status).toBe('pendente');
+    // Agora dentro das 24 horas: sai como texto.
+    expect(await preparar(primeira.id)).toMatchObject({
+      tipo: 'enviar',
+      oficial: { modelo: null },
+    });
   });
 });
 

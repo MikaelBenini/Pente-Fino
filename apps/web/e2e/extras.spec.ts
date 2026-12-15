@@ -367,7 +367,7 @@ test('página da unidade em /b/<slug>: 301 do endereço antigo, prévia e Google
   // O dono liga "Aparecer no Google": JSON-LD de barbearia e a página indexável.
   const dono = await browser.newPage();
   await entrar(dono, 'dono@demo.pentefino.dev');
-  await dono.goto('/configuracoes?aba=link');
+  await dono.goto('/agendamento?aba=link');
   // Liga na outra unidade (Jardins): a Centro fica no padrão para o resto dos testes.
   const secao = dono.getByRole('region', { name: 'Link de Jardins' });
   const google = secao.getByLabel('Aparecer no Google');

@@ -117,6 +117,11 @@ const GRUPOS: readonly { titulo: string; frase: string; itens: readonly Item[] }
         texto: 'O cliente escreve que vai atrasar e a agenda mostra que ele está a caminho.',
         recurso: 'bot',
       },
+      {
+        nome: 'Agenda do Google',
+        texto:
+          'Cada barbeiro vê os horários dele no Google Agenda do celular. Mudar lá muda aqui, e o compromisso pessoal pode fechar o horário.',
+      },
       { nome: 'Encaixe e remarcação', texto: 'Mova o horário e avise o cliente.' },
       { nome: 'Horário de funcionamento', texto: 'Ninguém marca fora do horário da unidade.' },
       { nome: 'Folgas e feriados', texto: 'Marque o dia fechado e a agenda não aceita horário.' },

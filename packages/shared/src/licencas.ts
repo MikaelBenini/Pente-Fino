@@ -162,7 +162,7 @@ export const TELAS_FORA_DA_LICENCA: Partial<Record<Licenca, readonly string[]>> 
 };
 
 /** No Atendimento sem a Agenda: as telas de marcar horário saem do menu. */
-export const TELAS_DA_AGENDA = ['agenda', 'hoje'] as const;
+export const TELAS_DA_AGENDA = ['agenda', 'hoje', 'agendamento'] as const;
 
 /**
  * Atendimento sem a Agenda (pedido do dono em 30/11/2026: "talvez não vá usar, deixe opcional"):

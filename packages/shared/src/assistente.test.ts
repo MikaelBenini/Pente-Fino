@@ -25,6 +25,7 @@ describe('lerComandoEquipe', () => {
     ['PARAR', { tipo: 'parar' }],
     ['ligar', { tipo: 'ligar' }],
     ['oi', { tipo: 'ajuda' }],
+    ['Receber avisos', { tipo: 'receber' }],
   ])('"%s"', (e, r) => expect(lerComandoEquipe(e)).toEqual(r));
 
   it('código errado ou outra frase não é comando', () => {

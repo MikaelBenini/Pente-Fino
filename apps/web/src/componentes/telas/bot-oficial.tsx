@@ -71,6 +71,12 @@ export function ComoConectar({
           </span>
         </label>
       ))}
+      <Link
+        href="/ajuda?artigo=qr-ou-api-oficial"
+        className="self-start text-sm font-semibold text-modulo-texto underline-offset-4 hover:underline"
+      >
+        Comparar QR Code e API oficial
+      </Link>
     </fieldset>
   );
 }
@@ -320,16 +326,22 @@ export function ComoFuncionaOficial() {
             <li>O número continua funcionando no celular, com as conversas.</li>
             <li>
               Passadas 24 horas da última mensagem do cliente, o sistema só manda os avisos com
-              texto aprovado pela Meta, que não dá para editar. A equipe responde pelo celular.
+              texto aprovado pela Meta, que não dá para editar. A resposta da equipe espera o
+              cliente tocar em “Ver resposta”.
             </li>
             <li>O assistente com IA continua funcionando, igual ao QR Code.</li>
             <li>As etiquetas do WhatsApp Business deixam de chegar ao sistema.</li>
             <li>O Pix da mensalidade do clube não sai sozinho fora dessas 24 horas.</li>
           </ul>
         </section>
-        <Link href="/ajuda?artigo=whatsapp-api-oficial" className={linkFora}>
-          Ler o passo a passo na Ajuda
-        </Link>
+        <p className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/ajuda?artigo=whatsapp-api-oficial" className={linkFora}>
+            Ler o passo a passo na Ajuda
+          </Link>
+          <Link href="/ajuda?artigo=qr-ou-api-oficial" className={linkFora}>
+            Comparar com o QR Code
+          </Link>
+        </p>
       </div>
     </details>
   );
@@ -339,10 +351,13 @@ export function ComoFuncionaOficial() {
 export function TelaDeAgendamento({
   unidadeId,
   tela,
+  podeMudar,
   onMudar,
 }: {
   unidadeId: string;
   tela: ConexaoOficial['tela'];
+  /** Só o dono liga e desliga; os outros veem como está. */
+  podeMudar: boolean;
   onMudar: (c: ConexaoBot) => void;
 }) {
   const mudar = useMutation<ConexaoBot, Error, boolean>({
@@ -350,13 +365,29 @@ export function TelaDeAgendamento({
       api<ConexaoBot>(`bot/conexao/${unidadeId}/tela`, { metodo: 'PUT', corpo: { ligada } }),
     onSuccess: onMudar,
   });
+  // Ligada continua aparecendo, para dar para desligar mesmo se a Meta mudar de ideia.
+  if (!tela.disponivel && !tela.ligada)
+    return (
+      <p className="text-sm text-tinta-suave">
+        Marcar horário numa tela do WhatsApp: a Meta libera depois de verificar a sua empresa. Até
+        lá, o bot marca pela conversa.{' '}
+        <a
+          href={CENTRAL_SEGURANCA}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline underline-offset-4"
+        >
+          Verificar a empresa
+        </a>
+      </p>
+    );
   return (
     <div className="flex flex-col gap-2">
       <label className="flex min-h-11 cursor-pointer items-start gap-3">
         <input
           type="checkbox"
           checked={mudar.isPending ? mudar.variables : tela.ligada}
-          disabled={mudar.isPending}
+          disabled={mudar.isPending || !podeMudar}
           onChange={(e) => mudar.mutate(e.target.checked)}
           className="mt-1 size-5 shrink-0 accent-[var(--modulo)]"
         />
@@ -365,6 +396,7 @@ export function TelaDeAgendamento({
           <span className="block text-sm text-tinta-suave">
             O cliente toca em um botão e escolhe serviço, dia e horário sem sair do WhatsApp. Gasta
             menos respostas que a conversa. Quem preferir continua marcando pela conversa.
+            {!podeMudar && ' Só o dono liga e desliga.'}
           </span>
         </span>
       </label>
@@ -382,6 +414,34 @@ export function TelaDeAgendamento({
       )}
       {tela.ligada && tela.problema && <Aviso tom="erro">{tela.problema}</Aviso>}
     </div>
+  );
+}
+
+/** Quantas pessoas o número pode chamar primeiro por dia (respostas a quem escreve não contam). */
+function LimiteDiario({ s }: { s: ConexaoOficial['saude'] }) {
+  if (s.limite === null) return null;
+  const quantos =
+    s.limite === 'ilimitado'
+      ? 'Sem limite diário da Meta para avisos.'
+      : `Avisos para até ${s.limite.toLocaleString('pt-BR')} pessoas por dia.`;
+  return (
+    <p className="text-tinta-suave">
+      {quantos} Respostas a quem escreve não contam.
+      {s.empresaVerificada === false && (
+        <>
+          {' '}
+          O limite sobe quando a Meta verifica a empresa.{' '}
+          <a
+            href={CENTRAL_SEGURANCA}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline underline-offset-4"
+          >
+            Verificar a empresa
+          </a>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -425,7 +485,14 @@ export function PainelOficial({ o, children }: { o: ConexaoOficial; children?: R
           </a>
           .
         </p>
+        <LimiteDiario s={o.saude} />
       </div>
+      {o.saude.qualidade === 'baixa' && (
+        <Aviso tom="erro">
+          A Meta marcou a qualidade deste número como baixa: clientes bloquearam ou denunciaram
+          mensagens. Mande menos divulgação por uns dias; se piorar, a Meta reduz o limite diário.
+        </Aviso>
+      )}
       {children}
       {recusados > 0 ? (
         <Aviso tom="erro">
