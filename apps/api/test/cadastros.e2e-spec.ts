@@ -157,6 +157,27 @@ describe('equipe', () => {
     await barbeiro.get('/usuarios').expect(403);
   });
 
+  it('papel novo vale na hora, mesmo com o login de antes (16/12/2026)', async () => {
+    const c = await criarCenario();
+    const dono = await como(app, c.emails.dono);
+    const usuarios = (await dono.get('/usuarios')).body as { id: string; email: string }[];
+    const id = usuarios.find((u) => u.email === c.emails.barbeiro)!.id;
+    // Entrou antes de ganhar a recepção: o token ainda diz só "profissional".
+    const antes = await como(app, c.emails.barbeiro);
+    await antes.get(`/conversas?unidadeId=${c.unidadeA}`).expect(403);
+    await dono
+      .put(`/usuarios/${id}/papeis`, {
+        papeis: [
+          { papel: 'profissional', unidadeId: c.unidadeA },
+          { papel: 'recepcao', unidadeId: c.unidadeA },
+        ],
+      })
+      .expect(200);
+    await antes.get(`/conversas?unidadeId=${c.unidadeA}`).expect(200);
+    // Na outra unidade, continua sem.
+    await antes.get(`/conversas?unidadeId=${c.unidadeB}`).expect(403);
+  });
+
   it('gestor não mexe no dono nem leva alguém para outra unidade', async () => {
     const dono = await como(app, cenario.emails.dono);
     const usuarios = (await dono.get('/usuarios')).body as { id: string; email: string }[];

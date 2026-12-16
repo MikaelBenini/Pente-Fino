@@ -16,6 +16,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (16/12/2026)
 
+- **Papel novo vale na hora:** quem ganhava um papel (por exemplo, Recepção) com o login aberto via a tela no menu, mas recebia "Você não tem permissão" por até 15 minutos. Agora a permissão confere os papéis de agora.
 - **Aviso no Instagram:** até a Meta liberar, a aba Instagram avisa no topo que ainda não dá para conectar, para ninguém tentar à toa.
 - **Uma saudação só fora do horário:** o aviso de fechado entra no lugar das boas-vindas (antes saíam as duas seguidas). O texto de fábrica ganhou a saudação.
 - **"Equipe não respondeu" só conta com a unidade aberta:** quem pede atendente à noite não recebe a mensagem de madrugada nem logo cedo; o tempo começa a correr quando a unidade abre.
