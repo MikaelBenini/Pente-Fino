@@ -169,8 +169,9 @@ describe('bot: mensagens prontas e horário', () => {
     const r = (await simular(dono, 'oi', { foraDoHorario: true }).expect(200))
       .body as RespostaSimulacao;
     // Unidade sem link nem agendamento pela conversa: o aviso não promete agendar (30/11/2026).
-    expect(r.respostas[0]).toBe(
-      'Agora estamos fechados. Funcionamos de segunda a sexta, das 9h às 18h.',
+    // Fora do horário, o aviso entra no lugar das boas-vindas (16/12/2026).
+    expect(r.respostas[0]).toMatch(
+      /^Olá! Aqui é a .+\. Agora estamos fechados\. Funcionamos de segunda a sexta, das 9h às 18h\.$/,
     );
     await gestor.put(`/bot/horario/${a.unidadeA}`, { turnos: null }).expect(204);
     const depois = (await dono.get('/bot').expect(200)).body as EstadoBot;

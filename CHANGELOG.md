@@ -7,6 +7,22 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (16/12/2026)
+
+- **Administração: adicionais da conta:** na ficha da conta, a parte "Adicionais" mostra e muda a Agenda do Bot de WhatsApp (sem, cobrada ou de cortesia) e o Bot que marca sozinho no Básico, com motivo e a cobrança do Asaas atualizada.
+- **Folga e feriado por período:** em Configurações → Folgas e feriados, o campo "Até" marca férias ou recesso de uma vez; a lista junta os dias seguidos numa linha e "Remover" tira o período inteiro.
+- **Passar para atendente fora do horário:** mensagem própria ("Passar para atendente fora do horário"), editável em Bot → Mensagens, com {abertura} para dizer quando a equipe volta.
+- **Variável {negocio}:** o nome do negócio nos textos do bot; {barbearia} continua valendo.
+
+### Corrigido (16/12/2026)
+
+- **Uma saudação só fora do horário:** o aviso de fechado entra no lugar das boas-vindas (antes saíam as duas seguidas). O texto de fábrica ganhou a saudação.
+- **"Equipe não respondeu" só conta com a unidade aberta:** quem pede atendente à noite não recebe a mensagem de madrugada nem logo cedo; o tempo começa a correr quando a unidade abre.
+- **Palavra-chave no meio das mensagens de anúncio:** se o cliente responde com uma palavra-chave do bot, ela responde e a sequência para (antes a sequência seguia e passava para a equipe).
+- **Mandar 0 enquanto espera a equipe:** volta ao menu, como MENU.
+- **Frases do anúncio com mais de 120 caracteres:** o erro aparecia em inglês; agora explica que a frase é a que o cliente manda e que a saudação vai na Mensagem 1.
+- **Clube escondido para quem não tem:** no Bot, os avisos do clube e a ação "Clube" só aparecem para quem tem o Clube no plano.
+
 ### Novo (15/12/2026)
 
 - **WhatsApp pela API oficial da Meta para todos:** a Meta aprovou o Pente Fino. Em Bot → Conexão, cada unidade escolhe entre o QR Code e a conexão autorizada pela Meta, com botões e listas para o cliente tocar. O número continua no celular.

@@ -19,6 +19,8 @@ import {
   entrarAdminSchema,
   mudarLicencaContaSchema,
   mudarProdutoContaSchema,
+  mudarAdicionaisContaSchema,
+  type MudarAdicionaisContaEntrada,
   mudarPlanoContaSchema,
   acaoContaSchema,
   contaInternaSchema,
@@ -340,6 +342,21 @@ export class AdminController {
     @IpDaRequisicao() ip: string | null,
   ) {
     return this.contasServico.mudarProduto(id, d, a, ip);
+  }
+
+  @Put('contas/:id/adicionais')
+  @PapeisPlataforma('admin')
+  @ApiOperation({
+    summary:
+      'Agenda do Bot de WhatsApp e Bot que marca sozinho (motivo obrigatório; o Asaas acompanha)',
+  })
+  mudarAdicionais(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Corpo(mudarAdicionaisContaSchema) d: MudarAdicionaisContaEntrada,
+    @AdminAtual() a: AdminAutenticado,
+    @IpDaRequisicao() ip: string | null,
+  ) {
+    return this.contasServico.mudarAdicionais(id, d, a, ip);
   }
 
   @Put('contas/:id/licenca')

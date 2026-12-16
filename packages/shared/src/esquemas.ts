@@ -117,11 +117,51 @@ export const unidadeParcialSchema = unidadeSchema.partial().extend({
   aparecerNoGoogle: z.boolean().optional(),
 });
 
+/** Folga ou feriado de vários dias seguidos (relatório de 16/12/2026): no máximo 62 dias. */
+export const MAXIMO_DIAS_PERIODO_CALENDARIO = 62;
+
 export const diaCalendarioSchema = z.object({
   trabalha: z.boolean(),
   motivo: textoOpcional(80),
+  /** Último dia do período (o primeiro vai no endereço); ausente = só aquele dia. */
+  ate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data inválida.' })
+    .optional(),
 });
 export type DiaCalendarioEntrada = z.infer<typeof diaCalendarioSchema>;
+
+/** Os dias de `de` até `ate` (inclusive); erro em texto quando o período não vale. */
+export function diasDoPeriodo(de: string, ate: string | undefined): string[] | { erro: string } {
+  if (!ate || ate === de) return [de];
+  const n = Math.round(
+    (Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86_400_000,
+  );
+  if (!Number.isFinite(n) || n < 0) return { erro: 'O último dia vem depois do primeiro.' };
+  if (n + 1 > MAXIMO_DIAS_PERIODO_CALENDARIO)
+    return { erro: `No máximo ${MAXIMO_DIAS_PERIODO_CALENDARIO} dias de uma vez.` };
+  return Array.from({ length: n + 1 }, (_, i) =>
+    new Date(Date.parse(`${de}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+  );
+}
+
+/** Dias seguidos com a mesma marca e o mesmo motivo viram uma linha só na lista. */
+export function agruparDiasCalendario<
+  T extends { data: string; trabalha: boolean; motivo: string | null },
+>(dias: readonly T[]): (T & { ate: string })[] {
+  const grupos: (T & { ate: string })[] = [];
+  for (const d of [...dias].sort((a, b) => a.data.localeCompare(b.data))) {
+    const ultimo = grupos.at(-1);
+    const seguinte =
+      ultimo &&
+      new Date(Date.parse(`${ultimo.ate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10) ===
+        d.data;
+    if (ultimo && seguinte && ultimo.trabalha === d.trabalha && ultimo.motivo === d.motivo)
+      ultimo.ate = d.data;
+    else grupos.push({ ...d, ate: d.data });
+  }
+  return grupos;
+}
 
 export interface UnidadeDetalhe {
   id: string;

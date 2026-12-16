@@ -191,6 +191,36 @@ export const mudarProdutoContaSchema = z
   });
 export type MudarProdutoContaEntrada = z.infer<typeof mudarProdutoContaSchema>;
 
+/**
+ * Adicionais da conta que só a administração muda à mão (pedido do dono em 16/12/2026: na
+ * Licença Atendimento não dava para ver nem mudar a Agenda). Agenda: só na Licença Atendimento
+ * (cortesia = liberada sem cobrar). Bot que marca sozinho: só onde é vendido à parte.
+ */
+export const SITUACOES_AGENDA_ADICIONAL = ['nao', 'contratada', 'cortesia'] as const;
+export type SituacaoAgendaAdicional = (typeof SITUACOES_AGENDA_ADICIONAL)[number];
+export const NOME_SITUACAO_AGENDA: Record<SituacaoAgendaAdicional, string> = {
+  nao: 'Sem a Agenda',
+  contratada: 'Com a Agenda, cobrada',
+  cortesia: 'Com a Agenda, de cortesia (sem cobrar)',
+};
+export const mudarAdicionaisContaSchema = z
+  .object({
+    agenda: z.enum(SITUACOES_AGENDA_ADICIONAL).optional(),
+    automacoes: z.boolean().optional(),
+    motivo,
+  })
+  .refine((d) => d.agenda !== undefined || d.automacoes !== undefined, {
+    error: 'Escolha o que mudar.',
+  });
+export type MudarAdicionaisContaEntrada = z.infer<typeof mudarAdicionaisContaSchema>;
+
+/** Situação da Agenda adicional pelos dois campos da conta. */
+export const situacaoAgendaAdicional = (c: {
+  agendaContratada: boolean;
+  agendaCortesia: boolean;
+}): SituacaoAgendaAdicional =>
+  !c.agendaContratada ? 'nao' : c.agendaCortesia ? 'cortesia' : 'contratada';
+
 /** Trocar a licença (e o segmento junto) de uma conta: só a administração (ADR 0015). */
 export const mudarLicencaContaSchema = z
   .object({ licenca: z.enum(LICENCAS), segmento: z.enum(SEGMENTOS), motivo })
@@ -335,6 +365,8 @@ export interface FichaContaPlataforma {
   suporteLiberadoAte: string | null;
   /** Assinaturas do clube online que ainda cobram no Asaas (param se a conta for cancelada). */
   clubeOnlineAtivas: number;
+  /** Adicionais: a Agenda (só na Licença Atendimento) e o Bot que marca sozinho à parte. */
+  adicionais: { agenda: SituacaoAgendaAdicional; automacoes: boolean };
   /** Notas da equipe sobre a conta (a barbearia não vê), das mais novas. */
   notas: NotaInterna[];
 }

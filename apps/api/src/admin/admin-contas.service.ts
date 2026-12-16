@@ -50,7 +50,13 @@ import {
   type Licenca,
   type PlanoConta,
   NOME_ADICIONAL_BOT,
+  NOME_SITUACAO_AGENDA,
+  automacoesIncluidasNaLicenca,
+  podeContratarAutomacoes,
+  situacaoAgendaAdicional,
+  type MudarAdicionaisContaEntrada,
 } from '@pente-fino/shared';
+import { descricaoDaAssinatura } from '../cobranca/cobranca.service.js';
 import { AssinaturaGuard } from '../assinatura/assinatura.guard.js';
 import { PlanoGuard } from '../assinatura/plano.guard.js';
 import { ErroCobranca, PROVEDOR_COBRANCA, type ProvedorCobranca } from '../cobranca/provedor.js';
@@ -149,19 +155,28 @@ export class AdminContasService {
     const f = await fichaDaContaPlataforma(this.banco.prisma, contaId);
     if (!f) throw Erros.naoEncontrado('Conta não encontrada.');
     const situacao = await situacaoDaContaPlataforma(this.banco.prisma, contaId);
-    const [eventos, ativacao, notas, funil, suporte, clubeOnlineAtivas] = await Promise.all([
-      this.banco.prisma.auditoriaPlataforma.findMany({
-        where: { contaAfetadaId: contaId },
-        include: { usuario: { select: { nome: true } } },
-        orderBy: { criadoEm: 'desc' },
-        take: 50,
-      }),
-      ativacaoDaContaPlataforma(this.banco.prisma, contaId),
-      this.notas(contaId),
-      funilDaConta(this.banco.prisma, contaId),
-      suporteLiberadoDaConta(this.banco.prisma, contaId),
-      this.bancoApp.naConta(contaId, (tx) => tx.assinaturaClubeOnline.count({ where: CLUBE_VIVO })),
-    ]);
+    const [eventos, ativacao, notas, funil, suporte, clubeOnlineAtivas, adicionais] =
+      await Promise.all([
+        this.banco.prisma.auditoriaPlataforma.findMany({
+          where: { contaAfetadaId: contaId },
+          include: { usuario: { select: { nome: true } } },
+          orderBy: { criadoEm: 'desc' },
+          take: 50,
+        }),
+        ativacaoDaContaPlataforma(this.banco.prisma, contaId),
+        this.notas(contaId),
+        funilDaConta(this.banco.prisma, contaId),
+        suporteLiberadoDaConta(this.banco.prisma, contaId),
+        this.bancoApp.naConta(contaId, (tx) =>
+          tx.assinaturaClubeOnline.count({ where: CLUBE_VIVO }),
+        ),
+        this.bancoApp.naConta(contaId, async (tx) => {
+          const c = await tx.conta.findFirstOrThrow({
+            select: { agendaContratada: true, agendaCortesia: true, automacoesContratadas: true },
+          });
+          return { agenda: situacaoAgendaAdicional(c), automacoes: c.automacoesContratadas };
+        }),
+      ]);
     return {
       ...(f as unknown as Omit<
         FichaContaPlataforma,
@@ -177,8 +192,10 @@ export class AdminContasService {
         | 'notas'
         | 'suporteLiberadoAte'
         | 'clubeOnlineAtivas'
+        | 'adicionais'
       >),
       clubeOnlineAtivas,
+      adicionais,
       suporteLiberadoAte:
         suporte?.liberadoAte && suporte.liberadoAte > new Date()
           ? suporte.liberadoAte.toISOString()
@@ -313,6 +330,128 @@ export class AdminContasService {
         ciclo: ficha.ciclo,
       },
       depois: { produto: d.produto, plano: d.plano, ciclo: d.ciclo, asaas },
+      motivo: d.motivo,
+      ip,
+    });
+    this.valeNaHora(contaId);
+    return { asaas };
+  }
+
+  /**
+   * Liga, desliga ou dá de cortesia os adicionais (pedido do dono em 16/12/2026): a Agenda da
+   * Licença Atendimento e o Bot que marca sozinho onde é vendido à parte. O menu pronto do bot
+   * acompanha a Agenda, e o Asaas passa a cobrar o valor novo.
+   */
+  async mudarAdicionais(
+    contaId: string,
+    d: MudarAdicionaisContaEntrada,
+    a: AdminAutenticado,
+    ip: string | null,
+  ) {
+    const antes = await this.bancoApp.naConta(contaId, (tx) =>
+      tx.conta.findFirst({
+        select: {
+          licenca: true,
+          segmento: true,
+          plano: true,
+          ciclo: true,
+          descontoBp: true,
+          precosDesde: true,
+          asaasAssinaturaId: true,
+          agendaContratada: true,
+          agendaCortesia: true,
+          automacoesContratadas: true,
+        },
+      }),
+    );
+    if (!antes) throw Erros.naoEncontrado('Conta não encontrada.');
+    if (d.agenda !== undefined && antes.licenca !== 'atendimento')
+      throw Erros.conflito('A Agenda já vem neste produto: só o Bot de WhatsApp a tem à parte.');
+    if (
+      d.automacoes === true &&
+      !antes.automacoesContratadas &&
+      (automacoesIncluidasNaLicenca(antes.licenca) || !podeContratarAutomacoes(antes.plano))
+    )
+      throw Erros.conflito(
+        automacoesIncluidasNaLicenca(antes.licenca) ||
+          antes.plano === 'pro' ||
+          antes.plano === 'premium'
+          ? `O ${NOME_ADICIONAL_BOT} já vem neste plano.`
+          : `O ${NOME_ADICIONAL_BOT} não é mais vendido no plano ${NOME_PLANO[antes.plano]}.`,
+      );
+    const agendaDepois = d.agenda ?? situacaoAgendaAdicional(antes);
+    const depois = {
+      agendaContratada: agendaDepois !== 'nao',
+      agendaCortesia: agendaDepois === 'cortesia',
+      automacoesContratadas: d.automacoes ?? antes.automacoesContratadas,
+    };
+    if (
+      depois.agendaContratada === antes.agendaContratada &&
+      depois.agendaCortesia === antes.agendaCortesia &&
+      depois.automacoesContratadas === antes.automacoesContratadas
+    )
+      throw Erros.conflito('Nada mudou: os adicionais já estão assim.');
+    const ciclo = antes.ciclo ?? 'mensal';
+    let asaas: 'atualizado' | 'falhou' | null = null;
+    if (antes.asaasAssinaturaId) {
+      const [unidades, instagram] = await this.bancoApp.naConta(contaId, (tx) =>
+        Promise.all([tx.unidade.count({ where: { ativa: true } }), tx.instagramConexao.count()]),
+      );
+      const agenda = agendaCobrada({ licenca: antes.licenca, ...depois });
+      try {
+        await this.provedor.atualizarAssinatura(antes.asaasAssinaturaId, {
+          valor: valorDaCobranca(
+            antes.plano,
+            ciclo,
+            Math.max(1, unidades),
+            await this.precos.vigente(antes.precosDesde),
+            Number(antes.descontoBp ?? 0),
+            depois.automacoesContratadas,
+            antes.licenca,
+            agenda,
+            instagram,
+          ),
+          descricao: descricaoDaAssinatura(
+            antes.plano,
+            ciclo,
+            depois.automacoesContratadas,
+            antes.licenca,
+            agenda,
+            instagram,
+          ),
+        });
+        asaas = 'atualizado';
+      } catch (e) {
+        asaas = 'falhou';
+        this.logger.error(
+          `Asaas ao mudar os adicionais da conta ${contaId}: ${(e as Error).message}`,
+        );
+      }
+    }
+    await this.bancoApp.naConta(contaId, async (tx) => {
+      await tx.conta.updateMany({ data: depois });
+      if (depois.agendaContratada !== antes.agendaContratada)
+        await textosProntosNoVocabulario(
+          tx,
+          { segmento: antes.segmento, agenda: temAgenda(antes.licenca, antes.agendaContratada) },
+          { segmento: antes.segmento, agenda: temAgenda(antes.licenca, depois.agendaContratada) },
+        );
+    });
+    await this.auth.auditar({
+      usuarioId: a.id,
+      acao: 'mudar_adicionais',
+      contaId,
+      antes: {
+        ...(d.agenda !== undefined
+          ? { agenda: NOME_SITUACAO_AGENDA[situacaoAgendaAdicional(antes)] }
+          : {}),
+        ...(d.automacoes !== undefined ? { automacoes: antes.automacoesContratadas } : {}),
+      },
+      depois: {
+        ...(d.agenda !== undefined ? { agenda: NOME_SITUACAO_AGENDA[agendaDepois] } : {}),
+        ...(d.automacoes !== undefined ? { automacoes: depois.automacoesContratadas } : {}),
+        asaas,
+      },
       motivo: d.motivo,
       ip,
     });

@@ -88,7 +88,7 @@ interface PagamentoParaAvisar {
 }
 
 /** Texto da assinatura no Asaas: "Pente Fino Básico + Bot que marca sozinho (mensal)". */
-const descricaoDaAssinatura = (
+export const descricaoDaAssinatura = (
   plano: PlanoConta,
   ciclo: string,
   automacoes: boolean,

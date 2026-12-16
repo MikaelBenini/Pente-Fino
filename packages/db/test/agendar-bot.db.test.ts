@@ -1003,7 +1003,9 @@ describe('faltas e atendente', () => {
     const job = { contaId: conta, unidadeId, telefone: tel, desde: r.esperaAtendente! };
     const volta = await encerrarEsperaDoAtendente(prisma, job, new Date('2026-12-01T15:00:00Z'));
     const texto = await naMinhaConta((tx) =>
-      tx.mensagem.findUniqueOrThrow({ where: { id: volta!.mensagemIds[0]! } }),
+      tx.mensagem.findUniqueOrThrow({
+        where: { id: (volta as { mensagemIds: string[] }).mensagemIds[0]! },
+      }),
     );
     expect(texto.texto).toContain('Nossa equipe não conseguiu responder agora');
     const sessao = await naMinhaConta((tx) =>
@@ -1013,6 +1015,34 @@ describe('faltas e atendente', () => {
     expect(
       await encerrarEsperaDoAtendente(prisma, job, new Date('2026-12-01T15:00:00Z')),
     ).toBeNull();
+  });
+
+  it('pediu atendente à noite: a espera só corre com a unidade aberta (16/12/2026)', async () => {
+    const tel = '5511911113333';
+    const pedido = new Date('2026-12-01T23:30:00Z'); // terça, 20h30 em São Paulo
+    await fala(tel, 'oi', pedido);
+    const r = await atenderMensagem(
+      prisma,
+      {
+        tipo: 'mensagem',
+        instancia,
+        idExterno: randomUUID(),
+        telefone: tel,
+        nome: null,
+        texto: 'atendente',
+        recebidaEm: pedido.toISOString(),
+      },
+      { appUrl: 'http://app.teste', agora: pedido },
+    );
+    if (r.tipo !== 'respondida') throw new Error(r.tipo);
+    const job = { contaId: conta, unidadeId, telefone: tel, desde: r.esperaAtendente! };
+    const cedo = await encerrarEsperaDoAtendente(prisma, job, new Date('2026-12-02T01:30:00Z'));
+    expect(cedo).toHaveProperty('reagendarEm');
+    const fim = (cedo as { reagendarEm: Date }).reagendarEm;
+    // Volta a conferir no dia seguinte, depois de abrir.
+    expect(fim.getTime()).toBeGreaterThan(new Date('2026-12-02T11:00:00Z').getTime());
+    const volta = await encerrarEsperaDoAtendente(prisma, job, fim);
+    expect(volta).toHaveProperty('mensagemIds');
   });
 });
 

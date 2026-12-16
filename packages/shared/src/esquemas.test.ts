@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { novoProfissionalSchema, servicoSchema, unidadeSchema } from './esquemas.js';
+import {
+  agruparDiasCalendario,
+  diasDoPeriodo,
+  novoProfissionalSchema,
+  servicoSchema,
+  unidadeSchema,
+} from './esquemas.js';
 import { fecharComandaSchema } from './esquemas-operacao.js';
 import { lerMoeda } from './formatacao.js';
 
@@ -104,5 +110,42 @@ describe('fecharComandaSchema', () => {
     });
     expect(r.success).toBe(false);
     expect(r.error?.issues[0]?.message).toMatch(/uma vez só/);
+  });
+});
+
+describe('folga e feriado por período (16/12/2026)', () => {
+  it('lista os dias do período e recusa o que não vale', () => {
+    expect(diasDoPeriodo('2026-12-24', undefined)).toEqual(['2026-12-24']);
+    expect(diasDoPeriodo('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+    expect(diasDoPeriodo('2026-12-30', '2026-12-29')).toEqual({
+      erro: 'O último dia vem depois do primeiro.',
+    });
+    expect(diasDoPeriodo('2026-01-01', '2026-12-31')).toHaveProperty('erro');
+  });
+
+  it('junta dias seguidos com o mesmo motivo numa linha', () => {
+    const dia = (data: string, motivo: string | null, trabalha = false) => ({
+      data,
+      motivo,
+      trabalha,
+    });
+    expect(
+      agruparDiasCalendario([
+        dia('2026-12-31', 'Férias'),
+        dia('2026-12-30', 'Férias'),
+        dia('2027-01-01', 'Férias'),
+        dia('2027-01-03', 'Férias'),
+        dia('2027-01-04', null, true),
+      ]).map((g) => [g.data, g.ate]),
+    ).toEqual([
+      ['2026-12-30', '2027-01-01'],
+      ['2027-01-03', '2027-01-03'],
+      ['2027-01-04', '2027-01-04'],
+    ]);
   });
 });

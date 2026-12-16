@@ -53,7 +53,12 @@ export const fluxoAnuncioSchema = z.object({
       z
         .string()
         .trim()
-        .max(120)
+        // Relatório de 16/12/2026: o limite saía em inglês. A frase é a que o CLIENTE manda pelo
+        // anúncio; a saudação do bot vai na primeira mensagem (até 1.000 caracteres).
+        .max(120, {
+          error:
+            'Cada frase pronta tem até 120 caracteres: é a frase que o cliente manda pelo anúncio. A saudação do bot vai na Mensagem 1.',
+        })
         // Frase curta ("Olá", "Oi, tudo bem") pega conversa comum: só a frase inteira do anúncio.
         .refine(fraseValida, {
           error: 'Use a frase inteira que o anúncio deixa pronta (pelo menos 3 palavras).',
@@ -128,6 +133,16 @@ export interface ChegadaDoAnuncio {
 
 /** Quem passou pelo fluxo do anúncio não recebe de novo neste prazo. */
 export const DIAS_SEM_REPETIR_ANUNCIO = 30;
+
+/**
+ * Palavra-chave no meio da sequência do anúncio (relatório de 16/12/2026: o cliente respondeu
+ * "pele" e recebeu a mensagem final): a sequência para, as respostas já dadas ficam guardadas
+ * para a equipe e quem responde é a palavra-chave.
+ */
+export function largarAnuncio(sessao: SessaoBot): SessaoBot {
+  const { anuncio, ...resto } = sessao;
+  return anuncio?.respostas.length ? { ...resto, respostasAnuncio: anuncio.respostas } : resto;
+}
 
 export function responderAnuncio(
   fluxo: FluxoAnuncio,

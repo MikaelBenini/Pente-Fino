@@ -50,7 +50,7 @@ export function rotuloOrigem(origem: string): string {
  * Enquanto ninguém da equipe assumiu (aguardando), o cliente volta ao bot sozinho com uma destas
  * palavras; a mensagem de transferência avisa. Em atendimento humano, o bot continua quieto.
  */
-export const PALAVRAS_VOLTAR_AO_BOT = ['menu', 'voltar ao menu', 'inicio'] as const;
+export const PALAVRAS_VOLTAR_AO_BOT = ['menu', 'voltar ao menu', 'inicio', '0'] as const;
 
 /**
  * Regra única do WhatsApp e do simulador (auditoria de 04/12/2026: o simulador mandava mandar MENU

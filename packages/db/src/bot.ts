@@ -91,6 +91,8 @@ import {
   lerPedidoNatural,
   respostaSimNao,
   responderAnuncio,
+  largarAnuncio,
+  fimDaEsperaNoHorario,
   type ChegadaDoAnuncio,
   type FluxoAnuncio,
   DIAS_SEM_REPETIR_ANUNCIO,
@@ -557,6 +559,14 @@ export async function responderComAgenda(
       ...(p.mudanca ? { mudanca: p.mudanca } : {}),
     };
   }
+  // Palavra-chave vence a sequência do anúncio em andamento (relatório de 16/12/2026).
+  if (
+    d.sessao?.anuncio &&
+    !d.sessao.comAtendente &&
+    lerNumeros(d.entrada).length === 0 &&
+    grupoDaPalavraChave(d.menu, d.entrada)
+  )
+    d = { ...d, sessao: largarAnuncio(d.sessao) };
   // Quem vem de anúncio tem conversa própria, antes do menu (pedido do dono em 16/11).
   if (d.anuncio && !d.sessao?.pesquisa) {
     const a = responderAnuncio(
@@ -2175,13 +2185,26 @@ export async function encerrarEsperaDoAtendente(
   prisma: PrismaClient,
   job: Omit<FimDaEsperaDoAtendente, 'tipo'>,
   agora: Date = new Date(),
-): Promise<{ contaId: string; instancia: string; mensagemIds: string[] } | null> {
+): Promise<
+  { contaId: string; instancia: string; mensagemIds: string[] } | { reagendarEm: Date } | null
+> {
   return naConta(prisma, job.contaId, async (tx) => {
     const s = await tx.botSessao.findUnique({
       where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone: job.telefone } },
-      include: { unidade: { include: { botConexao: true } } },
+      include: {
+        unidade: { include: { profissionais: { include: { horarios: true } }, botConexao: true } },
+      },
     });
     if (!s?.atendenteDesde || s.atendenteDesde.toISOString() !== job.desde) return null;
+    // O tempo da espera só corre com a unidade aberta (relatório de 16/12/2026).
+    const conta = await tx.conta.findFirst({ select: { botDevolverMin: true } });
+    const { vale } = await situacaoDaUnidade(tx, s.unidade, agora, '');
+    const fim = fimDaEsperaNoHorario(
+      vale,
+      s.atendenteDesde,
+      conta?.botDevolverMin ?? DEVOLVER_AO_BOT_PADRAO_MIN,
+    );
+    if (fim.getTime() - agora.getTime() > 60_000) return { reagendarEm: fim };
     const sessao = s.sessao as unknown as SessaoBot;
     await origemDaConversa(tx, 'espera_venceu');
     await tx.botSessao.update({

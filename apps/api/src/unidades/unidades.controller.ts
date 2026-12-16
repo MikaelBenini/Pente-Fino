@@ -18,6 +18,7 @@ import {
   dataLocal,
   linkDeAgendamento,
   diaCalendarioSchema,
+  diasDoPeriodo,
   faltaParaLigarLink,
   lerRegrasAgendamento,
   regrasAgendamentoSchema,
@@ -107,6 +108,12 @@ const lerSiteOuNulo = (valor: unknown) =>
 const periodoSchema = z.object({
   de: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data inválida.' }),
   ate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data inválida.' }),
+});
+const periodoAteSchema = z.object({
+  ate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data inválida.' })
+    .optional(),
 });
 const dataParam = new PipeZod(
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Data inválida (use AAAA-MM-DD).' }),
@@ -949,17 +956,21 @@ export class UnidadesController {
     return this.banco.daConta(async (tx) => {
       if (!(await tx.unidade.findUnique({ where: { id: unidadeId } })))
         throw Erros.naoEncontrado('Unidade não encontrada.');
-      const r = await tx.calendarioUnidade.upsert({
-        where: { unidadeId_data: { unidadeId, data: data(dia) } },
-        create: {
-          unidadeId,
-          data: data(dia),
-          trabalha: dados.trabalha,
-          motivo: dados.motivo ?? null,
-        },
-        update: { trabalha: dados.trabalha, motivo: dados.motivo ?? null },
-      });
-      return { data: dataTexto(r.data), trabalha: r.trabalha, motivo: r.motivo };
+      // Período (relatório de 16/12/2026): férias e recesso de uma vez, um registro por dia.
+      const dias = diasDoPeriodo(dia, dados.ate);
+      if ('erro' in dias) throw Erros.requisicaoInvalida('periodo_invalido', dias.erro);
+      for (const d of dias)
+        await tx.calendarioUnidade.upsert({
+          where: { unidadeId_data: { unidadeId, data: data(d) } },
+          create: {
+            unidadeId,
+            data: data(d),
+            trabalha: dados.trabalha,
+            motivo: dados.motivo ?? null,
+          },
+          update: { trabalha: dados.trabalha, motivo: dados.motivo ?? null },
+        });
+      return { data: dia, trabalha: dados.trabalha, motivo: dados.motivo ?? null };
     });
   }
 
@@ -970,10 +981,13 @@ export class UnidadesController {
   async desmarcarDia(
     @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
     @Param('data', dataParam) dia: string,
+    @Consulta(periodoAteSchema) { ate }: z.infer<typeof periodoAteSchema>,
   ): Promise<void> {
     exigirUnidade(unidadeId, GESTAO);
+    const dias = diasDoPeriodo(dia, ate);
+    if ('erro' in dias) throw Erros.requisicaoInvalida('periodo_invalido', dias.erro);
     await this.banco.daConta((tx) =>
-      tx.calendarioUnidade.deleteMany({ where: { unidadeId, data: data(dia) } }),
+      tx.calendarioUnidade.deleteMany({ where: { unidadeId, data: { in: dias.map(data) } } }),
     );
   }
 }

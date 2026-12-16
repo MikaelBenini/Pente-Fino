@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   conflitosPalavrasChave,
+  fimDaEsperaNoHorario,
   dentroDoHorario,
   descreverHorario,
   ehSaudacao,
@@ -91,10 +92,49 @@ describe('conversa', () => {
 
   it('fora do horário avisa antes e o menu continua funcionando', () => {
     const r = fala(null, 'boa noite', ctx({ dentroDoHorario: false }));
+    // Relatório de 16/12/2026: o aviso entra no lugar das boas-vindas (eram duas saudações).
     expect(r.respostas[0]).toBe(
-      'Agora estamos fechados. Funcionamos de segunda a sábado, das 9h às 19h. Você pode agendar pelo menu a qualquer hora.',
+      'Olá, João! Aqui é a Barbearia Navalha. Agora estamos fechados. Funcionamos de segunda a sábado, das 9h às 19h. Você pode agendar pelo menu a qualquer hora.',
     );
-    expect(r.respostas).toHaveLength(3);
+    expect(r.respostas).toHaveLength(2);
+    // Aviso desligado: ficam as boas-vindas.
+    const semAviso = responder(
+      MENU_BOT_PADRAO,
+      { ...MENSAGENS_BOT_PADRAO, fora_horario: '' },
+      null,
+      'boa noite',
+      ctx({ dentroDoHorario: false }),
+    );
+    expect(semAviso.respostas[0]).toBe('Olá, João! Aqui é a Barbearia Navalha.');
+  });
+
+  it('passar para atendente fora do horário: texto próprio com a volta da equipe', () => {
+    const s = fala(null, 'oi', ctx({ dentroDoHorario: false })).sessao;
+    const r = fala(
+      s,
+      'atendente',
+      ctx({ dentroDoHorario: false, proximaAbertura: 'amanhã às 9h' }),
+    );
+    expect(r.acao).toBe('falar_com_atendente');
+    expect(r.respostas[0]).toBe(
+      'Certo! Nossa equipe está fora do horário agora e volta amanhã às 9h. Deixe aqui o que precisa que respondemos assim que abrir.',
+    );
+    // Sem saber quando abre, sai o texto comum.
+    const semAbertura = fala(s, 'atendente', ctx({ dentroDoHorario: false }));
+    expect(semAbertura.respostas[0]).toBe(MENSAGENS_BOT_PADRAO.transferencia);
+    // No horário, o de sempre.
+    expect(fala(fala(null, 'oi').sessao, 'atendente').respostas[0]).toBe(
+      MENSAGENS_BOT_PADRAO.transferencia,
+    );
+  });
+
+  it('{negocio} é o mesmo que {barbearia}', () => {
+    expect(preencher('Aqui é a {negocio}.', { barbearia: 'Clínica Sol' })).toBe(
+      'Aqui é a Clínica Sol.',
+    );
+    expect(preencher('Aqui é a {barbearia}.', { negocio: 'Clínica Sol' })).toBe(
+      'Aqui é a Clínica Sol.',
+    );
   });
 
   it('número do menu: preços com a tabela da unidade', () => {
@@ -733,5 +773,36 @@ describe('tempo da conta para devolver ao bot (08/12/2026)', () => {
     expect(fala(s, 'oi', ctx({ devolverMin: 60 })).sessao.comAtendente).toBe(true);
     // Sem o tempo da conta, valem as 2 horas de sempre.
     expect(fala(s, 'oi').sessao.comAtendente).toBe(true);
+  });
+});
+
+describe('espera da equipe só no horário (16/12/2026)', () => {
+  // Segunda a sexta, das 9h às 18h.
+  const turnos = [1, 2, 3, 4, 5].map((diaSemana) => ({ diaSemana, inicioMin: 540, fimMin: 1080 }));
+
+  it('no horário, conta corrido', () => {
+    const desde = new Date('2026-12-16T10:00:00-03:00'); // quarta
+    expect(fimDaEsperaNoHorario(turnos, desde, 120).toISOString()).toBe(
+      new Date('2026-12-16T12:00:00-03:00').toISOString(),
+    );
+  });
+
+  it('pedido à noite: o tempo só começa quando abre', () => {
+    const desde = new Date('2026-12-16T21:00:00-03:00');
+    expect(fimDaEsperaNoHorario(turnos, desde, 120).toISOString()).toBe(
+      new Date('2026-12-17T11:00:00-03:00').toISOString(),
+    );
+  });
+
+  it('perto de fechar: o que sobra passa para o dia seguinte; sexta vai para segunda', () => {
+    const desde = new Date('2026-12-18T17:30:00-03:00'); // sexta
+    expect(fimDaEsperaNoHorario(turnos, desde, 120).toISOString()).toBe(
+      new Date('2026-12-21T10:30:00-03:00').toISOString(),
+    );
+  });
+
+  it('sem horário conhecido, conta corrido', () => {
+    const desde = new Date('2026-12-16T21:00:00-03:00');
+    expect(fimDaEsperaNoHorario([], desde, 60).getTime()).toBe(desde.getTime() + 3_600_000);
   });
 });
