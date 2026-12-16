@@ -3,12 +3,14 @@
 // Aba Instagram (ADR 0026): tudo do Instagram num lugar só. O Direct (o mesmo painel da tela
 // Conversas, só com o Instagram), a conta e o bot de cada unidade (só o dono) e as regras da Meta.
 // As postagens (I4) ficam na própria aba, para dono e gestor.
+import { INSTAGRAM_LIBERADO } from '@pente-fino/shared';
 import { Abas, EstadoVazio } from '@pente-fino/ui';
 import { AtSign } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useSituacaoConta } from '@/lib/consultas';
+import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina } from '../pagina';
 import { PainelConversas } from './conversas';
@@ -31,6 +33,14 @@ export function TelaInstagram() {
   return (
     <div className="flex flex-col gap-6">
       <CabecalhoPagina titulo="Instagram" pergunta="Quem escreveu no Direct e espera resposta?" />
+      {/* Pedido do dono em 16/12/2026: clientes tentavam conectar antes da liberação da Meta. */}
+      {!INSTAGRAM_LIBERADO && !conectado && (
+        <Aviso tom="aviso">
+          <strong>O Instagram ainda não está liberado.</strong> A Meta está analisando o Pente Fino
+          e, até aprovar, não dá para conectar a conta nem usar o Direct e as postagens por aqui.
+          Avisamos assim que liberar. O WhatsApp funciona normalmente.
+        </Aviso>
+      )}
       <Abas
         rotulo="Instagram"
         atual={aba}
