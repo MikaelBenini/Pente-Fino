@@ -16,6 +16,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (16/12/2026)
 
+- **Aviso no Instagram:** até a Meta liberar, a aba Instagram avisa no topo que ainda não dá para conectar, para ninguém tentar à toa.
 - **Uma saudação só fora do horário:** o aviso de fechado entra no lugar das boas-vindas (antes saíam as duas seguidas). O texto de fábrica ganhou a saudação.
 - **"Equipe não respondeu" só conta com a unidade aberta:** quem pede atendente à noite não recebe a mensagem de madrugada nem logo cedo; o tempo começa a correr quando a unidade abre.
 - **Palavra-chave no meio das mensagens de anúncio:** se o cliente responde com uma palavra-chave do bot, ela responde e a sequência para (antes a sequência seguia e passava para a equipe).

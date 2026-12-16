@@ -22,6 +22,8 @@ test('dono conecta e desconecta o Instagram na aba Instagram', async ({ page }, 
     await desconectar.first().click();
     await expect(desconectar).toHaveCount(antes - 1);
   }
+  // Até a Meta liberar, quem não conectou vê o aviso (pedido do dono em 16/12/2026).
+  await expect(page.getByText('O Instagram ainda não está liberado.')).toBeVisible();
   // Login da Meta (I5): o provedor falso volta na hora com o código.
   await secao.getByRole('button', { name: 'Conectar com o Instagram' }).first().click();
   await expect(secao.getByText('@demo.login').first()).toBeVisible();
