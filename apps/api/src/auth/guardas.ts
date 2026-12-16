@@ -1,7 +1,8 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { podeNaUnidade, temAlgumPapel, type Papel } from '@pente-fino/shared';
+import { podeNaUnidade, temAlgumPapel, type Papel, type PapelAtribuido } from '@pente-fino/shared';
 import type { Request } from 'express';
+import { BancoService } from '../comum/banco.service.js';
 import { Contexto } from '../comum/contexto.js';
 import { Erros } from '../comum/erros.js';
 import { PAPEIS_ACEITOS, ROTA_PUBLICA } from './decoradores.js';
@@ -65,9 +66,12 @@ function unidadeDaRequisicao(req: Request): string | null {
  */
 @Injectable()
 export class PermissaoGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    @Inject(BancoService) private readonly banco: BancoService,
+  ) {}
 
-  canActivate(ctx: ExecutionContext): boolean {
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const usuario = Contexto.atual()?.usuario;
     if (!usuario) return true; // rota pública
 
@@ -78,10 +82,28 @@ export class PermissaoGuard implements CanActivate {
     const unidadeId = unidadeDaRequisicao(ctx.switchToHttp().getRequest<Request>());
     const papeis: readonly Papel[] = aceitos ?? ['dono', 'gestor', 'recepcao', 'profissional'];
 
-    const permitido = unidadeId
-      ? podeNaUnidade(usuario.papeis, unidadeId, papeis)
-      : temAlgumPapel(usuario.papeis, papeis);
-    if (!permitido) throw Erros.semPermissao();
-    return true;
+    const pode = (atribuidos: readonly PapelAtribuido[]) =>
+      unidadeId ? podeNaUnidade(atribuidos, unidadeId, papeis) : temAlgumPapel(atribuidos, papeis);
+    if (pode(usuario.papeis)) return true;
+    // O token guarda os papéis do login (até 15 minutos). Se o dono acabou de dar um papel, o
+    // menu (lido do banco) já mostra a tela e a API recusava (relatório de 16/12/2026): antes de
+    // recusar, confere os papéis de agora e passa a usar esses.
+    if (!usuario.suporte) {
+      const atuais = await this.banco.daConta((tx) =>
+        tx.papelUsuario.findMany({
+          where: { usuarioId: usuario.id, usuario: { ativo: true } },
+          select: { papel: true, unidadeId: true },
+        }),
+      );
+      const atribuidos: PapelAtribuido[] = atuais.map((p) => ({
+        papel: p.papel as Papel,
+        unidadeId: p.unidadeId,
+      }));
+      if (pode(atribuidos)) {
+        usuario.papeis = atribuidos;
+        return true;
+      }
+    }
+    throw Erros.semPermissao();
   }
 }
