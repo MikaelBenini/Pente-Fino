@@ -1,3 +1,4 @@
+import { abrirSecao } from './secao';
 import { expect, test } from '@playwright/test';
 
 // Pedido do dono em 14/12/2026: Ajuda por assunto, com a busca no topo, e atalhos em Resultados.
@@ -14,15 +15,7 @@ test('Ajuda: escolhe o assunto, abre o artigo, volta ao mesmo assunto e busca', 
 }, info) => {
   await page.goto('/ajuda');
   await expect(page.getByRole('heading', { name: 'Começar', level: 2 })).toBeVisible();
-  if (info.project.name === 'celular')
-    await page
-      .getByRole('combobox', { name: 'Assuntos da Ajuda' })
-      .selectOption('Agenda e atendimento');
-  else
-    await page
-      .getByRole('navigation', { name: 'Assuntos da Ajuda' })
-      .getByRole('button', { name: 'Agenda e atendimento' })
-      .click();
+  await abrirSecao(page, 'Agenda e atendimento', 'Assuntos da Ajuda');
   await page.screenshot({ path: info.outputPath('ajuda.png'), fullPage: true });
   await page.getByRole('link', { name: /Ver os seus horários na Agenda Google/ }).click();
   await expect(page.getByRole('link', { name: 'Ir para a tela' })).toHaveAttribute(

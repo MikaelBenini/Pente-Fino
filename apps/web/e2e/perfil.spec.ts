@@ -1,3 +1,4 @@
+import { abrirSecao } from './secao';
 import { expect, test, type Page } from '@playwright/test';
 
 // Revisão de telas de 14/12/2026: o Perfil separado por assunto, como Configurações.
@@ -19,13 +20,7 @@ test('troca de seção, a escolha fica ao recarregar e o link antigo funciona', 
   await expect(page.getByRole('heading', { name: 'Trocar senha' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('conta.png'), fullPage: true });
 
-  if (info.project.name === 'celular')
-    await page.getByRole('combobox', { name: 'Meu perfil' }).selectOption({ label: 'Segurança' });
-  else
-    await page
-      .getByRole('navigation', { name: 'Meu perfil' })
-      .getByRole('button', { name: 'Segurança', exact: true })
-      .click();
+  await abrirSecao(page, 'Segurança', 'Meu perfil');
   await expect(page.getByRole('heading', { name: 'Trocar senha' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Trocar senha' })).toBeVisible();
