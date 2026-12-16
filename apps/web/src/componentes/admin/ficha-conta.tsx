@@ -37,6 +37,12 @@ import {
   type ProximoPasso,
   type PapelPlataforma,
   type ContaNaPlataforma,
+  automacoesIncluidasNaLicenca,
+  NOME_ADICIONAL_BOT,
+  NOME_SITUACAO_AGENDA,
+  podeContratarAutomacoes,
+  SITUACOES_AGENDA_ADICIONAL,
+  type SituacaoAgendaAdicional,
 } from '@pente-fino/shared';
 import { ChevronDown } from 'lucide-react';
 import { Abas, Botao, Campo, CampoTexto, Dialogo, Selecao } from '@pente-fino/ui';
@@ -52,6 +58,7 @@ const NOME_ACAO: Record<string, string> = {
   mudar_plano: 'Mudou o plano',
   mudar_licenca: 'Mudou a licença',
   mudar_produto: 'Mudou o produto e o plano',
+  mudar_adicionais: 'Mudou os adicionais',
   mudar_teste: 'Mudou o fim do teste',
   bloquear: 'Bloqueou',
   desbloquear: 'Desbloqueou',
@@ -388,6 +395,17 @@ function Conteudo({
   const [plano, setPlano] = useState(f.plano);
   const [ciclo, setCiclo] = useState(f.ciclo);
   const [motivoPlano, setMotivoPlano] = useState('');
+  const [agendaAdicional, setAgendaAdicional] = useState<SituacaoAgendaAdicional>(
+    f.adicionais.agenda,
+  );
+  const [botAParte, setBotAParte] = useState(f.adicionais.automacoes);
+  const [motivoAdicionais, setMotivoAdicionais] = useState('');
+  // Onde há adicional para mudar: a Agenda no Bot de WhatsApp; o bot que marca no Básico (e no
+  // Agenda de quem já tinha).
+  const temAgendaAParte = f.licenca === 'atendimento';
+  const temBotAParte =
+    !automacoesIncluidasNaLicenca(f.licenca) &&
+    podeContratarAutomacoes(f.plano, f.adicionais.automacoes);
   const planosDoProduto = PLANOS_DA_LICENCA[licencaDoProduto(produto, f.segmento).licenca];
   // Padrão: 7 dias depois do fim do teste atual (ou de hoje, se já acabou); nunca encurta sem querer.
   const baseTeste =
@@ -721,6 +739,79 @@ function Conteudo({
               Com cobrança automática, o Asaas passa a cobrar o valor novo.
             </p>
             <CampoMotivo id="motivo-plano" valor={motivoPlano} onMudar={setMotivoPlano} />
+          </Acao>
+        )}
+
+        {admin && (temAgendaAParte || temBotAParte) && (
+          <Acao
+            titulo="Adicionais"
+            agora={[
+              temAgendaAParte ? NOME_SITUACAO_AGENDA[f.adicionais.agenda] : '',
+              temBotAParte
+                ? `${f.adicionais.automacoes ? 'Com' : 'Sem'} o ${NOME_ADICIONAL_BOT}`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            textoBotao="Salvar adicionais"
+            podeEnviar={
+              motivoOk(motivoAdicionais) &&
+              (agendaAdicional !== f.adicionais.agenda || botAParte !== f.adicionais.automacoes)
+            }
+            enviar={async () => {
+              await adminApi(`${base}/adicionais`, {
+                metodo: 'PUT',
+                corpo: {
+                  ...(temAgendaAParte && agendaAdicional !== f.adicionais.agenda
+                    ? { agenda: agendaAdicional }
+                    : {}),
+                  ...(temBotAParte && botAParte !== f.adicionais.automacoes
+                    ? { automacoes: botAParte }
+                    : {}),
+                  motivo: motivoAdicionais,
+                },
+              });
+              setMotivoAdicionais('');
+              await atualizar();
+            }}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              {temAgendaAParte && (
+                <Selecao
+                  id="conta-agenda"
+                  rotulo="Agenda"
+                  value={agendaAdicional}
+                  onChange={(e) => setAgendaAdicional(e.target.value as SituacaoAgendaAdicional)}
+                  opcoes={SITUACOES_AGENDA_ADICIONAL.map((s) => ({
+                    valor: s,
+                    rotulo: NOME_SITUACAO_AGENDA[s],
+                  }))}
+                />
+              )}
+              {temBotAParte && (
+                <Selecao
+                  id="conta-bot"
+                  rotulo={NOME_ADICIONAL_BOT}
+                  value={botAParte ? 'sim' : 'nao'}
+                  onChange={(e) => setBotAParte(e.target.value === 'sim')}
+                  opcoes={[
+                    { valor: 'nao', rotulo: 'Sem' },
+                    { valor: 'sim', rotulo: 'Com, cobrado à parte' },
+                  ]}
+                />
+              )}
+            </div>
+            <p className="text-sm text-tinta-suave">
+              {temAgendaAParte
+                ? 'Sem a Agenda, o bot não oferece marcar horário e o link de agendamento sai do ar. '
+                : ''}
+              Com cobrança automática, o Asaas passa a cobrar o valor novo.
+            </p>
+            <CampoMotivo
+              id="motivo-adicionais"
+              valor={motivoAdicionais}
+              onMudar={setMotivoAdicionais}
+            />
           </Acao>
         )}
 

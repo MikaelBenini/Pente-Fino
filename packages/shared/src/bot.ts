@@ -94,7 +94,8 @@ export interface MenuBot {
 /** Variáveis que o dono pode usar nos textos. */
 export const VARIAVEIS_BOT = {
   cliente: 'Primeiro nome do cliente, quando ele já está cadastrado',
-  barbearia: 'Nome [[da estabelecimento]]',
+  negocio: 'Nome [[da estabelecimento]]',
+  barbearia: 'O mesmo que {negocio} (o nome antigo continua valendo)',
   unidade: 'Nome da unidade (útil para quem tem mais de uma)',
   endereco: 'Endereço da unidade',
   mapa: 'Link do endereço no mapa',
@@ -105,6 +106,7 @@ export const VARIAVEIS_BOT = {
   plano: 'Nome do plano do clube (só no aviso de vencimento)',
   valor: 'Valor da mensalidade (só no aviso de vencimento)',
   vencimento: 'Data em que o plano renova (só no aviso de vencimento)',
+  abertura: 'Quando a equipe volta, como "amanhã às 9h" (só fora do horário)',
   assistente: 'Nome do assistente, sempre dizendo que é uma IA (só no aviso do assistente)',
 } as const;
 export type VariavelBot = keyof typeof VARIAVEIS_BOT;
@@ -125,6 +127,7 @@ export const TIPOS_MENSAGEM_BOT = [
   'nao_entendi',
   'nao_entendi_de_novo',
   'transferencia',
+  'transferencia_fora_horario',
   'encerramento',
   'saida_avisos',
   'volta_avisos',
@@ -163,6 +166,7 @@ export const MENSAGENS_DESLIGAVEIS: readonly TipoMensagemBot[] = [
   'nao_entendi',
   'nao_entendi_de_novo',
   'transferencia',
+  'transferencia_fora_horario',
   'encerramento',
   'convite_avisos',
   'pesquisa_obrigado',
@@ -194,7 +198,13 @@ export const GRUPOS_MENSAGEM_BOT: readonly { nome: string; tipos: readonly TipoM
   },
   {
     nome: 'Com a equipe',
-    tipos: ['transferencia', 'bot_pausado', 'atendente_sem_resposta', 'encerramento'],
+    tipos: [
+      'transferencia',
+      'transferencia_fora_horario',
+      'bot_pausado',
+      'atendente_sem_resposta',
+      'encerramento',
+    ],
   },
   { nome: 'Assistente com IA', tipos: ['oferta_assistente', 'aviso_ia'] },
   {
@@ -238,7 +248,7 @@ const MODELO_SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = {
   fora_horario: {
     nome: 'Fora do horário',
     quando:
-      'Quando a conversa começa fora do horário de funcionamento. O menu continua funcionando.',
+      'Quando a conversa começa fora do horário de funcionamento, no lugar das boas-vindas (desligada, saem as boas-vindas). O menu continua funcionando.',
   },
   nao_entendi: {
     nome: 'Não entendi',
@@ -253,6 +263,11 @@ const MODELO_SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = {
   transferencia: {
     nome: 'Passar para atendente',
     quando: 'Quando o cliente pede um atendente. O bot fica quieto até a recepção devolver.',
+  },
+  transferencia_fora_horario: {
+    nome: 'Passar para atendente fora do horário',
+    quando:
+      'Quando o cliente pede um atendente com a equipe fora do horário. Use {abertura} para quando a equipe volta.',
   },
   encerramento: {
     nome: 'Encerramento',
@@ -372,11 +387,13 @@ export const SOBRE_MENSAGEM_BOT: Readonly<SobreMensagemBot> = sobreMensagemBot(
 const MODELO_MENSAGENS_BOT: Readonly<MensagensBot> = {
   boas_vindas: 'Olá, {cliente}! Aqui é a {barbearia}.',
   fora_horario:
-    'Agora estamos fechados. Funcionamos {horario}. Você pode agendar pelo menu a qualquer hora.',
+    'Olá, {cliente}! Aqui é a {negocio}. Agora estamos fechados. Funcionamos {horario}. Você pode agendar pelo menu a qualquer hora.',
   nao_entendi: 'Não entendi. Responda com o número de uma das opções:',
   nao_entendi_de_novo:
     'Ainda não entendi. Digite 0 para ver as opções ou ATENDENTE para falar com a nossa equipe.',
   transferencia: 'Certo! Um atendente vai responder por aqui assim que possível.',
+  transferencia_fora_horario:
+    'Certo! Nossa equipe está fora do horário agora e volta {abertura}. Deixe aqui o que precisa que respondemos assim que abrir.',
   encerramento: 'Obrigado pelo contato! Quando precisar, é só mandar uma mensagem.',
   saida_avisos:
     'Pronto, você não vai mais receber lembretes nem avisos. Para voltar a receber, responda RECEBER.',
@@ -410,7 +427,7 @@ const MODELO_MENSAGENS_BOT: Readonly<MensagensBot> = {
   audio:
     'Recebi seu áudio, mas por aqui eu só consigo ler mensagens escritas. 🙂 Escreva o que precisa, ou responda ATENDENTE para falar com a nossa equipe.',
   bot_pausado:
-    'Enquanto isso, as respostas automáticas ficam pausadas. Para voltar ao menu antes de alguém responder, mande MENU.',
+    'Enquanto isso, as respostas automáticas ficam pausadas. Para voltar ao menu antes de alguém responder, mande MENU ou 0.',
   oferta_assistente: TEXTO_OFERTA_ASSISTENTE,
   aviso_ia: MODELO_AVISO_IA,
 };
@@ -656,7 +673,13 @@ const PREPOSICAO_ANTES =
  * uma linha que só tinha variáveis vazias sai inteira, e também a que perdeu o complemento de
  * uma preposição (reteste de 06/12/2026: "Estamos em." sem o endereço da unidade).
  */
-export function preencher(texto: string, valores: ValoresBot): string {
+export function preencher(texto: string, valoresDados: ValoresBot): string {
+  // {negocio} é o nome novo de {barbearia} (relatório de 16/12/2026): quem chama passa um ou outro.
+  const valores: ValoresBot = {
+    ...valoresDados,
+    negocio: valoresDados.negocio ?? valoresDados.barbearia,
+    barbearia: valoresDados.barbearia ?? valoresDados.negocio,
+  };
   const vazia = (nome: string) => nome in VARIAVEIS_BOT && !valores[nome as VariavelBot]?.trim();
   const trocar = (linha: string) =>
     linha.replace(/\{(\w+)\}/g, (inteiro, nome: string) =>
@@ -879,6 +902,40 @@ export function textoDoTempo(min: number): string {
 }
 /** Sem ninguém da equipe responder em tanto tempo, o bot volta e avisa o cliente. */
 export const ESPERA_ATENDENTE_MAX_MIN = 120;
+
+const DIA_MS = 86_400_000;
+const FUSO_MS = 3 * 3_600_000;
+
+/**
+ * Quando a espera pela equipe completa `minutos` de horário aberto, contando de `desde`
+ * (relatório de 16/12/2026: pedido fora do horário recebia "Equipe não respondeu" com a equipe
+ * fechada). Fora do horário o tempo não corre. Sem turnos conhecidos, conta corrido.
+ */
+export function fimDaEsperaNoHorario(
+  turnos: readonly TurnoBot[],
+  desde: Date,
+  minutos: number,
+): Date {
+  const corrido = new Date(desde.getTime() + minutos * 60_000);
+  if (turnos.length === 0 || minutos <= 0) return corrido;
+  const inicioDoDia = Math.floor((desde.getTime() - FUSO_MS) / DIA_MS) * DIA_MS + FUSO_MS;
+  let falta = minutos * 60_000;
+  for (let i = 0; i < 15; i++) {
+    const base = inicioDoDia + i * DIA_MS;
+    const diaSemana = new Date(base - FUSO_MS).getUTCDay();
+    const doDia = turnos
+      .filter((t) => t.diaSemana === diaSemana && t.fimMin > t.inicioMin)
+      .sort((a, b) => a.inicioMin - b.inicioMin);
+    for (const t of doDia) {
+      const ini = Math.max(base + t.inicioMin * 60_000, desde.getTime());
+      const fim = base + t.fimMin * 60_000;
+      if (fim <= ini) continue;
+      if (fim - ini >= falta) return new Date(ini + falta);
+      falta -= fim - ini;
+    }
+  }
+  return corrido;
+}
 
 export interface SessaoBot {
   /** Ids das opções que abriram submenus, da raiz até o menu atual. */
@@ -1276,6 +1333,7 @@ export function responder(
         : null),
     horario: ctx.horario,
     link: ctx.link,
+    abertura: ctx.dentroDoHorario ? null : (ctx.proximaAbertura ?? null),
   };
   const msg = (t: TipoMensagemBot) => preencher(mensagens[t], valores);
   const texto = normalizar(entrada);
@@ -1388,7 +1446,10 @@ export function responder(
       ? t
       : t.replace(/\s*Você pode agendar pelo menu a qualquer hora\./, '');
   };
-  const abertura = expirou ? [ctx.dentroDoHorario ? '' : foraDoHorario(), msg('boas_vindas')] : [];
+  // Fora do horário, o aviso entra no lugar das boas-vindas (relatório de 16/12/2026: saíam duas
+  // saudações seguidas); desligado, ficam as boas-vindas.
+  const fechado = !ctx.dentroDoHorario ? foraDoHorario() : '';
+  const abertura = expirou ? [fechado || msg('boas_vindas')] : [];
   const posicao = menuNoCaminho(m.menu, sessao.caminho);
   sessao.caminho = posicao.caminho;
   const menuAtual = () => {
@@ -1458,11 +1519,14 @@ export function responder(
       case 'falar_com_atendente': {
         sessao.comAtendente = true;
         // Fora do horário, diz quando a recepção volta (lista do dono em 16/11).
-        const volta =
-          !ctx.dentroDoHorario && ctx.proximaAbertura
-            ? `A recepção volta ${ctx.proximaAbertura}. Deixe aqui o que precisa que respondemos assim que abrir.`
+        // Fora do horário, o texto próprio (relatório de 16/12/2026) no lugar do da opção.
+        // Sem saber quando abre, o texto que fala da volta não fica de pé: sai o comum.
+        const fora =
+          !ctx.dentroDoHorario &&
+          (valores.abertura || !mensagens.transferencia_fora_horario.includes('{abertura}'))
+            ? msg('transferencia_fora_horario')
             : '';
-        return resultado([...abertura, corpo || msg('transferencia'), volta, msg('bot_pausado')], {
+        return resultado([...abertura, fora || corpo || msg('transferencia'), msg('bot_pausado')], {
           acao,
         });
       }

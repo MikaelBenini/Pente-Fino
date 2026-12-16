@@ -1,5 +1,6 @@
 'use client';
 
+import { useTemRecurso } from '@/lib/plano';
 import {
   ACOES_BOT,
   conflitosPalavrasChave,
@@ -501,9 +502,18 @@ function usaAgendar(m: MenuBot): boolean {
 
 type OQueFaz = 'texto' | 'submenu' | AcaoBot;
 /** Sem a função Turmas, "Aulas" só aparece se a opção já usa. */
-const OPCOES_O_QUE_FAZ = (comSubmenu: boolean, comTurmas: boolean, atual: string) => [
+const OPCOES_O_QUE_FAZ = (
+  comSubmenu: boolean,
+  comTurmas: boolean,
+  atual: string,
+  comClube = true,
+) => [
   { valor: 'texto', rotulo: 'Responder com o texto abaixo' },
-  ...ACOES_BOT.filter((a) => a !== 'ver_aulas' || comTurmas || atual === a).map((a) => ({
+  ...ACOES_BOT.filter(
+    (a) =>
+      (a !== 'ver_aulas' || comTurmas || atual === a) &&
+      (a !== 'ver_clube' || comClube || atual === a),
+  ).map((a) => ({
     valor: a,
     rotulo: NOME_ACAO_BOT[a],
   })),
@@ -1022,6 +1032,7 @@ function EditorOpcao({
 }) {
   // As mesmas regras do fluxo (ADR 0025): trocar o que faz limpa o que não vale mais.
   const comTurmas = useApp().usuario.funcoes?.includes('turmas') ?? false;
+  const comClube = useTemRecurso('clube') !== false;
   const oQueFaz = oQueFazDaOpcao(opcao);
   const mudarOQueFaz = (v: OQueFazOpcao) => onChange(trocarOQueFaz(opcao, v, novoId));
   const temDestino = menusParaIr(raiz, opcao.id).length > 0;
@@ -1075,7 +1086,7 @@ function EditorOpcao({
           value={oQueFaz}
           onChange={(ev) => mudarOQueFaz(ev.target.value as OQueFazOpcao)}
           opcoes={[
-            ...OPCOES_O_QUE_FAZ(nivel < 3, comTurmas, oQueFaz),
+            ...OPCOES_O_QUE_FAZ(nivel < 3, comTurmas, oQueFaz, comClube),
             { valor: 'perguntar', rotulo: 'Perguntar e guardar na ficha' },
             ...(temDestino || oQueFaz === 'ir_para'
               ? [{ valor: 'ir_para', rotulo: 'Ir para um menu que já existe' }]
@@ -1130,6 +1141,7 @@ function EditorGrupo({
 }) {
   const [texto, setTexto] = useState(grupo.palavras.join(', '));
   const comTurmas = useApp().usuario.funcoes?.includes('turmas') ?? false;
+  const comClube = useTemRecurso('clube') !== false;
   const oQueFaz: OQueFaz = grupo.acao ?? 'texto';
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
@@ -1158,7 +1170,7 @@ function EditorGrupo({
             const v = ev.target.value as OQueFaz;
             onChange({ ...grupo, acao: v === 'texto' ? null : (v as AcaoBot) });
           }}
-          opcoes={OPCOES_O_QUE_FAZ(false, comTurmas, oQueFaz)}
+          opcoes={OPCOES_O_QUE_FAZ(false, comTurmas, oQueFaz, comClube)}
         />
         <Botao
           variante="fantasma"
@@ -1204,6 +1216,7 @@ function Variaveis() {
 
 function Mensagens({ e }: { e: EstadoBot }) {
   const v = useVocabulario();
+  const comClube = useTemRecurso('clube') !== false;
   const sobre = sobreMensagemBot(v);
   const [textos, setTextos] = useState<MensagensBot>(e.mensagens);
   const [desligadas, setDesligadas] = useState<ReadonlySet<TipoMensagemBot>>(
@@ -1245,15 +1258,19 @@ function Mensagens({ e }: { e: EstadoBot }) {
       <PesquisaLigada e={e} />
       <p className="text-tinta-suave">
         Edite o texto ou desligue a mensagem. Os lembretes se desligam nas regras de agendamento;
-        retorno, aniversário e clube, em Automações.{' '}
+        retorno, aniversário{comClube ? ' e clube' : ''}, em Automações.{' '}
         {e.escopo.unidadeId
           ? `Só na ${e.escopo.nome}: a mensagem igual à do padrão continua seguindo o padrão. `
           : `Padrão ${v.doEstabelecimento}: vale nas unidades que não personalizaram. `}
-        Use {'{cliente}'}, {'{barbearia}'}, {'{unidade}'}, {'{horario}'}, {'{endereco}'} e{' '}
-        {'{link}'}; na pesquisa, também {'{profissional}'}.
+        Use {'{cliente}'}, {'{negocio}'}, {'{unidade}'}, {'{horario}'}, {'{endereco}'} e {'{link}'};
+        na pesquisa, também {'{profissional}'}.
       </p>
       <fieldset disabled={!e.podeEditar} className="flex min-w-0 flex-col gap-5">
-        {GRUPOS_MENSAGEM_BOT.map((g, i) => (
+        {GRUPOS_MENSAGEM_BOT.map((g) => ({
+          ...g,
+          // Sem o Clube na conta (relatório de 16/12/2026), os avisos do clube não aparecem.
+          tipos: g.tipos.filter((t) => comClube || (t !== 'aviso_clube' && t !== 'cobranca_clube')),
+        })).map((g, i) => (
           <section
             key={g.nome}
             aria-labelledby={`grupo-msg-${i}`}

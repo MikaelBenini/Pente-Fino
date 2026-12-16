@@ -20,6 +20,7 @@ import {
   unidadeSchema,
   type ContaEntrada,
   type UnidadeDetalhe,
+  agruparDiasCalendario,
 } from '@pente-fino/shared';
 import { mascararTelefone } from '@pente-fino/shared';
 import {
@@ -763,21 +764,32 @@ function Calendario() {
   const ate = somarMeses(hoje, 12);
   const dias = useCalendario(unidadeId, hoje, ate);
   const podeEditar = !!unidadeId && podeNaUnidade(usuario.papeis, unidadeId, ['dono', 'gestor']);
-  const [nova, setNova] = useState({ data: '', motivo: '', trabalha: false });
+  const [nova, setNova] = useState({ data: '', ate: '', motivo: '', trabalha: false });
   const [erro, setErro] = useState<string | null>(null);
   const invalidar = [['calendario']];
   const marcar = useAcao(
     (d: typeof nova) =>
       api(`unidades/${unidadeId}/calendario/${d.data}`, {
         metodo: 'PUT',
-        corpo: { trabalha: d.trabalha, motivo: d.motivo },
+        corpo: {
+          trabalha: d.trabalha,
+          motivo: d.motivo,
+          ...(d.ate && d.ate !== d.data ? { ate: d.ate } : {}),
+        },
       }),
     invalidar,
   );
   const desmarcar = useAcao(
-    (data: string) => api(`unidades/${unidadeId}/calendario/${data}`, { metodo: 'DELETE' }),
+    (p: { data: string; ate: string }) =>
+      api(`unidades/${unidadeId}/calendario/${p.data}${p.ate !== p.data ? `?ate=${p.ate}` : ''}`, {
+        metodo: 'DELETE',
+      }),
     invalidar,
   );
+  const periodo = (d: { data: string; ate: string }) =>
+    d.ate === d.data
+      ? formatarData(`${d.data}T12:00:00Z`)
+      : `${formatarData(`${d.data}T12:00:00Z`)} a ${formatarData(`${d.ate}T12:00:00Z`)}`;
 
   if (unidades.isPending) return <Estado consulta={unidades}>{() => null}</Estado>;
 
@@ -803,9 +815,11 @@ function Calendario() {
             e.preventDefault();
             setErro(null);
             if (!nova.data) return setErro('Escolha a data.');
+            if (nova.ate && nova.ate < nova.data)
+              return setErro('O último dia vem depois do primeiro.');
             try {
               await marcar.mutateAsync(nova);
-              setNova({ data: '', motivo: '', trabalha: false });
+              setNova({ data: '', ate: '', motivo: '', trabalha: false });
             } catch (er) {
               setErro(er instanceof Error ? er.message : 'Não foi possível salvar.');
             }
@@ -819,6 +833,17 @@ function Calendario() {
               min={hoje}
               value={nova.data}
               onChange={(e) => setNova({ ...nova, data: e.target.value })}
+            />
+          </div>
+          <div className="sm:w-44">
+            <Campo
+              id="calendario-ate"
+              rotulo="Até (opcional)"
+              type="date"
+              min={nova.data || hoje}
+              value={nova.ate}
+              dica="Para férias ou recesso."
+              onChange={(e) => setNova({ ...nova, ate: e.target.value })}
             />
           </div>
           <div className="sm:flex-1">
@@ -856,14 +881,14 @@ function Calendario() {
             />
           ) : (
             <ul className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie">
-              {dias.data!.map((d) => (
+              {agruparDiasCalendario(dias.data!).map((d) => (
                 <li
                   key={d.data}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-2"
                 >
                   <span className="flex flex-col">
                     <span className="font-denso text-lg font-semibold tabular-nums">
-                      {formatarData(`${d.data}T12:00:00Z`)}
+                      {periodo(d)}
                     </span>
                     <span className="text-sm text-tinta-suave">
                       {d.motivo ?? (d.trabalha ? 'Dia extra' : 'Fechado')}
@@ -878,8 +903,8 @@ function Calendario() {
                     {podeEditar && (
                       <Botao
                         variante="fantasma"
-                        aria-label={`Remover ${formatarData(`${d.data}T12:00:00Z`)}`}
-                        onClick={() => desmarcar.mutate(d.data)}
+                        aria-label={`Remover ${periodo(d)}`}
+                        onClick={() => desmarcar.mutate(d)}
                       >
                         Remover
                       </Botao>

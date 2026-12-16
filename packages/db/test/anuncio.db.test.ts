@@ -110,4 +110,19 @@ describe('fluxo do anúncio só para quem veio de anúncio', () => {
     await atenderMensagem(prisma, evento('5511900003333', 'oi de novo', true), { appUrl: '' });
     expect((await respostas('5511900003333')).filter((t) => t === ETAPA)).toHaveLength(1);
   });
+
+  it('palavra-chave no meio do fluxo: a palavra responde e o fluxo para (16/12/2026)', async () => {
+    const tel = '5511900004444';
+    await atenderMensagem(prisma, evento(tel, 'oi', true), { appUrl: '' });
+    expect(await respostas(tel)).toContain(ETAPA);
+    await atenderMensagem(prisma, evento(tel, 'preço'), { appUrl: '' });
+    const depois = await respostas(tel);
+    expect(depois).not.toContain('Já passei.');
+    expect(depois.slice(-3).join('\n')).toMatch(/preços/i);
+    const sessao = await naConta(prisma, conta, (tx) =>
+      tx.botSessao.findFirstOrThrow({ where: { unidadeId, telefone: tel } }),
+    );
+    expect(sessao.sessao).not.toHaveProperty('anuncio');
+    expect(sessao.atendenteDesde).toBeNull();
+  });
 });

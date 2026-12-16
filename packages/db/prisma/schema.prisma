@@ -254,6 +254,7 @@ enum TipoModeloMensagem {
   nao_entendi
   nao_entendi_de_novo
   transferencia
+  transferencia_fora_horario
   encerramento
   saida_avisos
   volta_avisos

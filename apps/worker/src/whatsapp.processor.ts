@@ -560,6 +560,14 @@ export class WhatsappProcessor implements OnModuleInit, OnApplicationShutdown {
       if (job.data.tipo === 'atendente_expira') {
         const a = await encerrarEsperaDoAtendente(this.banco.prisma, job.data);
         if (!a) return 'atendente: já respondido';
+        // Fora do horário o tempo não corre: volta a conferir quando completar com a unidade aberta.
+        if ('reagendarEm' in a) {
+          await filaEntrada.add('atendente_expira', job.data, {
+            delay: Math.max(0, a.reagendarEm.getTime() - Date.now()),
+            jobId: `atendente_${job.data.unidadeId}_${job.data.telefone}_${Date.parse(job.data.desde)}_${a.reagendarEm.getTime()}`,
+          });
+          return 'atendente: espera no horário';
+        }
         await agendarRespostas(
           { contaId: a.contaId, instancia: a.instancia, saidas: a.mensagemIds },
           { relogio, adicionar },

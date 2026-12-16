@@ -8,6 +8,7 @@ import {
   proximoHorarioDeEnvio,
   rotuloOrigem,
   situacaoDaConversa,
+  voltaAoBotPeloCliente,
 } from './estado-conversa.js';
 import { textoDoTempo } from './bot.js';
 
@@ -95,5 +96,15 @@ describe('conversa parada volta ao bot (08/12/2026)', () => {
       '2 horas',
       '4 horas',
     ]);
+  });
+});
+
+describe('voltar ao bot esperando a equipe', () => {
+  it('MENU e 0 voltam (relatório de 16/12/2026); com alguém atendendo, não', () => {
+    const sessao = { comAtendente: true };
+    expect(voltaAoBotPeloCliente(sessao, 'menu', true)).toBe(true);
+    expect(voltaAoBotPeloCliente(sessao, '0', true)).toBe(true);
+    expect(voltaAoBotPeloCliente(sessao, '0', false)).toBe(false);
+    expect(voltaAoBotPeloCliente(sessao, 'oi', true)).toBe(false);
   });
 });

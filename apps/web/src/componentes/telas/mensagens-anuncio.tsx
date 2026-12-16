@@ -127,7 +127,8 @@ function Formulario({
         estas mensagens em sequência, esperando a resposta do cliente depois de cada uma, e no fim
         passa a conversa para a equipe. Cada número recebe no máximo uma vez a cada 30 dias. Em
         Conversas, a conversa aparece marcada &quot;Veio de anúncio&quot;, com as respostas do
-        cliente.
+        cliente. Se o cliente responder com uma palavra-chave do bot, a sequência para e quem
+        responde é a palavra-chave.
       </p>
       <fieldset disabled={!podeEditar} className="flex min-w-0 flex-col gap-5">
         <Marcador
@@ -138,7 +139,7 @@ function Formulario({
         />
         <CampoTexto
           id="anuncio-frases"
-          rotulo="Frases prontas do anúncio (uma por linha)"
+          rotulo="Frases que o cliente manda pelo anúncio (uma por linha)"
           dica="Opcional. O WhatsApp já avisa quando a pessoa veio do anúncio, e isso basta (recomendado: deixe vazio). Se usar, ponha a frase inteira que o seu anúncio deixa pronta (pelo menos 3 palavras); ela só vale para quem nunca escreveu para a unidade. Não use a frase do botão do Instagram ou do Facebook: ela pega cliente que não veio de anúncio."
 
           rows={3}

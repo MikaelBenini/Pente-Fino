@@ -1738,6 +1738,41 @@ describe('pronto quando (etapa 15.1)', () => {
       })
       .expect(409);
 
+    // 4d. Adicionais (16/12/2026): o Bot que marca sozinho no Básico; a Agenda só no Bot de
+    // WhatsApp, cobrada ou de cortesia.
+    await adm
+      .put(`/admin/contas/${contaId}/adicionais`, { agenda: 'cortesia', motivo: 'Não é bot' })
+      .expect(409);
+    await adm
+      .put(`/admin/contas/${contaId}/adicionais`, { automacoes: true, motivo: 'Pediu o bot' })
+      .expect(200);
+    expect(
+      ((await adm.get(`/admin/contas/${contaId}`).expect(200)).body as FichaContaPlataforma)
+        .adicionais,
+    ).toEqual({ agenda: 'nao', automacoes: true });
+    await adm
+      .put(`/admin/contas/${contaId}/produto`, {
+        produto: 'atendimento',
+        plano: 'agenda',
+        ciclo: 'mensal',
+        motivo: 'Só quer o bot',
+      })
+      .expect(200);
+    await adm
+      .put(`/admin/contas/${contaId}/adicionais`, { agenda: 'cortesia', motivo: 'Parceria' })
+      .expect(200);
+    const fichaAdicionais = (await adm.get(`/admin/contas/${contaId}`).expect(200))
+      .body as FichaContaPlataforma;
+    expect(fichaAdicionais.adicionais.agenda).toBe('cortesia');
+    expect(fichaAdicionais.historico[0]).toMatchObject({
+      acao: 'mudar_adicionais',
+      motivo: 'Parceria',
+    });
+    expect((await dono.get('/auth/eu').expect(200)).body).toMatchObject({ agenda: true });
+    await adm
+      .put(`/admin/contas/${contaId}/adicionais`, { agenda: 'cortesia', motivo: 'De novo' })
+      .expect(409);
+
     // 5. Nenhuma resposta da administração traz dado de cliente da barbearia.
     const respostas = JSON.stringify([metricas, lista, ficha, fichaLicenca]);
     expect(respostas).not.toContain(clienteSecreto);

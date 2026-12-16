@@ -1,5 +1,6 @@
 'use client';
 
+import { useTemRecurso } from '@/lib/plano';
 import {
   AUTOMACOES_PADRAO,
   NOME_AUTOMACAO,
@@ -43,6 +44,7 @@ function Configurar({ inicial, podeEditar }: { inicial: AutomacoesConta; podeEdi
   const [f, setF] = useState<AutomacoesConta>(inicial);
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState(false);
+  const comClube = useTemRecurso('clube') !== false;
   const salvar = useAcao(
     (corpo: AutomacoesConta) => api('bot/automacoes', { metodo: 'PUT', corpo }),
     [chave],
@@ -109,20 +111,23 @@ function Configurar({ inicial, podeEditar }: { inicial: AutomacoesConta; podeEdi
           Para quem tem a data de aniversário no cadastro. Uma vez por ano.
         </p>
       </div>
-      <div className="flex flex-col gap-2">
-        <Marcador
-          id="automacao-clube"
-          rotulo="Avisar o assinante do clube 3 dias antes de renovar e quando a cobrança não passa"
-          checked={f.avisoClube}
-          disabled={!podeEditar}
-          onChange={(e) => mudar('avisoClube', e.target.checked)}
-        />
-        <p className="text-sm text-tinta-suave">
-          Antes de renovar: o valor, a data e o Pix copia e cola (se a chave estiver cadastrada em
-          Clube). Quem assina pelo link recebe só se o cartão for recusado ou a cobrança atrasar,
-          com a página para pagar. Um aviso por cobrança.
-        </p>
-      </div>
+      {/* Sem o Clube na conta (relatório de 16/12/2026), o aviso não aparece. */}
+      {comClube && (
+        <div className="flex flex-col gap-2">
+          <Marcador
+            id="automacao-clube"
+            rotulo="Avisar o assinante do clube 3 dias antes de renovar e quando a cobrança não passa"
+            checked={f.avisoClube}
+            disabled={!podeEditar}
+            onChange={(e) => mudar('avisoClube', e.target.checked)}
+          />
+          <p className="text-sm text-tinta-suave">
+            Antes de renovar: o valor, a data e o Pix copia e cola (se a chave estiver cadastrada em
+            Clube). Quem assina pelo link recebe só se o cartão for recusado ou a cobrança atrasar,
+            com a página para pagar. Um aviso por cobrança.
+          </p>
+        </div>
+      )}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {salvo && <p className="text-sm text-acao-texto">Automações salvas.</p>}
       {podeEditar ? (

@@ -122,6 +122,26 @@ describe('conta e unidades', () => {
     expect(dias.body).toEqual([{ data: '2026-12-25', trabalha: false, motivo: 'Natal' }]);
     await gestor.delete(`/unidades/${cenario.unidadeA}/calendario/2026-12-25`).expect(204);
   });
+
+  it('calendário: férias de vários dias de uma vez, e tirar o período inteiro (16/12/2026)', async () => {
+    const dono = await como(app, cenario.emails.dono);
+    const base = `/unidades/${cenario.unidadeA}/calendario`;
+    await dono
+      .put(`${base}/2027-01-10`, { trabalha: false, motivo: 'Férias', ate: '2027-01-08' })
+      .expect(400);
+    await dono
+      .put(`${base}/2027-01-08`, { trabalha: false, motivo: 'Férias', ate: '2027-01-11' })
+      .expect(200);
+    const dias = await dono.get(`${base}?de=2027-01-01&ate=2027-01-31`).expect(200);
+    expect((dias.body as { data: string }[]).map((d) => d.data)).toEqual([
+      '2027-01-08',
+      '2027-01-09',
+      '2027-01-10',
+      '2027-01-11',
+    ]);
+    await dono.delete(`${base}/2027-01-08?ate=2027-01-11`).expect(204);
+    expect((await dono.get(`${base}?de=2027-01-01&ate=2027-01-31`).expect(200)).body).toEqual([]);
+  });
 });
 
 describe('equipe', () => {
