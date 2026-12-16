@@ -22,6 +22,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Corrigido (15/12/2026)
 
+- **Trocar de parte no celular ficou claro:** nas telas divididas em partes (Perfil, Configurações, Agendamento online, Financeiro, Ajuda e outras), a lista de escolha fechada virou um botão que diz em qual parte você está, quantas são ("1 de 4") e "Ver as outras partes desta tela", com a descrição de cada uma. No fim de cada parte, um botão leva à próxima.
 - WhatsApp pela API oficial: o número que não está no celular (chip novo ou o número digital que o
   Facebook oferece) agora manda e recebe mensagens. Ao conectar, o sistema faz sozinho o "registro"
   que a Meta pede. Se o número já tiver uma senha de confirmação em duas etapas, a tela diz como
