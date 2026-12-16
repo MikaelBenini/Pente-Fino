@@ -54,6 +54,11 @@ import {
   caminhoAssinarClube,
   avisoContatoAnuncio,
   formatarTelefone,
+  avisoConversaSua,
+  lerEscolhaResponsavel,
+  textoComQuemFala,
+  textoEscolhaResponsavel,
+  type OrigemResponsavel,
   emHorarioDeSilencio,
   enderecoCompleto,
   linkMapaDaUnidade,
@@ -125,7 +130,15 @@ import {
   type DadosDaConversa,
   type PassoDaAgenda,
 } from './agendar-bot.js';
-import { gravarAviso } from './central-avisos.js';
+import { gravarAviso, gravarAvisoPara } from './central-avisos.js';
+import {
+  carteiraDaConta,
+  pessoasQueAtendem,
+  proximoNaVez,
+  respostaDaEscolha,
+  semEscolha,
+  trocarResponsavel,
+} from './carteira.js';
 import { passoDasAulas } from './turmas.js';
 import { agendaDaConta, vocabularioDaConta } from './vocabulario.js';
 import { atenderEquipe, avisarEquipeSobreHorario } from './equipe-whatsapp.js';
@@ -1349,40 +1362,108 @@ export async function atenderMensagem(
     const daTela = evento.tela
       ? await escolhaDaTela(tx, { unidadeId, telefone: evento.telefone, codigo: evento.tela })
       : null;
-    const r = await responderComAgenda(tx, {
-      daTela,
-      menu,
-      mensagens,
-      sessao: voltouPeloCliente
-        ? { ...sessaoSalva!, comAtendente: false, caminho: [], erros: 0 }
-        : sessaoSalva,
-      // A tela já não vale (usada ou vencida): começa o agendamento de novo.
-      entrada: evento.tela && !daTela ? 'agendar' : evento.texto,
-      ctx,
-      dados: {
-        unidadeId,
-        clienteId: cliente.id,
-        barbearia: ctx.barbearia,
-        link: ctx.link,
-        tela: await telaDaUnidade(tx, unidadeId),
-        canalPreferido: lerCanal(cliente.canalPreferido),
-        appUrl: opcoes.appUrl,
-        chaveFicha: opcoes.chaveFicha,
-        agora,
-        regras: lerRegrasAgendamento(u.regrasAgendamento),
-      },
-      ia,
-      anuncio: {
-        fluxo: await fluxoAnuncioDaUnidade(tx, u),
-        chegada: {
-          doAnuncio: !!evento.anuncio,
-          primeiroContato: !conversouAntes,
-          anuncioRecente:
-            !!salva?.anuncioEm &&
-            agora.getTime() - salva.anuncioEm.getTime() < DIAS_SEM_REPETIR_ANUNCIO * 86_400_000,
-        },
-      },
-    });
+    // Carteira de clientes (ADR 0040): quem atende esta conversa.
+    const carteira = await carteiraDaConta(tx);
+    const pessoas = carteira.ligada ? await pessoasQueAtendem(tx, unidadeId) : [];
+    const atendeAinda = (id: string | null | undefined) =>
+      id && pessoas.some((p) => p.id === id) ? id : null;
+    let responsavel = carteira.ligada
+      ? (atendeAinda(salva?.responsavelId) ?? atendeAinda(cliente.responsavelId))
+      : null;
+    let origemResponsavel: OrigemResponsavel = 'carteira';
+    // A pergunta "com quem quer falar" vale até a conversa vencer; 0 ou MENU desiste dela.
+    const desistiu = ['0', 'menu', 'voltar ao menu', 'inicio'].includes(normalizar(evento.texto));
+    const escolhendo =
+      carteira.ligada &&
+      !voltouPeloCliente &&
+      !desistiu &&
+      sessaoSalva &&
+      agora.getTime() - Date.parse(sessaoSalva.ultimaEm) <= EXPIRACAO_SESSAO_MIN * 60_000
+        ? sessaoSalva.escolhendoResponsavel
+        : undefined;
+    const escolhido = escolhendo ? lerEscolhaResponsavel(evento.texto, pessoas) : null;
+    if (escolhido) {
+      responsavel = escolhido.id;
+      origemResponsavel = 'cliente_escolheu';
+    }
+    const r: Awaited<ReturnType<typeof responderComAgenda>> = escolhendo
+      ? respostaDaEscolha(sessaoSalva!, escolhendo, escolhido, pessoas, mensagens, agora)
+      : await responderComAgenda(tx, {
+          daTela,
+          menu,
+          mensagens,
+          sessao: semEscolha(
+            voltouPeloCliente
+              ? { ...sessaoSalva!, comAtendente: false, caminho: [], erros: 0 }
+              : sessaoSalva,
+          ),
+          // A tela já não vale (usada ou vencida): começa o agendamento de novo.
+          entrada: evento.tela && !daTela ? 'agendar' : evento.texto,
+          ctx,
+          dados: {
+            unidadeId,
+            clienteId: cliente.id,
+            barbearia: ctx.barbearia,
+            link: ctx.link,
+            tela: await telaDaUnidade(tx, unidadeId),
+            canalPreferido: lerCanal(cliente.canalPreferido),
+            appUrl: opcoes.appUrl,
+            chaveFicha: opcoes.chaveFicha,
+            agora,
+            regras: lerRegrasAgendamento(u.regrasAgendamento),
+          },
+          ia,
+          anuncio: {
+            fluxo: await fluxoAnuncioDaUnidade(tx, u),
+            chegada: {
+              doAnuncio: !!evento.anuncio,
+              primeiroContato: !conversouAntes,
+              anuncioRecente:
+                !!salva?.anuncioEm &&
+                agora.getTime() - salva.anuncioEm.getTime() < DIAS_SEM_REPETIR_ANUNCIO * 86_400_000,
+            },
+          },
+        });
+    // Passou agora para a equipe: com a divisão ligada, decide quem atende.
+    if (
+      carteira.ligada &&
+      !escolhendo &&
+      r.sessao.comAtendente &&
+      sessaoSalva?.comAtendente !== true &&
+      !responsavel
+    ) {
+      if (carteira.novos === 'rodizio' || pessoas.length === 1) {
+        const p = pessoas.length === 1 ? pessoas[0]! : await proximoNaVez(tx, pessoas);
+        if (p) {
+          responsavel = p.id;
+          origemResponsavel = 'rodizio';
+        }
+      } else if (
+        carteira.novos === 'cliente_escolhe' &&
+        pessoas.length > 1 &&
+        r.acao === 'falar_com_atendente'
+      ) {
+        // Pergunta com quem falar antes de passar (a transferência sai depois da escolha).
+        r.sessao = { ...r.sessao, comAtendente: false, escolhendoResponsavel: { erros: 0 } };
+        r.respostas = [textoEscolhaResponsavel(pessoas)];
+      }
+    }
+    // Quem vai atender, na mensagem de transferência.
+    if (
+      carteira.ligada &&
+      responsavel &&
+      r.sessao.comAtendente &&
+      sessaoSalva?.comAtendente !== true
+    ) {
+      const nome = pessoas.find((p) => p.id === responsavel)?.nome;
+      // Antes do "respostas automáticas pausadas", que fecha a transferência.
+      if (nome)
+        r.respostas.splice(
+          r.respostas.length >= 2 ? r.respostas.length - 1 : r.respostas.length,
+          0,
+          textoComQuemFala(nome),
+        );
+    }
     if (r.avaliacao) await gravarRespostaPesquisa(tx, r.avaliacao, agora);
     // Fim da pesquisa com nota 5 e link do Google na unidade: convite para avaliar lá.
     if (r.avaliacao?.concluida && u.linkAvaliacaoGoogle) {
@@ -1464,6 +1545,38 @@ export async function atenderMensagem(
       },
       update: { clienteId: cliente.id, sessao: json(r.sessao), atendenteDesde, ...anuncio },
     });
+    // Carteira (ADR 0040): grava quem atende e avisa só essa pessoa.
+    const avisosDaCarteira: TrabalhoNotificacao[] = [];
+    if (carteira.ligada) {
+      await trocarResponsavel(tx, {
+        sessaoId: gravada.id,
+        clienteId: provisorio.id ? null : cliente.id,
+        de: gravada.responsavelId,
+        para: responsavel ?? gravada.responsavelId,
+        autorId: null,
+        origem: origemResponsavel,
+      });
+      const para = responsavel ?? gravada.responsavelId;
+      const pediuAgora = atendenteDesde && !salva?.atendenteDesde;
+      const escreveuNaEquipe = r.sessao.comAtendente && sessaoSalva?.comAtendente === true;
+      if (para && (pediuAgora || escreveuNaEquipe))
+        avisosDaCarteira.push(
+          ...(await gravarAvisoPara(
+            tx,
+            contaId,
+            unidadeId,
+            [para],
+            avisoConversaSua({
+              sessaoId: gravada.id,
+              cliente: clienteNovo
+                ? (evento.nome ?? formatarTelefone(evento.telefone))
+                : cliente.nome,
+              pediuEm: pediuAgora ? atendenteDesde.toISOString() : null,
+              agora,
+            }),
+          )),
+        );
+    }
     // Primeira vez que este número chega por anúncio: aviso na central (pedido de 16/11/2026).
     const notificacoes =
       deAnuncio && !salva?.anuncioEm && anuncio.anuncioEm
@@ -1583,7 +1696,9 @@ export async function atenderMensagem(
       ...(r.agendamento ? { agendamento: r.agendamento } : {}),
       ...(notificacao ? { notificacao } : {}),
       ...(r.vaga ? { vaga: r.vaga } : {}),
-      ...(notificacoes.length ? { notificacoes } : {}),
+      ...(notificacoes.length || avisosDaCarteira.length
+        ? { notificacoes: [...notificacoes, ...avisosDaCarteira] }
+        : {}),
       // Fase 4: a resposta fica com a IA, fora desta transação (o worker chama o provedor).
       ...(r.paraIa ? { paraIa: { mensagemId: recebida.id } } : {}),
       ...(notaBaixa

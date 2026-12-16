@@ -56,6 +56,7 @@ export * from './tela-agendamento.js';
 export * from './perguntas-agendamento.js';
 export * from './pedido-bot.js';
 export * from './anuncio-bot.js';
+export * from './carteira.js';
 export * from './indexnow.js';
 export * from './lembretes.js';
 export * from './regras-agendamento.js';

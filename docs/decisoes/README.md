@@ -43,3 +43,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0037 | [O dono cancela a assinatura sozinho, com uso até o fim do período pago](0037-cancelar-a-assinatura.md) | Aceita | 2026-12-14 |
 | 0038 | [API oficial do WhatsApp como opção, por unidade, paga pelo cliente direto à Meta](0038-whatsapp-api-oficial.md) | Aceita | 2026-12-14 |
 | 0039 | [Agendar numa tela dentro do WhatsApp, opcional por unidade](0039-agendar-numa-tela-do-whatsapp.md) | Aceita | 2026-12-14 |
+| 0040 | [Carteira de clientes: cada pessoa da equipe com as suas conversas](0040-carteira-de-clientes.md) | Aceita | 2026-12-16 |
