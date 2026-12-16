@@ -9,22 +9,26 @@ import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { chaveBot, useConexaoBot, useUnidadesDetalhe } from '@/lib/consultas';
 import { useApp } from '../contexto-app';
 import { CabecalhoPagina, Estado } from '../pagina';
 import { TelaDeAgendamento } from './bot-oficial';
 import { LinkAgendamento } from './link-e-importacao';
 import { PerguntasAntesDeMarcar } from './perguntas-agendamento';
-import { RegrasDeAgendamento } from './regras-agendamento';
+import { MarcarPelaConversa, RegrasDeAgendamento } from './regras-agendamento';
 
-const SECOES = ['link', 'whatsapp', 'pagina-publica', 'regras'];
+const SECOES = ['link', 'pagina-publica', 'regras'];
 
 export function TelaAgendamentoOnline() {
   const { menu } = useApp();
   const pedida = useSearchParams().get('aba');
-  const [aba, setAba] = useState(pedida && SECOES.includes(pedida) ? pedida : 'link');
-  // Sem o bot no plano não há número ligado pela Meta, e a seção só confundiria.
+  // A tela no WhatsApp fica logo abaixo do link (o dono não achou a seção separada, 15/12/2026).
+  const doWhatsapp = pedida === 'whatsapp';
+  const [aba, setAba] = useState(
+    doWhatsapp ? 'link' : pedida && SECOES.includes(pedida) ? pedida : 'link',
+  );
+  // Sem o bot no plano não há número ligado pela Meta, e o bloco só confundiria.
   const comBot = menu.some((i) => i.id === 'bot');
   const grupos: GrupoDeSecoes[] = [
     {
@@ -32,20 +36,17 @@ export function TelaAgendamentoOnline() {
       secoes: [
         {
           id: 'link',
-          rotulo: 'Link de agendamento',
-          descricao: 'O endereço de cada unidade para o cliente marcar sozinho.',
-          conteudo: <LinkAgendamento />,
+          rotulo: comBot ? 'Link e WhatsApp' : 'Link de agendamento',
+          descricao: comBot
+            ? 'O link de cada unidade e como o cliente marca pelo WhatsApp: por mensagens ou numa tela.'
+            : 'O endereço de cada unidade para o cliente marcar sozinho.',
+          conteudo: (
+            <div className="flex flex-col gap-10">
+              <LinkAgendamento />
+              {comBot && <TelaNoWhatsapp rolar={doWhatsapp} />}
+            </div>
+          ),
         },
-        ...(comBot
-          ? [
-              {
-                id: 'whatsapp',
-                rotulo: 'Tela no WhatsApp',
-                descricao: 'O cliente escolhe serviço, dia e horário sem sair da conversa.',
-                conteudo: <TelaNoWhatsapp />,
-              },
-            ]
-          : []),
         {
           id: 'pagina-publica',
           rotulo: 'Página pública',
@@ -69,35 +70,44 @@ export function TelaAgendamentoOnline() {
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina titulo="Agendamento online" pergunta="Como o cliente marca sozinho?" />
-      <SecoesAgrupadas
-        rotulo="Agendamento online"
-        atual={comBot || aba !== 'whatsapp' ? aba : 'link'}
-        onTrocar={setAba}
-        grupos={grupos}
-      />
+      <SecoesAgrupadas rotulo="Agendamento online" atual={aba} onTrocar={setAba} grupos={grupos} />
     </div>
   );
 }
 
 /** A tela de agendamento dentro do WhatsApp, por unidade: só no número ligado pela API oficial. */
-function TelaNoWhatsapp() {
+function TelaNoWhatsapp({ rolar }: { rolar: boolean }) {
   const unidades = useUnidadesDetalhe();
+  const titulo = useRef<HTMLElement>(null);
+  // Quem veio de Bot → Conexão cai direto aqui.
+  useEffect(() => {
+    if (rolar && unidades.data) titulo.current?.scrollIntoView({ block: 'start' });
+  }, [rolar, unidades.data]);
   return (
-    <Estado consulta={unidades}>
-      {() => (
-        <div className="flex max-w-3xl flex-col gap-4">
-          <p className="text-tinta-suave">
-            Só existe no número ligado pela API oficial da Meta. No QR Code, o bot marca pela
-            conversa, e quem preferir pode usar o link.
-          </p>
-          <ul className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie">
-            {unidades.data!.map((u) => (
-              <TelaDaUnidade key={u.id} u={u} varias={unidades.data!.length > 1} />
-            ))}
-          </ul>
-        </div>
-      )}
-    </Estado>
+    <section
+      ref={titulo}
+      aria-labelledby="titulo-tela-whatsapp"
+      className="flex max-w-3xl scroll-mt-24 flex-col gap-3"
+    >
+      <h3 id="titulo-tela-whatsapp" className="text-xl font-semibold">
+        Marcar pelo WhatsApp
+      </h3>
+      <Estado consulta={unidades}>
+        {() => (
+          <>
+            <p className="text-tinta-suave">
+              Como o cliente marca quando escolhe “Agendar” na conversa com o bot. Pelas mensagens
+              funciona no QR Code e na API oficial; a tela, só na API oficial da Meta.
+            </p>
+            <ul className="flex flex-col divide-y divide-borda rounded-lg border border-borda bg-superficie">
+              {unidades.data!.map((u) => (
+                <TelaDaUnidade key={u.id} u={u} varias={unidades.data!.length > 1} />
+              ))}
+            </ul>
+          </>
+        )}
+      </Estado>
+    </section>
   );
 }
 
@@ -112,11 +122,10 @@ function TelaDaUnidade({ u, varias }: { u: UnidadeDetalhe; varias: boolean }) {
   };
   const naOficial = c?.tipo === 'oficial' && c.status === 'conectado' && !!c.oficial;
   return (
-    <li className="flex flex-col gap-2 p-4">
+    <li className="flex flex-col gap-4 p-4">
       {varias && <p className="font-semibold">{u.nome}</p>}
-      {conexao.isPending ? (
-        <p className="text-sm text-tinta-suave">Carregando…</p>
-      ) : naOficial ? (
+      <MarcarPelaConversa unidadeId={u.id} />
+      {conexao.isPending ? null : naOficial ? (
         <TelaDeAgendamento
           unidadeId={u.id}
           tela={c.oficial!.tela}
@@ -125,9 +134,10 @@ function TelaDaUnidade({ u, varias }: { u: UnidadeDetalhe; varias: boolean }) {
         />
       ) : (
         <p className="text-sm text-tinta-suave">
+          Marcar numa tela do WhatsApp:{' '}
           {c?.tipo === 'oficial'
-            ? 'O número da API oficial está desconectado.'
-            : 'Esta unidade está no QR Code.'}{' '}
+            ? 'o número da API oficial está desconectado.'
+            : 'só na API oficial; esta unidade está no QR Code.'}{' '}
           <Link
             href="/bot?aba=conexao"
             className="font-semibold text-modulo-texto underline-offset-4 hover:underline"

@@ -1,17 +1,11 @@
 'use client';
 
-import {
-  formatarMoeda,
-  NOME_ADICIONAL_BOT,
-  REGRAS_AGENDAMENTO_PADRAO,
-  type RegrasAgendamento,
-} from '@pente-fino/shared';
+import { REGRAS_AGENDAMENTO_PADRAO, type RegrasAgendamento } from '@pente-fino/shared';
 import { Botao, CampoQuantidade, Marcador, Selecao } from '@pente-fino/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
-import { useAcao, useTabelaPrecos } from '@/lib/consultas';
-import { useTemRecurso } from '@/lib/plano';
+import { useAcao } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { Estado } from '../pagina';
@@ -71,9 +65,7 @@ export function RegrasDeAgendamento() {
 function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: RegrasAgendamento }) {
   const v = useVocabulario();
   const [f, setF] = useState(inicial);
-  // Agenda e Básico sem as Automações: o bot não responde, então avisa na hora.
-  const temBot = useTemRecurso('bot');
-  const precoDoBot = useTabelaPrecos().automacoes.mensal;
+  const cliente = useQueryClient();
   const [lembrete1, setLembrete1] = useState(inicial.lembretesHoras[0] ?? null);
   const [lembrete2, setLembrete2] = useState(inicial.lembretesHoras[1] ?? null);
   const [erro, setErro] = useState<string | null>(null);
@@ -103,7 +95,13 @@ function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: Regras
         setOk(false);
         const lembretesHoras = [lembrete1, lembrete2].filter((h): h is number => h !== null);
         try {
-          const salvo = await salvar.mutateAsync({ ...f, lembretesHoras });
+          // A conversa muda em Link e WhatsApp: vale a de agora, não a de quando a tela abriu.
+          const atual = cliente.getQueryData<RegrasAgendamento>(chave(unidadeId));
+          const salvo = await salvar.mutateAsync({
+            ...f,
+            lembretesHoras,
+            pelaConversa: atual?.pelaConversa ?? f.pelaConversa,
+          });
           setF(salvo);
           setOk(true);
         } catch (er) {
@@ -184,6 +182,7 @@ function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: Regras
 
       <fieldset className="grid gap-4 rounded-lg border border-borda bg-superficie p-5 sm:grid-cols-2">
         <legend className="px-1 font-semibold">Agenda</legend>
+        {/* Marcar pela conversa foi para Agendamento online → Link e WhatsApp (dono, 15/12/2026). */}
         <CampoQuantidade
           id="regra-intervalo"
           rotulo="Intervalo entre atendimentos (minutos)"
@@ -194,28 +193,6 @@ function Formulario({ unidadeId, inicial }: { unidadeId: string; inicial: Regras
           valor={f.intervaloMin}
           onMudar={(v) => mudar('intervaloMin', numero(v, 0))}
         />
-        <div className="flex flex-col gap-2">
-          <Marcador
-            id="regra-conversa"
-            rotulo="Agendar pela conversa do WhatsApp"
-            checked={f.pelaConversa}
-            onChange={(e) => mudar('pelaConversa', e.target.checked)}
-          />
-          <p className="text-sm text-tinta-suave">
-            Desligado, a opção “Agendar” do bot manda o link do site. O link liga e desliga em “Link
-            de agendamento”.
-          </p>
-          {f.pelaConversa && temBot === false && (
-            <Aviso tom="aviso">
-              Agendar pela conversa usa o bot, que vem no Pro em diante ou, no Básico, com o{' '}
-              {NOME_ADICIONAL_BOT} (mais {formatarMoeda(precoDoBot)} por mês). Sem ele, o cliente
-              recebe só os avisos do horário.{' '}
-              <a href="/configuracoes?aba=assinatura" className="font-semibold underline">
-                Ver a assinatura
-              </a>
-            </Aviso>
-          )}
-        </div>
       </fieldset>
 
       <fieldset className="grid gap-4 rounded-lg border border-borda bg-superficie p-5 sm:grid-cols-2">
@@ -291,6 +268,43 @@ function LembreteHoras({
           onMudar={(v) => onMudar(v ?? 1)}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Marcar pela conversa, por mensagens (QR Code e API oficial): fica em Agendamento online → Link e
+ * WhatsApp, junto da tela (pedido do dono em 15/12/2026). Desligado, "Agendar" manda o link.
+ */
+export function MarcarPelaConversa({ unidadeId }: { unidadeId: string }) {
+  const cliente = useQueryClient();
+  const regras = useQuery({
+    queryKey: chave(unidadeId),
+    queryFn: () => api<RegrasAgendamento>(`unidades/${unidadeId}/regras-agendamento`),
+  });
+  const mudar = useMutation<RegrasAgendamento, Error, boolean>({
+    mutationFn: (pelaConversa) =>
+      api<RegrasAgendamento>(`unidades/${unidadeId}/regras-agendamento`, {
+        metodo: 'PUT',
+        corpo: { ...regras.data!, pelaConversa },
+      }),
+    onSuccess: (r) => cliente.setQueryData(chave(unidadeId), r),
+  });
+  if (!regras.data) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <Marcador
+        id={`conversa-${unidadeId}`}
+        rotulo="Marcar pela conversa, por mensagens"
+        checked={mudar.isPending ? mudar.variables : regras.data.pelaConversa}
+        disabled={mudar.isPending}
+        onChange={(e) => mudar.mutate(e.target.checked)}
+      />
+      <p className="text-sm text-tinta-suave">
+        O bot pergunta serviço, profissional, dia e horário, uma mensagem de cada vez. Vale no QR
+        Code e na API oficial. Desligado, a opção “Agendar” do bot manda o link.
+      </p>
+      {mudar.isError && <Aviso tom="erro">{mensagemDe(mudar.error)}</Aviso>}
     </div>
   );
 }

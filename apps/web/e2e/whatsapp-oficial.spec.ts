@@ -58,7 +58,22 @@ test('dono liga a unidade pela Meta, vê o gasto e os textos, e volta ao QR Code
   await expect(ligada.getByText(/Avisos para até 1\.000 pessoas por dia/)).toBeVisible();
   await ligada.getByRole('link', { name: 'Agendamento online' }).click();
   await expect(page.getByRole('heading', { name: 'Agendamento online' })).toBeVisible();
-  const daUnidade = page.getByRole('listitem').filter({ hasText: 'Centro' }).first();
+  // Fica logo abaixo do link, na primeira seção (o dono não achou a seção separada).
+  const bloco = page.getByRole('region', { name: 'Marcar pelo WhatsApp' });
+  await expect(bloco).toBeInViewport();
+  const daUnidade = bloco.getByRole('listitem').filter({ hasText: 'Centro' });
+  // Marcar pela conversa vale também no QR Code (dono, 15/12/2026).
+  const conversaQr = bloco
+    .getByRole('listitem')
+    .filter({ hasText: 'Jardins' })
+    .getByRole('checkbox', { name: 'Marcar pela conversa, por mensagens' });
+  await expect(conversaQr).toBeChecked();
+  await conversaQr.click();
+  await expect(conversaQr).toBeEnabled();
+  await expect(conversaQr).not.toBeChecked();
+  await conversaQr.click();
+  await expect(conversaQr).toBeEnabled();
+  await expect(conversaQr).toBeChecked();
   const tela = daUnidade.getByRole('checkbox', { name: /Marcar horário numa tela do WhatsApp/ });
   await expect(tela).not.toBeChecked();
   await tela.click();
@@ -79,9 +94,8 @@ test('dono liga a unidade pela Meta, vê o gasto e os textos, e volta ao QR Code
     await r.fulfill({ response: resposta, json: c });
   });
   await page.reload();
-  await expect(
-    daUnidade.getByText(/a Meta libera depois de verificar a sua empresa/),
-  ).toBeVisible();
+  await expect(daUnidade.getByText('Aguardando a Meta')).toBeVisible();
+  await expect(daUnidade.getByRole('link', { name: 'Pedir a verificação' })).toBeVisible();
   await expect(tela).toHaveCount(0);
   await page.unroute('**/bot/conexao/*');
 
