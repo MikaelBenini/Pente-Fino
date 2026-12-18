@@ -75,6 +75,16 @@ export const MODELOS_SERVICOS_POR_SEGMENTO: Readonly<Record<Segmento, readonly M
     servico('Treino em dupla', 'Treino', 60, 0, 18000, { peso: 2 }),
     servico('Consultoria online', 'Online', 30, 0, 15000),
   ],
+  consultorio: [
+    servico('Consulta', 'Consulta', 60, 0, 20000),
+    servico('Retorno', 'Consulta', 30, 0, 10000),
+    servico('Avaliação', 'Avaliação', 45, 0, 15000),
+  ],
+  vendas: [
+    servico('Visita técnica', 'Visita', 60, 0, 10000),
+    servico('Demonstração', 'Visita', 30, 0, 5000),
+    servico('Instalação', 'Serviço', 120, 0, 20000),
+  ],
   outro: [
     servico('Atendimento', 'Geral', 60, 0, 10000),
     servico('Consulta', 'Geral', 60, 0, 15000),

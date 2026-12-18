@@ -13,11 +13,14 @@ import {
   segmentoNaLicenca,
   segmentoPadraoDaLicenca,
   agendaCobrada,
+  padroesDoNicho,
+  segmentosParaEscolher,
   temAgenda,
 } from './licencas.js';
 import { limitesDaConta, podeContratarAutomacoes, precoPorMes, verificarLimite } from './planos.js';
 import { menuPara } from './menu.js';
-import { SEGMENTOS } from './vocabulario.js';
+import { SEGMENTOS, vocabulario } from './vocabulario.js';
+import { menuBotPadrao } from './bot.js';
 
 describe('licenças (ADR 0015, 27/11/2026)', () => {
   it('barbearia continua com os preços de sempre', () => {
@@ -126,10 +129,20 @@ describe('Licença Atendimento: menu enxuto e Automações', () => {
     // Só no bot: nas licenças completas a agenda já vem.
     expect(precoPorMes('agenda', 'mensal', 1, undefined, false, 'barbearia', true)).toBe(1000);
     expect(
-      agendaCobrada({ licenca: 'atendimento', agendaContratada: true, agendaCortesia: true }),
+      agendaCobrada({
+        licenca: 'atendimento',
+        segmento: 'outro',
+        agendaContratada: true,
+        agendaCortesia: true,
+      }),
     ).toBe(false);
     expect(
-      agendaCobrada({ licenca: 'atendimento', agendaContratada: true, agendaCortesia: false }),
+      agendaCobrada({
+        licenca: 'atendimento',
+        segmento: 'outro',
+        agendaContratada: true,
+        agendaCortesia: false,
+      }),
     ).toBe(true);
     expect(temAgenda('barbearia', false)).toBe(true);
     expect(temAgenda('atendimento', false)).toBe(false);
@@ -168,5 +181,73 @@ describe('produto: um campo só no lugar de licença e tipo de negócio', () => 
       expect(segmentoNaLicenca(licenca, segmento), p).toBe(true);
       expect(produtoDaConta(licenca, segmento), p).toBe(p);
     }
+  });
+});
+
+describe('nichos do Bot de WhatsApp (18/12/2026)', () => {
+  it('recepção e vendas são produtos da Licença Atendimento, com o tipo de negócio fixo', () => {
+    expect(licencaDoProduto('recepcao')).toEqual({
+      licenca: 'atendimento',
+      segmento: 'consultorio',
+    });
+    expect(licencaDoProduto('vendas', 'outro')).toEqual({
+      licenca: 'atendimento',
+      segmento: 'vendas',
+    });
+    expect(produtoDaConta('atendimento', 'consultorio')).toBe('recepcao');
+    expect(produtoDaConta('atendimento', 'vendas')).toBe('vendas');
+    expect(produtoDaConta('atendimento', 'outro')).toBe('atendimento');
+    // Voltar ao bot geral tira o tipo do nicho.
+    expect(licencaDoProduto('atendimento', 'vendas')).toEqual({
+      licenca: 'atendimento',
+      segmento: 'outro',
+    });
+    expect(licencaDoProduto('atendimento', 'estetica').segmento).toBe('estetica');
+    // Os nichos não entram nas outras licenças.
+    expect(segmentoNaLicenca('barbearia', 'vendas')).toBe(false);
+    expect(segmentoNaLicenca('atendimento', 'consultorio')).toBe(true);
+  });
+
+  it('recepção: a Agenda vem ligada e não é cobrada; vendas: a divisão das conversas em rodízio', () => {
+    expect(padroesDoNicho('atendimento', 'consultorio')).toEqual({ agenda: true });
+    expect(padroesDoNicho('atendimento', 'vendas')).toEqual({
+      carteira: { ligada: true, novos: 'rodizio' },
+    });
+    expect(padroesDoNicho('atendimento', 'outro')).toEqual({});
+    const recepcao = {
+      licenca: 'atendimento' as const,
+      agendaContratada: true,
+      agendaCortesia: false,
+    };
+    expect(agendaCobrada({ ...recepcao, segmento: 'consultorio' })).toBe(false);
+    expect(agendaCobrada({ ...recepcao, segmento: 'vendas' })).toBe(true);
+  });
+
+  it('o preço dos nichos é o do Bot de WhatsApp', () => {
+    const bot = precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento');
+    expect(
+      precoPorMes('agenda', 'mensal', 1, undefined, false, licencaDoProduto('recepcao').licenca),
+    ).toBe(bot);
+    expect(
+      precoPorMes('agenda', 'mensal', 1, undefined, false, licencaDoProduto('vendas').licenca),
+    ).toBe(bot);
+  });
+
+  it('vendas: o bot de fábrica pede orçamento e chama um vendedor', () => {
+    const rotulos = menuBotPadrao(vocabulario('vendas'), false).menu.opcoes.map((o) => o.rotulo);
+    expect(rotulos).toEqual([
+      'Pedir um orçamento',
+      'Produtos e preços',
+      'Endereço e horário',
+      'Falar com um vendedor',
+    ]);
+    // Com a Agenda, o menu de marcar horário de sempre.
+    expect(menuBotPadrao(vocabulario('consultorio'), true).menu.opcoes[0]?.acao).toBe('agendar');
+  });
+
+  it('no primeiro acesso, o nicho não troca de tipo de negócio', () => {
+    expect(segmentosParaEscolher('atendimento', 'vendas')).toEqual(['vendas']);
+    expect(segmentosParaEscolher('atendimento', 'outro')).toContain('consultorio');
+    expect(segmentosParaEscolher('beleza', 'salao')).toEqual(['salao', 'unhas']);
   });
 });

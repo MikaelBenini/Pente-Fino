@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (18/12/2026)
 
+- **Bot de WhatsApp para recepção e para vendas:** dois produtos novos pelo preço do Bot. "Atendimento com recepção" (clínica, consultório, escritório) já vem com a Agenda, sem cobrar por ela. "Atendimento de vendas" (loja, concessionária, imobiliária) já vem com cada vendedor cuidando dos seus clientes, o cliente novo no rodízio e o bot que pede orçamento e chama um vendedor. Aparecem no cadastro, na venda, em "Abrir outro negócio" e no site.
 - **Agente de WhatsApp com cara própria:** no Bot de WhatsApp, o Início mostra os números do atendimento (quantas pessoas escreveram, quantas pela primeira vez, quanto o bot resolveu sozinho, quanto a equipe demorou para responder, pedidos sem resposta e quem atendeu), em Hoje, 7 ou 30 dias. O primeiro acesso passou a ser do agente: o negócio, o WhatsApp e quem responde as conversas; serviços só com a Agenda. O botão do primeiro acesso não fala mais "barbeiro" em outros negócios.
 
 ### Novo (16/12/2026)

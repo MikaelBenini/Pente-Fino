@@ -1,8 +1,10 @@
 // Vocabulário do segmento da conta atual (dentro de naConta, Fase 1a de 27/11/2026): o que o bot,
 // os e-mails e as mensagens da API dizem no lugar de "barbeiro" e "barbearia".
 import {
+  lerCarteira,
   mensagensBotPadrao,
   menuBotPadrao,
+  padroesDoNicho,
   temAgenda,
   vocabulario,
   type Vocabulario,
@@ -66,4 +68,26 @@ export async function textosProntosNoVocabulario(
       where: { unidadeId: null, tipo, texto: antigo },
       data: { texto },
     });
+}
+
+/**
+ * A conta entrou num nicho do Bot de WhatsApp (conta nova, primeiro acesso ou troca de produto):
+ * a recepção ganha a Agenda (sem cobrança, `agendaCobrada`) e o de vendas, a divisão das conversas
+ * em rodízio, se o dono ainda não tinha escolhido. Nada é desligado ao sair do nicho. Devolve se a
+ * conta marca horário agora (para os textos prontos do bot seguirem).
+ */
+export async function aplicarPadroesDoNicho(tx: Prisma.TransactionClient): Promise<boolean> {
+  const conta = await tx.conta.findFirstOrThrow({
+    select: { id: true, licenca: true, segmento: true, agendaContratada: true, carteira: true },
+  });
+  const p = padroesDoNicho(conta.licenca, conta.segmento);
+  const data: Prisma.ContaUpdateInput = {};
+  if (p.agenda && !conta.agendaContratada) data.agendaContratada = true;
+  const semEscolha =
+    !conta.carteira ||
+    (typeof conta.carteira === 'object' && Object.keys(conta.carteira).length === 0);
+  if (p.carteira && semEscolha && !lerCarteira(conta.carteira).ligada)
+    data.carteira = { ...p.carteira };
+  if (Object.keys(data).length) await tx.conta.update({ where: { id: conta.id }, data });
+  return temAgenda(conta.licenca, data.agendaContratada === true || conta.agendaContratada);
 }

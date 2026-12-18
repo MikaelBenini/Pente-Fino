@@ -5,6 +5,7 @@ import {
   contasDaPlataforma,
   faturasDaPlataforma,
   Prisma,
+  aplicarPadroesDoNicho,
 } from '@pente-fino/db';
 import {
   dataLocal,
@@ -82,6 +83,7 @@ export class AdminVendasService {
             descontoBp: desconto.descontoBp,
           },
         });
+        await aplicarPadroesDoNicho(tx);
         const unidade = await tx.unidade.create({
           data: {
             nome: 'Unidade principal',

@@ -639,11 +639,67 @@ const MODELO_MENU_BOT_GERAL: Readonly<MenuBot> = {
 };
 
 /**
+ * Menu de fábrica do Atendimento de vendas (nicho de 18/12/2026): o cliente pede orçamento ou
+ * fala com um vendedor; com a divisão das conversas, quem pede entra no rodízio dos vendedores.
+ */
+const MODELO_MENU_BOT_VENDAS: Readonly<MenuBot> = {
+  menu: {
+    texto: 'Como posso ajudar?',
+    opcoes: [
+      {
+        id: 'orcamento',
+        rotulo: 'Pedir um orçamento',
+        resposta:
+          'Ótimo! Escreva aqui o que você procura (modelo, quantidade, prazo). Um [[profissional]] vai responder por aqui com o orçamento.',
+        acao: 'falar_com_atendente',
+        submenu: null,
+      },
+      {
+        id: 'precos',
+        rotulo: 'Produtos e preços',
+        resposta: 'Nossos preços:',
+        acao: 'ver_precos',
+        submenu: null,
+      },
+      {
+        id: 'endereco',
+        rotulo: 'Endereço e horário',
+        resposta: 'Estamos em {endereco}.\n{mapa}\nFuncionamos {horario}.',
+        acao: 'endereco',
+        submenu: null,
+      },
+      {
+        id: 'atendente',
+        rotulo: 'Falar com [[um profissional]]',
+        resposta: 'Certo! Um [[profissional]] vai responder por aqui assim que possível.',
+        acao: 'falar_com_atendente',
+        submenu: null,
+      },
+    ],
+  },
+  palavrasChave: [
+    {
+      id: 'kw-orcamento',
+      palavras: ['orçamento', 'orcamento', 'cotação', 'proposta', 'quero comprar', 'comprar'],
+      resposta:
+        'Ótimo! Escreva aqui o que você procura (modelo, quantidade, prazo). Um [[profissional]] vai responder por aqui com o orçamento.',
+      acao: 'falar_com_atendente',
+    },
+    ...menuSemAgenda(MODELO_MENU_BOT as MenuBot).palavrasChave,
+  ],
+};
+
+/**
  * Menu pronto no vocabulário do segmento da conta. Sem a Agenda (bot para qualquer negócio), o
- * modelo geral: produtos e preços, pedido ou orçamento, endereço e atendente.
+ * modelo geral: produtos e preços, pedido ou orçamento, endereço e atendente; no Atendimento de
+ * vendas, o de orçamento e vendedor.
  */
 export function menuBotPadrao(v: Vocabulario, agenda = true): MenuBot {
-  const modelo = agenda ? MODELO_MENU_BOT : MODELO_MENU_BOT_GERAL;
+  const modelo = agenda
+    ? MODELO_MENU_BOT
+    : v.segmento === 'vendas'
+      ? MODELO_MENU_BOT_VENDAS
+      : MODELO_MENU_BOT_GERAL;
   return comVocabularioEmTudo(structuredClone(modelo) as MenuBot, v);
 }
 

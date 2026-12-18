@@ -44,3 +44,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0038 | [API oficial do WhatsApp como opção, por unidade, paga pelo cliente direto à Meta](0038-whatsapp-api-oficial.md) | Aceita | 2026-12-14 |
 | 0039 | [Agendar numa tela dentro do WhatsApp, opcional por unidade](0039-agendar-numa-tela-do-whatsapp.md) | Aceita | 2026-12-14 |
 | 0040 | [Carteira de clientes: cada pessoa da equipe com as suas conversas](0040-carteira-de-clientes.md) | Aceita | 2026-12-16 |
+| 0041 | [Nichos do Bot de WhatsApp: recepção e vendas](0041-nichos-do-bot-de-whatsapp.md) | Aceita | 2026-12-18 |
