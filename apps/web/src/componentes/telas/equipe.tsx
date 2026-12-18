@@ -1087,7 +1087,7 @@ function papeisQuePossoDar(eu: ReturnType<typeof useApp>['usuario']): Papel[] {
     : ['recepcao', 'profissional'];
 }
 
-function Convidar({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
+export function Convidar({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
   const v = useVocabulario();
   const nomePapel = useNomePapel();
   const { usuario: eu, unidadeAtiva } = useApp();

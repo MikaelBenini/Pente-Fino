@@ -13,6 +13,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   enviarParaClienteSchema,
   listarConversasSchema,
+  metricasAtendimentoSchema,
+  type MetricasAtendimentoNaTela,
   responderConversaSchema,
   vincularConversaSchema,
   type VincularConversaEntrada,
@@ -53,6 +55,16 @@ export class ConversasController {
     @Consulta(listarConversasSchema) { unidadeId, canal }: z.infer<typeof listarConversasSchema>,
   ): Promise<ListaConversas> {
     return this.servico.listar(unidadeId, canal);
+  }
+
+  // Antes de ':id': "metricas" não é o id de uma conversa.
+  @Get('metricas')
+  @Papeis('dono', 'gestor')
+  @ApiOperation({ summary: 'Números do atendimento no período (até três meses)' })
+  metricas(
+    @Consulta(metricasAtendimentoSchema) d: z.infer<typeof metricasAtendimentoSchema>,
+  ): Promise<MetricasAtendimentoNaTela> {
+    return this.servico.metricas(d);
   }
 
   @Get('cliente/:clienteId')

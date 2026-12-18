@@ -7,6 +7,7 @@ import { dataLocal, formatarMoeda, formatarNumero } from '@pente-fino/shared';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useConversas, useTabelaPrecos } from '@/lib/consultas';
+import { NumerosDoAtendimento } from './numeros-atendimento';
 import { useApp } from './contexto-app';
 import { Estado } from './pagina';
 
@@ -45,7 +46,8 @@ const TAREFAS: { href: string; titulo: string; texto: string }[] = [
 
 export function InicioBot() {
   const precoAgenda = useTabelaPrecos().bot.agenda.mensal;
-  const { unidadeAtiva, papeis } = useApp();
+  const { unidadeAtiva, papeis, usuario } = useApp();
+  const gestao = papeis.includes('dono') || papeis.includes('gestor');
   const conversas = useConversas(unidadeAtiva ?? 'todas');
   const hoje = dataLocal(new Date());
   const lista = conversas.data?.conversas ?? [];
@@ -88,6 +90,8 @@ export function InicioBot() {
         }}
       </Estado>
 
+      {gestao && <NumerosDoAtendimento />}
+
       <section aria-labelledby="inicio-tarefas" className="flex flex-col gap-3">
         <h2 id="inicio-tarefas" className="text-lg font-semibold">
           O que fazer por aqui
@@ -110,27 +114,29 @@ export function InicioBot() {
         </ul>
       </section>
 
-      <aside
-        aria-label="Adicional que não está no seu plano"
-        className="flex flex-col gap-2 rounded-lg border border-dashed border-borda-forte bg-superficie p-4"
-      >
-        <p className="text-sm text-tinta-suave">Adicional, não incluído no seu plano</p>
-        <p className="font-semibold">Agenda: {formatarMoeda(precoAgenda)} por mês</p>
-        <p className="text-tinta-suave">
-          Com ela, o bot marca horário pela conversa, o cliente recebe lembrete e você ganha o link
-          de agendamento.
-        </p>
-        {papeis.includes('dono') ? (
-          <Link
-            href="/configuracoes?aba=assinatura"
-            className="self-start font-semibold underline underline-offset-4 hover:decoration-modulo"
-          >
-            Ver na assinatura
-          </Link>
-        ) : (
-          <p className="text-sm text-tinta-suave">Fale com o dono da conta para adicionar.</p>
-        )}
-      </aside>
+      {!usuario.agenda && (
+        <aside
+          aria-label="Adicional que não está no seu plano"
+          className="flex flex-col gap-2 rounded-lg border border-dashed border-borda-forte bg-superficie p-4"
+        >
+          <p className="text-sm text-tinta-suave">Adicional, não incluído no seu plano</p>
+          <p className="font-semibold">Agenda: {formatarMoeda(precoAgenda)} por mês</p>
+          <p className="text-tinta-suave">
+            Com ela, o bot marca horário pela conversa, o cliente recebe lembrete e você ganha o
+            link de agendamento.
+          </p>
+          {papeis.includes('dono') ? (
+            <Link
+              href="/configuracoes?aba=assinatura"
+              className="self-start font-semibold underline underline-offset-4 hover:decoration-modulo"
+            >
+              Ver na assinatura
+            </Link>
+          ) : (
+            <p className="text-sm text-tinta-suave">Fale com o dono da conta para adicionar.</p>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

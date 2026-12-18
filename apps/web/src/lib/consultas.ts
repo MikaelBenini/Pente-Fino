@@ -28,6 +28,7 @@ import type {
   EtiquetaDetalhe,
   EtiquetasWhatsapp,
   ListaConversas,
+  MetricasAtendimentoNaTela,
   EstadoConversaRegistro,
   TrocaDeResponsavel,
   CarteiraNaTela,
@@ -443,6 +444,19 @@ export const useConversas = (unidade: string, ativo = true, canal?: 'instagram')
     },
     enabled: ativo,
     refetchInterval: 15_000,
+  });
+
+/** Números do atendimento no período (dono e gestor). */
+export const useMetricasAtendimento = (unidade: string, de: string, ate: string, ativo = true) =>
+  useQuery({
+    queryKey: [...chaveConversas, 'metricas', unidade, de, ate],
+    queryFn: () => {
+      const q = new URLSearchParams({ de, ate });
+      if (unidade !== 'todas') q.set('unidadeId', unidade);
+      return api<MetricasAtendimentoNaTela>(`conversas/metricas?${q}`);
+    },
+    enabled: ativo,
+    refetchInterval: 60_000,
   });
 
 /** Mensagens da conversa aberta, a cada 5 s (a resposta do cliente aparece sem recarregar). */
