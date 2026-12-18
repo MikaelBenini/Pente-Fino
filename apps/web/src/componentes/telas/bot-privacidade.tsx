@@ -4,6 +4,8 @@
 // escreve vira cliente sozinho.
 import {
   automaticasDesligadas,
+  DIAS_GUARDA,
+  GUARDA_SEMPRE,
   GUARDAS_DAS_CONVERSAS,
   NOME_GUARDA,
   type PrivacidadeConversas,
@@ -59,6 +61,12 @@ export function PrivacidadeDasConversas({
           rotulo: NOME_GUARDA[d]!,
         }))}
       />
+      {dias === GUARDA_SEMPRE && (
+        <p className="text-sm text-tinta">
+          O sistema guarda o texto das conversas desta unidade até você escolher outro prazo ou
+          apagar um cliente. A conversa aberta mostra as mensagens mais recentes.
+        </p>
+      )}
       {semGuardar && (
         <p className="text-sm text-tinta">
           A conversa sai do sistema uma hora depois da última mensagem; se ficou com a equipe, em
@@ -80,7 +88,7 @@ export function PrivacidadeDasConversas({
           Quem já está em Clientes continua lá.
         </p>
       )}
-      {(dias < GUARDAS_DAS_CONVERSAS[0] || !salvarContatos) && (
+      {(dias < DIAS_GUARDA || !salvarContatos) && (
         <p className="text-sm text-tinta-suave">
           Vale para o sistema. As mensagens continuam no celular, e as cópias de segurança são
           substituídas no prazo da política de privacidade.

@@ -3,10 +3,21 @@
 import { z } from 'zod';
 import { DIAS_GUARDA } from './limpeza.js';
 
-/** Dias de guarda que o dono pode escolher; 0 = não guardar. O padrão é o máximo. */
-export const GUARDAS_DAS_CONVERSAS = [DIAS_GUARDA, 30, 7, 0] as const;
+/**
+ * "Não apagar" (pedido do dono em 18/12/2026): o negócio que quer o histórico inteiro guarda a
+ * conversa sem prazo. É um número de dias (100 anos) para as contas de corte continuarem certas.
+ * Só o texto fica: a cópia da Evolution segue nos 90 dias, e a tela abre as últimas mensagens.
+ */
+export const GUARDA_SEMPRE = 36_500;
+
+/** Dias de guarda que o dono pode escolher; 0 = não guardar. O padrão é 90 dias. */
+export const GUARDAS_DAS_CONVERSAS = [GUARDA_SEMPRE, DIAS_GUARDA, 30, 7, 0] as const;
+
+/** Guarda mais que os 90 dias de todos: a limpeza geral não apaga a conversa desta unidade. */
+export const guardaAlemDoPadrao = (dias: number): boolean => dias > DIAS_GUARDA;
 
 export const NOME_GUARDA: Readonly<Record<number, string>> = {
+  [GUARDA_SEMPRE]: 'Não apagar',
   90: 'Guardar por 90 dias',
   30: 'Apagar depois de 30 dias',
   7: 'Apagar depois de 7 dias',
@@ -25,7 +36,7 @@ const COPIA_MINIMA_H = 24;
  * etiqueta (há conversa pessoal no número), só o mínimo do reenvio.
  */
 export const horasDaCopia = (dias: number, porEtiqueta: boolean): number =>
-  porEtiqueta || dias === 0 ? COPIA_MINIMA_H : dias * 24;
+  porEtiqueta || dias === 0 ? COPIA_MINIMA_H : Math.min(dias, DIAS_GUARDA) * 24;
 
 export const privacidadeConversasSchema = z.object({
   dias: z
