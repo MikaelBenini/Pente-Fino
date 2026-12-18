@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { GUARDA_SEMPRE } from '@pente-fino/shared';
 import {
   apagarContaNaLimpeza,
   avisosDeExclusao,
@@ -148,6 +149,41 @@ describe('limpeza de dados', () => {
     expect(
       Object.values(await limparDadosDaConta(app, ativa, { agora })).every((n) => n === 0),
     ).toBe(true);
+  });
+
+  it('unidade com "Não apagar": a conversa antiga fica, a sessão também', async () => {
+    const { unidadeId, telefone } = await naConta(app, ativa, async (tx) => {
+      const u = await tx.unidade.create({
+        data: { nome: 'Guarda tudo', conversasDias: GUARDA_SEMPRE },
+      });
+      const telefone = '5511900009999';
+      await tx.mensagem.create({
+        data: {
+          unidadeId: u.id,
+          telefone,
+          direcao: 'entrada',
+          texto: 'conversa de um ano atrás',
+          status: 'recebida',
+          criadoEm: new Date(agora.getTime() - 365 * 86_400_000),
+        },
+      });
+      await tx.botSessao.create({
+        data: {
+          unidadeId: u.id,
+          telefone,
+          sessao: {},
+          atualizadoEm: new Date(agora.getTime() - 365 * 86_400_000),
+        },
+      });
+      return { unidadeId: u.id, telefone };
+    });
+    await limparDadosDaConta(app, ativa, { agora });
+    const ficou = await naConta(app, ativa, async (tx) => ({
+      mensagens: await tx.mensagem.count({ where: { unidadeId, telefone } }),
+      sessoes: await tx.botSessao.count({ where: { unidadeId, telefone } }),
+    }));
+    expect(ficou).toEqual({ mensagens: 1, sessoes: 1 });
+    await naConta(app, ativa, (tx) => tx.unidade.delete({ where: { id: unidadeId } }));
   });
 
   it('decide por conta: ativa fica, sem confirmar avisa e depois sai, parada sai, com Asaas é retida', async () => {

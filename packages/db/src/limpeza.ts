@@ -49,7 +49,8 @@ async function emLotes(
 const ids = (linhas: { id: string }[]) => linhas.map((l) => l.id);
 
 /**
- * O que sai de toda conta depois de 90 dias: conversas do bot, sessões do bot paradas, logins e
+ * O que sai de toda conta depois de 90 dias: conversas do bot (menos a unidade que escolheu
+ * "Não apagar"), sessões do bot paradas, logins e
  * links vencidos, avisos lidos; avaliações perdem o comentário (a nota fica para a média).
  * Comandas, caixa e auditoria não saem (histórico financeiro).
  */
@@ -64,8 +65,9 @@ export async function limparDadosDaConta(
     emLotes(prisma, contaId, lote, passo);
   return {
     mensagens: await apagar(async (tx, take) => {
+      // A unidade que escolheu guardar por mais tempo ("Não apagar") fica de fora.
       const l = await tx.mensagem.findMany({
-        where: { criadoEm: { lt: corte } },
+        where: { criadoEm: { lt: corte }, unidade: { conversasDias: { lte: DIAS_GUARDA } } },
         select: { id: true },
         take,
       });
@@ -73,7 +75,7 @@ export async function limparDadosDaConta(
     }),
     sessoesBot: await apagar(async (tx, take) => {
       const l = await tx.botSessao.findMany({
-        where: { atualizadoEm: { lt: corte } },
+        where: { atualizadoEm: { lt: corte }, unidade: { conversasDias: { lte: DIAS_GUARDA } } },
         select: { id: true },
         take,
       });

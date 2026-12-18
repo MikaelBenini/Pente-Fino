@@ -34,6 +34,13 @@ Três escolhas por unidade, em Bot → Conexão. Só o dono muda, e a mudança f
 
 `unidade.conversas_dias`: 90 (padrão), 30, 7 ou 0. Vale para o WhatsApp e o Direct da unidade.
 
+Atualização de 18/12/2026, a pedido do dono: há também **"Não apagar"** (`GUARDA_SEMPRE`, 36.500
+dias), para o negócio que quer o histórico inteiro. A limpeza geral dos 90 dias pula essa unidade
+(`guardaAlemDoPadrao`). Para não acumular cópias, só o texto fica no banco; a cópia da Evolution
+continua nos 90 dias (`horasDaCopia`); a conversa aberta mostra as 200 mensagens mais recentes; e
+as métricas do atendimento vão sair de contagens por dia, sem ler as mensagens antigas. Apagar o
+cliente continua apagando as conversas dele.
+
 - A rotina que roda a cada 15 minutos apaga mensagens e sessões fora do prazo
   (`apagarConversasVencidas`).
 - Com **0 (não guardar)**, a conversa sai uma hora depois da última mensagem. Se ficou com a equipe,
