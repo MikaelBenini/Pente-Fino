@@ -354,6 +354,8 @@ model Conta {
   ia                      Json          @default("{}")
   /// Perguntas antes de marcar (ADR 0031): onde perguntar, a abertura e a lista de perguntas.
   perguntasAgendamento    Json          @default("{}") @map("perguntas_agendamento")
+  /// Carteira de clientes (ADR 0040): divisão das conversas por pessoa (packages/shared/src/carteira.ts).
+  carteira                Json          @default("{}")
   /// Chave própria da Anthropic, cifrada com a chave da conta (nunca em claro nem devolvida).
   iaChaveCifrada          String?       @map("ia_chave_cifrada")
   /// Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe).
@@ -430,6 +432,7 @@ model Conta {
   modelosMensagem      ModeloMensagem[]
   botSessoes           BotSessao[]
   botSessaoEventos     BotSessaoEvento[]
+  trocasDeResponsavel  BotSessaoResponsavel[]
   mensagens            Mensagem[]
   tokenAcessos         TokenAcesso[]
   avaliacoes           Avaliacao[]
@@ -620,20 +623,22 @@ model Usuario {
   ativo              Boolean   @default(true)
   /// Pode abrir a ficha clínica (LGPD, ADR 0017): fora do papel; o dono libera. O dono sempre pode.
   veFichaClinica     Boolean   @default(false) @map("ve_ficha_clinica")
+  /// Atende conversas (ADR 0040): entra na escolha do cliente, no rodízio e tem carteira.
+  atendeConversas    Boolean   @default(false) @map("atende_conversas")
   criadoEm           DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm       DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  conta                 Conta                 @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  conta                 Conta                  @relation(fields: [contaId], references: [id], onDelete: Cascade)
   papeis                PapelUsuario[]
   profissionais         Profissional[]
   notasCliente          NotaCliente[]
-  agendamentosCriados   Agendamento[]         @relation("AgendamentoCriadoPor")
-  comandasFechadas      Comanda[]             @relation("ComandaFechadaPor")
-  comandasConfirmadas   Comanda[]             @relation("ComandaConfirmadaPor")
-  botMenusPublicados    BotMenu[]             @relation("BotMenuPublicadoPor")
+  agendamentosCriados   Agendamento[]          @relation("AgendamentoCriadoPor")
+  comandasFechadas      Comanda[]              @relation("ComandaFechadaPor")
+  comandasConfirmadas   Comanda[]              @relation("ComandaConfirmadaPor")
+  botMenusPublicados    BotMenu[]              @relation("BotMenuPublicadoPor")
   pagamentosRecebidos   Pagamento[]
-  caixasAbertos         CaixaDia[]            @relation("CaixaAbertoPor")
-  caixasFechados        CaixaDia[]            @relation("CaixaFechadoPor")
+  caixasAbertos         CaixaDia[]             @relation("CaixaAbertoPor")
+  caixasFechados        CaixaDia[]             @relation("CaixaFechadoPor")
   comissoesPagas        PagamentoComissao[]
   auditorias            Auditoria[]
   assistenteAlteracoes  AssistenteAlteracao[]
@@ -641,12 +646,17 @@ model Usuario {
   passkeys              Passkey[]
   assistente            AssistenteEquipe?
   inscricoesPush        InscricaoPush[]
-  avaliacoesTratadas    Avaliacao[]           @relation("AvaliacaoTratadaPor")
-  adesoesCriadas        AdesaoClube[]         @relation("AdesaoCriadaPor")
+  sessoesResponsavel    BotSessao[]            @relation("BotSessaoResponsavel")
+  clientesResponsavel   Cliente[]              @relation("ClienteResponsavel")
+  trocasDe              BotSessaoResponsavel[] @relation("TrocaDe")
+  trocasPara            BotSessaoResponsavel[] @relation("TrocaPara")
+  trocasFeitas          BotSessaoResponsavel[] @relation("TrocaAutor")
+  avaliacoesTratadas    Avaliacao[]            @relation("AvaliacaoTratadaPor")
+  adesoesCriadas        AdesaoClube[]          @relation("AdesaoCriadaPor")
   mensalidadesRecebidas PagamentoClube[]
   avisos                Aviso[]
-  mensagensEscritas     Mensagem[]            @relation("MensagemAutor")
-  eventosDeConversa     BotSessaoEvento[]     @relation("BotSessaoEventoAutor")
+  mensagensEscritas     Mensagem[]             @relation("MensagemAutor")
+  eventosDeConversa     BotSessaoEvento[]      @relation("BotSessaoEventoAutor")
 
   pacotesVendidos PacoteCliente[] @relation("PacoteVendidoPor")
   checkinsFeitos  CheckIn[]       @relation("CheckinFeitoPor")
@@ -848,35 +858,35 @@ model RegraComissao {
 
 /// Peso: principal 1, extra 0, combo = soma dos inclusos. Define "atendimentos".
 model Servico {
-  id              String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  contaId         String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId         String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
   nome            String
   categoria       String?
   /// O que inclui, preparo, o que levar (o assistente com IA usa para responder).
   descricao       String?
   /// Depois de quantos dias convidar o cliente a voltar quando ele fez este serviço (7 a 365; nulo =
   /// intervalo habitual do cliente).
-  retornoDias     Int?     @map("retorno_dias")
+  retornoDias     Int?      @map("retorno_dias")
   /// Foto do item (07/12/2026): o bot manda quando o cliente pergunta dele. Arquivos em
   /// FOTOS_DIR: <id>-640.webp (tela) e <id>-wa.jpg (WhatsApp). Nulo = sem foto.
-  fotoId          String?  @map("foto_id") @db.Uuid
-  duracaoMin      Int      @map("duracao_min")
+  fotoId          String?   @map("foto_id") @db.Uuid
+  duracaoMin      Int       @map("duracao_min")
   /// Custo de produto gasto no serviço, em centavos.
-  custoProduto    Int      @default(0) @map("custo_produto")
-  ehExtra         Boolean  @default(false) @map("eh_extra")
-  pesoAtendimento Int      @default(1) @map("peso_atendimento")
-  ativo           Boolean  @default(true)
+  custoProduto    Int       @default(0) @map("custo_produto")
+  ehExtra         Boolean   @default(false) @map("eh_extra")
+  pesoAtendimento Int       @default(1) @map("peso_atendimento")
+  ativo           Boolean   @default(true)
   /// Excluído pelo dono: some de todas as telas, mas a linha fica para o histórico e os relatórios.
   excluidoEm      DateTime? @map("excluido_em") @db.Timestamptz(3)
   /// Química e afins: o valor é digitado na comanda; a tabela vira o valor sugerido.
-  precoLivre      Boolean  @default(false) @map("preco_livre")
+  precoLivre      Boolean   @default(false) @map("preco_livre")
   /// Faixa do preço livre, em centavos (null = sem limite).
-  precoMinimo     Int?     @map("preco_minimo")
-  precoMaximo     Int?     @map("preco_maximo")
+  precoMinimo     Int?      @map("preco_minimo")
+  precoMaximo     Int?      @map("preco_maximo")
   /// Unidades em que o serviço está ("Disponível em"). Vazio = em nenhuma.
-  unidadeIds      String[] @default([]) @map("unidade_ids") @db.Uuid
-  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm    DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  unidadeIds      String[]  @default([]) @map("unidade_ids") @db.Uuid
+  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   conta              Conta               @relation(fields: [contaId], references: [id], onDelete: Cascade)
   precos             PrecoServico[]
@@ -966,6 +976,8 @@ model Cliente {
   aniversario          DateTime? @db.Date
   unidadeOrigemId      String?   @map("unidade_origem_id") @db.Uuid
   origemLead           String?   @map("origem_lead")
+  /// Carteira de clientes (ADR 0040): quem da equipe atende este cliente.
+  responsavelId        String?   @map("responsavel_id") @db.Uuid
   etapaLead            String?   @map("etapa_lead")
   consentimentoMsg     Boolean   @default(false) @map("consentimento_msg")
   /// Quando o cliente escolheu (RECEBER ou SAIR). Vazio = ainda não escolheu: o bot convida.
@@ -1002,12 +1014,14 @@ model Cliente {
 
   linksFicha LinkFicha[]
 
-  etiquetas ClienteEtiqueta[]
+  etiquetas   ClienteEtiqueta[]
+  responsavel Usuario?          @relation("ClienteResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
 
   fotos FotoCliente[]
 
   @@unique([contaId, telefone])
   @@index([contaId, nome])
+  @@index([responsavelId])
   @@map("cliente")
 }
 
@@ -1473,32 +1487,32 @@ model BotConexao {
 /// unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não
 /// vir junto em nenhuma consulta da tela.
 model WhatsappOficial {
-  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  contaId         String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
-  unidadeId       String    @unique @map("unidade_id") @db.Uuid
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId          String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId        String    @unique @map("unidade_id") @db.Uuid
   /// Id do número e da conta do WhatsApp na Meta.
-  telefoneId      String    @unique @map("telefone_id")
-  wabaId          String    @map("waba_id")
-  tokenCifrado    String    @map("token_cifrado")
+  telefoneId       String    @unique @map("telefone_id")
+  wabaId           String    @map("waba_id")
+  tokenCifrado     String    @map("token_cifrado")
   /// Situação de cada modelo na Meta (ModelosNaMeta de @pente-fino/shared).
-  modelos         Json      @default("{}")
-  modelosEm       DateTime? @map("modelos_em") @db.Timestamptz(3)
+  modelos          Json      @default("{}")
+  modelosEm        DateTime? @map("modelos_em") @db.Timestamptz(3)
   /// O que o dono precisa resolver na Meta (pagamento, acesso, restrita). Some no próximo envio certo.
-  problema        String?
-  ultimoWebhookEm DateTime? @map("ultimo_webhook_em") @db.Timestamptz(3)
+  problema         String?
+  ultimoWebhookEm  DateTime? @map("ultimo_webhook_em") @db.Timestamptz(3)
   /// Agendar numa tela dentro do WhatsApp (ADR 0039): escolha do dono, a tela na Meta, a chave que
   /// abre o que ela manda (cifrada) e o aviso quando a Meta suspende a tela.
-  telaLigada       Boolean @default(false) @map("tela_ligada")
-  telaFlowId       String? @map("tela_flow_id")
-  telaChaveCifrada String? @map("tela_chave_cifrada")
-  telaProblema     String? @map("tela_problema")
+  telaLigada       Boolean   @default(false) @map("tela_ligada")
+  telaFlowId       String?   @map("tela_flow_id")
+  telaChaveCifrada String?   @map("tela_chave_cifrada")
+  telaProblema     String?   @map("tela_problema")
   /// O que a Meta diz do número (SaudeDoNumero de @pente-fino/shared): limite diário, qualidade e
   /// empresa verificada. Relido de tempos em tempos quando a tela do Bot abre.
   saude            Json      @default("{}")
   saudeEm          DateTime? @map("saude_em") @db.Timestamptz(3)
   /// A janela de 24 horas e a estimativa do gasto contam só daqui.
-  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm    DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  criadoEm         DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm     DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   conta   Conta   @relation(fields: [contaId], references: [id], onDelete: Cascade)
   unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
@@ -1552,16 +1566,21 @@ model BotSessao {
   anuncioEm      DateTime? @map("anuncio_em") @db.Timestamptz(3)
   /// Título do anúncio, quando o WhatsApp manda.
   anuncioTitulo  String?   @map("anuncio_titulo")
+  /// Carteira de clientes (ADR 0040): quem atende esta conversa.
+  responsavelId  String?   @map("responsavel_id") @db.Uuid
   atualizadoEm   DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  conta   Conta             @relation(fields: [contaId], references: [id], onDelete: Cascade)
-  unidade Unidade           @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
-  cliente Cliente?          @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  eventos BotSessaoEvento[]
+  conta       Conta                  @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade     Unidade                @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  cliente     Cliente?               @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  eventos     BotSessaoEvento[]
+  responsavel Usuario?               @relation("BotSessaoResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  trocas      BotSessaoResponsavel[]
 
   @@unique([unidadeId, telefone])
   @@index([contaId])
   @@index([unidadeId, atualizadoEm])
+  @@index([unidadeId, responsavelId])
   @@map("bot_sessao")
 }
 
@@ -1625,10 +1644,10 @@ model Mensagem {
   tarifa      String?
   criadoEm    DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
 
-  conta   Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
-  unidade Unidade  @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
-  cliente Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  autor   Usuario? @relation("MensagemAutor", fields: [autorId], references: [id], onDelete: SetNull)
+  conta   Conta            @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade Unidade          @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  cliente Cliente?         @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  autor   Usuario?         @relation("MensagemAutor", fields: [autorId], references: [id], onDelete: SetNull)
   tela    TelaAgendamento?
 
   @@unique([unidadeId, idExterno])
@@ -2979,4 +2998,28 @@ model AgendaGoogleEvento {
   @@unique([agendaGoogleId, eventoId])
   @@index([contaId])
   @@map("agenda_google_evento")
+}
+
+/// Troca de responsável de uma conversa (ADR 0040).
+model BotSessaoResponsavel {
+  id       String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId  String   @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  sessaoId String   @map("sessao_id") @db.Uuid
+  deId     String?  @map("de_id") @db.Uuid
+  paraId   String?  @map("para_id") @db.Uuid
+  autorId  String?  @map("autor_id") @db.Uuid
+  /// cliente_escolheu, rodizio, painel ou carteira.
+  origem   String
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  conta  Conta     @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  sessao BotSessao @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+  de     Usuario?  @relation("TrocaDe", fields: [deId], references: [id], onDelete: SetNull)
+  para   Usuario?  @relation("TrocaPara", fields: [paraId], references: [id], onDelete: SetNull)
+  autor  Usuario?  @relation("TrocaAutor", fields: [autorId], references: [id], onDelete: SetNull)
+
+  @@index([contaId])
+  @@index([sessaoId, criadoEm])
+  @@index([paraId, criadoEm])
+  @@map("bot_sessao_responsavel")
 }

@@ -157,8 +157,13 @@ describe('preferências de avisos', () => {
       'contato_anuncio',
       'mensalidade_vencida',
       'clube_atrasado',
+      'conversa_sua',
     ]);
-    expect(tiposDoPapel(['profissional'])).toEqual(['agenda_google_caiu', 'agenda_google_mexida']);
+    expect(tiposDoPapel(['profissional'])).toEqual([
+      'agenda_google_caiu',
+      'agenda_google_mexida',
+      'conversa_sua',
+    ]);
     expect(tiposDoPapel(['gestor'])).toEqual([
       'comandas_pendentes',
       'caixa_divergente',
@@ -178,6 +183,7 @@ describe('preferências de avisos', () => {
       'agenda_google_mexida',
       'instagram_postagem_falhou',
       'clube_atrasado',
+      'conversa_sua',
     ]);
   });
 

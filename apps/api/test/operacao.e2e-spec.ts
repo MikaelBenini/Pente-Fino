@@ -444,7 +444,14 @@ describe('agenda e comanda: agendar → atender → confirmar → fechar', () =>
       agendaNoCelular: true,
       semanaWhatsappPorEmail: true,
       // Avisos novos de 16/11/2026: cliente esperando no WhatsApp e contato de anúncio.
-      tipos: ['comandas_pendentes', 'cliente_esperando', 'contato_anuncio', 'clube_atrasado'],
+      // "conversa_sua": a conversa de um cliente seu (carteira de clientes, ADR 0040).
+      tipos: [
+        'comandas_pendentes',
+        'cliente_esperando',
+        'contato_anuncio',
+        'clube_atrasado',
+        'conversa_sua',
+      ],
       profissional: false,
       relatorios: false,
       relatorioMensal: 'nao',
