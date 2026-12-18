@@ -32,7 +32,9 @@ export function TelaInicio() {
     !!situacao &&
     planoDosRecursos(situacao.plano, situacao.experimentaAte, new Date()) === 'agenda';
 
-  // Licença Atendimento sem a Agenda (reteste de 05/12/2026): o Início do bot, sem calendário.
+  // Licença Atendimento (o agente de WhatsApp, 18/12/2026): o Início é o do atendimento, com os
+  // números dele; com a Agenda, o dia de hoje vem junto. Nunca o mês de faturamento da barbearia.
+  const agente = usuario.licenca === 'atendimento';
   const semAgenda = !temAgenda(usuario.licenca, !!usuario.agenda);
 
   return (
@@ -48,14 +50,17 @@ export function TelaInicio() {
           </span>
           <span className="text-xl font-semibold">Termine a configuração inicial</span>
           <span className="text-tinta-suave">
-            {configuracao.data.servicos} serviços · {configuracao.data.profissionais}{' '}
-            {v.profissional.muitos}. Faltam poucos passos para o primeiro atendimento.
+            {agente
+              ? 'Conecte o WhatsApp e convide quem responde as conversas.'
+              : `${configuracao.data.servicos} serviços · ${configuracao.data.profissionais} ${v.profissional.muitos}.`}{' '}
+            Faltam poucos passos para o primeiro atendimento.
           </span>
         </Link>
       )}
       <SeusNegocios />
-      {semAgenda ? (
+      {agente || semAgenda ? (
         <>
+          {!semAgenda && <PainelHoje soAgenda />}
           {configuracao.data?.configurada !== false && <PrimeirosPassos />}
           <InicioBot />
         </>

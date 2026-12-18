@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (18/12/2026)
+
+- **Agente de WhatsApp com cara própria:** no Bot de WhatsApp, o Início mostra os números do atendimento (quantas pessoas escreveram, quantas pela primeira vez, quanto o bot resolveu sozinho, quanto a equipe demorou para responder, pedidos sem resposta e quem atendeu), em Hoje, 7 ou 30 dias. O primeiro acesso passou a ser do agente: o negócio, o WhatsApp e quem responde as conversas; serviços só com a Agenda. O botão do primeiro acesso não fala mais "barbeiro" em outros negócios.
+
 ### Novo (16/12/2026)
 
 - **Administração: adicionais da conta:** na ficha da conta, a parte "Adicionais" mostra e muda a Agenda do Bot de WhatsApp (sem, cobrada ou de cortesia) e o Bot que marca sozinho no Básico, com motivo e a cobrança do Asaas atualizada.

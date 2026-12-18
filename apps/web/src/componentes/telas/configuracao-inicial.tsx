@@ -10,15 +10,23 @@ import {
 } from '@pente-fino/shared';
 import { Botao, Campo, CampoQuantidade, EstadoVazio, Marcador, Selecao } from '@pente-fino/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, CircleSlash, UserPlus } from 'lucide-react';
+import { CircleCheck, CircleSlash, MessageCircle, UserPlus } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
-import { chaves, useAcao, useProfissionais, useUnidadesDetalhe } from '@/lib/consultas';
+import {
+  chaves,
+  useAcao,
+  useConversas,
+  useProfissionais,
+  useUnidadesDetalhe,
+  useUsuariosEquipe,
+} from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
 import { Estado } from '../pagina';
-import { NovoProfissional } from './equipe';
+import { Convidar, NovoProfissional } from './equipe';
 import { CampoTelefone } from '../campos';
 import { useVocabulario } from '@/lib/vocabulario';
 
@@ -43,7 +51,26 @@ interface EstadoConfiguracao {
   segmentosDaLicenca: Segmento[];
 }
 
-const PASSOS = ['Unidade', 'Serviços e preços', 'Equipe', 'Pronto'] as const;
+type IdPasso = 'unidade' | 'servicos' | 'equipe' | 'whatsapp' | 'atendentes' | 'pronto';
+const NOME_PASSO: Record<IdPasso, string> = {
+  unidade: 'Unidade',
+  servicos: 'Serviços e preços',
+  equipe: 'Equipe',
+  whatsapp: 'WhatsApp',
+  atendentes: 'Quem atende',
+  pronto: 'Pronto',
+};
+/**
+ * O agente de WhatsApp (licença Atendimento, 18/12/2026) tem o próprio caminho: o negócio, o
+ * WhatsApp e quem responde. Serviços só com a Agenda, porque é ela que marca horário.
+ */
+function passosDa(agente: boolean, agenda: boolean): IdPasso[] {
+  if (!agente) return ['unidade', 'servicos', 'equipe', 'pronto'];
+  return agenda
+    ? ['unidade', 'whatsapp', 'servicos', 'atendentes', 'pronto']
+    : ['unidade', 'whatsapp', 'atendentes', 'pronto'];
+}
+const QUANTOS = ['', 'Um passo', 'Dois passos', 'Três passos', 'Quatro passos', 'Cinco passos'];
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? (e.campos[0]?.mensagem ?? e.message) : 'Não foi possível salvar.';
 
@@ -56,9 +83,14 @@ export function useEstadoConfiguracao(habilitado = true) {
 }
 
 export function TelaConfiguracaoInicial() {
-  const { papeis } = useApp();
+  const { papeis, usuario } = useApp();
   const estado = useEstadoConfiguracao(papeis.includes('dono'));
   const [passo, setPasso] = useState(0);
+  const agente = usuario.licenca === 'atendimento';
+  const PASSOS = passosDa(agente, !!usuario.agenda);
+  const id = PASSOS[passo]!;
+  const seguir = () => setPasso(passo + 1);
+  const voltar = () => setPasso(passo - 1);
   if (!papeis.includes('dono')) {
     return (
       <EstadoVazio
@@ -75,9 +107,14 @@ export function TelaConfiguracaoInicial() {
           Primeiro acesso
         </p>
         <h1 className="text-3xl font-semibold sm:text-4xl">Vamos deixar tudo pronto</h1>
-        <p className="text-lg text-tinta-suave">Quatro passos. Dá para mudar tudo depois.</p>
+        <p className="text-lg text-tinta-suave">
+          {QUANTOS[PASSOS.length]}. Dá para mudar tudo depois.
+        </p>
       </header>
-      <ol className="grid grid-cols-4 gap-2" aria-label="Passos">
+      <ol
+        className={`grid gap-2 ${PASSOS.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}
+        aria-label="Passos"
+      >
         {PASSOS.map((p, i) => (
           <li
             key={p}
@@ -90,7 +127,7 @@ export function TelaConfiguracaoInicial() {
             <span
               className={`text-sm ${i === passo ? 'font-semibold text-tinta' : 'text-tinta-suave'}`}
             >
-              {i + 1}. {p}
+              {i + 1}. {NOME_PASSO[p]}
             </span>
           </li>
         ))}
@@ -98,25 +135,21 @@ export function TelaConfiguracaoInicial() {
       <Estado consulta={estado}>
         {() => (
           <>
-            {passo === 0 && (
+            {id === 'unidade' && (
               <>
                 {estado.data!.segmentosDaLicenca.length > 1 && (
                   <TipoDoNegocio estado={estado.data!} />
                 )}
-                <PassoUnidade onSeguir={() => setPasso(1)} />
+                <PassoUnidade onSeguir={seguir} />
               </>
             )}
-            {passo === 1 && (
-              <PassoServicos
-                estado={estado.data!}
-                onSeguir={() => setPasso(2)}
-                onVoltar={() => setPasso(0)}
-              />
+            {id === 'servicos' && (
+              <PassoServicos estado={estado.data!} onSeguir={seguir} onVoltar={voltar} />
             )}
-            {passo === 2 && (
-              <PassoEquipe onSeguir={() => setPasso(3)} onVoltar={() => setPasso(1)} />
-            )}
-            {passo === 3 && <PassoPronto />}
+            {id === 'equipe' && <PassoEquipe onSeguir={seguir} onVoltar={voltar} />}
+            {id === 'whatsapp' && <PassoWhatsapp onSeguir={seguir} onVoltar={voltar} />}
+            {id === 'atendentes' && <PassoAtendentes onSeguir={seguir} onVoltar={voltar} />}
+            {id === 'pronto' && <PassoPronto agente={agente} />}
           </>
         )}
       </Estado>
@@ -437,7 +470,7 @@ function PassoEquipe({ onSeguir, onVoltar }: { onSeguir: () => void; onVoltar: (
         ))}
       </ul>
       <Botao variante="secundario" className="self-start" onClick={() => setAberto(true)}>
-        <UserPlus aria-hidden className="size-5" /> Adicionar barbeiro
+        <UserPlus aria-hidden className="size-5" /> Adicionar {v.profissional.um}
       </Botao>
       <NovoProfissional aberto={aberto} onFechar={() => setAberto(false)} />
       <div className="flex justify-between gap-3">
@@ -452,7 +485,91 @@ function PassoEquipe({ onSeguir, onVoltar }: { onSeguir: () => void; onVoltar: (
   );
 }
 
-function PassoPronto() {
+/** Agente: conectar o número e ver o menu que o bot já traz. */
+function PassoWhatsapp({ onSeguir, onVoltar }: { onSeguir: () => void; onVoltar: () => void }) {
+  const { unidadeAtiva } = useApp();
+  const conversas = useConversas(unidadeAtiva ?? 'todas');
+  const conectado = !!conversas.data?.conectado;
+  const link =
+    'inline-flex min-h-11 items-center gap-2 rounded-md border border-borda px-4 font-semibold hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco';
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-tinta-suave">
+        O bot responde pelo número de WhatsApp do seu negócio. Ele já vem com um menu pronto
+        (produtos e preços, pedido ou orçamento, endereço e falar com alguém), que você ajusta
+        quando quiser.
+      </p>
+      <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4">
+        <p className="flex items-center gap-2 font-semibold">
+          <MessageCircle aria-hidden className="size-5" />
+          {conectado ? 'WhatsApp conectado' : 'WhatsApp ainda não conectado'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {!conectado && (
+            <Link href="/bot?aba=conexao" className={link}>
+              Conectar pelo QR Code
+            </Link>
+          )}
+          <Link href="/bot?aba=respostas" className={link}>
+            Ver o menu do bot
+          </Link>
+          <Link href="/bot?aba=testar" className={link}>
+            Testar como cliente
+          </Link>
+        </div>
+      </div>
+      <div className="flex justify-between gap-3">
+        <Botao variante="secundario" onClick={onVoltar}>
+          Voltar
+        </Botao>
+        <Botao onClick={onSeguir}>{conectado ? 'Seguir' : 'Conectar depois'}</Botao>
+      </div>
+    </div>
+  );
+}
+
+/** Agente: quem responde as conversas, cada um com o próprio login. */
+function PassoAtendentes({ onSeguir, onVoltar }: { onSeguir: () => void; onVoltar: () => void }) {
+  const { usuario } = useApp();
+  const usuarios = useUsuariosEquipe();
+  const [aberto, setAberto] = useState(false);
+  const outros = (usuarios.data ?? []).filter((u) => u.id !== usuario.id);
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-tinta-suave">
+        Convide quem responde as conversas. Cada pessoa entra com o próprio login, responde pela
+        tela Conversas, e você vê quem atendeu e quanto demorou. Se for só você, pode pular.
+      </p>
+      {outros.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {outros.map((u) => (
+            <li
+              key={u.id}
+              className="flex items-center justify-between rounded-md border border-borda bg-superficie px-3 py-2"
+            >
+              <span className="font-semibold">{u.nome}</span>
+              <span className="text-sm text-tinta-suave">
+                {u.pendente ? 'Convite enviado' : 'Ativo'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Botao variante="secundario" className="self-start" onClick={() => setAberto(true)}>
+        <UserPlus aria-hidden className="size-5" /> Convidar pessoa
+      </Botao>
+      <Convidar aberto={aberto} onFechar={() => setAberto(false)} />
+      <div className="flex justify-between gap-3">
+        <Botao variante="secundario" onClick={onVoltar}>
+          Voltar
+        </Botao>
+        <Botao onClick={onSeguir}>{outros.length ? 'Seguir' : 'Pular por agora'}</Botao>
+      </div>
+    </div>
+  );
+}
+
+function PassoPronto({ agente }: { agente: boolean }) {
   const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
   const concluir = useAcao(() => api('configuracao/concluir', { corpo: {} }), [['configuracao']]);
@@ -460,20 +577,37 @@ function PassoPronto() {
     <div className="flex flex-col items-start gap-4">
       <CircleCheck aria-hidden className="size-12 text-acao-texto" strokeWidth={1.5} />
       <h2 className="text-2xl font-semibold">Tudo pronto para o primeiro atendimento</h2>
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-tinta-suave">
-        <li>
-          Agende na <strong className="text-tinta">Agenda</strong>: a comanda já nasce com os
-          serviços e preços.
-        </li>
-        <li>
-          Ligue o link de agendamento em <strong className="text-tinta">Configurações</strong> para
-          o cliente marcar sozinho.
-        </li>
-        <li>
-          Lance as despesas do mês em <strong className="text-tinta">Financeiro</strong> para ver
-          quanto sobra.
-        </li>
-      </ul>
+      {agente ? (
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-tinta-suave">
+          <li>
+            Quem pedir para falar com alguém aparece em{' '}
+            <strong className="text-tinta">Conversas</strong>, no topo.
+          </li>
+          <li>
+            Ajuste o que o bot responde em <strong className="text-tinta">Bot</strong>: menu,
+            preços, horário e mensagens.
+          </li>
+          <li>
+            O <strong className="text-tinta">Início</strong> mostra quantas pessoas escreveram, o
+            que o bot resolveu sozinho e quanto a equipe demorou para responder.
+          </li>
+        </ul>
+      ) : (
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-tinta-suave">
+          <li>
+            Agende na <strong className="text-tinta">Agenda</strong>: a comanda já nasce com os
+            serviços e preços.
+          </li>
+          <li>
+            Ligue o link de agendamento em <strong className="text-tinta">Configurações</strong>{' '}
+            para o cliente marcar sozinho.
+          </li>
+          <li>
+            Lance as despesas do mês em <strong className="text-tinta">Financeiro</strong> para ver
+            quanto sobra.
+          </li>
+        </ul>
+      )}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       <Botao
         carregando={concluir.isPending}

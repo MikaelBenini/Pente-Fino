@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-457 rotas em 68 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+458 rotas em 68 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -420,6 +420,7 @@
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
 | GET | `/conversas` | QUEM_CONVERSA | Conversas da unidade: quem espera atendente primeiro, depois as mais recentes |
+| GET | `/conversas/metricas` | dono,gestor | Números do atendimento no período (até três meses) |
 | GET | `/conversas/cliente/:clienteId` | QUEM_CONVERSA | Dá para mandar mensagem a este cliente pelo número da barbearia? Se não, por quê |
 | POST | `/conversas/cliente/:clienteId` | QUEM_CONVERSA | Mandar mensagem pelo bot (só para quem já escreveu e não pediu SAIR) |
 | GET | `/conversas/:id/mensagens` | QUEM_CONVERSA | Mensagens da conversa, em ordem (as 200 mais recentes) |

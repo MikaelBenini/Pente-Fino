@@ -24,4 +24,22 @@ test('licença Bot sem Agenda: Início do WhatsApp, sem calendário', async ({ p
     name: 'Adicional que não está no seu plano',
   });
   await expect(adicional).toContainText('Agenda: R$ 10,00 por mês');
+  // O agente de WhatsApp como produto (18/12/2026): os números do atendimento, sem faturamento.
+  const numeros = page.getByRole('region', { name: 'Como está o atendimento' });
+  await expect(numeros.getByText('Pessoas que escreveram')).toBeVisible();
+  await expect(numeros.getByText('O bot resolveu sozinho')).toBeVisible();
+  await numeros.getByRole('radio', { name: 'Hoje' }).click();
+  await expect(numeros.getByRole('radio', { name: 'Hoje' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByText('Faturamento')).toHaveCount(0);
+
+  // Primeiro acesso próprio: negócio, WhatsApp, quem atende; nada de serviço nem barbeiro.
+  await page.goto('/configuracao-inicial');
+  const passos = page.getByRole('list', { name: 'Passos' });
+  await expect(passos).toContainText('WhatsApp');
+  await expect(passos).toContainText('Quem atende');
+  await expect(passos).not.toContainText('Serviços');
+  await expect(page.getByText(/barbeiro/i)).toHaveCount(0);
 });
