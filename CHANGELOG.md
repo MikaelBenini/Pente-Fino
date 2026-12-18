@@ -10,6 +10,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Novo (18/12/2026)
 
 - **Agente de WhatsApp com cara própria:** no Bot de WhatsApp, o Início mostra os números do atendimento (quantas pessoas escreveram, quantas pela primeira vez, quanto o bot resolveu sozinho, quanto a equipe demorou para responder, pedidos sem resposta e quem atendeu), em Hoje, 7 ou 30 dias. O primeiro acesso passou a ser do agente: o negócio, o WhatsApp e quem responde as conversas; serviços só com a Agenda. O botão do primeiro acesso não fala mais "barbeiro" em outros negócios.
+- **Conversas sem prazo para apagar:** em Bot → Conexão, o prazo das conversas ganhou "Não apagar". A unidade guarda o histórico do WhatsApp e do Direct até o dono mudar o prazo ou apagar o cliente. Só o texto fica guardado; a cópia de segurança do WhatsApp continua em 90 dias.
 
 ### Novo (16/12/2026)
 
