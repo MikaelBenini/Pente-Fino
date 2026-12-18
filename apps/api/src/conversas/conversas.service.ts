@@ -13,6 +13,10 @@ import {
 } from '@pente-fino/db';
 import {
   dataLocal,
+  instanteLocal,
+  metricasDoAtendimento,
+  somarDias,
+  type MetricasAtendimentoNaTela,
   descreverPedido,
   resumoDoAnuncio,
   preencher,
@@ -68,6 +72,9 @@ function lerSessao(valor: unknown): SessaoBot {
  * pelo painel (o bot fica quieto) e devolve ao bot quando termina. As mensagens saem pela
  * mesma fila do worker que espaça as respostas do bot.
  */
+/** Números do atendimento: dono e gestor. */
+const QUEM_VE_METRICAS: readonly Papel[] = ['dono', 'gestor'];
+
 @Injectable()
 export class ConversasService {
   constructor(
@@ -75,6 +82,70 @@ export class ConversasService {
     @Inject(Filas) private readonly filas: Filas,
     @Inject(PlanoGuard) private readonly planos: PlanoGuard,
   ) {}
+
+  /**
+   * Números do atendimento no período (o agente de WhatsApp como produto, 18/12/2026): conversas,
+   * novos, o que o bot resolveu, pedidos da equipe e o tempo até a primeira resposta, por pessoa.
+   */
+  async metricas(d: {
+    de: string;
+    ate: string;
+    unidadeId?: string;
+  }): Promise<MetricasAtendimentoNaTela> {
+    if (d.unidadeId) exigirUnidade(d.unidadeId, QUEM_VE_METRICAS);
+    const inicio = instanteLocal(d.de, 0);
+    const fim = instanteLocal(somarDias(d.ate, 1), 0);
+    return this.banco.daConta(async (tx) => {
+      const ondeUnidade = d.unidadeId
+        ? { unidadeId: d.unidadeId }
+        : filtroUnidade(QUEM_VE_METRICAS);
+      const mensagens = await tx.mensagem.findMany({
+        where: { ...ondeUnidade, criadoEm: { gte: inicio, lt: fim } },
+        select: { telefone: true, direcao: true, criadoEm: true, autorId: true, peloCelular: true },
+      });
+      const eventos = await tx.botSessaoEvento.findMany({
+        where: { ...ondeUnidade, para: 'aguardando', criadoEm: { gte: inicio, lt: fim } },
+        select: { para: true, criadoEm: true, sessao: { select: { telefone: true } } },
+      });
+      const telefones = [
+        ...new Set(mensagens.filter((m) => m.direcao === 'entrada').map((m) => m.telefone)),
+      ];
+      const antigos = new Set(
+        (
+          await tx.mensagem.groupBy({
+            by: ['telefone'],
+            where: {
+              ...ondeUnidade,
+              telefone: { in: telefones },
+              direcao: 'entrada',
+              criadoEm: { lt: inicio },
+            },
+          })
+        ).map((g) => g.telefone),
+      );
+      const r = metricasDoAtendimento(
+        mensagens,
+        eventos.map((e) => ({ telefone: e.sessao.telefone, para: e.para, criadoEm: e.criadoEm })),
+        new Set(telefones.filter((t) => !antigos.has(t))),
+      );
+      const ids = r.porPessoa.flatMap((p) => (p.usuarioId ? [p.usuarioId] : []));
+      const nomes = new Map(
+        (
+          await tx.usuario.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, nome: true },
+          })
+        ).map((u) => [u.id, u.nome]),
+      );
+      return {
+        ...r,
+        porPessoa: r.porPessoa.map((p) => ({
+          ...p,
+          nome: p.usuarioId ? (nomes.get(p.usuarioId) ?? 'Alguém que saiu') : 'Pelo celular',
+        })),
+      };
+    });
+  }
 
   /**
    * Conversas da tela Conversas ou, com `canal: 'instagram'`, só o Direct (aba Instagram). Na
