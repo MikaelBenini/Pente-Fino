@@ -532,6 +532,16 @@ export class ConversasService {
   private async alcance(
     tx: Tx,
   ): Promise<{ carteira: CarteiraConta; aceitos: readonly Papel[]; atende: boolean }> {
+    // A rota aceita também o profissional (quem atende, com a divisão ligada): a guarda deixa
+    // passar sem reler os papéis. Relê aqui, como ela faz, para o papel dado agora valer na hora.
+    const eu = Contexto.usuario();
+    if (!eu.suporte) {
+      const atuais = await tx.papelUsuario.findMany({
+        where: { usuarioId: eu.id, usuario: { ativo: true } },
+        select: { papel: true, unidadeId: true },
+      });
+      eu.papeis = atuais.map((p) => ({ papel: p.papel as Papel, unidadeId: p.unidadeId }));
+    }
     const carteira = await carteiraDaConta(tx);
     if (!carteira.ligada) return { carteira, aceitos: QUEM_CONVERSA, atende: false };
     const u = await tx.usuario.findUnique({
