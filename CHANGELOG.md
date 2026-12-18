@@ -9,6 +9,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ### Novo (16/12/2026)
 
+- **Dividir as conversas do WhatsApp entre a equipe:** em Equipe → Conversas, o dono liga a divisão e marca quem atende. Cada pessoa vê só os próprios clientes (o barbeiro ou vendedor também, pelo menu), o cliente que volta cai com a mesma pessoa, e o cliente novo escolhe com quem falar, espera o dono passar ou entra no rodízio. Dono e gestor veem todas, com quem está cada conversa, "Passar para" e "Quem já respondeu". A pessoa recebe o aviso quando o cliente dela chama. Desligado, tudo fica como antes.
 - **Administração: adicionais da conta:** na ficha da conta, a parte "Adicionais" mostra e muda a Agenda do Bot de WhatsApp (sem, cobrada ou de cortesia) e o Bot que marca sozinho no Básico, com motivo e a cobrança do Asaas atualizada.
 - **Folga e feriado por período:** em Configurações → Folgas e feriados, o campo "Até" marca férias ou recesso de uma vez; a lista junta os dias seguidos numa linha e "Remover" tira o período inteiro.
 - **Passar para atendente fora do horário:** mensagem própria ("Passar para atendente fora do horário"), editável em Bot → Mensagens, com {abertura} para dizer quando a equipe volta.

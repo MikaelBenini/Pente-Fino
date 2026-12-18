@@ -112,6 +112,11 @@ export interface UsuarioSessao {
   licenca: Licenca;
   /** A conta marca horário? (licenças completas sempre; Atendimento só com a Agenda adicional) */
   agenda?: boolean;
+  /**
+   * Carteira de clientes (ADR 0040): a divisão está ligada e esta pessoa atende conversas. Abre
+   * Conversas no menu também para o profissional (vê só as dele).
+   */
+  atendeConversas?: boolean;
   /** Nome do negócio da sessão (a faixa "Você está em" quando há mais de um). */
   nomeConta: string;
   /** Logo do negócio (Configurações), no topo do menu; null = a inicial na cor do negócio. */

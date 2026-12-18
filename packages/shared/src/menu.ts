@@ -123,8 +123,16 @@ export const ITENS_MENU: readonly ItemMenu[] = [
 ];
 
 /** Itens do menu para os papéis que valem na unidade ativa (união, na ordem canônica). */
-export function menuPara(papeis: readonly Papel[]): ItemMenu[] {
-  return ITENS_MENU.filter((item) => item.papeis.some((p) => papeis.includes(p)));
+export function menuPara(
+  papeis: readonly Papel[],
+  extra: { atendeConversas?: boolean } = {},
+): ItemMenu[] {
+  // Carteira de clientes (ADR 0040): quem atende conversas vê Conversas (só as suas).
+  return ITENS_MENU.filter(
+    (item) =>
+      item.papeis.some((p) => papeis.includes(p)) ||
+      (item.id === 'conversas' && !!extra.atendeConversas && papeis.length > 0),
+  );
 }
 
 /**
@@ -240,7 +248,7 @@ const BOLINHAS_PROFISSIONAL: readonly {
   rotulo: string;
   itens: readonly IdMenu[];
 }[] = [
-  { id: 'meu_dia', rotulo: 'Meu dia', itens: ['hoje', 'comandas', 'clientes'] },
+  { id: 'meu_dia', rotulo: 'Meu dia', itens: ['hoje', 'comandas', 'clientes', 'conversas'] },
   { id: 'minha_comissao', rotulo: 'Minha comissão', itens: ['comissoes'] },
   { id: 'minha_meta', rotulo: 'Minha meta', itens: ['desempenho'] },
 ];

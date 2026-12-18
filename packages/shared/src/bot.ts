@@ -982,6 +982,8 @@ export interface SessaoBot {
   anuncio?: { etapa: number; respostas: string[] };
   /** Respostas do fluxo do anúncio, para a equipe ver depois da passagem. */
   respostasAnuncio?: string[];
+  /** Carteira de clientes (ADR 0040): o bot perguntou com quem o cliente quer falar. */
+  escolhendoResponsavel?: { erros: number };
   /**
    * Quando o bot voltou a atender (devolução, fim da espera): a trava contra loop só conta o que
    * veio depois (testes de 19/11/2026).

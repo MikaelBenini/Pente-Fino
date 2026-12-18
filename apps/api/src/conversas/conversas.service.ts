@@ -9,6 +9,9 @@ import {
   NOME_PADRAO_CLIENTE,
   mensagensDoBot,
   origemDaConversa,
+  carteiraDaConta,
+  pessoasQueAtendem,
+  trocarResponsavel,
   type Prisma,
 } from '@pente-fino/db';
 import {
@@ -38,6 +41,15 @@ import {
   lerLugarDirect,
   lerModoBotInstagram,
   lerModoEtiqueta,
+  podeNaUnidade,
+  primeiroNome,
+  unidadesPermitidas,
+  temAlgumPapel,
+  ORIGENS_RESPONSAVEL,
+  type CarteiraConta,
+  type CarteiraEntrada,
+  type CarteiraNaTela,
+  type TrocaDeResponsavel,
 } from '@pente-fino/shared';
 import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -51,6 +63,10 @@ type Tx = Prisma.TransactionClient;
 
 /** Quem vê e responde as conversas do bot: a recepção, e dono e gestor junto. */
 export const QUEM_CONVERSA: readonly Papel[] = ['dono', 'gestor', 'recepcao'];
+/** Com a divisão das conversas (ADR 0040), quem vê todas e passa para alguém. */
+const GESTAO_CONVERSA: readonly Papel[] = ['dono', 'gestor'];
+/** Quem passa pela guarda das rotas de conversa; o serviço confere o resto (ADR 0040). */
+export const QUEM_PODE_CONVERSAR: readonly Papel[] = [...QUEM_CONVERSA, 'profissional'];
 const LIMITE_LISTA = 60;
 
 function lerSessao(valor: unknown): SessaoBot {
@@ -81,7 +97,6 @@ export class ConversasService {
    * tela Conversas o Direct entra só se o dono não escolheu vê-lo apenas na aba Instagram.
    */
   async listar(unidadeId: string | undefined, canal?: 'instagram'): Promise<ListaConversas> {
-    if (unidadeId) exigirUnidade(unidadeId, QUEM_CONVERSA);
     const plano = await this.planos.plano(Contexto.usuario().contaId);
     const temBot = recursoDaConta(plano, 'bot');
     return this.banco.daConta(async (tx) => {
@@ -92,33 +107,50 @@ export class ConversasService {
           : directEmConversas(lerLugarDirect(conta?.instagramDirectEm))
             ? {}
             : { canal: 'whatsapp' };
+      // Carteira de clientes (ADR 0040): quem atende vê só as suas; dono e gestor, todas.
+      const al = await this.alcance(tx);
+      if (unidadeId) exigirUnidade(unidadeId, al.aceitos);
+      else if (!temAlgumPapel(Contexto.usuario().papeis, al.aceitos)) throw Erros.semPermissao();
+      const visivel = this.filtroVisivel(al.carteira);
       const escopo = {
-        ...(unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA)),
+        ...(unidadeId ? { unidadeId } : filtroUnidade(al.aceitos)),
         ...doCanal,
+        ...visivel,
       };
       const [aguardando, primeiro, recentes, conexoes] = await Promise.all([
         tx.botSessao.count({
-          where: { ...filtroUnidade(QUEM_CONVERSA), ...doCanal, atendenteDesde: { not: null } },
+          where: {
+            ...filtroUnidade(al.aceitos),
+            ...doCanal,
+            ...visivel,
+            atendenteDesde: { not: null },
+          },
         }),
         tx.botSessao.findMany({
           where: { ...escopo, atendenteDesde: { not: null } },
           orderBy: { atendenteDesde: 'asc' },
-          include: { cliente: { select: { nome: true } } },
+          include: {
+            cliente: { select: { nome: true } },
+            responsavel: { select: { id: true, nome: true } },
+          },
         }),
         tx.botSessao.findMany({
           where: { ...escopo, atendenteDesde: null },
           orderBy: { atualizadoEm: 'desc' },
           take: LIMITE_LISTA,
-          include: { cliente: { select: { nome: true } } },
+          include: {
+            cliente: { select: { nome: true } },
+            responsavel: { select: { id: true, nome: true } },
+          },
         }),
         tx.botConexao.findMany({
-          where: unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA),
+          where: unidadeId ? { unidadeId } : filtroUnidade(al.aceitos),
           select: { unidadeId: true, status: true, provedor: true },
         }),
       ]);
       const instagrams = await tx.instagramConexao.findMany({
         where: {
-          ...(unidadeId ? { unidadeId } : filtroUnidade(QUEM_CONVERSA)),
+          ...(unidadeId ? { unidadeId } : filtroUnidade(al.aceitos)),
           status: 'conectado',
         },
         select: { unidadeId: true, botModo: true },
@@ -444,6 +476,9 @@ export class ConversasService {
               : null;
           })(),
           historico: historicoDe(s),
+          responsavel: s.responsavel
+            ? { id: s.responsavel.id, nome: primeiroNome(s.responsavel.nome) }
+            : null,
         };
       });
       return {
@@ -452,6 +487,23 @@ export class ConversasService {
         conectado: conectadas.size > 0,
         // Direct só na aba Instagram: a tela Conversas fica só com o WhatsApp.
         instagram: comInstagram.size > 0 && doCanal.canal !== 'whatsapp',
+        ...(al.carteira.ligada
+          ? {
+              carteira: {
+                ligada: true,
+                veTodas: unidadeId
+                  ? this.vePorInteiro(al.carteira, unidadeId)
+                  : Object.keys(visivel).length === 0,
+                pessoas: (
+                  await tx.usuario.findMany({
+                    where: { ativo: true, atendeConversas: true },
+                    select: { id: true, nome: true },
+                    orderBy: { nome: 'asc' },
+                  })
+                ).map((p) => ({ id: p.id, nome: p.nome })),
+              },
+            }
+          : {}),
       };
     });
   }
@@ -465,8 +517,172 @@ export class ConversasService {
       },
     });
     if (!s) throw Erros.naoEncontrado('Conversa não encontrada.');
-    exigirUnidade(s.unidadeId, QUEM_CONVERSA);
+    const al = await this.alcance(tx);
+    exigirUnidade(s.unidadeId, al.aceitos);
+    // Carteira (ADR 0040): conversa de outra pessoa não abre para quem só vê as suas.
+    if (!this.vePorInteiro(al.carteira, s.unidadeId) && s.responsavelId !== Contexto.usuario().id)
+      throw Erros.semPermissao('Esta conversa é de outra pessoa da equipe.');
     return s;
+  }
+
+  /**
+   * Quem conversa (ADR 0040): sem a divisão, dono, gestor e recepção; com ela, também quem o
+   * dono marcou para atender (qualquer papel, inclusive o profissional).
+   */
+  private async alcance(
+    tx: Tx,
+  ): Promise<{ carteira: CarteiraConta; aceitos: readonly Papel[]; atende: boolean }> {
+    // A rota aceita também o profissional (quem atende, com a divisão ligada): a guarda deixa
+    // passar sem reler os papéis. Relê aqui, como ela faz, para o papel dado agora valer na hora.
+    const eu = Contexto.usuario();
+    if (!eu.suporte) {
+      const atuais = await tx.papelUsuario.findMany({
+        where: { usuarioId: eu.id, usuario: { ativo: true } },
+        select: { papel: true, unidadeId: true },
+      });
+      eu.papeis = atuais.map((p) => ({ papel: p.papel as Papel, unidadeId: p.unidadeId }));
+    }
+    const carteira = await carteiraDaConta(tx);
+    if (!carteira.ligada) return { carteira, aceitos: QUEM_CONVERSA, atende: false };
+    const u = await tx.usuario.findUnique({
+      where: { id: Contexto.usuario().id },
+      select: { atendeConversas: true },
+    });
+    const atende = u?.atendeConversas === true;
+    return {
+      carteira,
+      aceitos: atende ? [...QUEM_CONVERSA, 'profissional'] : QUEM_CONVERSA,
+      atende,
+    };
+  }
+
+  /** Dono e gestor da unidade (ou a divisão desligada): vê todas as conversas dela. */
+  private vePorInteiro(carteira: CarteiraConta, unidadeId: string): boolean {
+    return !carteira.ligada || podeNaUnidade(Contexto.usuario().papeis, unidadeId, GESTAO_CONVERSA);
+  }
+
+  /** O filtro da lista: com a divisão, as unidades onde é gestão, mais as conversas suas. */
+  private filtroVisivel(carteira: CarteiraConta): Prisma.BotSessaoWhereInput {
+    if (!carteira.ligada) return {};
+    const gestao = unidadesPermitidas(Contexto.usuario().papeis, GESTAO_CONVERSA);
+    if (gestao === 'todas') return {};
+    return {
+      OR: [
+        ...(gestao.length ? [{ unidadeId: { in: gestao } }] : []),
+        { responsavelId: Contexto.usuario().id },
+      ],
+    };
+  }
+
+  /**
+   * Passar a conversa para alguém (ADR 0040). Dono e gestor passam qualquer uma (ou tiram o
+   * responsável); quem atende passa as suas para outra pessoa.
+   */
+  async passar(id: string, usuarioId: string | null): Promise<{ ok: true }> {
+    await this.banco.daConta(async (tx) => {
+      const s = await this.sessao(tx, id);
+      const al = await this.alcance(tx);
+      if (!al.carteira.ligada)
+        throw Erros.conflito('Ligue "Dividir as conversas" para escolher quem atende.');
+      const gestao = this.vePorInteiro(al.carteira, s.unidadeId);
+      if (!gestao && (s.responsavelId !== Contexto.usuario().id || usuarioId === null))
+        throw Erros.semPermissao('Só o dono ou o gestor passa conversas de outra pessoa.');
+      if (usuarioId && !(await pessoasQueAtendem(tx, s.unidadeId)).some((p) => p.id === usuarioId))
+        throw Erros.conflito('Essa pessoa não atende conversas nesta unidade.');
+      await trocarResponsavel(tx, {
+        sessaoId: s.id,
+        clienteId: s.clienteId,
+        de: s.responsavelId,
+        para: usuarioId,
+        autorId: Contexto.usuario().id,
+        origem: 'painel',
+      });
+    });
+    return { ok: true };
+  }
+
+  /** Quem atendeu a conversa ao longo do tempo (ADR 0040), das mais novas. */
+  async trocas(id: string): Promise<TrocaDeResponsavel[]> {
+    return this.banco.daConta(async (tx) => {
+      const s = await this.sessao(tx, id);
+      const ts = await tx.botSessaoResponsavel.findMany({
+        where: { sessaoId: s.id },
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+        take: 50,
+        include: {
+          de: { select: { nome: true } },
+          para: { select: { nome: true } },
+          autor: { select: { nome: true } },
+        },
+      });
+      return ts.map((t) => ({
+        id: t.id,
+        em: t.criadoEm.toISOString(),
+        de: t.de ? primeiroNome(t.de.nome) : null,
+        para: t.para ? primeiroNome(t.para.nome) : null,
+        quem: t.autor ? primeiroNome(t.autor.nome) : null,
+        origem: t.origem,
+        origemTexto: ORIGENS_RESPONSAVEL[t.origem as keyof typeof ORIGENS_RESPONSAVEL] ?? t.origem,
+      }));
+    });
+  }
+
+  /** "Dividir as conversas": a escolha da conta e quem atende (dono e gestor veem). */
+  async carteira(): Promise<CarteiraNaTela> {
+    return this.banco.daConta(async (tx) => {
+      const carteira = await carteiraDaConta(tx);
+      const usuarios = await tx.usuario.findMany({
+        where: { ativo: true },
+        select: {
+          id: true,
+          nome: true,
+          atendeConversas: true,
+          papeis: { select: { papel: true } },
+          _count: { select: { clientesResponsavel: true } },
+        },
+        orderBy: { nome: 'asc' },
+      });
+      return {
+        carteira,
+        pessoas: usuarios.map((u) => ({
+          id: u.id,
+          nome: u.nome,
+          papeis: [...new Set(u.papeis.map((p) => p.papel))],
+          atende: u.atendeConversas,
+          clientes: u._count.clientesResponsavel,
+        })),
+      };
+    });
+  }
+
+  async salvarCarteira(d: CarteiraEntrada): Promise<CarteiraNaTela> {
+    await this.banco.daConta(async (tx) => {
+      const antes = await carteiraDaConta(tx);
+      await tx.conta.updateMany({ data: { carteira: json(d) } });
+      await auditar(tx, {
+        entidade: 'conta',
+        entidadeId: Contexto.usuario().contaId,
+        acao: 'carteira',
+        antes,
+        depois: d,
+      });
+    });
+    return this.carteira();
+  }
+
+  async marcarQuemAtende(usuarioId: string, atende: boolean): Promise<CarteiraNaTela> {
+    await this.banco.daConta(async (tx) => {
+      const u = await tx.usuario.findUnique({ where: { id: usuarioId }, select: { id: true } });
+      if (!u) throw Erros.naoEncontrado('Pessoa não encontrada.');
+      await tx.usuario.update({ where: { id: usuarioId }, data: { atendeConversas: atende } });
+      await auditar(tx, {
+        entidade: 'usuario',
+        entidadeId: usuarioId,
+        acao: 'atende_conversas',
+        depois: { atende },
+      });
+    });
+    return this.carteira();
   }
 
   async mensagens(id: string): Promise<MensagemDoCliente[]> {
@@ -659,6 +875,17 @@ export class ConversasService {
       const s = await this.sessao(tx, id);
       await this.conferirRecursoDoCanal(s.canal);
       const sessao = lerSessao(s.sessao);
+      // Carteira (ADR 0040): quem assume uma conversa sem responsável passa a ser o dela.
+      const al = await this.alcance(tx);
+      if (al.carteira.ligada && al.atende && !s.responsavelId)
+        await trocarResponsavel(tx, {
+          sessaoId: s.id,
+          clienteId: s.clienteId,
+          de: null,
+          para: Contexto.usuario().id,
+          autorId: Contexto.usuario().id,
+          origem: 'painel',
+        });
       await origemDaConversa(tx, 'painel_assumiu', Contexto.usuario().id);
       await tx.botSessao.update({
         where: { id },

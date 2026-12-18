@@ -36,6 +36,8 @@ export const TIPOS_AVISO = [
   'instagram_postagem_falhou',
   // Clube online: o cartão do assinante foi recusado ou a cobrança venceu.
   'clube_atrasado',
+  // Carteira de clientes (ADR 0040): cliente da pessoa pediu atendente ou escreveu de novo.
+  'conversa_sua',
 ] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 
@@ -59,6 +61,7 @@ export const NOME_TIPO_AVISO: Readonly<Record<TipoAviso, string>> = {
   cliente_esperando: 'Cliente esperando resposta no WhatsApp',
   contato_anuncio: 'Contato novo que veio de anúncio',
   nota_baixa: 'Avaliação baixa (nota 1 ou 2)',
+  conversa_sua: 'Cliente seu escrevendo no WhatsApp',
 };
 
 /** Assunto curto de cada aviso, para a etiqueta e o filtro da tela. */
@@ -82,6 +85,7 @@ export const ASSUNTO_AVISO: Readonly<Record<TipoAviso, string>> = {
   cliente_esperando: 'WhatsApp',
   contato_anuncio: 'Anúncio',
   nota_baixa: 'Avaliação',
+  conversa_sua: 'WhatsApp',
 };
 
 /**
@@ -112,6 +116,8 @@ export const QUEM_RECEBE: Readonly<Record<TipoAviso, readonly (readonly Papel[])
   cliente_esperando: [['recepcao'], ['gestor'], ['dono']],
   contato_anuncio: [['recepcao', 'gestor', 'dono']],
   nota_baixa: [['dono', 'gestor']],
+  // Vai só para o responsável da conversa (ADR 0040); aqui, quem pode escolher no Perfil.
+  conversa_sua: [['profissional', 'recepcao', 'gestor', 'dono']],
 };
 
 /** A rotina das comandas pendentes roda a cada 15 minutos. */
@@ -306,6 +312,32 @@ export function avisoClienteEsperando(d: {
     // A aba Instagram mostra o Direct sempre (Conversas, só se o dono quiser).
     link: instagram ? '/instagram' : '/conversas',
     chave: `esperando:${d.sessaoId}:${d.desde}`,
+  };
+}
+
+/**
+ * Carteira de clientes (ADR 0040): o cliente da pessoa pediu atendente (uma vez por pedido) ou
+ * escreveu com a conversa na equipe (no máximo um aviso por hora e conversa).
+ */
+export function avisoConversaSua(d: {
+  sessaoId: string;
+  cliente: string;
+  /** Início da espera (pediu atendente) ou null (escreveu com a conversa já na equipe). */
+  pediuEm: string | null;
+  agora: Date;
+}): AvisoNovo {
+  return {
+    tipo: 'conversa_sua',
+    titulo: d.pediuEm
+      ? `${d.cliente} quer falar com você no WhatsApp`
+      : `${d.cliente} escreveu no WhatsApp`,
+    texto: d.pediuEm
+      ? 'Seu cliente pediu atendente. Responda em Conversas.'
+      : 'Mensagem nova numa conversa sua. Responda em Conversas.',
+    link: '/conversas',
+    chave: d.pediuEm
+      ? `sua:${d.sessaoId}:${d.pediuEm}`
+      : `sua:${d.sessaoId}:${d.agora.toISOString().slice(0, 13)}`,
   };
 }
 

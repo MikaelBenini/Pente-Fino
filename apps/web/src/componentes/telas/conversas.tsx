@@ -6,6 +6,7 @@ import {
   seloDoCliente,
   ROTULO_SITUACAO,
   type ConversaResumo,
+  type ListaConversas,
   type SituacaoConversa,
 } from '@pente-fino/shared';
 import {
@@ -17,7 +18,16 @@ import {
   ModalConfirmacao,
   Selecao,
 } from '@pente-fino/ui';
-import { ArrowLeft, AtSign, Bot, Hand, MessageCircle, MessagesSquare, Send } from 'lucide-react';
+import {
+  ArrowLeft,
+  AtSign,
+  Bot,
+  Hand,
+  MessageCircle,
+  MessagesSquare,
+  Send,
+  UserRound,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
@@ -35,6 +45,7 @@ import {
   useConversas,
   useEstadosConversa,
   useMensagensConversa,
+  useTrocasDeResponsavel,
 } from '@/lib/consultas';
 import { Aviso } from '../aviso';
 import { useApp } from '../contexto-app';
@@ -169,6 +180,124 @@ const ROTULO_CURTO: Record<SituacaoConversa, string> = {
   atendimento: 'Em atendimento humano',
 };
 
+/** O filtro "Quem atende" da carteira de clientes (ADR 0040). */
+function daPessoa(c: ConversaResumo, quem: string, eu: string): boolean {
+  if (quem === 'todas') return true;
+  if (quem === 'sem') return !c.responsavel;
+  return c.responsavel?.id === (quem === 'minhas' ? eu : quem);
+}
+
+/** Com quem está a conversa: "Com Ana" ou "Sem responsável". */
+function FichaResponsavel({ c }: { c: ConversaResumo }) {
+  return c.responsavel ? (
+    <span className="inline-flex items-center gap-1 text-tinta">
+      <UserRound aria-hidden className="size-3.5" />
+      Com {c.responsavel.nome}
+    </span>
+  ) : (
+    <span className="text-tinta-suave">Sem responsável</span>
+  );
+}
+
+/**
+ * Passar a conversa para outra pessoa (ADR 0040). Dono e gestor passam qualquer conversa e podem
+ * deixá-la sem responsável; os demais só passam as suas. Abaixo, quem já respondeu por ela.
+ */
+function PassarConversa({
+  c,
+  carteira,
+  gestao,
+}: {
+  c: ConversaResumo;
+  carteira: NonNullable<ListaConversas['carteira']>;
+  gestao: boolean;
+}) {
+  const [para, setPara] = useState(c.responsavel?.id ?? '');
+  const [erro, setErro] = useState<string | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const trocas = useTrocasDeResponsavel(c.id, aberto);
+  const passar = useAcao(
+    (usuarioId: string | null) => api(`conversas/${c.id}/responsavel`, { corpo: { usuarioId } }),
+    [chaveConversas],
+  );
+  const opcoes = [
+    ...(gestao ? [{ valor: '', rotulo: 'Sem responsável' }] : []),
+    ...carteira.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome })),
+  ];
+  const mudou = para !== (c.responsavel?.id ?? '');
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-borda bg-superficie px-3 py-3 text-sm">
+      <p>
+        <span className="font-semibold">Quem responde:</span>{' '}
+        {c.responsavel ? c.responsavel.nome : 'ninguém ainda'}
+      </p>
+      {(gestao || c.responsavel) && carteira.pessoas.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-full max-w-56">
+            <Selecao
+              id={`passar-${c.id}`}
+              rotulo="Passar para"
+              value={para}
+              onChange={(e) => setPara(e.target.value)}
+              opcoes={
+                c.responsavel || gestao ? opcoes : [{ valor: '', rotulo: 'Escolha' }, ...opcoes]
+              }
+            />
+          </div>
+          <Botao
+            variante="secundario"
+            disabled={!mudou}
+            carregando={passar.isPending}
+            onClick={async () => {
+              setErro(null);
+              try {
+                await passar.mutateAsync(para || null);
+              } catch (e) {
+                setErro(mensagemDe(e));
+              }
+            }}
+          >
+            Passar
+          </Botao>
+        </div>
+      )}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      <details onToggle={(e) => setAberto(e.currentTarget.open)}>
+        <summary className="cursor-pointer font-semibold">Quem já respondeu</summary>
+        {(trocas.data ?? []).length === 0 ? (
+          <p className="mt-2 text-tinta-suave">
+            {trocas.isLoading ? 'Carregando…' : 'Nenhuma troca registrada ainda.'}
+          </p>
+        ) : (
+          <ol className="mt-2 flex flex-col gap-1.5">
+            {[...trocas.data!].reverse().map((t) => (
+              <li key={t.id} className="flex flex-wrap gap-x-2">
+                <time dateTime={t.em} className="font-denso tabular-nums text-tinta-suave">
+                  {new Date(t.em).toLocaleString('pt-BR', {
+                    timeZone: 'America/Sao_Paulo',
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </time>
+                <span>
+                  {t.de ? `${t.de} → ` : ''}
+                  <strong>{t.para ?? 'Sem responsável'}</strong>
+                </span>
+                <span className="text-tinta-suave">
+                  {t.origemTexto}
+                  {t.quem && ` · ${t.quem}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
+    </div>
+  );
+}
+
 /** Cada mudança de estado com horário, de, para e origem (testes de 19/11/2026). */
 function HistoricoEstados({ id }: { id: string }) {
   const estados = useEstadosConversa(id);
@@ -232,12 +361,14 @@ export function TelaConversas() {
  * Direct: não é uma segunda tela de conversas, é esta filtrada.
  */
 export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}) {
-  const { unidadeAtiva, unidades, papeis } = useApp();
+  const { unidadeAtiva, unidades, papeis, usuario } = useApp();
   // Filtro da própria tela (pedido do dono em 16/11/2026): com "Todas as unidades" no alto,
   // escolher uma unidade aqui; e ver só quem veio de anúncio.
   const [filtroUnidade, setFiltroUnidade] = useState('todas');
   const [soAnuncio, setSoAnuncio] = useState(false);
   const [canal, setCanal] = useState<FiltroCanal>('todos');
+  // Carteira de clientes (ADR 0040): todas, as minhas, sem responsável ou de uma pessoa.
+  const [quem, setQuem] = useState('todas');
   const escolhida = unidadeAtiva === 'todas' ? filtroUnidade : unidadeAtiva;
   const lista = useConversas(escolhida, true, soCanal);
   const ativas = unidades.filter((u) => u.ativa);
@@ -252,8 +383,12 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
           const { conectado, instagram } = lista.data!;
           const comDirect =
             !soCanal && (instagram || lista.data!.conversas.some((c) => c.canal === 'instagram'));
+          const carteira = lista.data!.carteira?.ligada ? lista.data!.carteira : undefined;
           const conversas = lista.data!.conversas.filter(
-            (c) => (!soAnuncio || c.anuncio) && (canal === 'todos' || c.canal === canal),
+            (c) =>
+              (!soAnuncio || c.anuncio) &&
+              (canal === 'todos' || c.canal === canal) &&
+              (!carteira || daPessoa(c, quem, usuario.id)),
           );
           const atual = conversas.find((c) => c.id === aberta) ?? null;
           const esperando = conversas.filter((c) => c.situacao === 'aguardando');
@@ -292,6 +427,27 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
                         { valor: 'todos', rotulo: 'Todos' },
                         { valor: 'whatsapp', rotulo: 'WhatsApp' },
                         { valor: 'instagram', rotulo: 'Instagram' },
+                      ]}
+                    />
+                  </div>
+                )}
+                {carteira?.veTodas && (
+                  <div className="w-full max-w-56">
+                    <Selecao
+                      id="conversas-quem"
+                      rotulo="Quem atende"
+                      value={quem}
+                      onChange={(e) => {
+                        setQuem(e.target.value);
+                        setAberta(null);
+                      }}
+                      opcoes={[
+                        { valor: 'todas', rotulo: 'Todas as conversas' },
+                        { valor: 'minhas', rotulo: 'As minhas' },
+                        { valor: 'sem', rotulo: 'Sem responsável' },
+                        ...carteira.pessoas
+                          .filter((p) => p.id !== usuario.id)
+                          .map((p) => ({ valor: p.id, rotulo: p.nome })),
                       ]}
                     />
                   </div>
@@ -347,6 +503,7 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
                       aberta={aberta}
                       onAbrir={setAberta}
                       nomeUnidade={escolhida === 'todas' ? nomeUnidade : undefined}
+                      carteira={!!carteira}
                     />
                     <GrupoConversas
                       titulo="Recentes"
@@ -355,6 +512,7 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
                       aberta={aberta}
                       onAbrir={setAberta}
                       nomeUnidade={escolhida === 'todas' ? nomeUnidade : undefined}
+                      carteira={!!carteira}
                     />
                   </nav>
                   {atual ? (
@@ -363,6 +521,7 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
                       c={atual}
                       conectado={atual.conectado}
                       gestao={gestao}
+                      carteira={carteira}
                       onVoltar={() => setAberta(null)}
                     />
                   ) : (
@@ -387,6 +546,7 @@ function GrupoConversas({
   aberta,
   onAbrir,
   nomeUnidade,
+  carteira,
 }: {
   titulo: string;
   vazio: string;
@@ -394,6 +554,7 @@ function GrupoConversas({
   aberta: string | null;
   onAbrir: (id: string) => void;
   nomeUnidade?: (id: string) => string;
+  carteira?: boolean;
 }) {
   const id = `grupo-${titulo.split(' ')[0]!.toLowerCase()}`;
   return (
@@ -448,6 +609,7 @@ function GrupoConversas({
                   {seloDoCliente(c.historico, new Date()).tipo === 'novo' && (
                     <Ficha tom="acao">Novo</Ficha>
                   )}
+                  {carteira && <FichaResponsavel c={c} />}
                   {nomeUnidade && (
                     <span className="text-tinta-suave">{nomeUnidade(c.unidadeId)}</span>
                   )}
@@ -465,11 +627,13 @@ function Conversa({
   c,
   conectado,
   gestao,
+  carteira,
   onVoltar,
 }: {
   c: ConversaResumo;
   conectado: boolean;
   gestao: boolean;
+  carteira?: NonNullable<ListaConversas['carteira']>;
   onVoltar: () => void;
 }) {
   const mensagens = useMensagensConversa(c.id);
@@ -698,6 +862,7 @@ function Conversa({
           />
         )}
       </Estado>
+      {carteira && <PassarConversa c={c} carteira={carteira} gestao={gestao} />}
       <HistoricoEstados id={c.id} />
       {vinculando && (
         <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-3">

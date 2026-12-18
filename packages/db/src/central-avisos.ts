@@ -84,7 +84,7 @@ export async function gravarAviso(
 }
 
 /** O aviso para pessoas certas, sem passar pela regra de quem recebe. */
-async function gravarAvisoPara(
+export async function gravarAvisoPara(
   tx: Tx,
   contaId: string,
   unidadeId: string,

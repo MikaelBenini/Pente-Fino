@@ -2,16 +2,16 @@
 
 # Modelo de dados
 
-90 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
+91 entidades e 34 enums em `packages/db/prisma/schema.prisma`. Toda tabela de negócio tem `conta_id` com RLS (`app.conta_id`); dinheiro em centavos (inteiro); datas em UTC. Nomes em camelCase são os do Prisma; a coluna no banco é o `@map` (snake_case).
 
 ## Entidades
 
 | Entidade (Prisma) | Tabela | Campos | Isolada por conta | Para que serve |
 | --- | --- | --- | --- | --- |
-| [Conta](#conta) | `conta` | 49 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
+| [Conta](#conta) | `conta` | 50 | não | Raiz do isolamento multiempresa. O RLS compara o próprio id com app.conta_id. |
 | [Unidade](#unidade) | `unidade` | 33 | sim |  |
 | [CalendarioUnidade](#calendariounidade) | `calendario_unidade` | 8 | sim | Exceções ao expediente padrão (feriado, folga, dia extra). Base da projeção. |
-| [Usuario](#usuario) | `usuario` | 12 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
+| [Usuario](#usuario) | `usuario` | 13 | sim | E-mail único no sistema todo: o login acha a conta pelo e-mail. |
 | [PapelUsuario](#papelusuario) | `papel_usuario` | 7 | sim | Unidade vazia = o papel vale em todas as unidades da conta. |
 | [TokenAcesso](#tokenacesso) | `token_acesso` | 12 | sim | Tokens opacos de uso único: renovação de sessão, redefinição de senha e convite. Só o hash SHA-256 fica no banco. A API acha o token pelo hash antes de saber a conta, por isso a migração "autenticacao" libera a leitura pelo hash da sessão. |
 | [Passkey](#passkey) | `passkey` | 13 | sim | Passkey do usuário (entrar com a digital ou o rosto do celular, pedido do dono em 15/11). Só a chave pública fica aqui; o segredo nunca sai do aparelho. |
@@ -23,7 +23,7 @@
 | [PrecoProfissional](#precoprofissional) | `preco_profissional` | 8 | sim | Uma linha por mudança de preço. O preço vigente é a maior vigência até a data. Preço próprio do barbeiro para um serviço (o barbeiro muda no perfil dele). Vale quando marcam com ele e na comanda dele; valor nulo a partir de uma data = volta para o preço da unidade. |
 | [PrecoServico](#precoservico) | `preco_servico` | 8 | sim |  |
 | [Produto](#produto) | `produto` | 11 | sim |  |
-| [Cliente](#cliente) | `cliente` | 16 | sim | Telefone em dígitos com DDI (5511999998888); único por conta quando informado. |
+| [Cliente](#cliente) | `cliente` | 17 | sim | Telefone em dígitos com DDI (5511999998888); único por conta quando informado. |
 | [Etiqueta](#etiqueta) | `etiqueta` | 4 | sim | Etiqueta de cliente (ADR 0028). O nome é único na conta sem diferenciar maiúsculas (índice na migração). |
 | [EtiquetaWhatsapp](#etiquetawhatsapp) | `etiqueta_whatsapp` | 13 | sim | Etiqueta do WhatsApp Business do número da unidade (ADR 0032). |
 | [ClienteEtiqueta](#clienteetiqueta) | `cliente_etiqueta` | 5 | sim |  |
@@ -42,7 +42,7 @@
 | [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
 | [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 18 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
 | [TelaAgendamento](#telaagendamento) | `tela_agendamento` | 10 | sim | Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot marca o horário ou quando vence. |
-| [BotSessao](#botsessao) | `bot_sessao` | 12 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
+| [BotSessao](#botsessao) | `bot_sessao` | 13 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
 | [Mensagem](#mensagem) | `mensagem` | 22 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
 | [BotMenu](#botmenu) | `bot_menu` | 11 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
@@ -98,6 +98,7 @@
 | [PedidoExclusaoInstagram](#pedidoexclusaoinstagram) | `pedido_exclusao_instagram` | 6 | não | Pedido de exclusão de dados mandado pela Meta (ADR 0026, I5). Sem conta: vem com o id da pessoa na Meta, apagado quando o pedido termina. O código abre a página de acompanhamento. |
 | [AgendaGoogle](#agendagoogle) | `agenda_google` | 13 | sim | Agenda Google de uma pessoa (ADR 0030): cada um conecta a própria conta, no Perfil. |
 | [AgendaGoogleEvento](#agendagoogleevento) | `agenda_google_evento` | 6 | sim | O que já foi para o Google: compara com a agenda e envia só o que mudou. |
+| [BotSessaoResponsavel](#botsessaoresponsavel) | `bot_sessao_responsavel` | 8 | sim | Troca de responsável de uma conversa (ADR 0040). |
 
 ## Relações
 
@@ -134,6 +135,7 @@ erDiagram
   Conta ||--o{ Produto : "conta"
   Conta ||--o{ Cliente : "conta"
   Unidade |o--o{ Cliente : "unidadeOrigem"
+  Usuario |o--o{ Cliente : "responsavel"
   Conta ||--o{ Etiqueta : "conta"
   Conta ||--o{ EtiquetaWhatsapp : "conta"
   Unidade ||--o{ EtiquetaWhatsapp : "unidade"
@@ -198,6 +200,7 @@ erDiagram
   Conta ||--o{ BotSessao : "conta"
   Unidade ||--o{ BotSessao : "unidade"
   Cliente |o--o{ BotSessao : "cliente"
+  Usuario |o--o{ BotSessao : "responsavel"
   Conta ||--o{ BotSessaoEvento : "conta"
   Unidade ||--o{ BotSessaoEvento : "unidade"
   BotSessao ||--o{ BotSessaoEvento : "sessao"
@@ -316,6 +319,11 @@ erDiagram
   Usuario ||--o{ AgendaGoogle : "usuario"
   Conta ||--o{ AgendaGoogleEvento : "conta"
   AgendaGoogle ||--o{ AgendaGoogleEvento : "agendaGoogle"
+  Conta ||--o{ BotSessaoResponsavel : "conta"
+  BotSessao ||--o{ BotSessaoResponsavel : "sessao"
+  Usuario |o--o{ BotSessaoResponsavel : "de"
+  Usuario |o--o{ BotSessaoResponsavel : "para"
+  Usuario |o--o{ BotSessaoResponsavel : "autor"
 ```
 
 ## Campos por entidade
@@ -353,6 +361,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | checkinCarenciaDias | Int | sim | Fase 1c (A5): dias depois do vencimento em que o aluno ainda faz check-in (0 = bloqueia no vencimento).; padrão 0; coluna `checkin_carencia_dias` |
 | ia | Json | sim | Fase 4 (ADR 0020): configuração da IA do bot (modo, quando entra, limite mensal).; padrão "{}" |
 | perguntasAgendamento | Json | sim | Perguntas antes de marcar (ADR 0031): onde perguntar, a abertura e a lista de perguntas.; padrão "{}"; coluna `perguntas_agendamento` |
+| carteira | Json | sim | Carteira de clientes (ADR 0040): divisão das conversas por pessoa (packages/shared/src/carteira.ts).; padrão "{}" |
 | iaChaveCifrada | String | não | Chave própria da Anthropic, cifrada com a chave da conta (nunca em claro nem devolvida).; coluna `ia_chave_cifrada` |
 | pix | Json | não | Pix da barbearia para a mensalidade do clube (chave, nome e cidade de quem recebe). |
 | documento | String | não | CPF ou CNPJ de quem paga a assinatura (só dígitos); o Asaas exige. |
@@ -408,6 +417,7 @@ Tabela `conta`. Raiz do isolamento multiempresa. O RLS compara o próprio id com
 | modelosMensagem | ModeloMensagem[] | não | lista de ModeloMensagem |
 | botSessoes | BotSessao[] | não | lista de BotSessao |
 | botSessaoEventos | BotSessaoEvento[] | não | lista de BotSessaoEvento |
+| trocasDeResponsavel | BotSessaoResponsavel[] | não | lista de BotSessaoResponsavel |
 | mensagens | Mensagem[] | não | lista de Mensagem |
 | tokenAcessos | TokenAcesso[] | não | lista de TokenAcesso |
 | avaliacoes | Avaliacao[] | não | lista de Avaliacao |
@@ -562,6 +572,7 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | emailConfirmadoEm | DateTime | não | E-mail confirmado. Só o cadastro pelo site nasce sem (null): até confirmar, não agenda, não convida a equipe nem conecta o WhatsApp. Convite, venda e demonstração já nascem com.; padrão now(); coluna `email_confirmado_em` |
 | ativo | Boolean | sim | padrão true |
 | veFichaClinica | Boolean | sim | Pode abrir a ficha clínica (LGPD, ADR 0017): fora do papel; o dono libera. O dono sempre pode.; padrão false; coluna `ve_ficha_clinica` |
+| atendeConversas | Boolean | sim | Atende conversas (ADR 0040): entra na escolha do cliente, no rodízio e tem carteira.; padrão false; coluna `atende_conversas` |
 | criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
@@ -582,6 +593,11 @@ Tabela `usuario`. E-mail único no sistema todo: o login acha a conta pelo e-mai
 | passkeys | Passkey[] | não | lista de Passkey |
 | assistente | AssistenteEquipe | não | relação com AssistenteEquipe |
 | inscricoesPush | InscricaoPush[] | não | lista de InscricaoPush |
+| sessoesResponsavel | BotSessao[] | não | lista de BotSessao |
+| clientesResponsavel | Cliente[] | não | lista de Cliente |
+| trocasDe | BotSessaoResponsavel[] | não | lista de BotSessaoResponsavel |
+| trocasPara | BotSessaoResponsavel[] | não | lista de BotSessaoResponsavel |
+| trocasFeitas | BotSessaoResponsavel[] | não | lista de BotSessaoResponsavel |
 | avaliacoesTratadas | Avaliacao[] | não | lista de Avaliacao |
 | adesoesCriadas | AdesaoClube[] | não | lista de AdesaoClube |
 | mensalidadesRecebidas | PagamentoClube[] | não | lista de PagamentoClube |
@@ -871,6 +887,7 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | aniversario | DateTime | não |  |
 | unidadeOrigemId | String | não | coluna `unidade_origem_id` |
 | origemLead | String | não | coluna `origem_lead` |
+| responsavelId | String | não | Carteira de clientes (ADR 0040): quem da equipe atende este cliente.; coluna `responsavel_id` |
 | etapaLead | String | não | coluna `etapa_lead` |
 | consentimentoMsg | Boolean | sim | padrão false; coluna `consentimento_msg` |
 | consentimentoEm | DateTime | não | Quando o cliente escolheu (RECEBER ou SAIR). Vazio = ainda não escolheu: o bot convida.; coluna `consentimento_em` |
@@ -897,9 +914,10 @@ Tabela `cliente`. Telefone em dígitos com DDI (5511999998888); único por conta
 | fichas | FichaCliente[] | não | lista de FichaCliente |
 | linksFicha | LinkFicha[] | não | lista de LinkFicha |
 | etiquetas | ClienteEtiqueta[] | não | lista de ClienteEtiqueta |
+| responsavel | Usuario | não | relação com Usuario |
 | fotos | FotoCliente[] | não | lista de FotoCliente |
 
-Restrições: único (contaId, telefone) · índice (contaId, nome).
+Restrições: único (contaId, telefone) · índice (contaId, nome) · índice (responsavelId).
 
 ### Etiqueta
 
@@ -1380,13 +1398,16 @@ Tabela `bot_sessao`. Onde cada número está no menu do bot. Sem resposta por 30
 | atendenteDesde | DateTime | não | Pediu atendente e espera a recepção (tela Conversas). Volta a null ao devolver ao bot.; coluna `atendente_desde` |
 | anuncioEm | DateTime | não | Chegou por anúncio (clique para o WhatsApp ou a frase do anúncio): a tela Conversas marca.; coluna `anuncio_em` |
 | anuncioTitulo | String | não | Título do anúncio, quando o WhatsApp manda.; coluna `anuncio_titulo` |
+| responsavelId | String | não | Carteira de clientes (ADR 0040): quem atende esta conversa.; coluna `responsavel_id` |
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |
 | cliente | Cliente | não | relação com Cliente |
 | eventos | BotSessaoEvento[] | não | lista de BotSessaoEvento |
+| responsavel | Usuario | não | relação com Usuario |
+| trocas | BotSessaoResponsavel[] | não | lista de BotSessaoResponsavel |
 
-Restrições: único (unidadeId, telefone) · índice (contaId) · índice (unidadeId, atualizadoEm).
+Restrições: único (unidadeId, telefone) · índice (contaId) · índice (unidadeId, atualizadoEm) · índice (unidadeId, responsavelId).
 
 ### BotSessaoEvento
 
@@ -2580,6 +2601,28 @@ Tabela `agenda_google_evento`. O que já foi para o Google: compara com a agenda
 | agendaGoogle | AgendaGoogle | sim | relação com AgendaGoogle |
 
 Restrições: único (agendaGoogleId, eventoId) · índice (contaId).
+
+### BotSessaoResponsavel
+
+Tabela `bot_sessao_responsavel`. Troca de responsável de uma conversa (ADR 0040).
+
+| Campo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | String | sim | chave; padrão dbgenerated("uuidv7( |
+| contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
+| sessaoId | String | sim | coluna `sessao_id` |
+| deId | String | não | coluna `de_id` |
+| paraId | String | não | coluna `para_id` |
+| autorId | String | não | coluna `autor_id` |
+| origem | String | sim | cliente_escolheu, rodizio, painel ou carteira. |
+| criadoEm | DateTime | sim | padrão now(); coluna `criado_em` |
+| conta | Conta | sim | relação com Conta |
+| sessao | BotSessao | sim | relação com BotSessao |
+| de | Usuario | não | relação com Usuario |
+| para | Usuario | não | relação com Usuario |
+| autor | Usuario | não | relação com Usuario |
+
+Restrições: índice (contaId) · índice (sessaoId, criadoEm) · índice (paraId, criadoEm).
 
 ## Enums
 

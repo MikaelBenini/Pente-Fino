@@ -188,6 +188,7 @@ const sessaoSchema: z.ZodType<SessaoBot> = z.object({
     })
     .optional(),
   respostasAnuncio: z.array(z.string().max(300)).max(10).optional(),
+  escolhendoResponsavel: z.object({ erros: z.number().int().min(0).max(5) }).optional(),
   menuNaTela: z.boolean().optional(),
   avisouAudio: z.boolean().optional(),
   avisouIlegivel: z.boolean().optional(),
@@ -438,6 +439,8 @@ export interface ConversaResumo {
   ultimoEstado: { em: string; origem: string; origemTexto: string; quem: string | null } | null;
   /** Quem é o cliente: atendimentos, último, próximo horário e a primeira conversa (08/12/2026). */
   historico: HistoricoNaConversa;
+  /** Carteira de clientes (ADR 0040): quem atende esta conversa; null = sem responsável. */
+  responsavel?: { id: string; nome: string } | null;
 }
 
 /** Uma mudança de estado da conversa, no histórico (testes de 19/11/2026). */
@@ -460,7 +463,41 @@ export interface ListaConversas {
   conectado: boolean;
   /** A unidade tem Instagram conectado (ADR 0026): o Direct aparece aqui também. */
   instagram: boolean;
+  /**
+   * Carteira de clientes (ADR 0040), quando ligada: quem pode receber conversas e se quem pede
+   * vê todas (dono e gestor) ou só as suas.
+   */
+  carteira?: {
+    ligada: boolean;
+    veTodas: boolean;
+    pessoas: { id: string; nome: string }[];
+  };
 }
+
+/** Passar a conversa para alguém (ADR 0040); null = sem responsável. */
+export const responsavelConversaSchema = z.object({
+  usuarioId: z.uuid().nullable(),
+});
+export type ResponsavelConversaEntrada = z.infer<typeof responsavelConversaSchema>;
+
+/** Uma troca de responsável no histórico da conversa (ADR 0040). */
+export interface TrocaDeResponsavel {
+  id: string;
+  em: string;
+  de: string | null;
+  para: string | null;
+  quem: string | null;
+  origem: string;
+  origemTexto: string;
+}
+
+/** Tela "Dividir as conversas" (ADR 0040): a escolha da conta e quem atende. */
+export interface CarteiraNaTela {
+  carteira: { ligada: boolean; novos: 'cliente_escolhe' | 'distribuir' | 'rodizio' };
+  pessoas: { id: string; nome: string; papeis: string[]; atende: boolean; clientes: number }[];
+}
+
+export const atendeConversasSchema = z.object({ atende: z.boolean() });
 
 export const responderConversaSchema = z.object({
   texto: z

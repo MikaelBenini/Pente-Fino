@@ -7,8 +7,11 @@ import {
   formatarMoeda,
   formatarPercentualBp,
   lerMoeda,
+  MODOS_NOVOS_CARTEIRA,
+  NOME_MODO_NOVOS,
   NOMES_DIAS,
   NOMES_DIAS_CURTOS,
+  type CarteiraConta,
   selecionarVigente,
   type BarbeiroSemCadastro,
   type Papel,
@@ -30,8 +33,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api, ErroApi } from '@/lib/api';
 import {
+  chaveConversas,
   chaves,
   useAcao,
+  useCarteira,
   useProfissionais,
   useServicos,
   useUnidadesDetalhe,
@@ -54,6 +59,10 @@ const minutos = (texto: string) => {
 
 export function TelaEquipe() {
   const [aba, setAba] = useState('profissionais');
+  const { menu, papeis } = useApp();
+  // Carteira de clientes (ADR 0040): só onde há Conversas, para dono e gestor (o gestor só vê).
+  const conversas =
+    menu.some((i) => i.id === 'conversas') && papeis.some((p) => p === 'dono' || p === 'gestor');
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina
@@ -67,6 +76,9 @@ export function TelaEquipe() {
         abas={[
           { id: 'profissionais', rotulo: 'Profissionais', conteudo: <Profissionais /> },
           { id: 'acessos', rotulo: 'Acessos ao sistema', conteudo: <Acessos /> },
+          ...(conversas
+            ? [{ id: 'conversas', rotulo: 'Conversas', conteudo: <DividirConversas /> }]
+            : []),
         ]}
       />
     </div>
@@ -911,6 +923,160 @@ function Acessos() {
           />
         </div>
       )}
+    </Estado>
+  );
+}
+
+// ─── Conversas (carteira de clientes, ADR 0040) ──────────────────────────
+
+/**
+ * Dividir as conversas do WhatsApp: cada pessoa marcada atende os próprios clientes e vê só as
+ * conversas dela; dono e gestor veem todas. Só o dono muda.
+ */
+function DividirConversas() {
+  const consulta = useCarteira();
+  const { papeis } = useApp();
+  const nomePapel = useNomePapel();
+  const dono = papeis.includes('dono');
+  const [rascunho, setRascunho] = useState<CarteiraConta | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvo, setSalvo] = useState(false);
+  const salvar = useAcao(
+    (d: CarteiraConta) => api('conversas/carteira', { metodo: 'PUT', corpo: d }),
+    [chaveConversas, ['auth']],
+  );
+  const marcar = useAcao(
+    (d: { id: string; atende: boolean }) =>
+      api(`conversas/carteira/pessoas/${d.id}`, { metodo: 'PUT', corpo: { atende: d.atende } }),
+    [chaveConversas, ['auth']],
+  );
+  return (
+    <Estado consulta={consulta}>
+      {() => {
+        const { carteira: gravada, pessoas } = consulta.data!;
+        const c = rascunho ?? gravada;
+        const mudou = c.ligada !== gravada.ligada || c.novos !== gravada.novos;
+        const atendem = pessoas.filter((p) => p.atende);
+        return (
+          <div className="flex max-w-2xl flex-col gap-6">
+            <p className="text-tinta-suave">
+              Como num WhatsApp de empresa: cada pessoa marcada abaixo responde os próprios clientes
+              e vê só as conversas dela. O dono e o gestor veem todas, e cada conversa mostra com
+              quem está. Desligado, todo mundo do balcão vê a mesma fila.
+            </p>
+            <fieldset className="flex flex-col gap-4" disabled={!dono}>
+              <legend className="sr-only">Dividir as conversas</legend>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={c.ligada}
+                  onChange={(e) => {
+                    setSalvo(false);
+                    setRascunho({ ...c, ligada: e.target.checked });
+                  }}
+                  className="mt-1 size-5 accent-[var(--modulo)]"
+                />
+                <span>
+                  <span className="font-semibold">Dividir as conversas entre a equipe</span>
+                  <span className="block text-sm text-tinta-suave">
+                    O cliente que já falou com alguém volta sempre para a mesma pessoa.
+                  </span>
+                </span>
+              </label>
+              {c.ligada && (
+                <div className="flex flex-col gap-2">
+                  <p className="font-semibold">Cliente novo que pede para falar com alguém</p>
+                  {MODOS_NOVOS_CARTEIRA.map((m) => (
+                    <label key={m} className="flex min-h-11 cursor-pointer items-start gap-3">
+                      <input
+                        type="radio"
+                        name="carteira-novos"
+                        checked={c.novos === m}
+                        onChange={() => {
+                          setSalvo(false);
+                          setRascunho({ ...c, novos: m });
+                        }}
+                        className="mt-1 size-5 accent-[var(--modulo)]"
+                      />
+                      <span>
+                        <span className="font-medium">{NOME_MODO_NOVOS[m].nome}</span>
+                        <span className="block text-sm text-tinta-suave">
+                          {NOME_MODO_NOVOS[m].sobre}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {dono && (
+                <Botao
+                  className="self-start"
+                  disabled={!mudou}
+                  carregando={salvar.isPending}
+                  onClick={async () => {
+                    setErro(null);
+                    try {
+                      await salvar.mutateAsync(c);
+                      setRascunho(null);
+                      setSalvo(true);
+                    } catch (e) {
+                      setErro(mensagemDe(e));
+                    }
+                  }}
+                >
+                  Salvar
+                </Botao>
+              )}
+            </fieldset>
+            {salvo && <Aviso tom="sucesso">Salvo. Já vale para a próxima mensagem.</Aviso>}
+            {erro && <Aviso tom="erro">{erro}</Aviso>}
+            {c.ligada && atendem.length === 0 && (
+              <Aviso tom="aviso">
+                Ninguém marcado para atender: as conversas ficam em &quot;Sem responsável&quot; até
+                o dono ou o gestor passar para alguém.
+              </Aviso>
+            )}
+            <section aria-labelledby="quem-atende" className="flex flex-col gap-2">
+              <h2 id="quem-atende" className="font-semibold">
+                Quem atende conversas
+              </h2>
+              <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
+                {pessoas.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
+                    <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={p.atende}
+                        disabled={!dono || marcar.isPending}
+                        onChange={async (e) => {
+                          setErro(null);
+                          try {
+                            await marcar.mutateAsync({ id: p.id, atende: e.target.checked });
+                          } catch (err) {
+                            setErro(mensagemDe(err));
+                          }
+                        }}
+                        className="size-5 accent-[var(--modulo)]"
+                      />
+                      <span>
+                        <span className="font-medium">{p.nome}</span>
+                        <span className="block text-sm text-tinta-suave">
+                          {p.papeis.map((x) => nomePapel(x as Papel)).join(', ')}
+                        </span>
+                      </span>
+                    </label>
+                    {p.clientes > 0 && (
+                      <span className="text-sm text-tinta-suave">
+                        {p.clientes} {p.clientes === 1 ? 'cliente' : 'clientes'}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        );
+      }}
     </Estado>
   );
 }
