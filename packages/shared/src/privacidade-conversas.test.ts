@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GUARDA_SEMPRE,
+  guardaAlemDoPadrao,
   automaticasDesligadas,
   cortesDaGuarda,
   GUARDAS_DAS_CONVERSAS,
@@ -40,5 +42,15 @@ describe('privacidade das conversas', () => {
     expect(privacidadeConversasSchema.safeParse({ dias: 1, salvarContatos: true }).success).toBe(
       false,
     );
+  });
+  it('"Não apagar": nada sai, a cópia da Evolution fica nos 90 dias e as automáticas seguem', () => {
+    const agora = new Date('2026-12-18T12:00:00Z');
+    const { antesDe, paradaDesde } = cortesDaGuarda(GUARDA_SEMPRE, agora);
+    expect(antesDe.getUTCFullYear()).toBeLessThan(1930);
+    expect(paradaDesde).toBeNull();
+    expect(horasDaCopia(GUARDA_SEMPRE, false)).toBe(2160);
+    expect(automaticasDesligadas(GUARDA_SEMPRE)).toBe(false);
+    expect(guardaAlemDoPadrao(GUARDA_SEMPRE)).toBe(true);
+    expect([90, 30, 7, 0].some(guardaAlemDoPadrao)).toBe(false);
   });
 });

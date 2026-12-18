@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (18/12/2026)
+
+- **Conversas sem prazo para apagar:** em Bot → Conexão, o prazo das conversas ganhou "Não apagar". A unidade guarda o histórico do WhatsApp e do Direct até o dono mudar o prazo ou apagar o cliente. Só o texto fica guardado; a cópia de segurança do WhatsApp continua em 90 dias.
+
 ### Novo (16/12/2026)
 
 - **Dividir as conversas do WhatsApp entre a equipe:** em Equipe → Conversas, o dono liga a divisão e marca quem atende. Cada pessoa vê só os próprios clientes (o barbeiro ou vendedor também, pelo menu), o cliente que volta cai com a mesma pessoa, e o cliente novo escolhe com quem falar, espera o dono passar ou entra no rodízio. Dono e gestor veem todas, com quem está cada conversa, "Passar para" e "Quem já respondeu". A pessoa recebe o aviso quando o cliente dela chama. Desligado, tudo fica como antes.

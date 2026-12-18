@@ -113,8 +113,8 @@ const SECOES: readonly SecaoLegal[] = [
         <p>
           O acesso que a Meta gera fica guardado cifrado, nunca é mostrado e serve só para essa
           conexão. Desconectar no Pente Fino apaga o acesso na hora. As mensagens seguem o prazo que
-          o negócio escolhe em Bot → Conexão, de até 90 dias. A tela de conexão carrega um programa
-          da Meta, que pode gravar cookies dela, só quando o dono escolhe essa opção.
+          o negócio escolhe em Bot → Conexão. A tela de conexão carrega um programa da Meta, que
+          pode gravar cookies dela, só quando o dono escolhe essa opção.
         </p>
       </>
     ),
@@ -227,9 +227,10 @@ const SECOES: readonly SecaoLegal[] = [
         <ul>
           <li>
             <strong>Depois de 90 dias</strong>, em todas as contas: conversas do WhatsApp com o robô
-            (o negócio pode escolher 30 dias, 7 dias ou não guardar), sessões e links de acesso
-            vencidos, avisos já lidos e registros técnicos de envio. Avaliações perdem o comentário
-            escrito; a nota fica, para a média do profissional.
+            (o negócio pode escolher 30 dias, 7 dias, não guardar ou não apagar; com &quot;não
+            apagar&quot;, a conversa fica até o negócio mudar o prazo ou apagar o cliente), sessões
+            e links de acesso vencidos, avisos já lidos e registros técnicos de envio. Avaliações
+            perdem o comentário escrito; a nota fica, para a média do profissional.
           </li>
           <li>
             <strong>Conta criada pelo site sem confirmar o e-mail</strong>: apagada em 7 dias, com
