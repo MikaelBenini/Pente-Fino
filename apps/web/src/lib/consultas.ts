@@ -29,6 +29,8 @@ import type {
   EtiquetasWhatsapp,
   ListaConversas,
   EstadoConversaRegistro,
+  TrocaDeResponsavel,
+  CarteiraNaTela,
   MensagemDoCliente,
   ResumoDoDia,
   ResumoDoMes,
@@ -459,6 +461,22 @@ export const useEstadosConversa = (id: string | null) =>
     queryFn: () => api<EstadoConversaRegistro[]>(`conversas/${id}/estados`),
     enabled: !!id,
     refetchInterval: 15_000,
+  });
+
+/** Quem já respondeu por esta conversa (carteira de clientes, ADR 0040). */
+export const useTrocasDeResponsavel = (id: string | null, ativo = true) =>
+  useQuery({
+    queryKey: [...chaveConversas, 'responsaveis', id],
+    queryFn: () => api<TrocaDeResponsavel[]>(`conversas/${id}/responsaveis`),
+    enabled: !!id && ativo,
+  });
+
+/** Como as conversas se dividem e quem atende (Equipe → Dividir as conversas). */
+export const useCarteira = (ativo = true) =>
+  useQuery({
+    queryKey: [...chaveConversas, 'carteira'],
+    queryFn: () => api<CarteiraNaTela>('conversas/carteira'),
+    enabled: ativo,
   });
 
 /** Dá para mandar pelo número da barbearia? Consulta só com a janela aberta. */

@@ -8,7 +8,12 @@ import type {
   TrocarSenhaEntrada,
   UsuarioSessao,
 } from '@pente-fino/shared';
-import { funcoesDaConta, temAgenda, VALIDADE_CONFIRMAR_EMAIL_H } from '@pente-fino/shared';
+import {
+  funcoesDaConta,
+  lerCarteira,
+  temAgenda,
+  VALIDADE_CONFIRMAR_EMAIL_H,
+} from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -506,6 +511,7 @@ export class AuthService {
             agendaContratada: true,
             nome: true,
             logoUrl: true,
+            carteira: true,
           },
         },
       },
@@ -515,6 +521,7 @@ export class AuthService {
       segmento: u.conta.segmento,
       licenca: u.conta.licenca,
       agenda: temAgenda(u.conta.licenca, u.conta.agendaContratada),
+      atendeConversas: u.atendeConversas && lerCarteira(u.conta.carteira).ligada,
       nomeConta: u.conta.nome,
       logoConta: u.conta.logoUrl,
       outrasContas,

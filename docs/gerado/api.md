@@ -2,7 +2,7 @@
 
 # Rotas da API
 
-457 rotas em 68 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
+462 rotas em 68 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
 
 ## admin
 
@@ -419,16 +419,21 @@
 
 | Método | Rota | Quem | O que faz |
 | --- | --- | --- | --- |
-| GET | `/conversas` | QUEM_CONVERSA | Conversas da unidade: quem espera atendente primeiro, depois as mais recentes |
+| GET | `/conversas` | QUEM_PODE_CONVERSAR | Conversas da unidade: quem espera atendente primeiro, depois as mais recentes |
 | GET | `/conversas/cliente/:clienteId` | QUEM_CONVERSA | Dá para mandar mensagem a este cliente pelo número da barbearia? Se não, por quê |
 | POST | `/conversas/cliente/:clienteId` | QUEM_CONVERSA | Mandar mensagem pelo bot (só para quem já escreveu e não pediu SAIR) |
-| GET | `/conversas/:id/mensagens` | QUEM_CONVERSA | Mensagens da conversa, em ordem (as 200 mais recentes) |
-| GET | `/conversas/:id/estados` | QUEM_CONVERSA | Histórico do estado da conversa (bot, aguardando, atendimento) |
-| POST | `/conversas/:id/responder` | QUEM_CONVERSA | Responder pelo painel: a equipe assume e o bot fica quieto |
-| POST | `/conversas/:id/assumir` | QUEM_CONVERSA | Assumir a conversa: o bot para de responder este cliente |
-| POST | `/conversas/:id/vincular` | QUEM_CONVERSA | Vincular a conversa (Instagram) a um cliente cadastrado |
-| POST | `/conversas/:id/etiquetar` | QUEM_CONVERSA | Pôr no contato a etiqueta que libera o bot da unidade |
-| POST | `/conversas/:id/devolver` | QUEM_CONVERSA | Devolver ao bot, com a mensagem de encerramento |
+| GET | `/conversas/carteira` | dono,gestor | Dividir as conversas (ADR 0040): a escolha da conta e quem atende |
+| PUT | `/conversas/carteira` | dono | Ligar ou desligar a divisão e o que fazer com o cliente novo |
+| PUT | `/conversas/carteira/pessoas/:usuarioId` | dono | Marcar quem atende conversas (escolha do cliente e rodízio) |
+| POST | `/conversas/:id/responsavel` | QUEM_PODE_CONVERSAR | Passar a conversa para alguém da equipe (ou tirar o responsável) |
+| GET | `/conversas/:id/responsaveis` | QUEM_PODE_CONVERSAR | Quem atendeu a conversa: as trocas de responsável |
+| GET | `/conversas/:id/mensagens` | QUEM_PODE_CONVERSAR | Mensagens da conversa, em ordem (as 200 mais recentes) |
+| GET | `/conversas/:id/estados` | QUEM_PODE_CONVERSAR | Histórico do estado da conversa (bot, aguardando, atendimento) |
+| POST | `/conversas/:id/responder` | QUEM_PODE_CONVERSAR | Responder pelo painel: a equipe assume e o bot fica quieto |
+| POST | `/conversas/:id/assumir` | QUEM_PODE_CONVERSAR | Assumir a conversa: o bot para de responder este cliente |
+| POST | `/conversas/:id/vincular` | QUEM_PODE_CONVERSAR | Vincular a conversa (Instagram) a um cliente cadastrado |
+| POST | `/conversas/:id/etiquetar` | QUEM_PODE_CONVERSAR | Pôr no contato a etiqueta que libera o bot da unidade |
+| POST | `/conversas/:id/devolver` | QUEM_PODE_CONVERSAR | Devolver ao bot, com a mensagem de encerramento |
 
 ## desempenho
 
