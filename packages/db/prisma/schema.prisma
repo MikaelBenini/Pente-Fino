@@ -1485,17 +1485,11 @@ model BotConexao {
   criadoEm           DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm       DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-<<<<<<< HEAD
   conta            Conta            @relation(fields: [contaId], references: [id], onDelete: Cascade)
   unidade          Unidade          @relation("ConexoesDaUnidade", fields: [unidadeId], references: [id], onDelete: Cascade)
   unidadePrincipal Unidade?         @relation("PrincipalDaUnidade", fields: [unidadePrincipalId], references: [id], onDelete: Cascade)
   /// Número ligado pela API oficial (ADR 0038 e 0042): o acesso dele na Meta.
   oficial          WhatsappOficial?
-=======
-  conta            Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
-  unidade          Unidade  @relation("ConexoesDaUnidade", fields: [unidadeId], references: [id], onDelete: Cascade)
-  unidadePrincipal Unidade? @relation("PrincipalDaUnidade", fields: [unidadePrincipalId], references: [id], onDelete: Cascade)
->>>>>>> origin/main
 
   @@index([contaId])
   @@index([unidadeId])

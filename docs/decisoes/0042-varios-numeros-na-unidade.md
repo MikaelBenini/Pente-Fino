@@ -19,13 +19,8 @@ unidade e telefone. O dono quer dois ou mais números funcionando na mesma unida
 - **Números adicionais**: outras linhas em `bot_conexao` da mesma unidade, com `nome` (1 a 40
   letras) e a instância `pf-n-<id>`; até 5 números por unidade contando o principal
   (`MAXIMO_NUMEROS_POR_UNIDADE`), só depois que o principal existe e sem cancelamento marcado
-<<<<<<< HEAD
   (`bloqueioNovoNumero`). Pôr e tirar é do dono; conectar e renomear, da gestão (`/bot/numeros`). Cada número conecta pelo QR Code ou pela API
   oficial da Meta (decisão do dono em 19/12/2026; ligar pela Meta só o dono, como no principal).
-=======
-  (`bloqueioNovoNumero`). Pôr e tirar é do dono; conectar e renomear, da gestão (`/bot/numeros`). Na fase 1, só por QR Code; a API oficial (que hoje é uma por unidade em
-  `whatsapp_oficial`) fica para os adicionais numa fase seguinte.
->>>>>>> origin/main
 - **Conversas separadas por número** (decisão do dono): `bot_sessao.linha` e `mensagem.linha` são
   `''` no número principal e no Instagram, e o id da conexão nos adicionais. A conversa é única por
   (unidade, linha, telefone). O cadastro do cliente continua um só. A resposta sai sempre pela
@@ -33,7 +28,6 @@ unidade e telefone. O dono quer dois ou mais números funcionando na mesma unida
   espera pelo atendente e a de "Enviar pelo bot" (a linha da última mensagem do cliente).
 - A linha entra sozinha: na entrada, `marcarLinha` grava `app.linha` na transação e o padrão das
   colunas é `linha_atual()`. Caminho novo que grava mensagem fora da entrada passa a linha.
-<<<<<<< HEAD
 - **API oficial em qualquer número** (19/12/2026): o acesso à Meta é da conexão
   (`whatsapp_oficial.conexao_id`, único; `unidade_id` deixou de ser único). A janela de 24 horas, o
   que espera resposta (`soltarAguardando`), o gasto do mês e o problema da Meta contam pela linha
@@ -42,10 +36,6 @@ unidade e telefone. O dono quer dois ou mais números funcionando na mesma unida
   liga em duas conexões. A tela de agendamento (ADR 0039) fica só no principal.
 - Etiquetas do WhatsApp Business e a contagem de proativas da tela ficam só no principal (linha
   `''`).
-=======
-- A API oficial, a janela de 24 horas, as etiquetas do WhatsApp Business e a contagem de proativas
-  da tela ficam só no principal (linha `''`).
->>>>>>> origin/main
 - Sem migrar conversa antiga: tudo o que existe é do principal (`linha = ''`).
 - Preço do número adicional: na Licença Atendimento, o mesmo de hoje por número
   (`bot.numeroExtra`); nas outras, `numeroAdicional` na tabela de preços com vigência, de fábrica

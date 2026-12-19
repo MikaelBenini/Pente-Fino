@@ -2415,11 +2415,7 @@ function ConexaoUnidade({
       </div>
 
       {/* Números a mais (ADR 0042): depois que a unidade tem o principal. */}
-<<<<<<< HEAD
       {u.conexao && <OutrosNumeros unidadeId={u.id} podeEditar={podeEditar} janela={janela} />}
-=======
-      {u.conexao && <OutrosNumeros unidadeId={u.id} podeEditar={podeEditar} />}
->>>>>>> origin/main
 
       <QuemOBotResponde u={u} podeEditar={podeEditar} />
       {conectado && !oficial && <EtiquetasDoWhatsapp u={u} podeEditar={podeEditar} />}

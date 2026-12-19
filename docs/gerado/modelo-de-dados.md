@@ -40,11 +40,7 @@
 | [Auditoria](#auditoria) | `auditoria` | 11 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
 | [AssistenteAlteracao](#assistentealteracao) | `assistente_alteracao` | 13 | sim | Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer. |
 | [BotConexao](#botconexao) | `bot_conexao` | 17 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
-<<<<<<< HEAD
 | [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 19 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso de um número da unidade (o principal ou um adicional, ADR 0042). Existe só enquanto a conexão usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
-=======
-| [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 18 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
->>>>>>> origin/main
 | [TelaAgendamento](#telaagendamento) | `tela_agendamento` | 10 | sim | Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot marca o horário ou quando vence. |
 | [BotSessao](#botsessao) | `bot_sessao` | 14 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
@@ -1337,10 +1333,7 @@ Tabela `bot_conexao`. Um número por unidade. "instancia" é o nome da instânci
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |
 | unidadePrincipal | Unidade | não | relação com Unidade |
-<<<<<<< HEAD
 | oficial | WhatsappOficial | não | Número ligado pela API oficial (ADR 0038 e 0042): o acesso dele na Meta.; relação com WhatsappOficial |
-=======
->>>>>>> origin/main
 
 Restrições: índice (contaId) · índice (unidadeId).
 

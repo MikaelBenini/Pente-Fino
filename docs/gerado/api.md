@@ -2,11 +2,7 @@
 
 # Rotas da API
 
-<<<<<<< HEAD
 471 rotas em 69 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
-=======
-469 rotas em 69 controllers (`apps/api/src`), por módulo. "Quem" vem do `@Papeis` (constantes como `QUEM_CONVERSA` são listas definidas no próprio módulo) ou `@Publico`. A documentação interativa fica em `/docs` (Swagger) com a API rodando.
->>>>>>> origin/main
 
 ## admin
 
@@ -226,11 +222,8 @@
 | POST | `/bot/numeros/:unidadeId` | dono | Pôr um número de WhatsApp a mais na unidade (soma na assinatura) |
 | GET | `/bot/numeros/:unidadeId/:id` | GESTAO | Estado de um número a mais e o QR Code enquanto aguarda a leitura |
 | POST | `/bot/numeros/:unidadeId/:id/conectar` | GESTAO | Conectar (ou reconectar) um número a mais: devolve o QR Code |
-<<<<<<< HEAD
 | POST | `/bot/numeros/:unidadeId/:id/oficial` | dono | Conectar um número a mais pela API oficial do WhatsApp (janela da Meta) |
 | DELETE | `/bot/numeros/:unidadeId/:id/oficial` | GESTAO | Voltar um número a mais da API oficial para o QR Code |
-=======
->>>>>>> origin/main
 | PUT | `/bot/numeros/:unidadeId/:id` | GESTAO | Renomear um número da unidade (o principal também) |
 | DELETE | `/bot/numeros/:unidadeId/:id` | dono | Tirar um número a mais: desconecta e sai da assinatura |
 
