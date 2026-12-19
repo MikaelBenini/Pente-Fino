@@ -10,7 +10,7 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 ### Novo (19/12/2026)
 
 - **Mais de um número de WhatsApp na mesma unidade:** em Bot → Conexão, o dono põe outros números com nome (por exemplo, "Vendas" e "Pós-venda"), até 5 por unidade. Cada número conecta pelo próprio QR Code e tem as próprias conversas: quem escreve recebe a resposta, do bot, da IA ou da equipe, pelo número em que escreveu. Lembretes e mensagens automáticas continuam saindo só pelo principal. Cada número a mais soma R$ 10,00 por mês na assinatura (no Bot de WhatsApp, o preço de cada número a mais), aparece na Assinatura e na tabela de preços da administração. Se um deles cair, o aviso diz qual.
-- **API oficial da Meta nos números a mais:** cada número a mais também conecta pela API oficial, não só pelo QR Code, e mostra o próprio gasto, o limite e os textos aprovados. Vários números podem ficar na mesma conta da Meta. A tela de agendamento continua só no número principal.
+- **API oficial da Meta nos números a mais:** cada número a mais também conecta pela API oficial, não só pelo QR Code, e mostra o próprio gasto, o limite e os textos aprovados. Vários números podem ficar na mesma conta da Meta. A tela de agendamento continua só no número principal. Se a Meta ainda não verificou a empresa, o número avisa antes de abrir a janela dela que, sem a verificação, a Meta costuma aceitar só 2 números.
 
 ### Corrigido (19/12/2026)
 

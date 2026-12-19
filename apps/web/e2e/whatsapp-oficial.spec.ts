@@ -106,6 +106,15 @@ test('dono liga a unidade pela Meta, vê o gasto e os textos, e volta ao QR Code
 });
 
 test('número a mais pela Meta: liga, mostra o gasto dele e volta ao QR Code', async ({ page }) => {
+  // Empresa sem a verificação da Meta: o aviso do limite de números aparece antes da janela.
+  await page.route(/\/api\/bot\/numeros\/[^/]+$/, async (r) => {
+    if (r.request().method() !== 'GET') return r.continue();
+    const resposta = await r.fetch();
+    await r.fulfill({
+      response: resposta,
+      json: { ...((await resposta.json()) as object), metaSemVerificacao: true },
+    });
+  });
   await entrar(page, 'dono@demo.pentefino.dev');
   await page.goto('/bot?aba=conexao');
   const bloco = page.getByRole('region', { name: 'Outros números' }).first();
@@ -116,7 +125,9 @@ test('número a mais pela Meta: liga, mostra o gasto dele e volta ao QR Code', a
   const numero = bloco.getByRole('listitem').filter({ hasText: nome });
   await expect(numero.getByRole('radio', { name: /^QR Code/ })).toBeChecked();
 
+  await expect(numero.getByText(/ainda não verificou a sua empresa/)).toHaveCount(0);
   await numero.getByRole('radio', { name: /^API oficial da Meta/ }).check();
+  await expect(numero.getByText(/ainda não verificou a sua empresa/)).toBeVisible();
   await expect(numero.getByRole('button', { name: 'Conectar pelo QR Code' })).toHaveCount(0);
   await numero.getByRole('button', { name: 'Conectar com a Meta' }).click();
   await expect(numero.getByText('Conectado', { exact: true })).toBeVisible();

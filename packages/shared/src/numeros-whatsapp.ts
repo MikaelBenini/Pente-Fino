@@ -62,6 +62,11 @@ export interface NumerosDaUnidade {
   ciclo: 'mensal' | 'anual';
   /** Por que não dá para pôr outro número agora (nulo: dá). */
   bloqueio: string | null;
+  /**
+   * A Meta disse que a empresa ainda não é verificada em algum número já ligado pela API oficial:
+   * sem a verificação, ela costuma aceitar só 2 números por empresa.
+   */
+  metaSemVerificacao: boolean;
 }
 
 /** Por que a unidade não pode ter mais um número (nulo: pode). Regra única da API e da tela. */

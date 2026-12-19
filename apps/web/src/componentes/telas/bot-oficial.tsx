@@ -351,6 +351,27 @@ export function ComoFuncionaOficial() {
 }
 
 /** Agendar numa tela dentro do WhatsApp (ADR 0039): desligada, o bot marca pela conversa. */
+/**
+ * Número a mais pela Meta com a empresa sem verificação (ADR 0042): a Meta costuma aceitar só 2
+ * números por empresa até verificar. Avisa antes de abrir a janela dela.
+ */
+export function AvisoVerificacaoMeta() {
+  return (
+    <Aviso tom="aviso">
+      A Meta ainda não verificou a sua empresa. Sem a verificação, ela costuma aceitar só 2 números
+      de WhatsApp por empresa; se este for o terceiro, a janela dela recusa.{' '}
+      <a
+        href={CENTRAL_SEGURANCA}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold underline underline-offset-4"
+      >
+        Pedir a verificação
+      </a>
+    </Aviso>
+  );
+}
+
 export function TelaDeAgendamento({
   unidadeId,
   tela,

@@ -21,7 +21,7 @@ import { chaveBot, useAcao, useEstadoNumero, useNumerosWhatsapp } from '@/lib/co
 import { Aviso } from '../aviso';
 import { Ficha } from '../pagina';
 import { PassosParaConectar, RiscoDoNumero } from './bot';
-import { ApiOficial, ComoConectar, PainelOficial } from './bot-oficial';
+import { ApiOficial, AvisoVerificacaoMeta, ComoConectar, PainelOficial } from './bot-oficial';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? e.message : 'Não foi possível concluir. Tente de novo.';
@@ -73,6 +73,7 @@ export function OutrosNumeros({
               n={n}
               podeEditar={podeEditar}
               janela={janela}
+              semVerificacao={lista.metaSemVerificacao}
             />
           ))}
         </ul>
@@ -152,11 +153,14 @@ function NumeroAdicional({
   n,
   podeEditar,
   janela,
+  semVerificacao,
 }: {
   unidadeId: string;
   n: NumeroWhatsapp;
   podeEditar: boolean;
   janela: JanelaDaMeta | null;
+  /** A empresa ainda não é verificada pela Meta (limite de números dela). */
+  semVerificacao: boolean;
 }) {
   const cliente = useQueryClient();
   const chaveEstado = [...chaveBot, 'numeros', unidadeId, n.id];
@@ -277,6 +281,8 @@ function NumeroAdicional({
       )}
 
       {aberto && !conectado && !pelaMeta && <RiscoDoNumero />}
+
+      {!conectado && !oficial && pelaMeta && semVerificacao && <AvisoVerificacaoMeta />}
 
       {!conectado && pelaMeta && podeEditar && janela && (
         <ApiOficial<EstadoNumeroWhatsapp>

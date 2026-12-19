@@ -320,6 +320,18 @@ describe('número a mais pela API oficial (ADR 0042)', () => {
     expect(r.oficial?.tela).toBeNull();
     expect((await linha())?.telefoneId).toBe(TELEFONE_ID);
     expect(JSON.stringify(r)).not.toContain(`token-${NUMERO2}`);
+    // A Meta disse que a empresa não é verificada: a lista avisa do limite de números.
+    const ler = async () =>
+      ((await dono.get(`/bot/numeros/${a.unidadeA}`).expect(200)).body as NumerosDaUnidade)
+        .metaSemVerificacao;
+    expect(await ler()).toBe(false);
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.whatsappOficial.updateMany({
+        where: { unidadeId: a.unidadeA },
+        data: { saude: { empresaVerificada: false, limite: 250, qualidade: 'alta' } },
+      }),
+    );
+    expect(await ler()).toBe(true);
   });
 
   it('o mesmo número da Meta não liga em dois números da unidade', async () => {

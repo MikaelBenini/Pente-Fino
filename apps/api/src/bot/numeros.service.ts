@@ -10,6 +10,7 @@ import {
 } from '@pente-fino/db';
 import {
   bloqueioNovoNumero,
+  lerSaudeDoNumero,
   type ConectarOficialEntrada,
   instanciaAdicional,
   MAXIMO_NUMEROS_POR_UNIDADE,
@@ -84,9 +85,10 @@ export class NumerosWhatsappService {
 
   async listar(unidadeId: string): Promise<NumerosDaUnidade> {
     exigirUnidade(unidadeId, GESTAO);
-    const { conexoes, conta } = await this.banco.daConta(async (tx) => {
+    const { conexoes, conta, oficiais } = await this.banco.daConta(async (tx) => {
       await this.daUnidade(tx, unidadeId);
       return {
+        oficiais: await tx.whatsappOficial.findMany({ select: { saude: true } }),
         conexoes: await tx.botConexao.findMany({
           where: { unidadeId },
           orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
@@ -115,6 +117,9 @@ export class NumerosWhatsappService {
         quantos: numeros.length,
         cancelamentoMarcado: conta.cancelaEm !== null,
       }),
+      metaSemVerificacao: oficiais.some(
+        (o) => lerSaudeDoNumero(o.saude).empresaVerificada === false,
+      ),
     };
   }
 
