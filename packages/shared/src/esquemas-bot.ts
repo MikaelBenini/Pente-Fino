@@ -442,6 +442,11 @@ export interface ConversaResumo {
   historico: HistoricoNaConversa;
   /** Carteira de clientes (ADR 0040): quem atende esta conversa; null = sem responsável. */
   responsavel?: { id: string; nome: string } | null;
+  /**
+   * Por qual número da unidade a conversa chegou (ADR 0042). Só quando a unidade tem mais de um
+   * número; null no Instagram e com um número só.
+   */
+  numero?: { id: string; nome: string } | null;
 }
 
 /** Uma mudança de estado da conversa, no histórico (testes de 19/11/2026). */
@@ -458,6 +463,11 @@ export interface EstadoConversaRegistro {
 
 export interface ListaConversas {
   conversas: ConversaResumo[];
+  /**
+   * Os números de WhatsApp das unidades que a pessoa vê, para o filtro "Número" (ADR 0042). Vazio
+   * quando nenhuma unidade tem mais de um número.
+   */
+  numeros?: { id: string; unidadeId: string; nome: string; principal: boolean }[];
   /** Quantas esperam atendente nas unidades que a pessoa vê (aviso no menu). */
   aguardando: number;
   /** A unidade tem WhatsApp conectado (sem isso, a resposta não sai). */
@@ -609,6 +619,8 @@ export const listarConversasSchema = z.object({
   unidadeId: z.uuid({ error: 'Unidade inválida.' }).optional(),
   /** Aba Instagram: só o Direct. Sem o canal (tela Conversas), o Direct entra se o dono quis. */
   canal: z.enum(['instagram']).optional(),
+  /** Só as conversas de um número (o id da conexão, ADR 0042). */
+  numero: z.uuid({ error: 'Número inválido.' }).optional(),
 });
 
 // ─── Mensagem para um cliente, pelo bot ou pelo link ──────────────────────
