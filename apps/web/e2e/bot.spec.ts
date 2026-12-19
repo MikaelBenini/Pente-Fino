@@ -346,7 +346,10 @@ test('números a mais no cartão da unidade', async ({ page }, info) => {
         precoCada: 1000,
         ciclo: 'mensal',
         bloqueio: null,
+<<<<<<< HEAD
         metaSemVerificacao: false,
+=======
+>>>>>>> origin/main
       },
     });
   });

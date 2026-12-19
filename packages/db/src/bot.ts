@@ -2050,6 +2050,7 @@ export async function prepararEnvio(
     const conexao =
       m.linha === LINHA_PRINCIPAL
         ? m.unidade.botConexao
+<<<<<<< HEAD
         : await tx.botConexao.findFirst({
             where: { id: m.linha, unidadeId: m.unidadeId },
             include: { oficial: true },
@@ -2058,6 +2059,13 @@ export async function prepararEnvio(
       return descartar('O WhatsApp da unidade não está conectado.');
     // API oficial em qualquer número da unidade (ADR 0042): o acesso é o da conexão.
     const oficial = conexao.oficial;
+=======
+        : await conexaoDaLinha(tx, m.unidadeId, m.linha);
+    if (!conexao || conexao.status !== 'conectado')
+      return descartar('O WhatsApp da unidade não está conectado.');
+    // A API oficial é só do número principal por enquanto.
+    const oficial = m.linha === LINHA_PRINCIPAL ? m.unidade.whatsappOficial : null;
+>>>>>>> origin/main
     if (conexao.provedor === 'oficial' && !oficial)
       return descartar('O WhatsApp da unidade não está conectado.');
     // Madrugada (22h às 7h): mensagem automática que não responde a quem acabou de escrever

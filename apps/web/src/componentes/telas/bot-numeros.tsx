@@ -1,17 +1,27 @@
 'use client';
 
 // Vários números de WhatsApp na unidade (ADR 0042): os números a mais aparecem no cartão da
+<<<<<<< HEAD
 // unidade, abaixo do principal. Cada um tem nome, as próprias conversas e conecta pelo QR Code ou
 // pela API oficial da Meta; as mensagens automáticas continuam saindo só pelo principal.
+=======
+// unidade, abaixo do principal. Cada um tem nome, as próprias conversas e o próprio QR Code; as
+// mensagens automáticas continuam saindo só pelo principal.
+>>>>>>> origin/main
 import {
   formatarMoeda,
   formatarTelefone,
   nomeNumeroSchema,
   type EstadoNumeroWhatsapp,
+<<<<<<< HEAD
   type JanelaDaMeta,
   type NumeroWhatsapp,
   type NumerosDaUnidade,
   type TipoConexaoWhatsapp,
+=======
+  type NumeroWhatsapp,
+  type NumerosDaUnidade,
+>>>>>>> origin/main
 } from '@pente-fino/shared';
 import { Botao, Campo, ModalConfirmacao } from '@pente-fino/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -21,7 +31,10 @@ import { chaveBot, useAcao, useEstadoNumero, useNumerosWhatsapp } from '@/lib/co
 import { Aviso } from '../aviso';
 import { Ficha } from '../pagina';
 import { PassosParaConectar, RiscoDoNumero } from './bot';
+<<<<<<< HEAD
 import { ApiOficial, AvisoVerificacaoMeta, ComoConectar, PainelOficial } from './bot-oficial';
+=======
+>>>>>>> origin/main
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? e.message : 'Não foi possível concluir. Tente de novo.';
@@ -35,13 +48,19 @@ const NOME_STATUS: Record<NumeroWhatsapp['status'], string> = {
 export function OutrosNumeros({
   unidadeId,
   podeEditar,
+<<<<<<< HEAD
   janela,
+=======
+>>>>>>> origin/main
 }: {
   unidadeId: string;
   /** Pôr e tirar número é do dono (muda a assinatura); conectar e renomear, da gestão. */
   podeEditar: boolean;
+<<<<<<< HEAD
   /** A janela da Meta, quando a API oficial está liberada para quem vê a tela. */
   janela: JanelaDaMeta | null;
+=======
+>>>>>>> origin/main
 }) {
   const consulta = useNumerosWhatsapp(unidadeId, true);
   const lista = consulta.data;
@@ -67,6 +86,7 @@ export function OutrosNumeros({
       {adicionais.length > 0 && (
         <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
           {adicionais.map((n) => (
+<<<<<<< HEAD
             <NumeroAdicional
               key={n.id}
               unidadeId={unidadeId}
@@ -75,6 +95,9 @@ export function OutrosNumeros({
               janela={janela}
               semVerificacao={lista.metaSemVerificacao}
             />
+=======
+            <NumeroAdicional key={n.id} unidadeId={unidadeId} n={n} podeEditar={podeEditar} />
+>>>>>>> origin/main
           ))}
         </ul>
       )}
@@ -152,12 +175,16 @@ function NumeroAdicional({
   unidadeId,
   n,
   podeEditar,
+<<<<<<< HEAD
   janela,
   semVerificacao,
+=======
+>>>>>>> origin/main
 }: {
   unidadeId: string;
   n: NumeroWhatsapp;
   podeEditar: boolean;
+<<<<<<< HEAD
   janela: JanelaDaMeta | null;
   /** A empresa ainda não é verificada pela Meta (limite de números dela). */
   semVerificacao: boolean;
@@ -183,6 +210,20 @@ function NumeroAdicional({
     cliente.setQueryData(chaveEstado, r);
     void cliente.invalidateQueries({ queryKey: [...chaveBot, 'numeros', unidadeId], exact: true });
   };
+=======
+}) {
+  const cliente = useQueryClient();
+  const chaveEstado = [...chaveBot, 'numeros', unidadeId, n.id];
+  // Aberto = conectando agora (o QR fica na tela e a consulta acompanha a leitura).
+  const [aberto, setAberto] = useState(n.status === 'aguardando_qr');
+  const [renomeando, setRenomeando] = useState(false);
+  const [nome, setNome] = useState(n.nome);
+  const [tirando, setTirando] = useState(false);
+  const consulta = useEstadoNumero(unidadeId, n.id, aberto);
+  const e: NumeroWhatsapp & Partial<EstadoNumeroWhatsapp> = consulta.data ?? n;
+  const conectado = e.status === 'conectado';
+  const caiu = !conectado && !!e.caiuEm && !aberto;
+>>>>>>> origin/main
 
   const conectar = useAcao(
     () =>
@@ -208,6 +249,7 @@ function NumeroAdicional({
     () => api<NumerosDaUnidade>(`bot/numeros/${unidadeId}/${n.id}`, { metodo: 'DELETE' }),
     [chaveBot],
   );
+<<<<<<< HEAD
   const voltar = useAcao(
     () =>
       api<EstadoNumeroWhatsapp>(`bot/numeros/${unidadeId}/${n.id}/oficial`, {
@@ -215,6 +257,8 @@ function NumeroAdicional({
       }),
     [],
   );
+=======
+>>>>>>> origin/main
 
   const salvarNome = (ev: FormEvent) => {
     ev.preventDefault();
@@ -268,6 +312,7 @@ function NumeroAdicional({
 
       {caiu && (
         <Aviso tom="erro">
+<<<<<<< HEAD
           {oficial
             ? 'A Meta encerrou o acesso a este número, e quem escreve para ele fica sem resposta. Conecte de novo pela Meta ou volte para o QR Code.'
             : 'Este número caiu e quem escreve para ele fica sem resposta. Toque em “Reconectar” e leia o QR Code de novo.'}
@@ -298,6 +343,16 @@ function NumeroAdicional({
       )}
 
       {aberto && !pelaMeta && e.status === 'aguardando_qr' && (
+=======
+          Este número caiu e quem escreve para ele fica sem resposta. Toque em “Reconectar” e leia o
+          QR Code de novo.
+        </Aviso>
+      )}
+
+      {aberto && !conectado && <RiscoDoNumero />}
+
+      {aberto && e.status === 'aguardando_qr' && (
+>>>>>>> origin/main
         <div className="flex flex-col items-start gap-4 sm:flex-row">
           <div className="grid size-56 shrink-0 place-items-center rounded-md border border-borda bg-white p-2">
             {e.qr ? (
@@ -325,21 +380,35 @@ function NumeroAdicional({
         </div>
       )}
 
+<<<<<<< HEAD
       {aberto && conectado && !oficial && (
+=======
+      {aberto && conectado && (
+>>>>>>> origin/main
         <p role="status" className="text-sm font-semibold">
           Conectado! O bot já responde quem escreve para o número {n.nome}.
         </p>
       )}
 
+<<<<<<< HEAD
       {(e.erro || conectar.error || renomear.error || tirar.error || voltar.error) && (
         <Aviso tom="erro">
           {e.erro ?? mensagemDe(conectar.error ?? renomear.error ?? tirar.error ?? voltar.error)}
+=======
+      {(e.erro || conectar.error || renomear.error || tirar.error) && (
+        <Aviso tom="erro">
+          {e.erro ?? mensagemDe(conectar.error ?? renomear.error ?? tirar.error)}
+>>>>>>> origin/main
         </Aviso>
       )}
 
       {!renomeando && (
         <div className="flex flex-wrap gap-2">
+<<<<<<< HEAD
           {!conectado && !pelaMeta && (
+=======
+          {!conectado && (
+>>>>>>> origin/main
             <Botao carregando={conectar.isPending} onClick={gerarQr}>
               {e.status === 'aguardando_qr'
                 ? 'Gerar outro QR Code'
@@ -348,11 +417,14 @@ function NumeroAdicional({
                   : 'Conectar pelo QR Code'}
             </Botao>
           )}
+<<<<<<< HEAD
           {oficial && (
             <Botao variante="secundario" onClick={() => setVoltando(true)}>
               Voltar para o QR Code
             </Botao>
           )}
+=======
+>>>>>>> origin/main
           <Botao variante="secundario" onClick={() => setRenomeando(true)}>
             Renomear
           </Botao>
@@ -365,6 +437,7 @@ function NumeroAdicional({
       )}
 
       <ModalConfirmacao
+<<<<<<< HEAD
         aberto={voltando}
         titulo={`Voltar o número ${n.nome} para o QR Code?`}
         descricao="O número sai da API oficial e fica desconectado até alguém ler o QR Code com o celular dele. Na Meta, o número continua na sua conta."
@@ -382,6 +455,8 @@ function NumeroAdicional({
       />
 
       <ModalConfirmacao
+=======
+>>>>>>> origin/main
         aberto={tirando}
         titulo={`Tirar o número ${n.nome}?`}
         descricao="O bot para de responder neste número e o valor dele sai da assinatura. As conversas que já aconteceram continuam em Conversas, sem ter por onde responder."

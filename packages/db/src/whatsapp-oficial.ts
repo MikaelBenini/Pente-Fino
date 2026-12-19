@@ -55,8 +55,13 @@ export async function janelaOficialAberta(
   const ultima = await tx.mensagem.findFirst({
     where: {
       unidadeId: d.unidadeId,
+<<<<<<< HEAD
       // A janela é de cada número (ADR 0042): o que o cliente escreveu para o outro não abre esta.
       linha: d.linha,
+=======
+      // A API oficial é só do número principal (ADR 0042).
+      linha: '',
+>>>>>>> origin/main
       telefone: { in: variantesTelefone(d.telefone) },
       direcao: 'entrada',
       criadoEm: { gte: d.desde },
