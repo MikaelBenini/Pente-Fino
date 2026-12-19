@@ -115,14 +115,17 @@ function carregarFacebook(j: JanelaDaMeta): Promise<void> {
   });
 }
 
-export function ApiOficial({
+export function ApiOficial<T = ConexaoBot>({
   unidadeId,
   janela,
   onConectar,
+  rota,
 }: {
   unidadeId: string;
   janela: JanelaDaMeta;
-  onConectar: (c: ConexaoBot) => void;
+  onConectar: (c: T) => void;
+  /** Número a mais da unidade (ADR 0042): a rota dele. Sem ela, liga o principal. */
+  rota?: string;
 }) {
   const [pronto, setPronto] = useState(janela.teste);
   const [esperando, setEsperando] = useState(false);
@@ -131,9 +134,9 @@ export function ApiOficial({
   const codigo = useRef<string | null>(null);
   const erroDaMeta = useRef<string | null>(null);
 
-  const conectar = useMutation<ConexaoBot, Error, { codigo: string } & EscolhidoNaMeta>({
+  const conectar = useMutation<T, Error, { codigo: string } & EscolhidoNaMeta>({
     mutationFn: (corpo) =>
-      api<ConexaoBot>(`bot/conexao/${unidadeId}/oficial`, { metodo: 'POST', corpo }),
+      api<T>(rota ?? `bot/conexao/${unidadeId}/oficial`, { metodo: 'POST', corpo }),
     onSuccess: onConectar,
     onError: (e) =>
       setErro(e instanceof ErroApi ? e.message : 'Não foi possível conectar. Tente de novo.'),
@@ -348,6 +351,27 @@ export function ComoFuncionaOficial() {
 }
 
 /** Agendar numa tela dentro do WhatsApp (ADR 0039): desligada, o bot marca pela conversa. */
+/**
+ * Número a mais pela Meta com a empresa sem verificação (ADR 0042): a Meta costuma aceitar só 2
+ * números por empresa até verificar. Avisa antes de abrir a janela dela.
+ */
+export function AvisoVerificacaoMeta() {
+  return (
+    <Aviso tom="aviso">
+      A Meta ainda não verificou a sua empresa. Sem a verificação, ela costuma aceitar só 2 números
+      de WhatsApp por empresa; se este for o terceiro, a janela dela recusa.{' '}
+      <a
+        href={CENTRAL_SEGURANCA}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold underline underline-offset-4"
+      >
+        Pedir a verificação
+      </a>
+    </Aviso>
+  );
+}
+
 export function TelaDeAgendamento({
   unidadeId,
   tela,
@@ -355,7 +379,7 @@ export function TelaDeAgendamento({
   onMudar,
 }: {
   unidadeId: string;
-  tela: ConexaoOficial['tela'];
+  tela: NonNullable<ConexaoOficial['tela']>;
   /** Só o dono liga e desliga; os outros veem como está. */
   podeMudar: boolean;
   onMudar: (c: ConexaoBot) => void;

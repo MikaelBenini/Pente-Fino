@@ -13,7 +13,9 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  conectarOficialSchema,
   novoNumeroSchema,
+  type ConectarOficialEntrada,
   type EstadoNumeroWhatsapp,
   type NovoNumeroEntrada,
   type NumerosDaUnidade,
@@ -72,6 +74,34 @@ export class NumerosController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<EstadoNumeroWhatsapp> {
     return this.servico.conectar(unidadeId, id);
+  }
+
+  // Só o dono: a Meta cobra as mensagens no cartão dele (como no número principal).
+  @Post(':id/oficial')
+  @UseGuards(EmailConfirmadoGuard)
+  @Papeis('dono')
+  @Auditada()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Conectar um número a mais pela API oficial do WhatsApp (janela da Meta)',
+  })
+  conectarOficial(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Corpo(conectarOficialSchema) d: ConectarOficialEntrada,
+  ): Promise<EstadoNumeroWhatsapp> {
+    return this.servico.conectarOficial(unidadeId, id, d);
+  }
+
+  @Delete(':id/oficial')
+  @Papeis(...GESTAO)
+  @Auditada()
+  @ApiOperation({ summary: 'Voltar um número a mais da API oficial para o QR Code' })
+  desconectarOficial(
+    @Param('unidadeId', ParseUUIDPipe) unidadeId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<EstadoNumeroWhatsapp> {
+    return this.servico.desconectarOficial(unidadeId, id);
   }
 
   @Put(':id')

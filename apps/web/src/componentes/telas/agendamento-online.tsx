@@ -120,7 +120,7 @@ function TelaDaUnidade({ u, varias }: { u: UnidadeDetalhe; varias: boolean }) {
     cliente.setQueryData([...chaveBot, 'conexao', u.id], novo);
     void cliente.invalidateQueries({ queryKey: chaveBot });
   };
-  const naOficial = c?.tipo === 'oficial' && c.status === 'conectado' && !!c.oficial;
+  const naOficial = c?.tipo === 'oficial' && c.status === 'conectado' && !!c.oficial?.tela;
   return (
     <li className="flex flex-col gap-4 p-4">
       {varias && <p className="font-semibold">{u.nome}</p>}
@@ -128,7 +128,7 @@ function TelaDaUnidade({ u, varias }: { u: UnidadeDetalhe; varias: boolean }) {
       {conexao.isPending ? null : naOficial ? (
         <TelaDeAgendamento
           unidadeId={u.id}
-          tela={c.oficial!.tela}
+          tela={c.oficial!.tela!}
           podeMudar={papeis.includes('dono')}
           onMudar={guardar}
         />

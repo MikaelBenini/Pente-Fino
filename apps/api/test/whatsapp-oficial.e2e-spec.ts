@@ -6,6 +6,8 @@ import {
   TIPOS_MODELO,
   type ConexaoBot,
   type EstadoBot,
+  type EstadoNumeroWhatsapp,
+  type NumerosDaUnidade,
 } from '@pente-fino/shared';
 import type { ProvedorFalso, WhatsappOficialFalso } from '@pente-fino/whatsapp';
 import { Queue } from 'bullmq';
@@ -59,7 +61,7 @@ const avisar = (value: object, field = 'messages', segredo = process.env.WHATSAP
 const doNumero = (v: object) => ({ metadata: { phone_number_id: TELEFONE_ID }, ...v });
 const linha = () =>
   naConta(prisma, a.contaId, (tx) =>
-    tx.whatsappOficial.findUnique({ where: { unidadeId: a.unidadeA } }),
+    tx.whatsappOficial.findFirst({ where: { conexao: { unidadePrincipalId: a.unidadeA } } }),
   );
 
 beforeAll(async () => {
@@ -237,14 +239,14 @@ describe('tela de agendamento (ADR 0039)', () => {
     const antes = meta.saudeFalsa;
     meta.saudeFalsa = { empresaVerificada: false, limite: 250, qualidade: 'media' };
     await naConta(prisma, a.contaId, (tx) =>
-      tx.whatsappOficial.update({ where: { unidadeId: a.unidadeA }, data: { saudeEm: null } }),
+      tx.whatsappOficial.updateMany({ where: { unidadeId: a.unidadeA }, data: { saudeEm: null } }),
     );
     const r = (await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
     expect(r.oficial?.saude).toEqual(meta.saudeFalsa);
-    expect(r.oficial?.tela.disponivel).toBe(false);
+    expect(r.oficial?.tela?.disponivel).toBe(false);
     meta.saudeFalsa = antes;
     await naConta(prisma, a.contaId, (tx) =>
-      tx.whatsappOficial.update({ where: { unidadeId: a.unidadeA }, data: { saudeEm: null } }),
+      tx.whatsappOficial.updateMany({ where: { unidadeId: a.unidadeA }, data: { saudeEm: null } }),
     );
   });
 
@@ -293,9 +295,59 @@ describe('tela de agendamento (ADR 0039)', () => {
       'flows',
     ).expect(200);
     const r = (await dono.get(`/bot/conexao/${a.unidadeA}`).expect(200)).body as ConexaoBot;
-    expect(r.oficial?.tela.problema).toContain('suspendeu');
+    expect(r.oficial?.tela?.problema).toContain('suspendeu');
     const d = (await ligar(false).expect(200)).body as ConexaoBot;
-    expect(d.oficial?.tela.ligada).toBe(false);
+    expect(d.oficial?.tela?.ligada).toBe(false);
+  });
+});
+
+describe('número a mais pela API oficial (ADR 0042)', () => {
+  const NUMERO2 = `55117${sufixo}`;
+  let id = '';
+  const rota = () => `/bot/numeros/${a.unidadeA}/${id}`;
+
+  it('o dono liga o número a mais na mesma conta da Meta, sem mexer no principal', async () => {
+    const lista = (await dono.post(`/bot/numeros/${a.unidadeA}`, { nome: 'Vendas' }).expect(201))
+      .body as NumerosDaUnidade;
+    id = lista.numeros.find((n) => !n.principal)!.id;
+    const pedido = { codigo: `codigo-${NUMERO2}`, wabaId: WABA };
+    await gestor.post(`${rota()}/oficial`, pedido).expect(403);
+    const r = (await dono.post(`${rota()}/oficial`, pedido).expect(200))
+      .body as EstadoNumeroWhatsapp;
+    expect(r).toMatchObject({ tipo: 'oficial', status: 'conectado', numero: NUMERO2, qr: null });
+    expect(r.oficial?.modelos).toHaveLength(TIPOS_MODELO.length);
+    // A tela de agendamento é só do principal.
+    expect(r.oficial?.tela).toBeNull();
+    expect((await linha())?.telefoneId).toBe(TELEFONE_ID);
+    expect(JSON.stringify(r)).not.toContain(`token-${NUMERO2}`);
+    // A Meta disse que a empresa não é verificada: a lista avisa do limite de números.
+    const ler = async () =>
+      ((await dono.get(`/bot/numeros/${a.unidadeA}`).expect(200)).body as NumerosDaUnidade)
+        .metaSemVerificacao;
+    expect(await ler()).toBe(false);
+    await naConta(prisma, a.contaId, (tx) =>
+      tx.whatsappOficial.updateMany({
+        where: { unidadeId: a.unidadeA },
+        data: { saude: { empresaVerificada: false, limite: 250, qualidade: 'alta' } },
+      }),
+    );
+    expect(await ler()).toBe(true);
+  });
+
+  it('o mesmo número da Meta não liga em dois números da unidade', async () => {
+    const outro = (await dono.post(`/bot/numeros/${a.unidadeA}`, { nome: 'Suporte' }).expect(201))
+      .body as NumerosDaUnidade;
+    const outroId = outro.numeros.find((n) => !n.principal && n.id !== id)!.id;
+    await dono.post(`/bot/numeros/${a.unidadeA}/${outroId}/oficial`, corpo).expect(409);
+    await dono.delete(`/bot/numeros/${a.unidadeA}/${outroId}`).expect(200);
+  });
+
+  it('com a API oficial, o QR Code pede para voltar antes; voltar mantém os avisos do principal', async () => {
+    await dono.post(`${rota()}/conectar`).expect(409);
+    const r = (await gestor.delete(`${rota()}/oficial`).expect(200)).body as EstadoNumeroWhatsapp;
+    expect(r).toMatchObject({ tipo: 'qr', status: 'desconectado', numero: null, oficial: null });
+    expect(meta.assinados.has(WABA)).toBe(true);
+    await dono.delete(`/bot/numeros/${a.unidadeA}/${id}`).expect(200);
   });
 });
 

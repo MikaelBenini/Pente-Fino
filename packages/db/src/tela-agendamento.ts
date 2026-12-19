@@ -46,10 +46,14 @@ const json = (v: unknown) => structuredClone(v) as Prisma.InputJsonValue;
 /** A Meta pede resposta em menos de 1 segundo: a busca de dias para antes disso. */
 const TEMPO_DOS_DIAS_MS = 500;
 
-/** A unidade ligou a tela, ela existe na Meta e não está suspensa. */
-export async function telaDaUnidade(tx: Tx, unidadeId: string): Promise<boolean> {
-  const o = await tx.whatsappOficial.findUnique({
-    where: { unidadeId },
+/**
+ * A unidade ligou a tela, ela existe na Meta e não está suspensa. A tela é só do número principal
+ * (ADR 0042): no adicional, o agendamento segue pela conversa.
+ */
+export async function telaDaUnidade(tx: Tx, unidadeId: string, linha = ''): Promise<boolean> {
+  if (linha !== '') return false;
+  const o = await tx.whatsappOficial.findFirst({
+    where: { unidadeId, conexao: { unidadePrincipalId: unidadeId } },
     select: { telaLigada: true, telaFlowId: true, telaProblema: true },
   });
   return !!o?.telaLigada && !!o.telaFlowId && !o.telaProblema;
@@ -289,7 +293,7 @@ export async function registrarSituacaoDaTela(
   for (const c of await conexoesDaWaba(prisma, d.wabaId))
     await naConta(prisma, c.contaId, (tx) =>
       tx.whatsappOficial.updateMany({
-        where: { unidadeId: c.unidadeId, telaFlowId: d.flowId },
+        where: { conexaoId: c.conexaoId, telaFlowId: d.flowId },
         data: { telaProblema: suspensa ? TELA_SUSPENSA : null },
       }),
     );

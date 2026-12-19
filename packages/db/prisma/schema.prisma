@@ -584,7 +584,7 @@ model Unidade {
   checkins           CheckIn[]
   turmas             Turma[]
   instagramConexao   InstagramConexao?
-  whatsappOficial    WhatsappOficial?
+  whatsappOficiais   WhatsappOficial[]
   telasAgendamento   TelaAgendamento[]
   instagramPostagens InstagramPostagem[]
 
@@ -1485,22 +1485,25 @@ model BotConexao {
   criadoEm           DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm       DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  conta            Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
-  unidade          Unidade  @relation("ConexoesDaUnidade", fields: [unidadeId], references: [id], onDelete: Cascade)
-  unidadePrincipal Unidade? @relation("PrincipalDaUnidade", fields: [unidadePrincipalId], references: [id], onDelete: Cascade)
+  conta            Conta            @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade          Unidade          @relation("ConexoesDaUnidade", fields: [unidadeId], references: [id], onDelete: Cascade)
+  unidadePrincipal Unidade?         @relation("PrincipalDaUnidade", fields: [unidadePrincipalId], references: [id], onDelete: Cascade)
+  /// Número ligado pela API oficial (ADR 0038 e 0042): o acesso dele na Meta.
+  oficial          WhatsappOficial?
 
   @@index([contaId])
   @@index([unidadeId])
   @@map("bot_conexao")
 }
 
-/// WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a
-/// unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não
-/// vir junto em nenhuma consulta da tela.
+/// WhatsApp pela API oficial da Meta (ADR 0038): o acesso de um número da unidade (o principal ou um
+/// adicional, ADR 0042). Existe só enquanto a conexão usa a API oficial (`bot_conexao.provedor` =
+/// oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela.
 model WhatsappOficial {
   id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   contaId          String    @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
-  unidadeId        String    @unique @map("unidade_id") @db.Uuid
+  unidadeId        String    @map("unidade_id") @db.Uuid
+  conexaoId        String    @unique @map("conexao_id") @db.Uuid
   /// Id do número e da conta do WhatsApp na Meta.
   telefoneId       String    @unique @map("telefone_id")
   wabaId           String    @map("waba_id")
@@ -1525,10 +1528,12 @@ model WhatsappOficial {
   criadoEm         DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm     DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  conta   Conta   @relation(fields: [contaId], references: [id], onDelete: Cascade)
-  unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  conta   Conta      @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade Unidade    @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  conexao BotConexao @relation(fields: [conexaoId], references: [id], onDelete: Cascade)
 
   @@index([contaId])
+  @@index([unidadeId])
   @@index([wabaId])
   @@map("whatsapp_oficial")
 }

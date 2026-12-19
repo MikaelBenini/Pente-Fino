@@ -883,7 +883,7 @@ export class BotService {
         ...this.resposta(unidadeId, linha, { verificadoEm: new Date().toISOString() }),
         protecao: await this.banco.daConta((tx) => protecaoDoNumero(tx, unidadeId)),
         ultimaFalha: await this.ultimaFalhaDeEnvio(unidadeId),
-        oficial: await this.oficial.detalhe(unidadeId),
+        oficial: await this.oficial.detalhe({ unidadeId }),
       };
     try {
       r = await this.gravar(unidadeId, await this.provedor.estado(linha.instancia));
@@ -985,7 +985,7 @@ export class BotService {
   async conectarOficial(unidadeId: string, d: ConectarOficialEntrada): Promise<ConexaoBot> {
     exigirUnidade(unidadeId, GESTAO);
     const antes = await this.linhaConexao(unidadeId);
-    await this.oficial.conectar(unidadeId, d);
+    await this.oficial.conectar({ unidadeId }, d);
     if (antes && antes.provedor !== 'oficial')
       await this.provedor
         .desconectar(antes.instancia)
@@ -1008,7 +1008,7 @@ export class BotService {
     const linha = await this.linhaConexao(unidadeId);
     if (!linha) throw Erros.naoEncontrado('Esta unidade ainda não conectou o WhatsApp.');
     if (linha.provedor === 'oficial') {
-      await this.oficial.desconectar(unidadeId);
+      await this.oficial.desconectar({ unidadeId });
       return this.conexao(unidadeId);
     }
     const atualizada = await this.banco.daConta(async (tx) => {

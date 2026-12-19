@@ -336,16 +336,21 @@ export class ConversasService {
       const respostaDe = new Map(respostas.map((m) => [daConversa(m), m]));
       // Instagram (ADR 0026): a última mensagem do cliente decide se a equipe ainda responde.
       // Na API oficial do WhatsApp (ADR 0038) é igual, e só conta o que chegou depois de conectar.
+      // Cada número tem a sua ligação com a Meta (ADR 0042): a chave é a unidade e a linha.
       const oficiais = new Map(
         (
           await tx.whatsappOficial.findMany({
-            select: { unidadeId: true, criadoEm: true, modelos: true },
+            select: {
+              unidadeId: true,
+              criadoEm: true,
+              modelos: true,
+              conexao: { select: { id: true, unidadePrincipalId: true } },
+            },
           })
-        ).map((o) => [o.unidadeId, o]),
+        ).map((o) => [`${o.unidadeId}:${o.conexao.unidadePrincipalId ? '' : o.conexao.id}`, o]),
       );
-      // A API oficial é só do número principal (ADR 0042).
       const doDirect = sessoes.filter(
-        (s) => s.canal === 'instagram' || (s.linha === '' && oficiais.has(s.unidadeId)),
+        (s) => s.canal === 'instagram' || oficiais.has(`${s.unidadeId}:${s.linha}`),
       );
       const entradasDirect = doDirect.length
         ? await tx.mensagem.findMany({
@@ -522,7 +527,7 @@ export class ConversasService {
               : null,
           ...(() => {
             const o =
-              s.canal === 'whatsapp' && s.linha === '' ? oficiais.get(s.unidadeId) : undefined;
+              s.canal === 'whatsapp' ? oficiais.get(`${s.unidadeId}:${s.linha}`) : undefined;
             if (!o) return { foraDaJanela: null, aguardaResposta: null };
             const ultima = entradaDe.get(daConversa(s)) ?? null;
             if (ultima && ultima >= o.criadoEm && cabeTextoLivre(ultima, agora))
@@ -851,7 +856,7 @@ export class ConversasService {
             ? 'O WhatsApp desta unidade está desconectado. Reconecte na tela Bot para responder.'
             : `O número ${conexao?.nome ?? 'desta conversa'} está desconectado. Reconecte na tela Bot para responder.`,
         );
-      if (s.linha === '') await this.conferirJanelaOficial(tx, s.unidadeId, s.telefone);
+      await this.conferirJanelaOficial(tx, s.unidadeId, s.linha, s.telefone);
       const sessao = lerSessao(s.sessao);
       await origemDaConversa(tx, 'painel_respondeu', Contexto.usuario().id);
       await tx.botSessao.update({
@@ -1187,16 +1192,20 @@ export class ConversasService {
     if (conexao?.status !== 'conectado')
       return nao(`O WhatsApp da unidade ${u.nome} está desconectado.`, u);
     const oficial = await tx.whatsappOficial.findUnique({
-      where: { unidadeId: u.id },
+      where: { conexaoId: conexao.id },
       select: { criadoEm: true, modelos: true },
     });
     if (
-      ultima.linha === '' &&
       oficial &&
       !respostaEspera(oficial.modelos) &&
       !(await janelaOficialAberta(
         tx,
-        { unidadeId: u.id, telefone: ultima.telefone, desde: oficial.criadoEm },
+        {
+          unidadeId: u.id,
+          linha: ultima.linha,
+          telefone: ultima.telefone,
+          desde: oficial.criadoEm,
+        },
         new Date(),
       ))
     )
@@ -1258,15 +1267,23 @@ export class ConversasService {
    * API oficial (ADR 0038): fora das 24 horas, a Meta não aceita texto livre. Com o aviso que chama
    * o cliente aprovado, a resposta é gravada e espera (prepararEnvio).
    */
-  private async conferirJanelaOficial(tx: Tx, unidadeId: string, telefone: string) {
-    const o = await tx.whatsappOficial.findUnique({
-      where: { unidadeId },
+  private async conferirJanelaOficial(tx: Tx, unidadeId: string, linha: string, telefone: string) {
+    const o = await tx.whatsappOficial.findFirst({
+      where: {
+        unidadeId,
+        // O número da conversa (ADR 0042): a linha vazia é o principal.
+        conexao: linha === '' ? { unidadePrincipalId: unidadeId } : { id: linha },
+      },
       select: { criadoEm: true, modelos: true },
     });
     if (
       o &&
       !respostaEspera(o.modelos) &&
-      !(await janelaOficialAberta(tx, { unidadeId, telefone, desde: o.criadoEm }, new Date()))
+      !(await janelaOficialAberta(
+        tx,
+        { unidadeId, linha, telefone, desde: o.criadoEm },
+        new Date(),
+      ))
     )
       throw Erros.conflito(TEXTO_FORA_DAS_24H);
   }

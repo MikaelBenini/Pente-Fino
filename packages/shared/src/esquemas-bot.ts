@@ -305,8 +305,9 @@ export interface ConexaoOficial {
   /**
    * Agendar numa tela dentro do WhatsApp (ADR 0039); `problema`: a Meta suspendeu a tela;
    * `disponivel`: a Meta deixa publicar (empresa verificada ou número fora do primeiro limite).
+   * Nula nos números a mais (ADR 0042): a tela é só do principal.
    */
-  tela: { ligada: boolean; problema: string | null; disponivel: boolean };
+  tela: { ligada: boolean; problema: string | null; disponivel: boolean } | null;
 }
 
 /** Ligar ou desligar a tela de agendamento da unidade. */

@@ -109,7 +109,7 @@ export class WebhookOficialController {
       if (c)
         await this.banco.naConta(c.contaId, (tx) =>
           tx.whatsappOficial.updateMany({
-            where: { unidadeId: c.unidadeId },
+            where: { conexaoId: c.id },
             data: { ultimoWebhookEm: agora },
           }),
         );
@@ -122,6 +122,7 @@ export class WebhookOficialController {
       await registrarFalhaDeEntrega(this.banco.prisma, {
         contaId: c.contaId,
         unidadeId: c.unidadeId,
+        conexaoId: c.id,
         idExterno: f.idExterno,
         erro: `${TEXTO_MOTIVO_OFICIAL[motivo]}${f.codigo === null ? '' : ` (código ${f.codigo})`}`,
         ...(MOTIVOS_DO_DONO.includes(motivo) ? { problema: TEXTO_MOTIVO_OFICIAL[motivo] } : {}),
@@ -146,11 +147,28 @@ export class WebhookOficialController {
 
     for (const wabaId of avisos.desligadas)
       for (const c of await conexoesDaWaba(this.banco.prisma, wabaId)) {
-        const linha = await this.banco.naConta(c.contaId, (tx) =>
-          registrarEstadoConexao(tx, c.unidadeId, { status: 'desconectado', numero: null }, agora),
-        );
+        // Cada número ligado a esta conta da Meta (o principal ou um adicional, ADR 0042).
+        const linha = await this.banco.naConta(c.contaId, async (tx) => {
+          const conexao = await tx.botConexao.findUnique({
+            where: { id: c.conexaoId },
+            select: { instancia: true },
+          });
+          return conexao
+            ? registrarEstadoConexao(
+                tx,
+                { instancia: conexao.instancia },
+                { status: 'desconectado', numero: null },
+                agora,
+              )
+            : null;
+        });
         if (this.alerta.caiuAgora(linha, agora))
-          await this.alerta.avisar(c.contaId, c.unidadeId, agora);
+          await this.alerta.avisar(
+            c.contaId,
+            c.unidadeId,
+            agora,
+            linha!.unidadePrincipalId ? null : linha!.nome,
+          );
       }
 
     for (const t of avisos.telas) await registrarSituacaoDaTela(this.banco.prisma, t);
