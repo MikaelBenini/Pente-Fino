@@ -62,6 +62,7 @@ import type {
   ProdutoDetalhe,
 } from '@pente-fino/shared';
 import {
+  temComissoes,
   recursoDaConta,
   type Recurso,
   type PlanoConta,
@@ -609,3 +610,12 @@ export const useTabelaPrecos = () => {
     }).data ?? doServidor
   );
 };
+
+/**
+ * A licença trabalha com comissão? No Bot de WhatsApp, não: comissão, valor fixo e a ficha de
+ * desempenho ficam fora (temComissoes). Enquanto a conta carrega, nada de comissão na tela.
+ */
+export function useComComissao(): boolean {
+  const conta = useConta();
+  return conta.data ? temComissoes(conta.data.licenca) : false;
+}

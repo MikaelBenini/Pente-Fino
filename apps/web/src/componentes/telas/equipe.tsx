@@ -37,6 +37,7 @@ import {
   chaves,
   useAcao,
   useCarteira,
+  useComComissao,
   useProfissionais,
   useServicos,
   useUnidadesDetalhe,
@@ -96,6 +97,7 @@ function textoRegra(r?: { percentualBp: number | null; valorFixo: number | null 
 
 function Profissionais() {
   const v = useVocabulario();
+  const comComissao = useComComissao();
   const { unidadeAtiva } = useApp();
   const profissionais = useProfissionais();
   const unidades = useUnidadesDetalhe();
@@ -141,8 +143,10 @@ function Profissionais() {
                     Falta completar o cadastro
                   </h2>
                   <p className="text-sm text-tinta-suave">
-                    Convidados como {v.profissional.um} em “Acessos ao sistema”. Sem comissão e
-                    horários, não aparecem na agenda nem nos indicadores.
+                    Convidados como {v.profissional.um} em “Acessos ao sistema”.{' '}
+                    {comComissao
+                      ? 'Sem comissão e horários, não aparecem na agenda nem nos indicadores.'
+                      : 'Sem os horários, não aparecem na agenda.'}
                   </p>
                 </div>
                 <ul className="flex flex-col gap-2">
@@ -171,7 +175,7 @@ function Profissionais() {
               <EstadoVazio
                 icone={Users}
                 titulo="Cadastre sua equipe"
-                texto={`Adicione os ${v.profissional.muitos} com data de entrada e comissão. Quem ainda não tem acesso recebe o convite por e-mail e WhatsApp.`}
+                texto={`Adicione os ${v.profissional.muitos} com data de entrada${comComissao ? ' e comissão' : ''}. Quem ainda não tem acesso recebe o convite por e-mail e WhatsApp.`}
               />
             ) : (
               <ul className="animar-escalonado grid gap-3 lg:grid-cols-2">
@@ -203,29 +207,33 @@ function Profissionais() {
                           {!p.ativo && <Ficha tom="neutro">Desligado</Ficha>}
                         </div>
                       </div>
-                      <dl className="grid grid-cols-2 gap-2 text-sm">
-                        <div>
-                          <dt className="text-tinta-suave">Comissão em serviços</dt>
-                          <dd className="font-denso text-lg font-semibold tabular-nums">
-                            {textoRegra(servico)}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-tinta-suave">Em produtos</dt>
-                          <dd className="font-denso text-lg font-semibold tabular-nums">
-                            {textoRegra(produto)}
-                          </dd>
-                        </div>
-                        {p.custoFixoMensal !== null && (
-                          <div className="col-span-2">
-                            <dt className="text-tinta-suave">Valor fixo por mês</dt>
+                      {comComissao && (
+                        <dl className="grid grid-cols-2 gap-2 text-sm">
+                          <div>
+                            <dt className="text-tinta-suave">Comissão em serviços</dt>
                             <dd className="font-denso text-lg font-semibold tabular-nums">
-                              {p.custoFixoMensal ? formatarMoeda(p.custoFixoMensal) : 'Só comissão'}
+                              {textoRegra(servico)}
                             </dd>
                           </div>
-                        )}
-                      </dl>
-                      {futuras.length > 0 && (
+                          <div>
+                            <dt className="text-tinta-suave">Em produtos</dt>
+                            <dd className="font-denso text-lg font-semibold tabular-nums">
+                              {textoRegra(produto)}
+                            </dd>
+                          </div>
+                          {p.custoFixoMensal !== null && (
+                            <div className="col-span-2">
+                              <dt className="text-tinta-suave">Valor fixo por mês</dt>
+                              <dd className="font-denso text-lg font-semibold tabular-nums">
+                                {p.custoFixoMensal
+                                  ? formatarMoeda(p.custoFixoMensal)
+                                  : 'Só comissão'}
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+                      )}
+                      {comComissao && futuras.length > 0 && (
                         <p className="text-sm text-aviso-texto">
                           Nova regra a partir de{' '}
                           {formatarData(`${futuras[0]!.vigenciaInicio}T12:00:00Z`)}:{' '}
@@ -250,22 +258,26 @@ function Profissionais() {
                       </p>
                       {p.ativo ? (
                         <div className="flex flex-wrap gap-2">
-                          <Link
-                            href={`/equipe/ficha?id=${p.id}`}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-superficie-3 px-4 font-semibold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
-                          >
-                            <ChartColumn aria-hidden className="size-5" /> Ver ficha
-                          </Link>
+                          {comComissao && (
+                            <Link
+                              href={`/equipe/ficha?id=${p.id}`}
+                              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-superficie-3 px-4 font-semibold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                            >
+                              <ChartColumn aria-hidden className="size-5" /> Ver ficha
+                            </Link>
+                          )}
                           <Botao variante="secundario" onClick={() => setHorarios(p)}>
                             Horários
                           </Botao>
                           <Botao variante="secundario" onClick={() => setServicosDe(p)}>
                             Serviços que faz
                           </Botao>
-                          <Botao variante="secundario" onClick={() => setRegra(p)}>
-                            Mudar comissão
-                          </Botao>
-                          {p.custoFixoMensal !== null && (
+                          {comComissao && (
+                            <Botao variante="secundario" onClick={() => setRegra(p)}>
+                              Mudar comissão
+                            </Botao>
+                          )}
+                          {comComissao && p.custoFixoMensal !== null && (
                             <Botao variante="secundario" onClick={() => setFixo(p)}>
                               Mudar valor fixo
                             </Botao>
@@ -349,6 +361,7 @@ export function NovoProfissional({
   pessoa?: BarbeiroSemCadastro | null;
 }) {
   const v = useVocabulario();
+  const comComissao = useComComissao();
   const { usuario, unidadeAtiva } = useApp();
   const unidades = useUnidadesDetalhe();
   const usuarios = useUsuariosEquipe();
@@ -393,8 +406,9 @@ export function NovoProfissional({
     e.preventDefault();
     setErro(null);
     const pct = (t: string) => Math.round(Number(t.replace(',', '.')) * 100);
-    const s = pct(f.servico);
-    const p = pct(f.produto);
+    // Sem comissão na licença (Bot de WhatsApp), o cadastro vai com 0%.
+    const s = comComissao ? pct(f.servico) : 0;
+    const p = comComissao ? pct(f.produto) : 0;
     if (!(s >= 0 && s <= 10000) || !(p >= 0 && p <= 10000))
       return setErro('Comissão entre 0 e 100%.');
     try {
@@ -422,7 +436,7 @@ export function NovoProfissional({
       titulo={pessoa ? `Completar cadastro de ${pessoa.nome}` : `Adicionar ${v.profissional.um}`}
       descricao={
         pessoa
-          ? 'Defina a data de entrada e a comissão. O horário padrão segue os dias da unidade.'
+          ? `Defina a data de entrada${comComissao ? ' e a comissão' : ''}. O horário padrão segue os dias da unidade.`
           : 'Quem ainda não tem acesso recebe o convite por e-mail.'
       }
       onFechar={fechar}
@@ -502,22 +516,24 @@ export function NovoProfissional({
             value={f.dataEntrada}
             onChange={(e) => setF({ ...f, dataEntrada: e.target.value })}
           />
-          <div className="grid grid-cols-2 gap-4">
-            <Campo
-              id="prof-servico"
-              rotulo="Comissão em serviços (%)"
-              inputMode="decimal"
-              value={f.servico}
-              onChange={(e) => setF({ ...f, servico: e.target.value })}
-            />
-            <Campo
-              id="prof-produto"
-              rotulo="Em produtos (%)"
-              inputMode="decimal"
-              value={f.produto}
-              onChange={(e) => setF({ ...f, produto: e.target.value })}
-            />
-          </div>
+          {comComissao && (
+            <div className="grid grid-cols-2 gap-4">
+              <Campo
+                id="prof-servico"
+                rotulo="Comissão em serviços (%)"
+                inputMode="decimal"
+                value={f.servico}
+                onChange={(e) => setF({ ...f, servico: e.target.value })}
+              />
+              <Campo
+                id="prof-produto"
+                rotulo="Em produtos (%)"
+                inputMode="decimal"
+                value={f.produto}
+                onChange={(e) => setF({ ...f, produto: e.target.value })}
+              />
+            </div>
+          )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Botao variante="secundario" onClick={fechar}>
               Cancelar
@@ -1089,6 +1105,7 @@ function papeisQuePossoDar(eu: ReturnType<typeof useApp>['usuario']): Papel[] {
 
 export function Convidar({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
   const v = useVocabulario();
+  const comComissao = useComComissao();
   const nomePapel = useNomePapel();
   const { usuario: eu, unidadeAtiva } = useApp();
   const unidades = useUnidadesDetalhe();
@@ -1132,9 +1149,9 @@ export function Convidar({ aberto, onFechar }: { aberto: boolean; onFechar: () =
           <Aviso tom="sucesso">Convite enviado por e-mail.</Aviso>
           {f.papel === 'profissional' && (
             <p className="text-sm text-tinta-suave">
-              Falta a comissão e a data de entrada: na aba “Profissionais”, toque em “Completar
-              cadastro” ao lado do nome. Da próxima vez, use “Adicionar {v.profissional.um}” lá, que
-              convida e cadastra de uma vez.
+              Falta {comComissao ? 'a comissão e ' : ''}a data de entrada: na aba “Profissionais”,
+              toque em “Completar cadastro” ao lado do nome. Da próxima vez, use “Adicionar{' '}
+              {v.profissional.um}” lá, que convida e cadastra de uma vez.
             </p>
           )}
           {feito.linkWhatsapp && (

@@ -249,6 +249,14 @@ export function menuDaLicenca<T extends { id: string }>(
   return menu.filter((i) => !fora.includes(i.id));
 }
 
+/**
+ * A licença trabalha com comissão (pedido do dono em 19/12/2026: a Equipe do Bot de WhatsApp
+ * mostrava comissão em serviços e produtos, valor fixo e a ficha de desempenho, que ficam fora da
+ * licença). Sem ela, a Equipe é só quem atende: horários, serviços e acesso.
+ */
+export const temComissoes = (licenca: Licenca) =>
+  !(TELAS_FORA_DA_LICENCA[licenca] ?? []).includes('comissoes');
+
 /** Na Licença Atendimento as Automações (o bot inteiro) já vêm no preço. */
 export const automacoesIncluidasNaLicenca = (licenca: Licenca) => licenca === 'atendimento';
 
