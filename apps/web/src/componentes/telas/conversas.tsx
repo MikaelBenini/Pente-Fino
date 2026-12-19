@@ -369,8 +369,15 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
   const [canal, setCanal] = useState<FiltroCanal>('todos');
   // Carteira de clientes (ADR 0040): todas, as minhas, sem responsável ou de uma pessoa.
   const [quem, setQuem] = useState('todas');
+  // Vários números na unidade (ADR 0042): todos ou só as conversas de um deles.
+  const [numero, setNumero] = useState('todos');
   const escolhida = unidadeAtiva === 'todas' ? filtroUnidade : unidadeAtiva;
-  const lista = useConversas(escolhida, true, soCanal);
+  const lista = useConversas(
+    escolhida,
+    true,
+    soCanal,
+    numero === 'todos' || soCanal ? undefined : numero,
+  );
   const ativas = unidades.filter((u) => u.ativa);
   const [aberta, setAberta] = useState<string | null>(null);
   const gestao = papeis.includes('dono') || papeis.includes('gestor');
@@ -384,6 +391,9 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
           const comDirect =
             !soCanal && (instagram || lista.data!.conversas.some((c) => c.canal === 'instagram'));
           const carteira = lista.data!.carteira?.ligada ? lista.data!.carteira : undefined;
+          const numeros = (lista.data!.numeros ?? []).filter(
+            (n) => escolhida === 'todas' || n.unidadeId === escolhida,
+          );
           const conversas = lista.data!.conversas.filter(
             (c) =>
               (!soAnuncio || c.anuncio) &&
@@ -404,6 +414,7 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
                       value={filtroUnidade}
                       onChange={(e) => {
                         setFiltroUnidade(e.target.value);
+                        setNumero('todos');
                         setAberta(null);
                       }}
                       opcoes={[
@@ -427,6 +438,29 @@ export function PainelConversas({ canal: soCanal }: { canal?: 'instagram' } = {}
                         { valor: 'todos', rotulo: 'Todos' },
                         { valor: 'whatsapp', rotulo: 'WhatsApp' },
                         { valor: 'instagram', rotulo: 'Instagram' },
+                      ]}
+                    />
+                  </div>
+                )}
+                {!soCanal && numeros.length > 1 && (
+                  <div className="w-full max-w-56">
+                    <Selecao
+                      id="conversas-numero"
+                      rotulo="Número"
+                      value={numero}
+                      onChange={(e) => {
+                        setNumero(e.target.value);
+                        setAberta(null);
+                      }}
+                      opcoes={[
+                        { valor: 'todos', rotulo: 'Todos os números' },
+                        ...numeros.map((n) => ({
+                          valor: n.id,
+                          rotulo:
+                            escolhida === 'todas'
+                              ? `${n.nome} (${nomeUnidade(n.unidadeId)})`
+                              : n.nome,
+                        })),
                       ]}
                     />
                   </div>
@@ -610,6 +644,7 @@ function GrupoConversas({
                     <Ficha tom="acao">Novo</Ficha>
                   )}
                   {carteira && <FichaResponsavel c={c} />}
+                  {c.numero && <span className="text-tinta-suave">Número {c.numero.nome}</span>}
                   {nomeUnidade && (
                     <span className="text-tinta-suave">{nomeUnidade(c.unidadeId)}</span>
                   )}
@@ -718,6 +753,7 @@ function Conversa({
             <h2 className="truncate text-lg font-semibold">{nomeDa(c)}</h2>
             <p className="text-sm text-tinta-suave">
               {instagram ? 'Direct do Instagram' : formatarTelefone(c.telefone)}
+              {c.numero && ` · pelo número ${c.numero.nome}`}
               {instagram && (
                 <>
                   {' · '}

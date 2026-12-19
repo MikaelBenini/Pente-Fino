@@ -52,9 +52,10 @@ export class ConversasController {
     summary: 'Conversas da unidade: quem espera atendente primeiro, depois as mais recentes',
   })
   listar(
-    @Consulta(listarConversasSchema) { unidadeId, canal }: z.infer<typeof listarConversasSchema>,
+    @Consulta(listarConversasSchema)
+    { unidadeId, canal, numero }: z.infer<typeof listarConversasSchema>,
   ): Promise<ListaConversas> {
-    return this.servico.listar(unidadeId, canal);
+    return this.servico.listar(unidadeId, canal, numero);
   }
 
   // Antes de ':id': "metricas" não é o id de uma conversa.

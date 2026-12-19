@@ -452,13 +452,20 @@ export const chaveConversas = ['conversas'] as const;
  * Lista da unidade; consulta a cada 15 s para a fila de quem espera atendente andar sozinha.
  * `canal: 'instagram'` = só o Direct (aba Instagram).
  */
-export const useConversas = (unidade: string, ativo = true, canal?: 'instagram') =>
+export const useConversas = (
+  unidade: string,
+  ativo = true,
+  canal?: 'instagram',
+  /** Só as conversas de um número da unidade (ADR 0042). */
+  numero?: string,
+) =>
   useQuery({
-    queryKey: [...chaveConversas, 'lista', unidade, canal ?? 'conversas'],
+    queryKey: [...chaveConversas, 'lista', unidade, canal ?? 'conversas', numero ?? 'todos'],
     queryFn: () => {
       const q = new URLSearchParams();
       if (unidade !== 'todas') q.set('unidadeId', unidade);
       if (canal) q.set('canal', canal);
+      if (numero) q.set('numero', numero);
       const s = q.toString();
       return api<ListaConversas>(`conversas${s ? `?${s}` : ''}`);
     },

@@ -169,7 +169,11 @@ export class ConversasService {
    * Conversas da tela Conversas ou, com `canal: 'instagram'`, só o Direct (aba Instagram). Na
    * tela Conversas o Direct entra só se o dono não escolheu vê-lo apenas na aba Instagram.
    */
-  async listar(unidadeId: string | undefined, canal?: 'instagram'): Promise<ListaConversas> {
+  async listar(
+    unidadeId: string | undefined,
+    canal?: 'instagram',
+    numero?: string,
+  ): Promise<ListaConversas> {
     const plano = await this.planos.plano(Contexto.usuario().contaId);
     const temBot = recursoDaConta(plano, 'bot');
     return this.banco.daConta(async (tx) => {
@@ -185,10 +189,28 @@ export class ConversasService {
       if (unidadeId) exigirUnidade(unidadeId, al.aceitos);
       else if (!temAlgumPapel(Contexto.usuario().papeis, al.aceitos)) throw Erros.semPermissao();
       const visivel = this.filtroVisivel(al.carteira);
+      // Só um número (ADR 0042): a conversa é da unidade e da linha dele, no WhatsApp.
+      const doNumero = numero
+        ? await tx.botConexao.findFirst({
+            where: {
+              id: numero,
+              ...(unidadeId ? { unidadeId } : filtroUnidade(al.aceitos)),
+            },
+            select: { id: true, unidadeId: true, unidadePrincipalId: true },
+          })
+        : null;
+      if (numero && !doNumero) throw Erros.naoEncontrado('Número não encontrado.');
       const escopo = {
         ...(unidadeId ? { unidadeId } : filtroUnidade(al.aceitos)),
         ...doCanal,
         ...visivel,
+        ...(doNumero
+          ? {
+              unidadeId: doNumero.unidadeId,
+              linha: linhaDaConexao(doNumero),
+              canal: 'whatsapp',
+            }
+          : {}),
       };
       const [aguardando, primeiro, recentes, conexoes] = await Promise.all([
         tx.botSessao.count({
@@ -220,11 +242,14 @@ export class ConversasService {
           where: unidadeId ? { unidadeId } : filtroUnidade(al.aceitos),
           select: {
             id: true,
+            nome: true,
             unidadeId: true,
             unidadePrincipalId: true,
             status: true,
             provedor: true,
+            criadoEm: true,
           },
+          orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
         }),
       ]);
       const instagrams = await tx.instagramConexao.findMany({
@@ -500,6 +525,13 @@ export class ConversasService {
           primeiraConversa: primeiraDe.get(`${s.unidadeId}:${s.telefone}`)?.toISOString() ?? null,
         };
       };
+      // Vários números na unidade (ADR 0042): o nome do número aparece na conversa e no filtro.
+      const porUnidade = new Map<string, number>();
+      for (const c of conexoes) porUnidade.set(c.unidadeId, (porUnidade.get(c.unidadeId) ?? 0) + 1);
+      const variosNumeros = conexoes.filter((c) => (porUnidade.get(c.unidadeId) ?? 0) > 1);
+      const numeroDaLinha = new Map(
+        variosNumeros.map((c) => [`${c.unidadeId}:${linhaDaConexao(c)}`, c]),
+      );
       const hoje = dataLocal(new Date());
       const conversas: ConversaResumo[] = sessoes.map((s) => {
         const sessao = lerSessao(s.sessao);
@@ -605,10 +637,24 @@ export class ConversasService {
           responsavel: s.responsavel
             ? { id: s.responsavel.id, nome: primeiroNome(s.responsavel.nome) }
             : null,
+          numero: (() => {
+            const n =
+              s.canal === 'whatsapp' ? numeroDaLinha.get(`${s.unidadeId}:${s.linha}`) : undefined;
+            return n ? { id: n.id, nome: n.nome } : null;
+          })(),
         };
       });
       return {
         conversas,
+        // O principal primeiro em cada unidade; os outros na ordem em que entraram.
+        numeros: [...variosNumeros]
+          .sort((a, b) => Number(!!b.unidadePrincipalId) - Number(!!a.unidadePrincipalId))
+          .map((c) => ({
+            id: c.id,
+            unidadeId: c.unidadeId,
+            nome: c.nome,
+            principal: c.unidadePrincipalId !== null,
+          })),
         aguardando,
         conectado: conectadas.size > 0,
         // Direct só na aba Instagram: a tela Conversas fica só com o WhatsApp.

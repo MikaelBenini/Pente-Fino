@@ -5,6 +5,7 @@ import { criarPrisma, naConta, type PrismaClient } from '@pente-fino/db';
 import {
   instanciaAdicional,
   type EstadoNumeroWhatsapp,
+  type ListaConversas,
   type NumerosDaUnidade,
 } from '@pente-fino/shared';
 import type { ProvedorFalso } from '@pente-fino/whatsapp';
@@ -154,5 +155,39 @@ describe('números a mais na unidade', () => {
     });
     const assinatura = (await dono.get('/conta/assinatura').expect(200)).body;
     expect(assinatura.numerosAdicionais.quantos).toBe(3);
+  });
+});
+
+describe('Conversas por número', () => {
+  it('cada conversa diz o número dela, e o filtro mostra só as de um número', async () => {
+    const dois = (await lista()).numeros.find((n) => n.nome === 'Dois')!;
+    const sufixo = String(Date.now()).slice(-8);
+    const [pelaPrincipal, pelaDois] = [`55119${sufixo}`, `55118${sufixo}`];
+    await naConta(prisma, a.contaId, async (tx) => {
+      await tx.botSessao.create({
+        data: { unidadeId: a.unidadeA, linha: '', telefone: pelaPrincipal, sessao: {} },
+      });
+      await tx.botSessao.create({
+        data: { unidadeId: a.unidadeA, linha: dois.id, telefone: pelaDois, sessao: {} },
+      });
+    });
+    const todas = (await gestor.get(`/conversas?unidadeId=${a.unidadeA}`).expect(200))
+      .body as ListaConversas;
+    expect(todas.numeros?.[0]).toMatchObject({ principal: true });
+    expect(todas.numeros?.map((n) => n.nome)).toContain('Dois');
+    expect(todas.conversas.find((c) => c.telefone === pelaDois)?.numero).toEqual({
+      id: dois.id,
+      nome: 'Dois',
+    });
+    expect(todas.conversas.find((c) => c.telefone === pelaPrincipal)?.numero).toMatchObject({
+      nome: todas.numeros?.[0]?.nome,
+    });
+
+    const soDois = (
+      await gestor.get(`/conversas?unidadeId=${a.unidadeA}&numero=${dois.id}`).expect(200)
+    ).body as ListaConversas;
+    expect(soDois.conversas.map((c) => c.telefone)).toEqual([pelaDois]);
+    // O número de outra conta não existe para ela.
+    await intruso.get(`/conversas?numero=${dois.id}`).expect(404);
   });
 });

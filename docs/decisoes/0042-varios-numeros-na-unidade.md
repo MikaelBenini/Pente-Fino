@@ -48,7 +48,9 @@ unidade e telefone. O dono quer dois ou mais números funcionando na mesma unida
 
 1. Base: conexões adicionais, a linha na conversa e na mensagem, entrada e saída pela linha certa,
    tela de números em Bot → Conexão, limite e cobrança.
-2. Conversas: o número em cada conversa e filtro por número; menu e equipe por número.
+2. Conversas: o número em cada conversa e filtro por número (feito em 19/12/2026: `numero` na
+   conversa e `numeros` na lista, só com mais de um número na unidade; filtro `?numero=` na API,
+   pela unidade e linha da conexão); menu e equipe por número.
 3. Números: métricas por número, por atendente e por equipe.
 
 ## Consequências

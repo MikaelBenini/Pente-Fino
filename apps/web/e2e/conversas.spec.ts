@@ -163,3 +163,52 @@ for (const botModo of ['sempre', 'desligado'] as const)
     await devolver.click();
     await expect(page.getByRole('dialog')).toContainText('o cliente não recebe aviso');
   });
+
+test('vários números: cada conversa diz o número dela, e o filtro pede só as de um', async ({
+  page,
+}) => {
+  const vendas = '00000000-0000-4000-8000-000000000042';
+  let pedido = '';
+  await page.route(/\/api\/conversas(\?.*)?$/, async (r) => {
+    const url = new URL(r.request().url());
+    // O número é de mentira: a API de verdade recebe o pedido sem ele.
+    if (url.searchParams.has('numero')) pedido = url.searchParams.get('numero')!;
+    url.searchParams.delete('numero');
+    const resposta = await r.fetch({ url: url.toString() });
+    const lista = (await resposta.json()) as {
+      conversas: { unidadeId: string; canal: string; numero?: unknown }[];
+      numeros?: unknown[];
+    };
+    // Antes do login (ou num erro), a resposta não é a lista: segue como veio.
+    if (!Array.isArray(lista.conversas)) return r.fulfill({ response: resposta });
+    const unidadeId = lista.conversas[0]?.unidadeId ?? '';
+    await r.fulfill({
+      response: resposta,
+      json: {
+        ...lista,
+        numeros: [
+          {
+            id: '00000000-0000-4000-8000-000000000001',
+            unidadeId,
+            nome: 'Principal',
+            principal: true,
+          },
+          { id: vendas, unidadeId, nome: 'Vendas', principal: false },
+        ],
+        conversas: lista.conversas.map((c) =>
+          c.canal === 'whatsapp' ? { ...c, numero: { id: vendas, nome: 'Vendas' } } : c,
+        ),
+      },
+    });
+  });
+  await entrar(page, 'recepcao.centro@demo.pentefino.dev');
+  await page.goto('/conversas');
+  const lista = page.getByRole('navigation', { name: 'Conversas' });
+  await expect(lista.getByText('Número Vendas').first()).toBeVisible();
+  await page.getByLabel('Número').selectOption({ label: 'Vendas' });
+  await expect.poll(() => pedido).toBe(vendas);
+  await lista.getByRole('button').first().click();
+  await expect(page.getByRole('region', { name: /^Conversa com / })).toContainText(
+    'pelo número Vendas',
+  );
+});
