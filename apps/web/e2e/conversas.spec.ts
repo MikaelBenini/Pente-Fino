@@ -51,6 +51,12 @@ test('recepção vê o aviso, abre a conversa de quem pediu atendente e lê as m
   await conversa.getByRole('button', { name: 'Ver cliente' }).click();
   const ficha = page.getByRole('dialog', { name: nome });
   await expect(ficha.getByRole('tab', { name: 'Histórico' })).toBeVisible();
+  // O seed tem nomes repetidos: em Clientes, a busca vai pelo telefone deste cliente.
+  const telefone = (await ficha
+    .getByRole('paragraph')
+    .filter({ hasText: 'Telefone:' })
+    .first()
+    .textContent())!.replace(/\D/g, '');
   await expect(ficha.getByRole('button', { name: 'Mandar mensagem' })).toHaveCount(0);
   await ficha.getByRole('button', { name: 'Fechar' }).first().click();
   await expect(page).toHaveURL(/\/conversas$/);
@@ -59,7 +65,7 @@ test('recepção vê o aviso, abre a conversa de quem pediu atendente e lê as m
   // Em Clientes, "Mandar mensagem" explica por que o bot não envia agora (WhatsApp
   // desconectado) e oferece o link com o texto pronto.
   await page.goto('/clientes');
-  await page.getByLabel('Buscar').fill(nome);
+  await page.getByLabel('Buscar').fill(telefone);
   await page.getByRole('button', { name: nome }).first().click();
   await page.getByRole('button', { name: 'Mandar mensagem' }).click();
   const janela = page.getByRole('dialog', { name: /^Mensagem para / });
