@@ -10,6 +10,7 @@ import {
 } from '@pente-fino/db';
 import {
   bloqueioNovoNumero,
+  type ConectarOficialEntrada,
   instanciaAdicional,
   MAXIMO_NUMEROS_POR_UNIDADE,
   precoDoNumeroAdicional,
@@ -27,6 +28,7 @@ import { exigirUnidade, GESTAO } from '../comum/escopo.js';
 import { PrecosService } from '../comum/precos.service.js';
 import { CONFIGURACAO, type Configuracao } from '../config/configuracao.js';
 import { AlertaConexaoService } from '../whatsapp/alerta-conexao.service.js';
+import { OficialService } from '../whatsapp/oficial.service.js';
 import { PROVEDOR_WHATSAPP } from '../whatsapp/provedor.js';
 
 type Conexao = {
@@ -63,6 +65,7 @@ export class NumerosWhatsappService {
     @Inject(AlertaConexaoService) private readonly alerta: AlertaConexaoService,
     @Inject(CobrancaService) private readonly cobranca: CobrancaService,
     @Inject(PrecosService) private readonly precos: PrecosService,
+    @Inject(OficialService) private readonly oficial: OficialService,
   ) {}
 
   private async daUnidade(tx: Transacao, unidadeId: string) {
@@ -168,6 +171,8 @@ export class NumerosWhatsappService {
   async estado(unidadeId: string, id: string): Promise<EstadoNumeroWhatsapp> {
     exigirUnidade(unidadeId, GESTAO);
     const c = await this.banco.daConta((tx) => this.adicional(tx, unidadeId, id));
+    // API oficial: o estado é o que a Meta avisou pelo webhook; não há QR Code.
+    if (c.provedor === 'oficial') return this.resposta(c, {});
     try {
       return await this.gravar(c, await this.provedor.estado(c.instancia));
     } catch (e) {
@@ -179,6 +184,10 @@ export class NumerosWhatsappService {
   async conectar(unidadeId: string, id: string): Promise<EstadoNumeroWhatsapp> {
     exigirUnidade(unidadeId, GESTAO);
     const c = await this.banco.daConta((tx) => this.adicional(tx, unidadeId, id));
+    if (c.provedor === 'oficial')
+      throw Erros.conflito(
+        'Este número usa a API oficial do WhatsApp. Volte para o QR Code antes de ler um.',
+      );
     try {
       let e = await this.provedor.conectar(c.instancia, this.config.whatsapp.webhookUrl);
       // A sessão velha seguia "conectada" no provedor com o painel desconectado: começa outra.
@@ -190,6 +199,35 @@ export class NumerosWhatsappService {
     } catch (e) {
       return this.falha(c, e);
     }
+  }
+
+  /**
+   * Liga o número a mais pela API oficial da Meta (ADR 0038 e 0042). Se ele estava no QR Code, a
+   * sessão de lá termina.
+   */
+  async conectarOficial(
+    unidadeId: string,
+    id: string,
+    d: ConectarOficialEntrada,
+  ): Promise<EstadoNumeroWhatsapp> {
+    exigirUnidade(unidadeId, GESTAO);
+    const antes = await this.banco.daConta((tx) => this.adicional(tx, unidadeId, id));
+    await this.oficial.conectar({ unidadeId, numeroId: id }, d);
+    if (antes.provedor !== 'oficial')
+      await this.provedor
+        .desconectar(antes.instancia)
+        .catch((e: Error) => this.logger.warn(`Número ${antes.instancia}: ${e.message}`));
+    return this.estado(unidadeId, id);
+  }
+
+  /** Volta o número a mais da API oficial para o QR Code (desconectado). */
+  async desconectarOficial(unidadeId: string, id: string): Promise<EstadoNumeroWhatsapp> {
+    exigirUnidade(unidadeId, GESTAO);
+    const c = await this.banco.daConta((tx) => this.adicional(tx, unidadeId, id));
+    if (c.provedor !== 'oficial')
+      throw Erros.conflito('Este número não usa a API oficial do WhatsApp.');
+    await this.oficial.desconectar({ unidadeId, numeroId: id });
+    return this.estado(unidadeId, id);
   }
 
   async renomear(unidadeId: string, id: string, nome: string): Promise<NumerosDaUnidade> {
@@ -217,6 +255,9 @@ export class NumerosWhatsappService {
    */
   async remover(unidadeId: string, id: string): Promise<NumerosDaUnidade> {
     exigirUnidade(unidadeId, GESTAO);
+    const antes = await this.banco.daConta((tx) => this.adicional(tx, unidadeId, id));
+    // Na API oficial, sai antes da Meta: sem outro número na conta de lá, os avisos param.
+    if (antes.provedor === 'oficial') await this.oficial.desconectar({ unidadeId, numeroId: id });
     const c = await this.banco.daConta(async (tx) => {
       const c = await this.adicional(tx, unidadeId, id);
       await tx.botConexao.delete({ where: { id } });
@@ -251,23 +292,27 @@ export class NumerosWhatsappService {
     return this.resposta(linha, { qr: e.qr ?? null });
   }
 
-  private falha(c: Conexao, e: unknown): EstadoNumeroWhatsapp {
+  private falha(c: Conexao, e: unknown): Promise<EstadoNumeroWhatsapp> {
     this.logger.warn(`Número ${c.instancia}: ${(e as Error).message}`);
     return this.resposta(c, {
       erro: 'O serviço do WhatsApp não respondeu. Tente de novo em instantes.',
     });
   }
 
-  private resposta(
+  private async resposta(
     c: Conexao,
     extra: { qr?: string | null; erro?: string | null },
-  ): EstadoNumeroWhatsapp {
+  ): Promise<EstadoNumeroWhatsapp> {
     return {
       ...naLista(c),
       qr: c.status === 'aguardando_qr' ? (extra.qr ?? null) : null,
       erro:
         extra.erro ?? (c.numeroEmUsoEm && c.status !== 'conectado' ? TEXTO_NUMERO_EM_USO : null),
       teste: this.provedor.nome === 'falso',
+      oficial:
+        c.provedor === 'oficial'
+          ? await this.oficial.detalhe({ unidadeId: c.unidadeId, numeroId: c.id })
+          : null,
     };
   }
 }

@@ -104,3 +104,32 @@ test('dono liga a unidade pela Meta, vê o gasto e os textos, e volta ao QR Code
   await page.getByRole('dialog').getByRole('button', { name: 'Desconectar' }).click();
   await expect(centro.getByRole('button', { name: 'Conectar pelo QR Code' })).toBeVisible();
 });
+
+test('número a mais pela Meta: liga, mostra o gasto dele e volta ao QR Code', async ({ page }) => {
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/bot?aba=conexao');
+  const bloco = page.getByRole('region', { name: 'Outros números' }).first();
+  const nome = `Meta ${test.info().project.name}`;
+  await bloco.getByRole('button', { name: 'Pôr outro número' }).click();
+  await bloco.getByLabel('Nome do número').fill(nome);
+  await bloco.getByRole('button', { name: 'Pôr o número' }).click();
+  const numero = bloco.getByRole('listitem').filter({ hasText: nome });
+  await expect(numero.getByRole('radio', { name: /^QR Code/ })).toBeChecked();
+
+  await numero.getByRole('radio', { name: /^API oficial da Meta/ }).check();
+  await expect(numero.getByRole('button', { name: 'Conectar pelo QR Code' })).toHaveCount(0);
+  await numero.getByRole('button', { name: 'Conectar com a Meta' }).click();
+  await expect(numero.getByText('Conectado', { exact: true })).toBeVisible();
+  await expect(numero.getByText(/Gasto estimado neste mês/)).toBeVisible();
+  // A tela de agendamento é só do número principal.
+  await expect(numero.getByText(/Marcar horário numa tela do WhatsApp/)).toHaveCount(0);
+  expect(await semSobra(page)).toBeLessThanOrEqual(0);
+
+  await numero.getByRole('button', { name: 'Voltar para o QR Code' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Voltar para o QR Code' }).click();
+  await expect(numero.getByRole('button', { name: 'Conectar pelo QR Code' })).toBeVisible();
+
+  await numero.getByRole('button', { name: 'Tirar o número' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tirar o número' }).click();
+  await expect(numero).toHaveCount(0);
+});

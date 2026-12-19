@@ -2287,7 +2287,7 @@ function ConexaoUnidade({
 
       {oficial && c.oficial && (
         <PainelOficial o={c.oficial}>
-          {conectado && (
+          {conectado && c.oficial.tela && (
             <p className="text-sm text-tinta-suave">
               Marcar horário numa tela do WhatsApp: {c.oficial.tela.ligada ? 'ligada' : 'desligada'}
               . Fica em{' '}
@@ -2415,7 +2415,7 @@ function ConexaoUnidade({
       </div>
 
       {/* Números a mais (ADR 0042): depois que a unidade tem o principal. */}
-      {u.conexao && <OutrosNumeros unidadeId={u.id} podeEditar={podeEditar} />}
+      {u.conexao && <OutrosNumeros unidadeId={u.id} podeEditar={podeEditar} janela={janela} />}
 
       <QuemOBotResponde u={u} podeEditar={podeEditar} />
       {conectado && !oficial && <EtiquetasDoWhatsapp u={u} podeEditar={podeEditar} />}

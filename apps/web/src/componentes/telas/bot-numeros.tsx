@@ -1,15 +1,17 @@
 'use client';
 
 // Vários números de WhatsApp na unidade (ADR 0042): os números a mais aparecem no cartão da
-// unidade, abaixo do principal. Cada um tem nome, as próprias conversas e o próprio QR Code; as
-// mensagens automáticas continuam saindo só pelo principal.
+// unidade, abaixo do principal. Cada um tem nome, as próprias conversas e conecta pelo QR Code ou
+// pela API oficial da Meta; as mensagens automáticas continuam saindo só pelo principal.
 import {
   formatarMoeda,
   formatarTelefone,
   nomeNumeroSchema,
   type EstadoNumeroWhatsapp,
+  type JanelaDaMeta,
   type NumeroWhatsapp,
   type NumerosDaUnidade,
+  type TipoConexaoWhatsapp,
 } from '@pente-fino/shared';
 import { Botao, Campo, ModalConfirmacao } from '@pente-fino/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -19,6 +21,7 @@ import { chaveBot, useAcao, useEstadoNumero, useNumerosWhatsapp } from '@/lib/co
 import { Aviso } from '../aviso';
 import { Ficha } from '../pagina';
 import { PassosParaConectar, RiscoDoNumero } from './bot';
+import { ApiOficial, ComoConectar, PainelOficial } from './bot-oficial';
 
 const mensagemDe = (e: unknown) =>
   e instanceof ErroApi ? e.message : 'Não foi possível concluir. Tente de novo.';
@@ -32,10 +35,13 @@ const NOME_STATUS: Record<NumeroWhatsapp['status'], string> = {
 export function OutrosNumeros({
   unidadeId,
   podeEditar,
+  janela,
 }: {
   unidadeId: string;
   /** Pôr e tirar número é do dono (muda a assinatura); conectar e renomear, da gestão. */
   podeEditar: boolean;
+  /** A janela da Meta, quando a API oficial está liberada para quem vê a tela. */
+  janela: JanelaDaMeta | null;
 }) {
   const consulta = useNumerosWhatsapp(unidadeId, true);
   const lista = consulta.data;
@@ -61,7 +67,13 @@ export function OutrosNumeros({
       {adicionais.length > 0 && (
         <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
           {adicionais.map((n) => (
-            <NumeroAdicional key={n.id} unidadeId={unidadeId} n={n} podeEditar={podeEditar} />
+            <NumeroAdicional
+              key={n.id}
+              unidadeId={unidadeId}
+              n={n}
+              podeEditar={podeEditar}
+              janela={janela}
+            />
           ))}
         </ul>
       )}
@@ -139,22 +151,34 @@ function NumeroAdicional({
   unidadeId,
   n,
   podeEditar,
+  janela,
 }: {
   unidadeId: string;
   n: NumeroWhatsapp;
   podeEditar: boolean;
+  janela: JanelaDaMeta | null;
 }) {
   const cliente = useQueryClient();
   const chaveEstado = [...chaveBot, 'numeros', unidadeId, n.id];
-  // Aberto = conectando agora (o QR fica na tela e a consulta acompanha a leitura).
-  const [aberto, setAberto] = useState(n.status === 'aguardando_qr');
+  // Aberto = conectando agora (o QR fica na tela e a consulta acompanha a leitura) ou na API
+  // oficial (a consulta traz os textos aprovados, o gasto e o limite da Meta).
+  const [aberto, setAberto] = useState(n.status === 'aguardando_qr' || n.tipo === 'oficial');
   const [renomeando, setRenomeando] = useState(false);
   const [nome, setNome] = useState(n.nome);
   const [tirando, setTirando] = useState(false);
+  const [voltando, setVoltando] = useState(false);
+  const [jeito, setJeito] = useState<TipoConexaoWhatsapp>('qr');
   const consulta = useEstadoNumero(unidadeId, n.id, aberto);
   const e: NumeroWhatsapp & Partial<EstadoNumeroWhatsapp> = consulta.data ?? n;
   const conectado = e.status === 'conectado';
-  const caiu = !conectado && !!e.caiuEm && !aberto;
+  const oficial = e.tipo === 'oficial';
+  /** Ligando pela Meta: o QR Code e os avisos dele saem da frente. */
+  const pelaMeta = oficial || (jeito === 'oficial' && janela !== null && podeEditar);
+  const caiu = !conectado && !!e.caiuEm && (!aberto || oficial);
+  const guardar = (r: EstadoNumeroWhatsapp) => {
+    cliente.setQueryData(chaveEstado, r);
+    void cliente.invalidateQueries({ queryKey: [...chaveBot, 'numeros', unidadeId], exact: true });
+  };
 
   const conectar = useAcao(
     () =>
@@ -179,6 +203,13 @@ function NumeroAdicional({
   const tirar = useAcao(
     () => api<NumerosDaUnidade>(`bot/numeros/${unidadeId}/${n.id}`, { metodo: 'DELETE' }),
     [chaveBot],
+  );
+  const voltar = useAcao(
+    () =>
+      api<EstadoNumeroWhatsapp>(`bot/numeros/${unidadeId}/${n.id}/oficial`, {
+        metodo: 'DELETE',
+      }),
+    [],
   );
 
   const salvarNome = (ev: FormEvent) => {
@@ -233,14 +264,34 @@ function NumeroAdicional({
 
       {caiu && (
         <Aviso tom="erro">
-          Este número caiu e quem escreve para ele fica sem resposta. Toque em “Reconectar” e leia o
-          QR Code de novo.
+          {oficial
+            ? 'A Meta encerrou o acesso a este número, e quem escreve para ele fica sem resposta. Conecte de novo pela Meta ou volte para o QR Code.'
+            : 'Este número caiu e quem escreve para ele fica sem resposta. Toque em “Reconectar” e leia o QR Code de novo.'}
         </Aviso>
       )}
 
-      {aberto && !conectado && <RiscoDoNumero />}
+      {oficial && e.oficial && <PainelOficial o={e.oficial} />}
 
-      {aberto && e.status === 'aguardando_qr' && (
+      {!conectado && !oficial && podeEditar && janela && (
+        <ComoConectar nome={`jeito-${n.id}`} valor={jeito} onTrocar={setJeito} />
+      )}
+
+      {aberto && !conectado && !pelaMeta && <RiscoDoNumero />}
+
+      {!conectado && pelaMeta && podeEditar && janela && (
+        <ApiOficial<EstadoNumeroWhatsapp>
+          unidadeId={unidadeId}
+          janela={janela}
+          rota={`bot/numeros/${unidadeId}/${n.id}/oficial`}
+          onConectar={(r) => {
+            setJeito('qr');
+            setAberto(true);
+            guardar(r);
+          }}
+        />
+      )}
+
+      {aberto && !pelaMeta && e.status === 'aguardando_qr' && (
         <div className="flex flex-col items-start gap-4 sm:flex-row">
           <div className="grid size-56 shrink-0 place-items-center rounded-md border border-borda bg-white p-2">
             {e.qr ? (
@@ -268,27 +319,32 @@ function NumeroAdicional({
         </div>
       )}
 
-      {aberto && conectado && (
+      {aberto && conectado && !oficial && (
         <p role="status" className="text-sm font-semibold">
           Conectado! O bot já responde quem escreve para o número {n.nome}.
         </p>
       )}
 
-      {(e.erro || conectar.error || renomear.error || tirar.error) && (
+      {(e.erro || conectar.error || renomear.error || tirar.error || voltar.error) && (
         <Aviso tom="erro">
-          {e.erro ?? mensagemDe(conectar.error ?? renomear.error ?? tirar.error)}
+          {e.erro ?? mensagemDe(conectar.error ?? renomear.error ?? tirar.error ?? voltar.error)}
         </Aviso>
       )}
 
       {!renomeando && (
         <div className="flex flex-wrap gap-2">
-          {!conectado && (
+          {!conectado && !pelaMeta && (
             <Botao carregando={conectar.isPending} onClick={gerarQr}>
               {e.status === 'aguardando_qr'
                 ? 'Gerar outro QR Code'
                 : caiu
                   ? 'Reconectar'
                   : 'Conectar pelo QR Code'}
+            </Botao>
+          )}
+          {oficial && (
+            <Botao variante="secundario" onClick={() => setVoltando(true)}>
+              Voltar para o QR Code
             </Botao>
           )}
           <Botao variante="secundario" onClick={() => setRenomeando(true)}>
@@ -301,6 +357,23 @@ function NumeroAdicional({
           )}
         </div>
       )}
+
+      <ModalConfirmacao
+        aberto={voltando}
+        titulo={`Voltar o número ${n.nome} para o QR Code?`}
+        descricao="O número sai da API oficial e fica desconectado até alguém ler o QR Code com o celular dele. Na Meta, o número continua na sua conta."
+        textoConfirmar="Voltar para o QR Code"
+        carregando={voltar.isPending}
+        onConfirmar={() =>
+          voltar.mutate(undefined, {
+            onSuccess: (r) => {
+              setVoltando(false);
+              guardar(r);
+            },
+          })
+        }
+        onCancelar={() => setVoltando(false)}
+      />
 
       <ModalConfirmacao
         aberto={tirando}

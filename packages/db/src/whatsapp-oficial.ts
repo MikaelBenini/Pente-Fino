@@ -49,14 +49,14 @@ export const respostaEspera = (modelos: unknown) =>
 /** A última mensagem do cliente que abriu a janela: a de antes de conectar à API não conta. */
 export async function janelaOficialAberta(
   tx: Tx,
-  d: { unidadeId: string; telefone: string; desde: Date },
+  d: { unidadeId: string; linha: string; telefone: string; desde: Date },
   agora: Date,
 ): Promise<boolean> {
   const ultima = await tx.mensagem.findFirst({
     where: {
       unidadeId: d.unidadeId,
-      // A API oficial é só do número principal (ADR 0042).
-      linha: '',
+      // A janela é de cada número (ADR 0042): o que o cliente escreveu para o outro não abre esta.
+      linha: d.linha,
       telefone: { in: variantesTelefone(d.telefone) },
       direcao: 'entrada',
       criadoEm: { gte: d.desde },
@@ -95,14 +95,20 @@ export async function quemChamar(
   return { tipo: 'chamar_cliente', nome: cliente?.nome ?? null };
 }
 
-/** A resposta chegou: o que esperava sai agora, na ordem em que foi escrito. */
+/** A resposta chegou: o que esperava neste número sai agora, na ordem em que foi escrito. */
 export async function soltarAguardando(
   tx: Tx,
   unidadeId: string,
+  linha: string,
   telefone: string,
 ): Promise<string[]> {
   const presas = await tx.mensagem.findMany({
-    where: { unidadeId, telefone: { in: variantesTelefone(telefone) }, status: 'aguardando' },
+    where: {
+      unidadeId,
+      linha,
+      telefone: { in: variantesTelefone(telefone) },
+      status: 'aguardando',
+    },
     orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
     select: { id: true },
   });
@@ -132,7 +138,7 @@ export async function formatoOficial(
   if (
     await janelaOficialAberta(
       tx,
-      { unidadeId: m.unidadeId, telefone: m.telefone, desde: oficial.criadoEm },
+      { unidadeId: m.unidadeId, linha: m.linha, telefone: m.telefone, desde: oficial.criadoEm },
       d.agora,
     )
   ) {
@@ -220,26 +226,33 @@ const botoesDe = (v: unknown) => {
 
 // ─── Avisos da Meta ───────────────────────────────────────────────────────
 
-/** As unidades ligadas a uma conta do WhatsApp (WABA): a Meta só manda o id dela. */
+/** Os números ligados a uma conta do WhatsApp (WABA): a Meta só manda o id dela. */
 export function conexoesDaWaba(prisma: PrismaClient, wabaId: string) {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('app.whatsapp_waba', ${wabaId}, true)`;
     return tx.whatsappOficial.findMany({
       where: { wabaId },
-      select: { contaId: true, unidadeId: true, wabaId: true, tokenCifrado: true },
+      select: {
+        contaId: true,
+        unidadeId: true,
+        conexaoId: true,
+        wabaId: true,
+        tokenCifrado: true,
+      },
     });
   });
 }
 
+/** Os modelos são da conta do WhatsApp (WABA): valem para todos os números ligados a ela. */
 export async function gravarModelos(
   prisma: PrismaClient,
-  d: { contaId: string; unidadeId: string },
+  d: { contaId: string; wabaId: string },
   modelos: ModelosNaMeta,
   agora = new Date(),
 ): Promise<void> {
   await naConta(prisma, d.contaId, (tx) =>
     tx.whatsappOficial.updateMany({
-      where: { unidadeId: d.unidadeId },
+      where: { wabaId: d.wabaId },
       data: { modelos: modelos as Prisma.InputJsonObject, modelosEm: agora },
     }),
   );
@@ -248,7 +261,14 @@ export async function gravarModelos(
 /** A Meta aceitou e depois não entregou: a conversa mostra, e o que o dono resolve vai para a tela. */
 export async function registrarFalhaDeEntrega(
   prisma: PrismaClient,
-  d: { contaId: string; unidadeId: string; idExterno: string; erro: string; problema?: string },
+  d: {
+    contaId: string;
+    unidadeId: string;
+    conexaoId: string;
+    idExterno: string;
+    erro: string;
+    problema?: string;
+  },
 ): Promise<void> {
   await naConta(prisma, d.contaId, async (tx) => {
     await tx.mensagem.updateMany({
@@ -258,7 +278,7 @@ export async function registrarFalhaDeEntrega(
     });
     if (d.problema)
       await tx.whatsappOficial.updateMany({
-        where: { unidadeId: d.unidadeId },
+        where: { conexaoId: d.conexaoId },
         data: { problema: d.problema },
       });
   });
@@ -266,12 +286,12 @@ export async function registrarFalhaDeEntrega(
 
 // ─── Tela do Bot ──────────────────────────────────────────────────────────
 
-/** Quanto deve sair na conta da Meta neste mês, contado do que foi enviado por aqui. */
-export async function gastoNaMeta(tx: Tx, unidadeId: string, agora = new Date()) {
+/** Quanto deve sair na conta da Meta neste mês por este número, contado do que foi enviado por aqui. */
+export async function gastoNaMeta(tx: Tx, unidadeId: string, linha: string, agora = new Date()) {
   const inicio = new Date(`${dataLocal(agora).slice(0, 7)}-01T00:00:00-03:00`);
   const linhas = await tx.mensagem.groupBy({
     by: ['tarifa'],
-    where: { unidadeId, tarifa: { not: null }, enviadaEm: { gte: inicio } },
+    where: { unidadeId, linha, tarifa: { not: null }, enviadaEm: { gte: inicio } },
     _count: { _all: true },
   });
   const n = (t: TarifaMeta) => linhas.find((l) => l.tarifa === t)?._count._all ?? 0;

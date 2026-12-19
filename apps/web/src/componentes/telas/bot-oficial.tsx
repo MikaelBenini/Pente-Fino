@@ -115,14 +115,17 @@ function carregarFacebook(j: JanelaDaMeta): Promise<void> {
   });
 }
 
-export function ApiOficial({
+export function ApiOficial<T = ConexaoBot>({
   unidadeId,
   janela,
   onConectar,
+  rota,
 }: {
   unidadeId: string;
   janela: JanelaDaMeta;
-  onConectar: (c: ConexaoBot) => void;
+  onConectar: (c: T) => void;
+  /** Número a mais da unidade (ADR 0042): a rota dele. Sem ela, liga o principal. */
+  rota?: string;
 }) {
   const [pronto, setPronto] = useState(janela.teste);
   const [esperando, setEsperando] = useState(false);
@@ -131,9 +134,9 @@ export function ApiOficial({
   const codigo = useRef<string | null>(null);
   const erroDaMeta = useRef<string | null>(null);
 
-  const conectar = useMutation<ConexaoBot, Error, { codigo: string } & EscolhidoNaMeta>({
+  const conectar = useMutation<T, Error, { codigo: string } & EscolhidoNaMeta>({
     mutationFn: (corpo) =>
-      api<ConexaoBot>(`bot/conexao/${unidadeId}/oficial`, { metodo: 'POST', corpo }),
+      api<T>(rota ?? `bot/conexao/${unidadeId}/oficial`, { metodo: 'POST', corpo }),
     onSuccess: onConectar,
     onError: (e) =>
       setErro(e instanceof ErroApi ? e.message : 'Não foi possível conectar. Tente de novo.'),
@@ -355,7 +358,7 @@ export function TelaDeAgendamento({
   onMudar,
 }: {
   unidadeId: string;
-  tela: ConexaoOficial['tela'];
+  tela: NonNullable<ConexaoOficial['tela']>;
   /** Só o dono liga e desliga; os outros veem como está. */
   podeMudar: boolean;
   onMudar: (c: ConexaoBot) => void;

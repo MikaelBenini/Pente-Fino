@@ -63,7 +63,7 @@ export class TelaAgendamentoController {
       return;
     }
     const conexao = await conexaoDaInstancia(this.banco.prisma, instanciaOficial(telefoneId));
-    const chave = conexao && (await this.oficial.chaveDaTela(conexao.contaId, conexao.unidadeId));
+    const chave = conexao && (await this.oficial.chaveDaTela(conexao.contaId, conexao.id));
     const aberto = chave ? abrirPedidoDaTela(chave, corpo) : null;
     if (!conexao || !aberto) {
       res.status(NAO_ABRIU).end();

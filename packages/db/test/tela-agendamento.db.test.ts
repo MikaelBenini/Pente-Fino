@@ -115,12 +115,13 @@ beforeAll(async () => {
       },
     });
     unidadeId = u.id;
-    await tx.botConexao.create({
+    const conexao = await tx.botConexao.create({
       data: { unidadeId, instancia, provedor: 'oficial', status: 'conectado' },
     });
     await tx.whatsappOficial.create({
       data: {
         unidadeId,
+        conexaoId: conexao.id,
         telefoneId: marca,
         wabaId: `waba-${marca}`,
         tokenCifrado: 'cifrado',

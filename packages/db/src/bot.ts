@@ -1184,7 +1184,7 @@ export async function atenderMensagem(
         },
       });
       // O que esperava a resposta (API oficial depois das 24 horas) sai primeiro.
-      const saidas = await soltarAguardando(tx, unidadeId, evento.telefone);
+      const saidas = await soltarAguardando(tx, unidadeId, conexao.linha, evento.telefone);
       for (const texto of equipe.respostas) {
         const m = await tx.mensagem.create({
           data: {
@@ -1453,7 +1453,7 @@ export async function atenderMensagem(
             clienteId: cliente.id,
             barbearia: ctx.barbearia,
             link: ctx.link,
-            tela: await telaDaUnidade(tx, unidadeId),
+            tela: await telaDaUnidade(tx, unidadeId, conexao.linha),
             canalPreferido: lerCanal(cliente.canalPreferido),
             appUrl: opcoes.appUrl,
             chaveFicha: opcoes.chaveFicha,
@@ -1651,7 +1651,7 @@ export async function atenderMensagem(
       });
     }
     // O que esperava a resposta (API oficial depois das 24 horas) sai primeiro.
-    const saidas = await soltarAguardando(tx, unidadeId, evento.telefone);
+    const saidas = await soltarAguardando(tx, unidadeId, conexao.linha, evento.telefone);
     for (const texto of r.respostas) {
       const m = await tx.mensagem.create({
         data: {
@@ -2014,7 +2014,7 @@ export async function prepararEnvio(
   return naConta(prisma, contaId, async (tx) => {
     const m = await tx.mensagem.findUnique({
       where: { id: mensagemId },
-      include: { unidade: { include: { botConexao: true, whatsappOficial: true } } },
+      include: { unidade: { include: { botConexao: { include: { oficial: true } } } } },
     });
     if (!m || m.direcao !== 'saida' || m.status !== 'pendente') return { tipo: 'pular' } as const;
     const descartar = async (erro: string) => {
@@ -2050,11 +2050,14 @@ export async function prepararEnvio(
     const conexao =
       m.linha === LINHA_PRINCIPAL
         ? m.unidade.botConexao
-        : await conexaoDaLinha(tx, m.unidadeId, m.linha);
+        : await tx.botConexao.findFirst({
+            where: { id: m.linha, unidadeId: m.unidadeId },
+            include: { oficial: true },
+          });
     if (!conexao || conexao.status !== 'conectado')
       return descartar('O WhatsApp da unidade não está conectado.');
-    // A API oficial é só do número principal por enquanto.
-    const oficial = m.linha === LINHA_PRINCIPAL ? m.unidade.whatsappOficial : null;
+    // API oficial em qualquer número da unidade (ADR 0042): o acesso é o da conexão.
+    const oficial = conexao.oficial;
     if (conexao.provedor === 'oficial' && !oficial)
       return descartar('O WhatsApp da unidade não está conectado.');
     // Madrugada (22h às 7h): mensagem automática que não responde a quem acabou de escrever
@@ -2312,14 +2315,27 @@ export async function registrarEnvio(
     });
     if (r.ok ? r.tarifa : r.problema)
       await tx.whatsappOficial.updateMany({
-        where: { unidadeId: m.unidadeId, ...(r.ok ? { problema: { not: null } } : {}) },
+        where: {
+          unidadeId: m.unidadeId,
+          // O número da conversa (ADR 0042): a linha vazia é o principal.
+          conexao:
+            m.linha === LINHA_PRINCIPAL ? { unidadePrincipalId: m.unidadeId } : { id: m.linha },
+          ...(r.ok ? { problema: { not: null } } : {}),
+        },
         data: { problema: r.ok ? null : r.problema! },
       });
     // Testes da conta de QA (05/12/2026): o envio falhava com a sessão caída e o painel seguia
     // "conectado". A falha de conexão marca o número como desconectado (painel, conversas e o
     // aviso de queda passam a dizer a mesma coisa) até o dono conectar de novo.
-    if (!r.ok && (r.semAcesso || falhaDeConexao(r.erro)))
-      await registrarEstadoConexao(tx, m.unidadeId, { status: 'desconectado', numero: null });
+    if (!r.ok && (r.semAcesso || falhaDeConexao(r.erro))) {
+      const conexao = await conexaoDaLinha(tx, m.unidadeId, m.linha);
+      if (conexao)
+        await registrarEstadoConexao(
+          tx,
+          { instancia: conexao.instancia },
+          { status: 'desconectado', numero: null },
+        );
+    }
   });
 }
 

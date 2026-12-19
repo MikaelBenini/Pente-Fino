@@ -3,6 +3,7 @@
 // adicional tem nome e a própria linha (o id da conexão), e a conversa é única por
 // (unidade, linha, telefone): o mesmo cliente em dois números são duas conversas.
 import { z } from 'zod';
+import type { ConexaoOficial } from './esquemas-bot.js';
 import type { StatusConexaoWhatsapp } from './filas.js';
 import type { Licenca } from './licencas.js';
 import type { PrecoPlano, TabelaPrecosPlanos } from './planos.js';
@@ -48,6 +49,8 @@ export interface EstadoNumeroWhatsapp extends NumeroWhatsapp {
   erro: string | null;
   /** WhatsApp de teste (sem celular): o QR é de mentira. */
   teste: boolean;
+  /** Número ligado pela API oficial da Meta: modelos, gasto e saúde dele. */
+  oficial: ConexaoOficial | null;
 }
 
 export interface NumerosDaUnidade {

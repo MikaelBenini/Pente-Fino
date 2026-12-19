@@ -31,6 +31,7 @@ const telefone = `55119${marca.slice(-8)}`;
 const agora = new Date('2026-12-15T15:00:00Z');
 const h = (n: number) => new Date(agora.getTime() - n * 3_600_000);
 let prisma: PrismaClient;
+let conexaoId = '';
 
 const minha = <T>(f: Parameters<typeof naConta<T>>[2]) => naConta(prisma, conta, f);
 const saida = (d: object) =>
@@ -82,7 +83,7 @@ beforeAll(async () => {
     );
   await minha(async (tx) => {
     await tx.unidade.create({ data: { id: unidade, nome: 'Centro' } });
-    await tx.botConexao.create({
+    const cx = await tx.botConexao.create({
       data: {
         unidadeId: unidade,
         provedor: 'oficial',
@@ -92,9 +93,11 @@ beforeAll(async () => {
         conectadoEm: h(48),
       },
     });
+    conexaoId = cx.id;
     await tx.whatsappOficial.create({
       data: {
         unidadeId: unidade,
+        conexaoId,
         telefoneId: marca,
         wabaId: waba,
         tokenCifrado: 'cifrado',
@@ -160,13 +163,13 @@ describe('formato do envio', () => {
 
   it('mensagem de antes de conectar à API não abre a janela', async () => {
     await minha((tx) =>
-      tx.whatsappOficial.update({ where: { unidadeId: unidade }, data: { criadoEm: h(1) } }),
+      tx.whatsappOficial.update({ where: { conexaoId }, data: { criadoEm: h(1) } }),
     );
     await ultimaEntrada(h(2));
     const m = await saida({ modelo: lembrete });
     expect(await preparar(m.id)).toMatchObject({ oficial: { modelo: { tipo: lembrete.tipo } } });
     await minha((tx) =>
-      tx.whatsappOficial.update({ where: { unidadeId: unidade }, data: { criadoEm: h(48) } }),
+      tx.whatsappOficial.update({ where: { conexaoId }, data: { criadoEm: h(48) } }),
     );
   });
 
@@ -181,7 +184,7 @@ describe('formato do envio', () => {
   it('equipe fora das 24 horas, com o aviso aprovado: espera, chama uma vez e sai na resposta', async () => {
     await minha((tx) =>
       tx.whatsappOficial.update({
-        where: { unidadeId: unidade },
+        where: { conexaoId },
         data: {
           modelos: {
             lembrete_primeiro: { situacao: 'aprovado', categoria: 'UTILITY' },
@@ -290,7 +293,7 @@ describe('conta da Meta', () => {
     const m = await saida({});
     await registrarEnvio(prisma, conta, m.id, { ok: true, idExterno: 'x1', tarifa: 'marketing' });
     const agoraReal = new Date();
-    expect(await minha((tx) => gastoNaMeta(tx, unidade, agoraReal))).toEqual({
+    expect(await minha((tx) => gastoNaMeta(tx, unidade, '', agoraReal))).toEqual({
       respostas: 0,
       avisos: 0,
       marketing: 1,
@@ -299,13 +302,14 @@ describe('conta da Meta', () => {
     await registrarFalhaDeEntrega(prisma, {
       contaId: conta,
       unidadeId: unidade,
+      conexaoId,
       idExterno: 'x1',
       erro: 'Cartão',
       problema: 'Cartão',
     });
-    expect((await minha((tx) => gastoNaMeta(tx, unidade, agoraReal))).marketing).toBe(0);
+    expect((await minha((tx) => gastoNaMeta(tx, unidade, '', agoraReal))).marketing).toBe(0);
     const linha = () =>
-      minha((tx) => tx.whatsappOficial.findUniqueOrThrow({ where: { unidadeId: unidade } }));
+      minha((tx) => tx.whatsappOficial.findUniqueOrThrow({ where: { conexaoId } }));
     expect((await linha()).problema).toBe('Cartão');
     // O próximo envio certo tira o aviso.
     const n = await saida({});
@@ -319,7 +323,7 @@ describe('conta da Meta', () => {
     expect(await naConta(prisma, outra, (tx) => tx.whatsappOficial.count())).toBe(0);
     await gravarModelos(
       prisma,
-      { contaId: conta, unidadeId: unidade },
+      { contaId: conta, wabaId: waba },
       { retorno: { situacao: 'aprovado', categoria: 'MARKETING' } },
     );
   });
@@ -339,5 +343,67 @@ describe('conta da Meta', () => {
         )
       ).status,
     ).toBe('desconectado');
+  });
+});
+
+describe('número a mais pela API oficial (ADR 0042)', () => {
+  it('sai pelo acesso do número da conversa, com a janela de 24 horas dele', async () => {
+    const adicional = await minha(async (tx) => {
+      await tx.botConexao.update({
+        where: { unidadePrincipalId: unidade },
+        data: { status: 'conectado' },
+      });
+      const c = await tx.botConexao.create({
+        data: {
+          unidadeId: unidade,
+          nome: 'Vendas',
+          provedor: 'oficial',
+          instancia: `${instancia}-2`,
+          numero: `55117${marca.slice(-8)}`,
+          status: 'conectado',
+          conectadoEm: h(48),
+        },
+      });
+      await tx.whatsappOficial.create({
+        data: {
+          unidadeId: unidade,
+          conexaoId: c.id,
+          telefoneId: `${marca}2`,
+          wabaId: waba,
+          tokenCifrado: 'cifrado',
+          criadoEm: h(48),
+        },
+      });
+      return c.id;
+    });
+    // O cliente escreveu há 1 hora só para o número a mais; para o principal, há 30 horas.
+    await ultimaEntrada(h(30));
+    await minha((tx) =>
+      tx.mensagem.create({
+        data: {
+          unidadeId: unidade,
+          linha: adicional,
+          telefone,
+          direcao: 'entrada',
+          status: 'recebida',
+          texto: 'oi',
+          criadoEm: h(1),
+        },
+      }),
+    );
+    const pelaVendas = await preparar((await saida({ linha: adicional, texto: 'Oi' })).id);
+    expect(pelaVendas).toMatchObject({
+      tipo: 'enviar',
+      instancia: `${instancia}-2`,
+      oficial: { telefoneId: `${marca}2`, modelo: null, tarifa: 'resposta' },
+    });
+    // No principal, a janela continua fechada: o texto solto não sai.
+    const pelaPrincipal = await saida({ texto: 'Aviso solto' });
+    expect((await preparar(pelaPrincipal.id)).tipo).toBe('pular');
+    expect((await lida(pelaPrincipal.id)).status).toBe('descartada');
+    // Os dois números estão na mesma conta da Meta: o aviso dela chega aos dois.
+    expect((await conexoesDaWaba(prisma, waba)).map((c) => c.conexaoId).sort()).toEqual(
+      [conexaoId, adicional].sort(),
+    );
   });
 });
