@@ -85,6 +85,8 @@ export interface EfeitoDaIa {
 export interface ContextoDaIa {
   contaId: string;
   unidadeId: string;
+  /** O número da conversa (ADR 0042). */
+  linha: string;
   clienteId: string;
   config: ConfigIa;
   modo: 'chave_propria' | 'creditos';
@@ -110,6 +112,8 @@ export async function contextoDaIa(
   d: {
     contaId: string;
     unidadeId: string;
+    /** O número da conversa (ADR 0042); sem ela, o principal. */
+    linha?: string;
     telefone: string;
     agora: Date;
     appUrl: string;
@@ -126,10 +130,11 @@ export async function contextoDaIa(
     });
     // No Direct do Instagram (ADR 0026, I3) a IA não marca horário: preços, foto e a equipe.
     const instagram = igsidDoContato(d.telefone) !== null;
+    const linha = d.linha ?? LINHA_PRINCIPAL;
     const sessao = await tx.botSessao.findUnique({
       where: {
         unidadeId_linha_telefone: {
-          linha: LINHA_PRINCIPAL,
+          linha,
           unidadeId: d.unidadeId,
           telefone: d.telefone,
         },
@@ -160,6 +165,7 @@ export async function contextoDaIa(
     const mensagens = await tx.mensagem.findMany({
       where: {
         unidadeId: d.unidadeId,
+        linha,
         telefone: d.telefone,
         criadoEm: { gte: new Date(d.agora.getTime() - 24 * 3_600_000) },
       },
@@ -223,6 +229,7 @@ export async function contextoDaIa(
     return {
       contaId: d.contaId,
       unidadeId: d.unidadeId,
+      linha,
       clienteId: cliente.id,
       config: disp.config,
       modo: disp.modo,
@@ -685,12 +692,14 @@ export async function gravarRespostaDaIa(
   return naConta(prisma, d.contaId, async (tx) => {
     const respondida = await tx.mensagem.findUnique({
       where: { id: d.mensagemId },
-      select: { criadoEm: true, clienteId: true },
+      // A resposta sai pelo número em que o cliente escreveu (ADR 0042).
+      select: { criadoEm: true, clienteId: true, linha: true },
     });
     if (!respondida) return null;
     const nova = await tx.mensagem.findFirst({
       where: {
         unidadeId: d.unidadeId,
+        linha: respondida.linha,
         telefone: d.telefone,
         direcao: 'entrada',
         criadoEm: { gt: respondida.criadoEm },
@@ -701,7 +710,7 @@ export async function gravarRespostaDaIa(
     const salva = await tx.botSessao.findUnique({
       where: {
         unidadeId_linha_telefone: {
-          linha: LINHA_PRINCIPAL,
+          linha: respondida.linha,
           unidadeId: d.unidadeId,
           telefone: d.telefone,
         },
@@ -734,6 +743,7 @@ export async function gravarRespostaDaIa(
       const m = await tx.mensagem.create({
         data: {
           unidadeId: d.unidadeId,
+          linha: respondida.linha,
           clienteId: respondida.clienteId,
           telefone: d.telefone,
           canal,
@@ -750,6 +760,7 @@ export async function gravarRespostaDaIa(
       const m = await tx.mensagem.create({
         data: {
           unidadeId: d.unidadeId,
+          linha: respondida.linha,
           clienteId: respondida.clienteId,
           telefone: d.telefone,
           direcao: 'saida',

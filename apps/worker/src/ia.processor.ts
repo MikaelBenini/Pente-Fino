@@ -58,6 +58,7 @@ export function processadorDaIa(dep: DependenciasDaIa) {
     const ctx = await contextoDaIa(dep.prisma, {
       contaId: t.contaId,
       unidadeId: t.unidadeId,
+      linha: t.linha,
       telefone: t.telefone,
       agora,
       appUrl: dep.appUrl,
@@ -91,6 +92,7 @@ export function processadorDaIa(dep: DependenciasDaIa) {
             tipo: 'atendente_expira',
             contaId: t.contaId,
             unidadeId: t.unidadeId,
+            linha: t.linha,
             telefone: t.telefone,
             desde: g.esperaAtendente,
           },

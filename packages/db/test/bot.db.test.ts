@@ -87,10 +87,12 @@ afterAll(async () => {
 
 describe('conexaoDaInstancia', () => {
   it('acha a conta e a unidade só pela instância', async () => {
-    expect(await conexaoDaInstancia(prisma, instancia)).toEqual({
+    expect(await conexaoDaInstancia(prisma, instancia)).toMatchObject({
       contaId: conta,
       unidadeId,
       instancia,
+      unidadePrincipalId: unidadeId,
+      linha: LINHA_PRINCIPAL,
     });
   });
 
@@ -181,6 +183,68 @@ describe('atenderMensagem', () => {
 // Horário fixo de dia: de madrugada (22h às 7h) a automática fica segurada e o teste mudaria
 // conforme a hora em que o CI roda (falhou às 6h38 em 23/11/2026).
 const MEIO_DIA = new Date('2026-11-24T15:00:00Z');
+
+describe('vários números na unidade (ADR 0042)', () => {
+  it('o adicional tem a própria conversa e responde pelo próprio número', async () => {
+    const extra = `pf-n-teste-${randomUUID()}`;
+    const adicional = await naMinhaConta((tx) =>
+      tx.botConexao.create({
+        data: {
+          unidadeId,
+          instancia: extra,
+          nome: 'Vendas',
+          status: 'conectado',
+          numero: '5511900000001',
+        },
+      }),
+    );
+    // O primeiro número da unidade já é o principal: o segundo não toma o lugar dele.
+    expect(adicional.unidadePrincipalId).toBeNull();
+    expect(await conexaoDaInstancia(prisma, extra)).toMatchObject({ linha: adicional.id });
+
+    const telefone = '5511988880077';
+    const noPrincipal = await atenderMensagem(prisma, evento('oi', telefone), {
+      appUrl: APP,
+      agora,
+    });
+    const noAdicional = await atenderMensagem(
+      prisma,
+      { ...evento('oi', telefone), instancia: extra },
+      { appUrl: APP, agora },
+    );
+    if (noPrincipal.tipo !== 'respondida' || noAdicional.tipo !== 'respondida')
+      throw new Error('sem resposta');
+    expect(noPrincipal.linha).toBe(LINHA_PRINCIPAL);
+    expect(noAdicional).toMatchObject({ instancia: extra, linha: adicional.id });
+
+    // Mesmo cliente, dois números: duas conversas, cada mensagem na sua linha.
+    const { sessoes, linhas } = await naMinhaConta(async (tx) => ({
+      sessoes: await tx.botSessao.findMany({
+        where: { unidadeId, telefone },
+        select: { linha: true },
+        orderBy: { linha: 'asc' },
+      }),
+      linhas: await tx.mensagem.findMany({
+        where: { id: { in: noAdicional.saidas } },
+        select: { linha: true },
+      }),
+    }));
+    expect(sessoes.map((x) => x.linha)).toEqual([LINHA_PRINCIPAL, adicional.id]);
+    expect(linhas.every((m) => m.linha === adicional.id)).toBe(true);
+
+    // A resposta sai pela instância do adicional, não pela do principal.
+    expect(await prepararEnvio(prisma, conta, noAdicional.saidas[0]!, MEIO_DIA)).toMatchObject({
+      tipo: 'enviar',
+      instancia: extra,
+      telefone,
+    });
+    expect(await prepararEnvio(prisma, conta, noPrincipal.saidas[0]!, MEIO_DIA)).toMatchObject({
+      tipo: 'enviar',
+      instancia,
+    });
+    await naMinhaConta((tx) => tx.botConexao.delete({ where: { id: adicional.id } }));
+  });
+});
 
 describe('envio', () => {
   it('prepara a resposta pendente e marca enviada', async () => {

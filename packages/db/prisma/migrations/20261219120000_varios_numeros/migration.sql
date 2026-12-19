@@ -18,11 +18,18 @@ CREATE INDEX "bot_conexao_unidade_id_idx" ON "bot_conexao" ("unidade_id");
 ALTER TABLE "bot_conexao" ADD CONSTRAINT "bot_conexao_nome_check"
   CHECK (char_length(btrim("nome")) BETWEEN 1 AND 40);
 
-ALTER TABLE "bot_sessao" ADD COLUMN "linha" TEXT NOT NULL DEFAULT '';
+-- A linha vem da transação (como conta_id vem de conta_atual()): a entrada de uma mensagem num
+-- número adicional marca app.linha, e tudo o que o bot grava ali leva a linha certa. Sem marcar
+-- (lembretes, automáticas, Instagram), é o principal.
+CREATE FUNCTION linha_atual() RETURNS text
+  LANGUAGE sql STABLE
+  AS $$ SELECT COALESCE(current_setting('app.linha', true), '') $$;
+
+ALTER TABLE "bot_sessao" ADD COLUMN "linha" TEXT NOT NULL DEFAULT linha_atual();
 DROP INDEX "bot_sessao_unidade_id_telefone_key";
 CREATE UNIQUE INDEX "bot_sessao_unidade_id_linha_telefone_key" ON "bot_sessao" ("unidade_id", "linha", "telefone");
 
-ALTER TABLE "mensagem" ADD COLUMN "linha" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "mensagem" ADD COLUMN "linha" TEXT NOT NULL DEFAULT linha_atual();
 
 -- Número exclusivo: agora por conexão (dois números da mesma unidade também não repetem).
 CREATE FUNCTION numero_conectado_em_outra_conexao(p_variantes text[], p_conexao uuid)

@@ -71,7 +71,7 @@ export class WebhooksController {
     if (conexao) {
       const agora = new Date();
       const linha = await this.banco.naConta(conexao.contaId, (tx) =>
-        registrarEstadoConexao(tx, conexao.unidadeId, evento, agora),
+        registrarEstadoConexao(tx, { instancia }, evento, agora),
       );
       // Número já conectado em outro lugar: desfaz a sessão nova (a tela mostra o aviso).
       if (linha?.numeroEmUso) await this.provedor.desconectar(instancia).catch(() => undefined);

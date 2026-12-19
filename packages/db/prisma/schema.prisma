@@ -1568,7 +1568,7 @@ model BotSessao {
   /// whatsapp ou instagram (Direct).
   canal          String    @default("whatsapp")
   /// Número da conversa (ADR 0042): '' no principal e no Instagram; o id da conexão nos adicionais.
-  linha          String    @default("")
+  linha          String    @default(dbgenerated("linha_atual()"))
   /// @usuario do contato no Instagram, quando a Meta devolve.
   contatoNome    String?   @map("contato_nome")
   clienteId      String?   @map("cliente_id") @db.Uuid
@@ -1631,7 +1631,7 @@ model Mensagem {
   /// whatsapp ou instagram (Direct, ADR 0026).
   canal       String          @default("whatsapp")
   /// Número da conversa (ADR 0042): '' no principal e no Instagram; o id da conexão nos adicionais.
-  linha       String          @default("")
+  linha       String          @default(dbgenerated("linha_atual()"))
   direcao     DirecaoMensagem
   texto       String
   status      StatusMensagem

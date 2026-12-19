@@ -25,6 +25,8 @@ export interface TrabalhoIa {
   contaId: string;
   unidadeId: string;
   instancia: string;
+  /** O número da conversa (ADR 0042); sem ela (trabalho antigo), o principal. */
+  linha?: string;
   telefone: string;
   /** A mensagem do cliente que a IA responde. */
   mensagemId: string;
@@ -228,6 +230,8 @@ export interface FimDaEsperaDoAtendente {
   tipo: 'atendente_expira';
   contaId: string;
   unidadeId: string;
+  /** O número da conversa (ADR 0042); sem ela (trabalho antigo), o principal. */
+  linha?: string;
   telefone: string;
   /** Início da espera (ISO): outra espera depois desta não é encerrada por este trabalho. */
   desde: string;
