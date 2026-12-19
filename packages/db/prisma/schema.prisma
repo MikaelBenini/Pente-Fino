@@ -70,6 +70,9 @@ enum Segmento {
   tatuagem
   academia
   personal
+  /// Nichos do Bot de WhatsApp (18/12/2026): recepção e vendas.
+  consultorio
+  vendas
   outro
 
   @@map("segmento")

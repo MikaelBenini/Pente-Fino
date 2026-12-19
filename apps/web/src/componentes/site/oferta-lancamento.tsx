@@ -155,8 +155,11 @@ export function useLinkCadastro(extra = ''): string {
 }
 
 /** O mesmo destino num link de texto (rodapé). */
-export function LinkCadastroTexto(props: Omit<ComponentProps<typeof Link>, 'href'>) {
-  return <Link href={useLinkCadastro()} {...props} />;
+export function LinkCadastroTexto({
+  extra = '',
+  ...props
+}: Omit<ComponentProps<typeof Link>, 'href'> & { extra?: string }) {
+  return <Link href={useLinkCadastro(extra)} {...props} />;
 }
 
 /** Botão de cadastro que leva o cupom enquanto a oferta vale (o resto do link é o `extra`). */

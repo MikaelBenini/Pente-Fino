@@ -11,6 +11,9 @@ export const SEGMENTOS = [
   'tatuagem',
   'academia',
   'personal',
+  // Nichos do Bot de WhatsApp (pedido do dono em 18/12/2026), só na Licença Atendimento.
+  'consultorio',
+  'vendas',
   'outro',
 ] as const;
 export type Segmento = (typeof SEGMENTOS)[number];
@@ -91,6 +94,20 @@ const PT_BR: Record<Segmento, Omit<Vocabulario, 'segmento'>> = {
     cliente: t('aluno', 'alunos'),
     atendimento: t('aula', 'aulas', true),
   },
+  consultorio: {
+    nomeSegmento: 'Clínica, consultório ou escritório (com recepção)',
+    estabelecimento: t('consultório', 'consultórios'),
+    profissional: t('profissional', 'profissionais'),
+    cliente: t('cliente', 'clientes'),
+    atendimento: t('consulta', 'consultas', true),
+  },
+  vendas: {
+    nomeSegmento: 'Loja e vendas (loja, concessionária, imobiliária)',
+    estabelecimento: t('loja', 'lojas', true),
+    profissional: t('vendedor', 'vendedores'),
+    cliente: t('cliente', 'clientes'),
+    atendimento: t('atendimento', 'atendimentos'),
+  },
   outro: {
     nomeSegmento: 'Outro negócio com agenda',
     estabelecimento: t('negócio', 'negócios'),
@@ -150,6 +167,9 @@ export const FUNCOES_DO_SEGMENTO: Readonly<Record<Segmento, readonly Funcao[]>> 
   tatuagem: ['anamnese', 'fotos', 'termo'],
   academia: ['checkin', 'turmas'],
   personal: ['checkin'],
+  // Recepção: a Agenda já vem (Serviços e Equipe junto). Vendas: a tabela no bot e os vendedores.
+  consultorio: [],
+  vendas: ['catalogo', 'equipe'],
   outro: [],
 };
 
@@ -312,6 +332,18 @@ const EXEMPLOS: Record<Segmento, ExemplosDoSegmento> = {
     combo: 'avaliação + treino',
     pacote: '8 treinos por R$ 640, válidos por 1 mês',
     nomePacote: '8 treinos',
+  },
+  consultorio: {
+    categorias: 'Consulta, Retorno, Avaliação',
+    combo: 'consulta + retorno',
+    pacote: '5 sessões por R$ 500, válidas por 3 meses',
+    nomePacote: '5 sessões',
+  },
+  vendas: {
+    categorias: 'Produtos, Serviços, Entrega',
+    combo: 'produto + instalação',
+    pacote: '5 visitas por R$ 500, válidas por 3 meses',
+    nomePacote: '5 visitas',
   },
   outro: {
     categorias: 'Atendimento, Consulta, Pacote',

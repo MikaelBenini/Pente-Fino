@@ -17,7 +17,13 @@ aqui não entram prints, telefones, e-mails, senhas nem chaves.
 | Aviso na aba Instagram até a Meta liberar | #411 | Some sozinho com `INSTAGRAM_LIBERADO` |
 | Pessoa com vários papéis via Conversas no menu e levava "sem permissão" | #412 | A permissão relê os papéis do banco antes de negar |
 
-**Em andamento: carteira de clientes (ADR 0040), branch `feat/carteira-de-clientes`**
+| Carteira de clientes (cada um com as suas conversas) | #413 | Desligada por padrão; Equipe → Conversas |
+
+**Esperando o CI (18/12/2026):** #414 ("Não apagar" as conversas) e #415 (agente de WhatsApp,
+já atualizado com o `main`). O GitHub Actions parou de rodar: pagamento da conta ou limite de
+gastos (Billing & plans). Os jobs falham em segundos, sem rodar nada; não é o código.
+
+**Carteira de clientes (ADR 0040), já no `main` pelo #413**
 
 O pedido do dono: no WhatsApp, cada pessoa da equipe (vendedor, atendente) com o seu login e os
 seus clientes, como um WhatsApp de empresa. O cliente que volta cai com a mesma pessoa; o cliente
@@ -45,7 +51,7 @@ padrão, e desligado tudo fica como antes. Bot, agenda e central de atendimento 
    Também: Bot de WhatsApp mais leve: palavras neutras no primeiro acesso e nos serviços ("Adicionar
    barbeiro" está fixo em `configuracao-inicial.tsx`); começo focado em conectar, menu e quem
    atende.
-3. Dois nichos do Bot de WhatsApp, com o mesmo preço do Bot: "Atendimento com recepção" (negócio
+3. (Em andamento em 18/12/2026, branch `feat/nichos-atendimento`, ADR 0041: produtos, tipos de negócio, padrões, bot de vendas e site feitos.) Dois nichos do Bot de WhatsApp, com o mesmo preço do Bot: "Atendimento com recepção" (negócio
    único, recepcionista, Agenda junto) e "Atendimento de vendas" (vendedores com carteira e
    rodízio, orçamento, sem agenda por padrão). São configurações do produto (vocabulário, menu,
    bot e carteira prontos), não sistemas novos.

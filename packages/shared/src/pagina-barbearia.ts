@@ -22,6 +22,8 @@ const TIPO_SCHEMA_ORG: Record<Segmento, string> = {
   tatuagem: 'TattooParlor',
   academia: 'ExerciseGym',
   personal: 'ExerciseGym',
+  consultorio: 'MedicalBusiness',
+  vendas: 'Store',
   outro: 'LocalBusiness',
 };
 

@@ -14,6 +14,7 @@ import {
   registrarPagamentoManual,
   suporteLiberadoDaConta,
   textosProntosNoVocabulario,
+  aplicarPadroesDoNicho,
 } from '@pente-fino/db';
 import {
   dataLocal,
@@ -283,13 +284,15 @@ export class AdminContasService {
           where: { id: contaId },
           select: { licenca: true, agendaContratada: true },
         });
+        // Nicho do Bot de WhatsApp: a Agenda da recepção ou a divisão das conversas de vendas.
+        const agendaDepois = await aplicarPadroesDoNicho(tx);
         await textosProntosNoVocabulario(
           tx,
           {
             segmento: ficha.segmento,
             agenda: temAgenda(ficha.licenca as Licenca, c.agendaContratada),
           },
-          { segmento, agenda: temAgenda(c.licenca, c.agendaContratada) },
+          { segmento, agenda: agendaDepois },
         );
       });
     const antesPlano = mudouPlano
@@ -397,7 +400,7 @@ export class AdminContasService {
       const [unidades, instagram] = await this.bancoApp.naConta(contaId, (tx) =>
         Promise.all([tx.unidade.count({ where: { ativa: true } }), tx.instagramConexao.count()]),
       );
-      const agenda = agendaCobrada({ licenca: antes.licenca, ...depois });
+      const agenda = agendaCobrada({ licenca: antes.licenca, segmento: antes.segmento, ...depois });
       try {
         await this.provedor.atualizarAssinatura(antes.asaasAssinaturaId, {
           valor: valorDaCobranca(
@@ -466,7 +469,7 @@ export class AdminContasService {
   private adicionaisDaConta(contaId: string, licenca: Licenca): Promise<[boolean, number]> {
     return this.bancoApp.naConta(contaId, async (tx) => {
       const c = await tx.conta.findFirstOrThrow({
-        select: { agendaContratada: true, agendaCortesia: true },
+        select: { segmento: true, agendaContratada: true, agendaCortesia: true },
       });
       const instagram = await tx.instagramConexao.count();
       return [agendaCobrada({ licenca, ...c }), instagram];

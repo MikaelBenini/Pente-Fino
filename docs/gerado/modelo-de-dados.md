@@ -2632,7 +2632,7 @@ Restrições: índice (contaId) · índice (sessaoId, criadoEm) · índice (para
 | CicloCobranca | mensal, anual, @@map("ciclo_cobranca") |
 | StatusConta | teste, ativa, suspensa, cancelada, @@map("status_conta") |
 | Licenca | barbearia, beleza, estetica, tatuagem, fitness, atendimento, @@map("licenca") |
-| Segmento | barbearia, salao, estetica, unhas, tatuagem, academia, personal, outro, @@map("segmento") |
+| Segmento | barbearia, salao, estetica, unhas, tatuagem, academia, personal, consultorio, vendas, outro, @@map("segmento") |
 | Papel | dono, gestor, recepcao, profissional, @@map("papel") |
 | TipoItemComissao | servico, produto, @@map("tipo_item_comissao") |
 | TipoItemComanda | servico, produto, nao_operacional, @@map("tipo_item_comanda") |

@@ -20,7 +20,7 @@ import Link from 'next/link';
 import { BotaoVideo } from '@/componentes/site/botao-video';
 import { EscolhaPublico } from '@/componentes/site/escolha-publico';
 import { LinkBotao } from '@/componentes/site/link-botao';
-import { LinkCadastro } from '@/componentes/site/oferta-lancamento';
+import { LinkCadastro, LinkCadastroTexto } from '@/componentes/site/oferta-lancamento';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
 import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
 import { VideoApresentacao } from '@/componentes/site/video-apresentacao';
@@ -75,6 +75,8 @@ interface Produto {
   /** O resto do link de cadastro (o cupom da oferta entra sozinho enquanto vale). */
   acao: { rotulo: string; extra: string };
   saibaMais?: readonly { rotulo: string; href: string }[];
+  /** O mesmo produto já montado para um jeito de atender (nichos de 18/12/2026). */
+  nichos?: readonly { rotulo: string; extra: string }[];
   destaque?: boolean;
 }
 
@@ -99,6 +101,17 @@ const PRODUTOS: readonly Produto[] = [
       'Atende com horário marcado? Some a Agenda por mais {{botAgenda.mensal}}/mês: o cliente marca pela conversa e recebe lembrete.',
     acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },
     saibaMais: [{ rotulo: 'Ver como o bot atende', href: '/bot-de-whatsapp' }],
+    nichos: [
+      {
+        rotulo: 'Com recepção (clínica, consultório, escritório): a agenda já vem',
+        extra: `${CADASTRO_BOT}&segmento=consultorio`,
+      },
+      {
+        rotulo:
+          'Para vendas (loja, concessionária, imobiliária): cada vendedor com os seus clientes',
+        extra: `${CADASTRO_BOT}&segmento=vendas`,
+      },
+    ],
     destaque: true,
   },
   {
@@ -279,6 +292,23 @@ function CartoesDeProdutos({
           </ul>
           {p.extra && (
             <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm">{p.extra}</p>
+          )}
+          {p.nichos && (
+            <div className="text-sm">
+              <p>Já montado para o seu jeito de atender, pelo mesmo preço:</p>
+              <ul className="mt-1 flex flex-col">
+                {p.nichos.map((n) => (
+                  <li key={n.extra}>
+                    <LinkCadastroTexto
+                      extra={n.extra}
+                      className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
+                    >
+                      {n.rotulo}
+                    </LinkCadastroTexto>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <div className="flex flex-col gap-2">
             <LinkCadastro extra={p.acao.extra} variante={p.destaque ? 'acao' : 'contorno'}>

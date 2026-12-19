@@ -1,11 +1,15 @@
 import { Controller, Get, HttpCode, HttpStatus, Inject, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { MODELO_SERVICOS, modelosDeServico, textosProntosNoVocabulario } from '@pente-fino/db';
+import {
+  aplicarPadroesDoNicho,
+  MODELO_SERVICOS,
+  modelosDeServico,
+  textosProntosNoVocabulario,
+} from '@pente-fino/db';
 import {
   dataLocal,
   SEGMENTOS,
-  SEGMENTOS_DA_LICENCA,
-  segmentoNaLicenca,
+  segmentosParaEscolher,
   servicoSchema,
   type Segmento,
   temAgenda,
@@ -67,7 +71,7 @@ export class ConfiguracaoController {
         // Os serviços prontos do tipo de negócio da conta (Fase 1b).
         modelos: modelosDeServico(conta.segmento),
         segmento: conta.segmento,
-        segmentosDaLicenca: SEGMENTOS_DA_LICENCA[conta.licenca],
+        segmentosDaLicenca: segmentosParaEscolher(conta.licenca, conta.segmento),
       };
     });
   }
@@ -132,17 +136,18 @@ export class ConfiguracaoController {
         throw Erros.conflito(
           'A configuração inicial já foi concluída. Para mudar o tipo de negócio, fale com o suporte.',
         );
-      if (!segmentoNaLicenca(conta.licenca, segmento))
+      if (!segmentosParaEscolher(conta.licenca, conta.segmento).includes(segmento))
         throw Erros.validacao([
           { campo: 'segmento', mensagem: 'Esse tipo de negócio não faz parte da sua licença.' },
         ]);
       await tx.conta.update({ where: { id: conta.id }, data: { segmento } });
+      // Nicho do Bot de WhatsApp (recepção ou vendas): a Agenda ou a divisão das conversas.
+      const agendaDepois = await aplicarPadroesDoNicho(tx);
       // Bot: o menu e as mensagens prontas que ninguém editou passam para o vocabulário novo.
-      const agenda = temAgenda(conta.licenca, conta.agendaContratada);
       await textosProntosNoVocabulario(
         tx,
-        { segmento: conta.segmento, agenda },
-        { segmento, agenda },
+        { segmento: conta.segmento, agenda: temAgenda(conta.licenca, conta.agendaContratada) },
+        { segmento, agenda: agendaDepois },
       );
       await auditar(tx, {
         entidade: 'conta',

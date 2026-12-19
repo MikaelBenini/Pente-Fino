@@ -323,10 +323,33 @@ describe('regras-de-negocio.md: bot de WhatsApp com a Agenda adicional (ADR 0021
         undefined,
         false,
         'atendimento',
-        agendaCobrada({ licenca: 'atendimento', ...c }),
+        agendaCobrada({ licenca: 'atendimento', segmento: 'outro', ...c }),
       );
     expect(preco({ agendaContratada: true, agendaCortesia: false })).toBe(8980);
     expect(preco({ agendaContratada: true, agendaCortesia: true })).toBe(7980);
+  });
+});
+
+describe('regras-de-negocio.md: nichos do Bot de WhatsApp (ADR 0041)', () => {
+  it('a recepção tem a Agenda pelo preço do Bot; o bot geral com a Agenda paga R$ 10 a mais', () => {
+    const preco = (segmento: string) =>
+      precoPorMes(
+        'agenda',
+        'mensal',
+        1,
+        undefined,
+        false,
+        'atendimento',
+        agendaCobrada({
+          licenca: 'atendimento',
+          segmento,
+          agendaContratada: true,
+          agendaCortesia: false,
+        }),
+      );
+    const semAgenda = precoPorMes('agenda', 'mensal', 1, undefined, false, 'atendimento');
+    expect(preco('consultorio')).toBe(semAgenda);
+    expect(preco('outro') - semAgenda).toBe(1000);
   });
 });
 

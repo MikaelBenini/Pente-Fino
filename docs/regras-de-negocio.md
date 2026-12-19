@@ -392,6 +392,18 @@ Desconectar a conta transforma as agendadas em rascunho.
 recusar o token de vez, a conexão fica "desconectada" e o dono recebe o aviso "Instagram
 desconectado" (central e celular), uma vez por token.
 
+### Nichos do Bot de WhatsApp (ADR 0041)
+
+Mesma licença e mesmo preço do Bot de WhatsApp. Ao entrar no nicho:
+
+| Produto | Tipo de negócio | O que já vem |
+| --- | --- | --- |
+| Atendimento com recepção | `consultorio` | Agenda ligada, sem cobrança |
+| Atendimento de vendas | `vendas` | Divisão das conversas em rodízio; bot de orçamento |
+
+Exemplo: Bot a R$ 79,99. A clínica no "Atendimento com recepção" paga R$ 79,99 e tem a Agenda; o
+mesmo bot no produto geral, com a Agenda, paga R$ 89,99.
+
 ## 11. Isolamento e privacidade
 
 - Nenhuma conta vê dados de outra (RLS por `conta_id`).

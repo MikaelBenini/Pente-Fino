@@ -1,7 +1,12 @@
 // Criação de uma conta nova com o dono (cadastro pelo site e "Abrir outro negócio"): conta,
 // unidade principal, usuário dono, papel, modelos iniciais (categorias de despesa, mensagens e
 // menu do bot no vocabulário do segmento) e a auditoria. Roda dentro de naConta(contaId).
-import { aplicarModelosIniciais, type Prisma, type Transacao } from '@pente-fino/db';
+import {
+  aplicarModelosIniciais,
+  aplicarPadroesDoNicho,
+  type Prisma,
+  type Transacao,
+} from '@pente-fino/db';
 import {
   dataLocal,
   gerarSlug,
@@ -66,6 +71,9 @@ export async function criarContaComDono(
       ...(d.origem ? { origem: d.origem } : {}),
     },
   });
+  // Nicho do Bot de WhatsApp: a Agenda da recepção ou a divisão das conversas de vendas, antes
+  // dos modelos (o menu pronto do bot segue a Agenda).
+  await aplicarPadroesDoNicho(tx);
   const unidade = await tx.unidade.create({
     data: {
       nome: 'Unidade principal',

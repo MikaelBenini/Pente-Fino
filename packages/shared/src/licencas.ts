@@ -3,6 +3,7 @@
 // sistema traz; o segmento (vocabulario.ts) define as palavras da tela. A Licença Beleza serve a
 // salão e unhas, a Fitness a academia e personal, e a Atendimento (só o bot) a qualquer segmento.
 // Só a administração troca a licença de uma conta.
+import type { CarteiraConta } from './carteira.js';
 import type { PlanoConta, PrecoPlano } from './planos.js';
 import { SEGMENTOS, type Segmento } from './vocabulario.js';
 
@@ -50,6 +51,7 @@ export const SEGMENTOS_DA_LICENCA: Readonly<Record<Licenca, readonly Segmento[]>
 
 /** A licença de quem já tinha um segmento (migração de 27/11/2026). */
 export function licencaDoSegmento(segmento: Segmento): Licenca {
+  if (ehNichoDoAtendimento(segmento)) return 'atendimento';
   return (
     (LICENCAS.filter((l) => l !== 'atendimento') as Licenca[]).find((l) =>
       SEGMENTOS_DA_LICENCA[l].includes(segmento),
@@ -126,12 +128,70 @@ export const PRECO_AGENDA_ATENDIMENTO: PrecoPlano = { mensal: 1000, anualPorMes:
 export const temAgenda = (licenca: Licenca, agendaContratada: boolean) =>
   licenca !== 'atendimento' || agendaContratada;
 
-/** A Agenda adicional entra no valor da assinatura? (a cortesia de quem já tinha não paga) */
+/**
+ * A Agenda adicional entra no valor da assinatura? A cortesia de quem já tinha não paga, e no
+ * Atendimento com recepção ela já vem no preço (`PADROES_DO_NICHO`).
+ */
 export const agendaCobrada = (c: {
   licenca: Licenca;
+  segmento: Segmento | string;
   agendaContratada: boolean;
   agendaCortesia: boolean;
-}) => c.licenca === 'atendimento' && c.agendaContratada && !c.agendaCortesia;
+}) =>
+  c.licenca === 'atendimento' &&
+  c.agendaContratada &&
+  !c.agendaCortesia &&
+  !agendaInclusaNoNicho(c.segmento);
+
+// ─── Nichos do Bot de WhatsApp ─────────────────────────────────────────────────
+
+/**
+ * Nichos da Licença Atendimento (pedido do dono em 18/12/2026): o mesmo bot, já montado para um
+ * jeito de atender, pelo mesmo preço. Recepção (clínica, consultório, escritório): quem atende o
+ * WhatsApp marca na agenda, que já vem. Vendas (loja, concessionária, imobiliária): cada vendedor
+ * com os seus clientes, e o cliente novo entra no rodízio. Não são sistemas novos: o tipo de
+ * negócio (vocabulário) e os padrões abaixo, aplicados quando a conta entra no nicho.
+ */
+export const NICHOS_DO_ATENDIMENTO = [
+  'consultorio',
+  'vendas',
+] as const satisfies readonly Segmento[];
+export type NichoAtendimento = (typeof NICHOS_DO_ATENDIMENTO)[number];
+
+export const ehNichoDoAtendimento = (segmento: Segmento | string): segmento is NichoAtendimento =>
+  (NICHOS_DO_ATENDIMENTO as readonly string[]).includes(segmento);
+
+/** O que a conta ganha ao entrar no nicho (conta nova, primeiro acesso ou troca de produto). */
+export interface PadroesDoNicho {
+  /** A Agenda ligada, sem cobrança (`agendaCobrada`). */
+  agenda?: true;
+  /** A divisão das conversas, se o dono ainda não escolheu (ADR 0040). */
+  carteira?: CarteiraConta;
+}
+
+export const PADROES_DO_NICHO: Readonly<Record<NichoAtendimento, PadroesDoNicho>> = {
+  consultorio: { agenda: true },
+  vendas: { carteira: { ligada: true, novos: 'rodizio' } },
+};
+
+export function padroesDoNicho(licenca: Licenca, segmento: Segmento | string): PadroesDoNicho {
+  return licenca === 'atendimento' && ehNichoDoAtendimento(segmento)
+    ? PADROES_DO_NICHO[segmento]
+    : {};
+}
+
+/**
+ * Os tipos de negócio que o dono pode escolher no primeiro acesso. No nicho, o tipo é o produto
+ * comprado: fica fixo (só a administração troca o produto).
+ */
+export function segmentosParaEscolher(licenca: Licenca, segmento: Segmento): readonly Segmento[] {
+  if (licenca === 'atendimento' && ehNichoDoAtendimento(segmento)) return [segmento];
+  return SEGMENTOS_DA_LICENCA[licenca];
+}
+
+/** No Atendimento com recepção, a Agenda já vem no preço. */
+export const agendaInclusaNoNicho = (segmento: Segmento | string) =>
+  ehNichoDoAtendimento(segmento) && PADROES_DO_NICHO[segmento].agenda === true;
 
 /** Número de WhatsApp (unidade) além do primeiro na Licença Atendimento. */
 export const PRECO_NUMERO_EXTRA_ATENDIMENTO: PrecoPlano = { mensal: 2990, anualPorMes: 2490 };
@@ -231,6 +291,8 @@ export const PRODUTOS = [
   'estetica',
   'tatuagem',
   'atendimento',
+  'recepcao',
+  'vendas',
 ] as const;
 export type Produto = (typeof PRODUTOS)[number];
 
@@ -241,6 +303,8 @@ export const NOME_PRODUTO: Readonly<Record<Produto, string>> = {
   estetica: 'Clínica de estética',
   tatuagem: 'Tatuagem e piercing',
   atendimento: 'Bot de WhatsApp (qualquer negócio)',
+  recepcao: 'Atendimento com recepção (clínica, consultório, escritório)',
+  vendas: 'Atendimento de vendas (loja, concessionária, imobiliária)',
 };
 
 const LICENCA_DO_PRODUTO: Readonly<Record<Produto, Licenca>> = {
@@ -250,6 +314,14 @@ const LICENCA_DO_PRODUTO: Readonly<Record<Produto, Licenca>> = {
   estetica: 'estetica',
   tatuagem: 'tatuagem',
   atendimento: 'atendimento',
+  recepcao: 'atendimento',
+  vendas: 'atendimento',
+};
+
+/** O tipo de negócio fixo de cada nicho. */
+const SEGMENTO_DO_NICHO: Readonly<Partial<Record<Produto, NichoAtendimento>>> = {
+  recepcao: 'consultorio',
+  vendas: 'vendas',
 };
 
 /**
@@ -261,13 +333,25 @@ export function licencaDoProduto(
   segmentoAtual?: Segmento | null,
 ): { licenca: Licenca; segmento: Segmento } {
   const licenca = LICENCA_DO_PRODUTO[produto];
-  if (licenca === 'atendimento') return { licenca, segmento: segmentoAtual ?? 'outro' };
+  const nicho = SEGMENTO_DO_NICHO[produto];
+  if (nicho) return { licenca, segmento: nicho };
+  // Bot para qualquer negócio: o tipo que a conta já tem, menos o de um nicho (que é outro produto).
+  if (licenca === 'atendimento')
+    return {
+      licenca,
+      segmento: segmentoAtual && !ehNichoDoAtendimento(segmentoAtual) ? segmentoAtual : 'outro',
+    };
   return { licenca, segmento: produto === 'barbearia' ? 'barbearia' : (produto as Segmento) };
 }
 
 /** O produto de uma conta (licença + tipo de negócio). */
 export function produtoDaConta(licenca: Licenca, segmento: Segmento): Produto {
-  if (licenca === 'atendimento') return 'atendimento';
+  if (licenca === 'atendimento')
+    return segmento === 'consultorio'
+      ? 'recepcao'
+      : segmento === 'vendas'
+        ? 'vendas'
+        : 'atendimento';
   if (licenca === 'beleza') return segmento === 'unhas' ? 'unhas' : 'salao';
   if (licenca === 'fitness') return 'barbearia';
   return licenca;
