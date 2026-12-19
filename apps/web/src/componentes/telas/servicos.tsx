@@ -40,6 +40,7 @@ import { reduzirFoto } from '../site-barbearia/campo-foto';
 import {
   chaves,
   useAcao,
+  useComComissao,
   useConfigPrecoLivre,
   usePrecos,
   useProfissionais,
@@ -94,6 +95,7 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
   const [editando, setEditando] = useState<ServicoDetalhe | 'novo' | null>(null);
   const { usuario, unidadeAtiva, unidades } = useApp();
   const verCusto = temAlgumPapel(usuario.papeis, ['dono', 'gestor']);
+  const comComissao = useComComissao();
   // Catálogo por unidade: só o que está na unidade escolhida ("todas" mostra tudo).
   const visiveis = (servicos.data ?? []).filter((s) => disponivelNaUnidade(s, unidadeAtiva));
   const nomesDasUnidades = (ids: string[]) =>
@@ -127,7 +129,8 @@ function Catalogo({ podeEditar }: { podeEditar: boolean }) {
       );
     return m;
   }, [servicos.data, precos.data, profissionais.data, unidadeAtiva, hoje]);
-  const verMargem = verCusto && lucroReal !== undefined;
+  // Sem comissão na licença (Bot de WhatsApp), não há comissão nem sobra para mostrar.
+  const verMargem = verCusto && lucroReal !== undefined && comComissao;
   const ordenados = [...visiveis].sort((a, b) => {
     const la = linhas.get(a.id)!;
     const lb = linhas.get(b.id)!;

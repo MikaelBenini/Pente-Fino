@@ -8,6 +8,7 @@ import {
   produtoDaConta,
   PRODUTOS,
   menuDaLicenca,
+  temComissoes,
   licencaDoSegmento,
   PLANOS_DA_LICENCA,
   segmentoNaLicenca,
@@ -249,5 +250,13 @@ describe('nichos do Bot de WhatsApp (18/12/2026)', () => {
     expect(segmentosParaEscolher('atendimento', 'vendas')).toEqual(['vendas']);
     expect(segmentosParaEscolher('atendimento', 'outro')).toContain('consultorio');
     expect(segmentosParaEscolher('beleza', 'salao')).toEqual(['salao', 'unhas']);
+  });
+});
+
+describe('temComissoes', () => {
+  it('o Bot de WhatsApp não trabalha com comissão; as licenças com plano, sim', () => {
+    expect(temComissoes('atendimento')).toBe(false);
+    for (const l of ['barbearia', 'beleza', 'estetica', 'tatuagem'] as const)
+      expect(temComissoes(l)).toBe(true);
   });
 });
