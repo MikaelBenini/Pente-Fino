@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (19/12/2026)
+
+- **Equipe do Bot de WhatsApp sem comissão:** o Bot de WhatsApp não trabalha com comissão, mas a Equipe pedia comissão em serviços e produtos ao cadastrar e mostrava comissão, valor fixo, "Mudar comissão" e "Ver ficha" (desempenho). Agora a Equipe mostra só quem atende, com horários, serviços e acesso; o Hoje de quem atende não mostra mais "Comissão hoje", e Serviços não mostra comissão nem sobra. Nas outras licenças, nada muda.
+
 ### Novo (18/12/2026)
 
 - **Bot de WhatsApp para recepção e para vendas:** dois produtos novos pelo preço do Bot. "Atendimento com recepção" (clínica, consultório, escritório) já vem com a Agenda, sem cobrar por ela. "Atendimento de vendas" (loja, concessionária, imobiliária) já vem com cada vendedor cuidando dos seus clientes, o cliente novo no rodízio e o bot que pede orçamento e chama um vendedor. Aparecem no cadastro, na venda, em "Abrir outro negócio" e no site.

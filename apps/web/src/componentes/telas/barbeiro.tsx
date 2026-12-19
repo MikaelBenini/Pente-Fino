@@ -4,7 +4,7 @@ import { formatarHora, formatarMoeda, formatarNumero, statusEfetivo } from '@pen
 import { BarraMeta, BlocoAgenda, Carregando, CartaoIndicador, EstadoVazio } from '@pente-fino/ui';
 import { CalendarCheck } from 'lucide-react';
 import { Suspense, useState } from 'react';
-import { useMeComissoes, useMeHoje } from '@/lib/consultas';
+import { useComComissao, useMeComissoes, useMeHoje } from '@/lib/consultas';
 import { limitesDoMes, mesAtual } from '@/lib/periodo';
 import { useApp } from '../contexto-app';
 import { useAbrirHorario } from '../horario';
@@ -27,6 +27,7 @@ export function TelaHoje() {
 function ConteudoHoje() {
   const { usuario } = useApp();
   const hoje = useMeHoje();
+  const comComissao = useComComissao();
   const horario = useAbrirHorario();
   const primeiroNome = usuario.nome.split(' ')[0];
   return (
@@ -43,18 +44,21 @@ function ConteudoHoje() {
           const proximo = pendentes.find((a) => new Date(a.fim) > agora) ?? pendentes[0];
           return (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <CartaoIndicador
-                  rotulo="Comissão hoje"
-                  valor={formatarMoeda(h.comissaoDia)}
-                  origem="Itens das suas comandas fechadas hoje."
-                />
-                <CartaoIndicador
-                  rotulo="No mês"
-                  valor={formatarMoeda(h.comissaoMes)}
-                  origem="Comandas fechadas desde o dia 1º."
-                />
-              </div>
+              {/* No Bot de WhatsApp não há comissão: o Hoje é só a agenda. */}
+              {comComissao && (
+                <div className="grid grid-cols-2 gap-3">
+                  <CartaoIndicador
+                    rotulo="Comissão hoje"
+                    valor={formatarMoeda(h.comissaoDia)}
+                    origem="Itens das suas comandas fechadas hoje."
+                  />
+                  <CartaoIndicador
+                    rotulo="No mês"
+                    valor={formatarMoeda(h.comissaoMes)}
+                    origem="Comandas fechadas desde o dia 1º."
+                  />
+                </div>
+              )}
               {proximo && proximo.comandaId && (
                 <button
                   type="button"
