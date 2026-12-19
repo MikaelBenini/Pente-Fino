@@ -77,11 +77,12 @@ const GRUPOS: readonly Grupo[] = [
   {
     id: 'adicionais',
     nome: 'Adicionais',
-    nota: 'Somam ao plano, em qualquer sistema. O Instagram também vale para o bot.',
+    nota: 'Somam ao plano, em qualquer sistema. O Instagram também vale para o bot; no bot, o número a mais é o de cima.',
     linhas: [
       { caminho: 'unidadeExtra', nome: 'Unidade extra, no Premium' },
       { caminho: 'automacoes', nome: `${NOME_ADICIONAL_BOT}, no Básico` },
       { caminho: 'instagram', nome: 'Instagram, por conta' },
+      { caminho: 'numeroAdicional', nome: 'Número de WhatsApp a mais na unidade' },
     ],
   },
 ];

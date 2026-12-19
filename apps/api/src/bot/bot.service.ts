@@ -820,7 +820,7 @@ export class BotService {
   private async linhaConexao(unidadeId: string) {
     return this.banco.daConta(async (tx) => {
       await this.unidade(tx, unidadeId);
-      return tx.botConexao.findUnique({ where: { unidadeId } });
+      return tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
     });
   }
 
@@ -935,7 +935,10 @@ export class BotService {
           },
         });
       if (existente.provedor === this.provedor.nome) return existente;
-      return tx.botConexao.update({ where: { unidadeId }, data: { provedor: this.provedor.nome } });
+      return tx.botConexao.update({
+        where: { unidadePrincipalId: unidadeId },
+        data: { provedor: this.provedor.nome },
+      });
     });
     try {
       let e = await this.provedor.conectar(linha.instancia, this.config.whatsapp.webhookUrl);
@@ -964,7 +967,7 @@ export class BotService {
       throw Erros.conflito('As mensagens automáticas deste número não estão pausadas.');
     await this.banco.daConta(async (tx) => {
       await tx.botConexao.update({
-        where: { unidadeId },
+        where: { unidadePrincipalId: unidadeId },
         data: { pausadoAte: null, pausaMotivo: null, retomadoEm: new Date() },
       });
       await auditar(tx, {
@@ -1010,7 +1013,7 @@ export class BotService {
     }
     const atualizada = await this.banco.daConta(async (tx) => {
       const r = await tx.botConexao.update({
-        where: { unidadeId },
+        where: { unidadePrincipalId: unidadeId },
         data: { status: 'desconectado', caiuEm: null, numero: null },
       });
       await auditar(tx, {
@@ -1046,7 +1049,10 @@ export class BotService {
         `WhatsApp da unidade ${unidadeId}: não deu para apagar ${instancia} (${(e as Error).message}); segue com ${nova}`,
       );
       await this.banco.daConta((tx) =>
-        tx.botConexao.update({ where: { unidadeId }, data: { instancia: nova } }),
+        tx.botConexao.update({
+          where: { unidadePrincipalId: unidadeId },
+          data: { instancia: nova },
+        }),
       );
       return nova;
     }

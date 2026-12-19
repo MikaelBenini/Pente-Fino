@@ -22,6 +22,8 @@ import { usePrecosDoServidor } from './precos-do-servidor';
 import type {
   AssinaturaDetalhe,
   ConexaoBot,
+  EstadoNumeroWhatsapp,
+  NumerosDaUnidade,
   EstadoDaConta,
   EnvioParaCliente,
   EstadoBot,
@@ -413,6 +415,23 @@ export const useConexaoBot = (unidadeId: string, ativo: boolean) =>
   useQuery({
     queryKey: [...chaveBot, 'conexao', unidadeId],
     queryFn: () => api<ConexaoBot>(`bot/conexao/${unidadeId}`),
+    enabled: ativo,
+    refetchInterval: (q) => (q.state.data?.status === 'aguardando_qr' ? 3_000 : false),
+  });
+
+/** Números de WhatsApp da unidade (ADR 0042): o principal e os a mais. */
+export const useNumerosWhatsapp = (unidadeId: string, ativo: boolean) =>
+  useQuery({
+    queryKey: [...chaveBot, 'numeros', unidadeId],
+    queryFn: () => api<NumerosDaUnidade>(`bot/numeros/${unidadeId}`),
+    enabled: ativo,
+  });
+
+/** Estado de um número a mais, consultando o WhatsApp; a cada 3 s enquanto espera o QR. */
+export const useEstadoNumero = (unidadeId: string, id: string, ativo: boolean) =>
+  useQuery({
+    queryKey: [...chaveBot, 'numeros', unidadeId, id],
+    queryFn: () => api<EstadoNumeroWhatsapp>(`bot/numeros/${unidadeId}/${id}`),
     enabled: ativo,
     refetchInterval: (q) => (q.state.data?.status === 'aguardando_qr' ? 3_000 : false),
   });

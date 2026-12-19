@@ -95,11 +95,17 @@ export const descricaoDaAssinatura = (
   licenca: Licenca = 'barbearia',
   agenda = false,
   instagramContas = 0,
+  numerosAdicionais = 0,
 ) => {
   const instagram = instagramCobrado(plano, licenca, instagramContas) ? ' + Instagram' : '';
+  // Números a mais na mesma unidade (ADR 0042).
+  const numeros =
+    numerosAdicionais > 0
+      ? ` + ${numerosAdicionais} ${numerosAdicionais === 1 ? 'número' : 'números'} de WhatsApp`
+      : '';
   return licenca === 'atendimento'
-    ? `Pente Fino Bot de WhatsApp${agenda ? ' + Agenda' : ''}${instagram} (${ciclo})`
-    : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ` + ${NOME_ADICIONAL_BOT}` : ''}${instagram} (${ciclo})`;
+    ? `Pente Fino Bot de WhatsApp${agenda ? ' + Agenda' : ''}${instagram}${numeros} (${ciclo})`
+    : `Pente Fino ${licenca === 'barbearia' ? '' : `${NOME_LICENCA[licenca]} `}${NOME_PLANO[plano]}${automacoes ? ` + ${NOME_ADICIONAL_BOT}` : ''}${instagram}${numeros} (${ciclo})`;
 };
 
 @Injectable()
@@ -120,11 +126,17 @@ export class CobrancaService {
     return this.banco.daConta((tx) => tx.instagramConexao.count());
   }
 
+  /** Números de WhatsApp a mais nas unidades (ADR 0042): cada um soma ao valor. */
+  private numerosAdicionais(): Promise<number> {
+    return this.banco.daConta((tx) => tx.botConexao.count({ where: { unidadePrincipalId: null } }));
+  }
+
   /**
-   * Conectou ou desconectou o Instagram: com assinatura no Asaas, o valor novo vale na hora
+   * Conectou ou desconectou o Instagram, ou pôs ou tirou um número de WhatsApp a mais (ADR 0042):
+   * com assinatura no Asaas, o valor novo vale na hora
    * (como a Agenda adicional). Sem assinatura (teste grátis), entra quando assinar.
    */
-  async atualizarInstagram(): Promise<void> {
+  async atualizarAdicionais(): Promise<void> {
     const conta = await this.banco.daConta((tx) => tx.conta.findFirstOrThrow());
     if (!conta.asaasAssinaturaId) return;
     const cobrado = await this.valorContratado(conta);
@@ -135,6 +147,7 @@ export class CobrancaService {
   private async valorContratado(conta: Conta): Promise<{ valor: number; descricao: string }> {
     const unidades = await this.banco.daConta((tx) => tx.unidade.count({ where: { ativa: true } }));
     const instagram = await this.contasDoInstagram();
+    const numeros = await this.numerosAdicionais();
     const ciclo = conta.ciclo ?? 'mensal';
     const tabela = await this.precos.vigente(conta.precosDesde);
     const automacoes = conta.automacoesContratadas;
@@ -149,6 +162,7 @@ export class CobrancaService {
         conta.licenca,
         agendaCobrada(conta),
         instagram,
+        numeros,
       ),
       descricao: descricaoDaAssinatura(
         conta.plano,
@@ -157,6 +171,7 @@ export class CobrancaService {
         conta.licenca,
         agendaCobrada(conta),
         instagram,
+        numeros,
       ),
     };
   }
@@ -385,6 +400,7 @@ export class CobrancaService {
       profissionais: await tx.profissional.count({ where: { ativo: true } }),
     }));
     const instagram = await this.contasDoInstagram();
+    const numeros = await this.numerosAdicionais();
     if (conta.asaasAssinaturaId)
       throw Erros.conflito(
         'A conta já tem assinatura. Para trocar de plano, fale com o suporte do Pente Fino.',
@@ -447,6 +463,7 @@ export class CobrancaService {
           conta.licenca,
           agendaCobrada(conta),
           instagram,
+          numeros,
         ),
         ciclo: d.ciclo,
         vencimento: dataLocal(new Date()),
@@ -457,6 +474,7 @@ export class CobrancaService {
           conta.licenca,
           agendaCobrada(conta),
           instagram,
+          numeros,
         ),
         referencia: conta.id,
       }),
@@ -596,6 +614,7 @@ export class CobrancaService {
         tx.unidade.count({ where: { ativa: true } }),
       );
       const instagram = await this.contasDoInstagram();
+      const numeros = await this.numerosAdicionais();
       const tabelaHoje = await this.precos.vigente(dataLocal(new Date()));
       await this.externo(() =>
         this.provedor.atualizarAssinatura(conta.asaasAssinaturaId!, {
@@ -609,6 +628,7 @@ export class CobrancaService {
             conta.licenca,
             agendaCobrada(conta),
             instagram,
+            numeros,
           ),
           descricao: descricaoDaAssinatura(
             para,
@@ -617,6 +637,7 @@ export class CobrancaService {
             conta.licenca,
             agendaCobrada(conta),
             instagram,
+            numeros,
           ),
         }),
       );
@@ -661,6 +682,7 @@ export class CobrancaService {
         tx.unidade.count({ where: { ativa: true } }),
       );
       const instagram = await this.contasDoInstagram();
+      const numeros = await this.numerosAdicionais();
       const ciclo = conta.ciclo ?? 'mensal';
       const tabela = await this.precos.vigente(conta.precosDesde);
       await this.externo(() =>
@@ -675,6 +697,7 @@ export class CobrancaService {
             conta.licenca,
             agendaCobrada(depois),
             instagram,
+            numeros,
           ),
           descricao: descricaoDaAssinatura(
             conta.plano,
@@ -683,6 +706,7 @@ export class CobrancaService {
             conta.licenca,
             agendaCobrada(depois),
             instagram,
+            numeros,
           ),
         }),
       );

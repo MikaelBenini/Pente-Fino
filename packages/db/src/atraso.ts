@@ -14,6 +14,7 @@ import {
   type RemarcacaoPorAtraso,
   type SessaoBot,
   linkDeAgendamento,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { calcularLivres, regrasDaUnidade } from './agenda.js';
 import { json } from './bot.js';
@@ -106,8 +107,8 @@ export async function remarcacaoPorAtraso(
     });
 
     // A próxima resposta (o número) vale para estes horários: "atraso" no passo a passo.
-    const chave = { unidadeId: ag.unidadeId, telefone: falou.telefone };
-    const salva = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+    const chave = { unidadeId: ag.unidadeId, linha: LINHA_PRINCIPAL, telefone: falou.telefone };
+    const salva = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
     const anterior = (salva?.sessao ?? null) as SessaoBot | null;
     const sessao: SessaoBot = {
       caminho: [],
@@ -123,7 +124,7 @@ export async function remarcacaoPorAtraso(
       },
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: chave },
+      where: { unidadeId_linha_telefone: chave },
       create: { ...chave, clienteId: cliente.id, sessao: json(sessao) },
       update: { clienteId: cliente.id, sessao: json(sessao) },
     });

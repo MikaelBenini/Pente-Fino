@@ -390,7 +390,7 @@ async function emailsDaSemanaDoNumero(
   agora: Date,
   appUrl: string,
 ): Promise<SaidaDaRotina['emails']> {
-  const c = await tx.botConexao.findUnique({ where: { unidadeId: unidade.id } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidade.id } });
   if (!c || c.status !== 'conectado') return [];
   const hoje = dataLocal(agora);
   const de = dataLocal(new Date(agora.getTime() - 7 * 86_400_000));
@@ -503,6 +503,8 @@ export async function avisarConexaoCaida(
   contaId: string,
   unidadeId: string,
   caiuEm: Date,
+  /** Nome do número que caiu, quando é um número a mais da unidade (ADR 0042). */
+  numeroAdicional: string | null = null,
 ): Promise<{
   conta: string;
   unidade: string;
@@ -519,13 +521,21 @@ export async function avisarConexaoCaida(
   ]);
   const notificacoes = await gravarAviso(tx, contaId, unidadeId, {
     tipo: 'whatsapp_caiu',
-    titulo: `WhatsApp da ${unidade.nome} desconectado`,
-    texto:
-      'O bot parou de responder e os lembretes não saem. Leia o QR Code na tela Bot para voltar.',
+    titulo: numeroAdicional
+      ? `WhatsApp ${numeroAdicional} da ${unidade.nome} desconectado`
+      : `WhatsApp da ${unidade.nome} desconectado`,
+    texto: numeroAdicional
+      ? 'Quem escreve para este número fica sem resposta. Leia o QR Code na tela Bot para voltar.'
+      : 'O bot parou de responder e os lembretes não saem. Leia o QR Code na tela Bot para voltar.',
     link: '/bot',
-    chave: `whatsapp_caiu:${unidadeId}:${caiuEm.toISOString()}`,
+    chave: `whatsapp_caiu:${unidadeId}:${numeroAdicional ?? ''}:${caiuEm.toISOString()}`,
   });
-  return { conta: conta.nome, unidade: unidade.nome, notificacoes, donos };
+  return {
+    conta: conta.nome,
+    unidade: numeroAdicional ? `${unidade.nome} (número ${numeroAdicional})` : unidade.nome,
+    notificacoes,
+    donos,
+  };
 }
 
 /**

@@ -39,12 +39,12 @@
 | [Meta](#meta) | `meta` | 9 | sim | O valor atual é calculado, não guardado. |
 | [Auditoria](#auditoria) | `auditoria` | 11 | sim | Imutável: um gatilho recusa UPDATE e DELETE (migração "restricoes"). |
 | [AssistenteAlteracao](#assistentealteracao) | `assistente_alteracao` | 13 | sim | Alteração proposta pelo assistente do painel (IA5, ADR 0027): nasce pendente, só acontece com a confirmação de quem pediu e guarda o antes e o depois para desfazer e refazer. |
-| [BotConexao](#botconexao) | `bot_conexao` | 15 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
+| [BotConexao](#botconexao) | `bot_conexao` | 17 | sim | Um número por unidade. "instancia" é o nome da instância na Evolution API. |
 | [WhatsappOficial](#whatsappoficial) | `whatsapp_oficial` | 18 | sim | WhatsApp pela API oficial da Meta (ADR 0038): o acesso do número da unidade. Existe só enquanto a unidade usa a API oficial (`bot_conexao.provedor` = oficial); fora de bot_conexao para o token não vir junto em nenhuma consulta da tela. |
 | [TelaAgendamento](#telaagendamento) | `tela_agendamento` | 10 | sim | Uma tela de agendamento mandada a um cliente (ADR 0039): o que ele já escolheu. Sai quando o bot marca o horário ou quando vence. |
-| [BotSessao](#botsessao) | `bot_sessao` | 13 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
+| [BotSessao](#botsessao) | `bot_sessao` | 14 | sim | Onde cada número está no menu do bot. Sem resposta por 30 minutos, recomeça. |
 | [BotSessaoEvento](#botsessaoevento) | `bot_sessao_evento` | 9 | sim | Histórico do estado da conversa (testes de 19/11/2026): gravado pelo gatilho bot_sessao_estado a cada mudança entre bot, aguardando e atendimento, com a origem (app.origem_conversa). |
-| [Mensagem](#mensagem) | `mensagem` | 22 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
+| [Mensagem](#mensagem) | `mensagem` | 23 | sim | Mensagens do WhatsApp, recebidas e enviadas. Histórico no perfil do cliente. |
 | [BotMenu](#botmenu) | `bot_menu` | 11 | sim | Versões do menu do bot (sem IA). Uma em rascunho e uma publicada por conta; as publicadas antes ficam arquivadas para "voltar à versão anterior". O menu é um documento (MenuBot de @pente-fino/shared), validado antes de publicar. |
 | [ModeloMensagem](#modelomensagem) | `modelo_mensagem` | 8 | sim | Texto com variáveis entre chaves: {cliente}, {data}, {hora}, {profissional}, {unidade}. Unidade vazia = modelo padrão da conta. |
 | [Avaliacao](#avaliacao) | `avaliacao` | 21 | sim | Pesquisa depois do atendimento: uma por comanda, notas de 1 a 5 e comentário. |
@@ -192,6 +192,7 @@ erDiagram
   Usuario ||--o{ AssistenteAlteracao : "usuario"
   Conta ||--o{ BotConexao : "conta"
   Unidade ||--o{ BotConexao : "unidade"
+  Unidade |o--o{ BotConexao : "unidadePrincipal"
   Conta ||--o{ WhatsappOficial : "conta"
   Unidade ||--o{ WhatsappOficial : "unidade"
   Conta ||--o{ TelaAgendamento : "conta"
@@ -510,7 +511,8 @@ Tabela `unidade`.
 | caixas | CaixaDia[] | não | lista de CaixaDia |
 | despesas | Despesa[] | não | lista de Despesa |
 | metas | Meta[] | não | lista de Meta |
-| botConexao | BotConexao | não | relação com BotConexao |
+| botConexao | BotConexao | não | O número principal (ADR 0042); todos os números em botConexoes.; relação com BotConexao |
+| botConexoes | BotConexao[] | não | lista de BotConexao |
 | etiquetasWhatsapp | EtiquetaWhatsapp[] | não | lista de EtiquetaWhatsapp |
 | botEtiqueta | Etiqueta | não | relação com Etiqueta |
 | botMenus | BotMenu[] | não | lista de BotMenu |
@@ -1312,7 +1314,9 @@ Tabela `bot_conexao`. Um número por unidade. "instancia" é o nome da instânci
 | --- | --- | --- | --- |
 | id | String | sim | chave; padrão dbgenerated("uuidv7( |
 | contaId | String | sim | padrão dbgenerated("conta_atual(; coluna `conta_id` |
-| unidadeId | String | sim | único; coluna `unidade_id` |
+| unidadeId | String | sim | coluna `unidade_id` |
+| nome | String | sim | Vários números na unidade (ADR 0042): os adicionais têm nome ("Vendas", "Suporte").; padrão "Principal" |
+| unidadePrincipalId | String | não | Só no número principal (= unidade_id): por ele saem as automáticas. Nulo nos adicionais.; único; coluna `unidade_principal_id` |
 | provedor | String | sim | evolution (QR Code), oficial (API da Meta, ADR 0038) ou falso (testes).; padrão "evolution" |
 | instancia | String | sim | único |
 | numero | String | não |  |
@@ -1327,8 +1331,9 @@ Tabela `bot_conexao`. Um número por unidade. "instancia" é o nome da instânci
 | atualizadoEm | DateTime | sim | coluna `atualizado_em` |
 | conta | Conta | sim | relação com Conta |
 | unidade | Unidade | sim | relação com Unidade |
+| unidadePrincipal | Unidade | não | relação com Unidade |
 
-Restrições: índice (contaId).
+Restrições: índice (contaId) · índice (unidadeId).
 
 ### WhatsappOficial
 
@@ -1392,6 +1397,7 @@ Tabela `bot_sessao`. Onde cada número está no menu do bot. Sem resposta por 30
 | unidadeId | String | sim | coluna `unidade_id` |
 | telefone | String | sim | No Instagram (ADR 0026, canal instagram): "ig:" + o id do contato na Meta (IGSID). |
 | canal | String | sim | whatsapp ou instagram (Direct).; padrão "whatsapp" |
+| linha | String | sim | Número da conversa (ADR 0042): '' no principal e no Instagram; o id da conexão nos adicionais.; padrão dbgenerated("linha_atual( |
 | contatoNome | String | não | @usuario do contato no Instagram, quando a Meta devolve.; coluna `contato_nome` |
 | clienteId | String | não | coluna `cliente_id` |
 | sessao | Json | sim |  |
@@ -1407,7 +1413,7 @@ Tabela `bot_sessao`. Onde cada número está no menu do bot. Sem resposta por 30
 | responsavel | Usuario | não | relação com Usuario |
 | trocas | BotSessaoResponsavel[] | não | lista de BotSessaoResponsavel |
 
-Restrições: único (unidadeId, telefone) · índice (contaId) · índice (unidadeId, atualizadoEm) · índice (unidadeId, responsavelId).
+Restrições: único (unidadeId, linha, telefone) · índice (contaId) · índice (unidadeId, atualizadoEm) · índice (unidadeId, responsavelId).
 
 ### BotSessaoEvento
 
@@ -1443,6 +1449,7 @@ Tabela `mensagem`. Mensagens do WhatsApp, recebidas e enviadas. Histórico no pe
 | clienteId | String | não | coluna `cliente_id` |
 | telefone | String | sim | No Instagram: "ig:" + o IGSID do contato (o mesmo de bot_sessao.telefone). |
 | canal | String | sim | whatsapp ou instagram (Direct, ADR 0026).; padrão "whatsapp" |
+| linha | String | sim | Número da conversa (ADR 0042): '' no principal e no Instagram; o id da conexão nos adicionais.; padrão dbgenerated("linha_atual( |
 | direcao | DirecaoMensagem | sim | enum DirecaoMensagem |
 | texto | String | sim |  |
 | status | StatusMensagem | sim | enum StatusMensagem |

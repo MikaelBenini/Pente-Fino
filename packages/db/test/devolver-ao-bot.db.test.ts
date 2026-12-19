@@ -5,7 +5,7 @@
 // cada mudança com a origem.
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { MENSAGENS_BOT_PADRAO } from '@pente-fino/shared';
+import { MENSAGENS_BOT_PADRAO, LINHA_PRINCIPAL } from '@pente-fino/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   atenderMensagem,
@@ -53,7 +53,7 @@ async function fala(telefone: string, texto: string) {
 async function assumir(telefone: string) {
   await naMinhaConta(async (tx) => {
     const s = await tx.botSessao.findUniqueOrThrow({
-      where: { unidadeId_telefone: { unidadeId, telefone } },
+      where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
     });
     await origemDaConversa(tx, 'painel_assumiu', recepcaoId);
     await tx.botSessao.update({
@@ -70,7 +70,7 @@ async function assumir(telefone: string) {
 async function devolver(telefone: string) {
   return naMinhaConta(async (tx) => {
     const s = await tx.botSessao.findUniqueOrThrow({
-      where: { unidadeId_telefone: { unidadeId, telefone } },
+      where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
     });
     await origemDaConversa(tx, 'painel_devolveu', recepcaoId);
     await tx.botSessao.update({
@@ -131,7 +131,7 @@ async function agendarCorte(telefone: string) {
 async function estados(telefone: string) {
   return naMinhaConta(async (tx) => {
     const s = await tx.botSessao.findUniqueOrThrow({
-      where: { unidadeId_telefone: { unidadeId, telefone } },
+      where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
       include: { eventos: { orderBy: { criadoEm: 'asc' } } },
     });
     return s.eventos.map((e) => [e.de, e.para, e.origem, e.autorId ? 'equipe' : null]);

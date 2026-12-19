@@ -303,3 +303,70 @@ test('QR Code que expira sem leitura: gera outro sozinho, sem "a conexão caiu"'
   await expect(centro.getByAltText(/QR Code para conectar o WhatsApp/)).toBeVisible();
   await expect(centro.getByText(/A conexão caiu/)).toHaveCount(0);
 });
+
+// Vários números na unidade (ADR 0042): o número a mais aparece abaixo do principal, com o próprio
+// QR Code, e pôr outro mostra o preço antes de confirmar.
+test('números a mais no cartão da unidade', async ({ page }, info) => {
+  const qr = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>')}`;
+  const vendas = {
+    id: '00000000-0000-4000-8000-000000000042',
+    nome: 'Vendas',
+    principal: false,
+    status: 'desconectado',
+    numero: null,
+    caiuEm: null,
+    tipo: 'qr',
+  };
+  let conectou = false;
+  await page.route('**/api/bot/numeros/**', (r) => {
+    const url = r.request().url();
+    if (url.endsWith('/conectar'))
+      return r.fulfill({
+        json: { ...vendas, status: 'aguardando_qr', qr, erro: null, teste: true },
+      });
+    if (url.endsWith(vendas.id)) {
+      conectou = true;
+      return r.fulfill({
+        json: { ...vendas, status: 'aguardando_qr', qr, erro: null, teste: true },
+      });
+    }
+    return r.fulfill({
+      json: {
+        unidadeId: url.split('/').at(-1),
+        numeros: [
+          {
+            ...vendas,
+            id: '00000000-0000-4000-8000-000000000001',
+            nome: 'Principal',
+            principal: true,
+          },
+          vendas,
+        ],
+        maximo: 5,
+        precoCada: 1000,
+        ciclo: 'mensal',
+        bloqueio: null,
+      },
+    });
+  });
+  await entrar(page, 'dono@demo.pentefino.dev');
+  await page.goto('/bot?aba=conexao');
+  const bloco = visivel(page.getByRole('region', { name: 'Outros números' })).first();
+  await expect(bloco).toContainText('Vendas');
+  await expect(bloco).toContainText('Nenhum número conectado');
+  await expect(bloco).toContainText('saem só pelo número principal');
+
+  await bloco.getByRole('button', { name: 'Pôr outro número' }).click();
+  await expect(bloco.getByLabel('Nome do número')).toBeFocused();
+  await expect(bloco).toContainText('Soma R$ 10,00 por mês na assinatura');
+  await expect(bloco.getByRole('button', { name: 'Pôr o número' })).toBeDisabled();
+  await bloco.getByRole('button', { name: 'Cancelar' }).click();
+
+  await bloco.getByRole('button', { name: 'Conectar pelo QR Code' }).click();
+  await expect(
+    bloco.getByRole('img', { name: 'QR Code para conectar o número Vendas' }),
+  ).toBeVisible();
+  await expect(bloco).toContainText('Use o celular do número Vendas');
+  await expect.poll(() => conectou).toBe(true);
+  await bloco.screenshot({ path: info.outputPath('outros-numeros.png') });
+});

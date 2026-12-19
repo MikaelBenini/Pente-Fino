@@ -331,7 +331,7 @@ export class InstagramService {
     // Conta nova soma R$ 10,00 na assinatura (fora do Pro e do Premium). Se o Asaas falhar, a
     // conexão é desfeita: nada de Instagram sem a cobrança combinada.
     if (!antes)
-      await this.cobranca.atualizarInstagram().catch(async (e: unknown) => {
+      await this.cobranca.atualizarAdicionais().catch(async (e: unknown) => {
         await this.banco.daConta((tx) => tx.instagramConexao.deleteMany({ where: { unidadeId } }));
         throw e;
       });
@@ -372,7 +372,7 @@ export class InstagramService {
     });
     // Sai da assinatura na hora; se o Asaas falhar agora, a próxima mudança acerta o valor.
     await this.cobranca
-      .atualizarInstagram()
+      .atualizarAdicionais()
       .catch((e: unknown) =>
         this.logger.error(`Assinatura não atualizada ao desconectar: ${(e as Error).message}`),
       );

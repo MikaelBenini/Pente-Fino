@@ -15,6 +15,7 @@ import {
   variantesTelefone,
   type SessaoBot,
   type VagaLiberada,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import {
   calcularLivres,
@@ -79,7 +80,9 @@ export async function oferecerVaga(
     const inicio = new Date(vaga.inicio);
     const regras = await regrasDaUnidade(tx, vaga.unidadeId);
     if (inicio.getTime() < agora.getTime() + regras.antecedenciaMin * 60_000) return null;
-    const conexao = await tx.botConexao.findUnique({ where: { unidadeId: vaga.unidadeId } });
+    const conexao = await tx.botConexao.findUnique({
+      where: { unidadePrincipalId: vaga.unidadeId },
+    });
     if (conexao?.status !== 'conectado') return null;
     // Agenda e Básico: a lista de espera vem com as Automações.
     if (!(await temNaConta(tx, 'listaEspera'))) return null;
@@ -169,8 +172,8 @@ export async function oferecerVaga(
         data: { status: 'oferecido', oferta: json(oferta) },
       });
       const telefone = p.cliente.telefone!;
-      const chave = { unidadeId: vaga.unidadeId, telefone };
-      const salva = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+      const chave = { unidadeId: vaga.unidadeId, linha: LINHA_PRINCIPAL, telefone };
+      const salva = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
       const anterior = (salva?.sessao ?? null) as SessaoBot | null;
       const sessao: SessaoBot = {
         caminho: anterior?.caminho ?? [],
@@ -180,7 +183,7 @@ export async function oferecerVaga(
         oferta: { esperaId: p.id },
       };
       await tx.botSessao.upsert({
-        where: { unidadeId_telefone: chave },
+        where: { unidadeId_linha_telefone: chave },
         create: { ...chave, clienteId: p.clienteId, sessao: json(sessao) },
         update: { clienteId: p.clienteId, sessao: json(sessao) },
       });

@@ -84,7 +84,7 @@ describe('conexão pelo painel', () => {
     expect(c.status).toBe('aguardando_qr');
     expect(c.qr).toMatch(/^data:image\//);
     const linha = await naConta(prisma, a.contaId, (tx) =>
-      tx.botConexao.findUnique({ where: { unidadeId: a.unidadeA } }),
+      tx.botConexao.findUnique({ where: { unidadePrincipalId: a.unidadeA } }),
     );
     expect(linha).toMatchObject({ instancia, status: 'aguardando_qr', provedor: 'falso' });
   });
@@ -115,7 +115,7 @@ describe('conexão pelo painel', () => {
     const ate = new Date(Date.now() + 6 * 3_600_000);
     await naConta(prisma, a.contaId, (tx) =>
       tx.botConexao.update({
-        where: { unidadeId: a.unidadeA },
+        where: { unidadePrincipalId: a.unidadeA },
         data: { pausadoAte: ate, pausaMotivo: 'falhas' },
       }),
     );
@@ -135,7 +135,7 @@ describe('conexão pelo painel', () => {
       .post(`/bot/conexao/${a.unidadeA}/retomar`, { motivo: 'De novo, sem pausa' })
       .expect(409);
     const c = await naConta(prisma, a.contaId, (tx) =>
-      tx.botConexao.findUniqueOrThrow({ where: { unidadeId: a.unidadeA } }),
+      tx.botConexao.findUniqueOrThrow({ where: { unidadePrincipalId: a.unidadeA } }),
     );
     expect(c.retomadoEm).not.toBeNull();
     await prisma.$disconnect();
@@ -316,7 +316,7 @@ describe('instância que o provedor não apaga', () => {
       provedor.desconectar = original;
     }
     const linha = await naConta(prisma, a.contaId, (tx) =>
-      tx.botConexao.findUnique({ where: { unidadeId: a.unidadeA } }),
+      tx.botConexao.findUnique({ where: { unidadePrincipalId: a.unidadeA } }),
     );
     expect(linha?.instancia).toMatch(new RegExp(`^${instanciaDaUnidade(a.unidadeA)}-[a-z0-9]+$`));
     const r = await dono.post(`/bot/conexao/${a.unidadeA}`).expect(200);

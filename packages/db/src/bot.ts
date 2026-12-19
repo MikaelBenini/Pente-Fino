@@ -108,6 +108,8 @@ import {
   textosDoDirect,
   type ModoBotInstagram,
   lerCicloClube,
+  LINHA_PRINCIPAL,
+  linhaDaConexao,
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -159,7 +161,7 @@ export async function whatsappDaUnidade(
   unidade: { id: string; telefone: string | null },
 ): Promise<string | null> {
   const conexao = await tx.botConexao.findUnique({
-    where: { unidadeId: unidade.id },
+    where: { unidadePrincipalId: unidade.id },
     select: { status: true, numero: true },
   });
   return numeroWhatsappDaUnidade({ conexao, telefone: unidade.telefone });
@@ -437,11 +439,32 @@ export const instanciaDaUnidade = (unidadeId: string) => `pf-${unidadeId}`;
 export function conexaoDaInstancia(prisma: PrismaClient, instancia: string) {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('app.instancia_bot', ${instancia}, true)`;
-    return tx.botConexao.findUnique({
+    const c = await tx.botConexao.findUnique({
       where: { instancia },
-      select: { contaId: true, unidadeId: true, instancia: true },
+      select: {
+        id: true,
+        contaId: true,
+        unidadeId: true,
+        instancia: true,
+        unidadePrincipalId: true,
+      },
     });
+    return c ? { ...c, linha: linhaDaConexao(c) } : null;
   });
+}
+
+/**
+ * Marca a linha da conversa nesta transação (ADR 0042): a conversa e as mensagens que o bot gravar
+ * aqui levam a linha do número em que o cliente escreveu (o banco preenche, `linha_atual()`).
+ */
+export async function marcarLinha(tx: Tx, linha: string): Promise<void> {
+  await tx.$queryRaw`SELECT set_config('app.linha', ${linha}, true)`;
+}
+
+/** A linha marcada nesta transação ('' = número principal). */
+export async function linhaDaTransacao(tx: Tx): Promise<string> {
+  const [r] = await tx.$queryRaw<{ linha: string }[]>`SELECT linha_atual() AS linha`;
+  return r?.linha ?? LINHA_PRINCIPAL;
 }
 
 /**
@@ -451,22 +474,26 @@ export function conexaoDaInstancia(prisma: PrismaClient, instancia: string) {
  */
 export async function registrarEstadoConexao(
   tx: Tx,
-  unidadeId: string,
+  /** A unidade (o número principal dela) ou a instância de qualquer número (ADR 0042). */
+  alvo: string | { instancia: string },
   novo: { status: StatusConexaoWhatsapp; numero: string | null },
   agora = new Date(),
 ) {
-  const atual = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const atual = await tx.botConexao.findUnique({
+    where: typeof alvo === 'string' ? { unidadePrincipalId: alvo } : { instancia: alvo.instancia },
+  });
   if (!atual) return null;
+  const onde = { id: atual.id };
   if (atual.status === 'conectado' && novo.status === 'aguardando_qr')
     return { ...atual, numeroEmUso: false as const };
   // Número exclusivo (relatório de produção, 30/11/2026): já conectado em outra unidade, desta
   // ou de outra conta, não conecta aqui; quem chamou desfaz a sessão no provedor e avisa.
   if (novo.status === 'conectado' && novo.numero) {
     const [r] = await tx.$queryRaw<{ emUso: boolean }[]>`
-      SELECT numero_conectado_em_outra_unidade(${variantesTelefone(novo.numero)}::text[], ${unidadeId}::uuid) AS "emUso"`;
+      SELECT numero_conectado_em_outra_conexao(${variantesTelefone(novo.numero)}::text[], ${atual.id}::uuid) AS "emUso"`;
     if (r?.emUso) {
       const linha = await tx.botConexao.update({
-        where: { unidadeId },
+        where: onde,
         data: {
           status: 'desconectado',
           numero: atual.status === 'conectado' ? null : atual.numero,
@@ -483,7 +510,7 @@ export async function registrarEstadoConexao(
     novo.status === 'conectado' &&
     (atual.conectadoEm === null || (!!novo.numero && novo.numero !== atual.numero));
   const linha = await tx.botConexao.update({
-    where: { unidadeId },
+    where: onde,
     data: {
       status: novo.status,
       numero: novo.numero ?? atual.numero,
@@ -989,6 +1016,8 @@ export type ResultadoAtendimento =
       contaId: string;
       unidadeId: string;
       instancia: string;
+      /** O número da conversa (ADR 0042): a IA e o fim da espera respondem por ela. */
+      linha: string;
       clienteId: string;
       clienteNovo: boolean;
       /** Respostas gravadas como pendentes, na ordem de envio. */
@@ -1088,8 +1117,12 @@ async function marcarSemEtiqueta(
     clienteId?: string;
   },
 ): Promise<void> {
-  const chave = { unidadeId: d.unidadeId, telefone: d.evento.telefone };
-  const salva = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+  const chave = {
+    unidadeId: d.unidadeId,
+    linha: await linhaDaTransacao(tx),
+    telefone: d.evento.telefone,
+  };
+  const salva = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
   const sessao = {
     caminho: [],
     erros: 0,
@@ -1099,7 +1132,7 @@ async function marcarSemEtiqueta(
   };
   const contatoNome = d.evento.nome ?? salva?.contatoNome ?? null;
   await tx.botSessao.upsert({
-    where: { unidadeId_telefone: chave },
+    where: { unidadeId_linha_telefone: chave },
     create: { ...chave, clienteId: d.clienteId ?? null, contatoNome, sessao: json(sessao) },
     update: {
       ...(d.clienteId ? { clienteId: d.clienteId } : {}),
@@ -1170,6 +1203,7 @@ export async function atenderMensagem(
         contaId,
         unidadeId,
         instancia: conexao.instancia,
+        linha: conexao.linha,
         clienteId: '',
         clienteNovo: false,
         saidas,
@@ -1201,7 +1235,13 @@ export async function atenderMensagem(
       !atendeSemEtiqueta(
         ((
           await tx.botSessao.findUnique({
-            where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+            where: {
+              unidadeId_linha_telefone: {
+                linha: conexao.linha,
+                unidadeId,
+                telefone: evento.telefone,
+              },
+            },
           })
         )?.sessao as unknown as SessaoBot | undefined) ?? null,
         evento.texto,
@@ -1257,7 +1297,9 @@ export async function atenderMensagem(
           SELECT numero_conectado_ao_sistema(${variantes}::text[]) AS sim`;
     if (doSistema?.sim) return { tipo: 'numero_do_sistema' } as const;
     const salva = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: conexao.linha, unidadeId, telefone: evento.telefone },
+      },
     });
     // Cliente sem a etiqueta: a mensagem fica em Conversas e o bot não responde, salvo a
     // resposta a algo que o sistema mandou (lembrete, oferta, pesquisa) e SAIR.
@@ -1312,7 +1354,13 @@ export async function atenderMensagem(
         comAtendente: true,
       };
       await tx.botSessao.upsert({
-        where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+        where: {
+          unidadeId_linha_telefone: {
+            linha: conexao.linha,
+            unidadeId,
+            telefone: evento.telefone,
+          },
+        },
         create: {
           unidadeId,
           telefone: evento.telefone,
@@ -1534,7 +1582,9 @@ export async function atenderMensagem(
       anuncioTitulo: evento.anuncio?.titulo ?? salva?.anuncioTitulo ?? null,
     };
     const gravada = await tx.botSessao.upsert({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: conexao.linha, unidadeId, telefone: evento.telefone },
+      },
       create: {
         unidadeId,
         telefone: evento.telefone,
@@ -1688,6 +1738,7 @@ export async function atenderMensagem(
       contaId,
       unidadeId,
       instancia: conexao.instancia,
+      linha: conexao.linha,
       clienteId: cliente.id,
       clienteNovo,
       saidas,
@@ -1719,6 +1770,7 @@ export async function atenderMensagem(
       prisma,
       contaId,
       async (tx) => {
+        await marcarLinha(tx, conexao.linha);
         const r = await atender(tx);
         if (!provisorio.id) return r;
         const saiu = await soltarContato(tx, {
@@ -1778,7 +1830,7 @@ export async function responderNoDirectPeloBot(
   if (!u) return null;
   const { agora, unidadeId, telefone } = d;
   const salva = await tx.botSessao.findUnique({
-    where: { unidadeId_telefone: { unidadeId, telefone } },
+    where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
   });
   const cliente = salva?.clienteId
     ? await tx.cliente.findUnique({
@@ -1825,7 +1877,7 @@ export async function responderNoDirectPeloBot(
       comAtendente: true,
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: { unidadeId, telefone } },
+      where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
       create: {
         unidadeId,
         telefone,
@@ -1892,7 +1944,7 @@ export async function responderNoDirectPeloBot(
     );
   }
   await tx.botSessao.upsert({
-    where: { unidadeId_telefone: { unidadeId, telefone } },
+    where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
     create: { unidadeId, telefone, canal: 'instagram', sessao: json(r.sessao), atendenteDesde },
     update: { sessao: json(r.sessao), atendenteDesde },
   });
@@ -1969,9 +2021,11 @@ export async function prepararEnvio(
       await tx.mensagem.update({ where: { id: m.id }, data: { status: 'descartada', erro } });
       return { tipo: 'pular' } as const;
     };
+    // Por número (ADR 0042): só sai por um número para quem já escreveu para ele.
     const falou = await tx.mensagem.findFirst({
       where: {
         unidadeId: m.unidadeId,
+        linha: m.linha,
         telefone: { in: variantesTelefone(m.telefone) },
         direcao: 'entrada',
       },
@@ -1992,10 +2046,15 @@ export async function prepararEnvio(
         SELECT numero_conectado_ao_sistema(${variantesTelefone(m.telefone)}::text[]) AS sim`;
       if (doSistema?.sim) return descartar('O número é de outra unidade conectada ao sistema.');
     }
-    const conexao = m.unidade.botConexao;
+    // Sai pelo número da conversa: o principal (linha vazia) ou o adicional (ADR 0042).
+    const conexao =
+      m.linha === LINHA_PRINCIPAL
+        ? m.unidade.botConexao
+        : await conexaoDaLinha(tx, m.unidadeId, m.linha);
     if (!conexao || conexao.status !== 'conectado')
       return descartar('O WhatsApp da unidade não está conectado.');
-    const oficial = m.unidade.whatsappOficial;
+    // A API oficial é só do número principal por enquanto.
+    const oficial = m.linha === LINHA_PRINCIPAL ? m.unidade.whatsappOficial : null;
     if (conexao.provedor === 'oficial' && !oficial)
       return descartar('O WhatsApp da unidade não está conectado.');
     // Madrugada (22h às 7h): mensagem automática que não responde a quem acabou de escrever
@@ -2005,6 +2064,7 @@ export async function prepararEnvio(
       const acabouDeEscrever = await tx.mensagem.findFirst({
         where: {
           unidadeId: m.unidadeId,
+          linha: m.linha,
           telefone: { in: variantesTelefone(m.telefone) },
           direcao: 'entrada',
           criadoEm: { gte: new Date(agora.getTime() - RESPOSTA_ATE_MIN * 60_000) },
@@ -2024,7 +2084,12 @@ export async function prepararEnvio(
     if (m.autorId === null) {
       const telefones = variantesTelefone(m.telefone);
       const ultimaEntrada = await tx.mensagem.findFirst({
-        where: { unidadeId: m.unidadeId, telefone: { in: telefones }, direcao: 'entrada' },
+        where: {
+          unidadeId: m.unidadeId,
+          linha: m.linha,
+          telefone: { in: telefones },
+          direcao: 'entrada',
+        },
         orderBy: { criadoEm: 'desc' },
         select: { criadoEm: true },
       });
@@ -2037,6 +2102,7 @@ export async function prepararEnvio(
       const repetida = await tx.mensagem.findFirst({
         where: {
           unidadeId: m.unidadeId,
+          linha: m.linha,
           telefone: { in: telefones },
           direcao: 'saida',
           status: 'enviada',
@@ -2067,6 +2133,7 @@ export async function prepararEnvio(
         tx.mensagem.count({
           where: {
             unidadeId: m.unidadeId,
+            linha: m.linha,
             direcao: 'saida',
             status: 'falhou',
             criadoEm: { gte: desde(new Date(agora.getTime() - JANELA_FALHAS_MIN * 60_000)) },
@@ -2075,19 +2142,25 @@ export async function prepararEnvio(
         tx.mensagem.count({
           where: {
             unidadeId: m.unidadeId,
+            linha: m.linha,
             direcao: 'entrada',
             texto: { equals: 'sair', mode: 'insensitive' },
             criadoEm: { gte: umDiaAtras },
           },
         }),
         tx.mensagem.count({
-          where: { unidadeId: m.unidadeId, proativa: true, enviadaEm: { gte: umDiaAtras } },
+          where: {
+            unidadeId: m.unidadeId,
+            linha: m.linha,
+            proativa: true,
+            enviadaEm: { gte: umDiaAtras },
+          },
         }),
       ]);
       const pausa = pausaPorRisco({ falhasRecentes, saidas24h, proativas24h }, agora);
       if (pausa) {
         await tx.botConexao.update({
-          where: { unidadeId: m.unidadeId },
+          where: { id: conexao.id },
           data: { pausadoAte: pausa.ate, pausaMotivo: pausa.motivo },
         });
         await gravarAviso(
@@ -2107,6 +2180,7 @@ export async function prepararEnvio(
       const enviadasHoje = await tx.mensagem.count({
         where: {
           unidadeId: m.unidadeId,
+          linha: m.linha,
           proativa: true,
           enviadaEm: { gte: new Date(`${hoje}T00:00:00-03:00`) },
         },
@@ -2147,6 +2221,7 @@ export async function prepararEnvio(
         const jaChamou = await tx.mensagem.findFirst({
           where: {
             unidadeId: m.unidadeId,
+            linha: m.linha,
             telefone: { in: variantesTelefone(m.telefone) },
             direcao: 'saida',
             status: { in: ['pendente', 'enviada'] },
@@ -2164,6 +2239,7 @@ export async function prepararEnvio(
         const chamado = await tx.mensagem.create({
           data: {
             unidadeId: m.unidadeId,
+            linha: m.linha,
             telefone: m.telefone,
             clienteId: m.clienteId,
             autorId: m.autorId,
@@ -2305,7 +2381,13 @@ export async function encerrarEsperaDoAtendente(
 > {
   return naConta(prisma, job.contaId, async (tx) => {
     const s = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone: job.telefone } },
+      where: {
+        unidadeId_linha_telefone: {
+          linha: job.linha ?? LINHA_PRINCIPAL,
+          unidadeId: job.unidadeId,
+          telefone: job.telefone,
+        },
+      },
       include: {
         unidade: { include: { profissionais: { include: { horarios: true } }, botConexao: true } },
       },
@@ -2335,7 +2417,8 @@ export async function encerrarEsperaDoAtendente(
         atendenteDesde: null,
       },
     });
-    const conexao = s.unidade.botConexao;
+    // O aviso sai pelo número da conversa (ADR 0042).
+    const conexao = await conexaoDaLinha(tx, job.unidadeId, s.linha);
     if (conexao?.status !== 'conectado') return null;
     // De madrugada o bot volta em silêncio (pedido do dono em 20/11/2026: "mensagens saindo de
     // madrugada, com conversa encerrada"); se o cliente escrever, o bot já responde.
@@ -2346,6 +2429,7 @@ export async function encerrarEsperaDoAtendente(
     const m = await tx.mensagem.create({
       data: {
         unidadeId: job.unidadeId,
+        linha: s.linha,
         telefone: job.telefone,
         direcao: 'saida',
         texto,
@@ -2388,6 +2472,7 @@ export async function registrarMensagemPropria(
   if (!conexao) return 'sem_conexao';
   const { contaId, unidadeId } = conexao;
   return naConta(prisma, contaId, async (tx) => {
+    await marcarLinha(tx, conexao.linha);
     if (
       await tx.mensagem.findFirst({ where: { idExterno: evento.idExterno }, select: { id: true } })
     )
@@ -2442,7 +2527,9 @@ export async function registrarMensagemPropria(
       },
     });
     const salva = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: conexao.linha, unidadeId, telefone: evento.telefone },
+      },
     });
     const antes = (salva?.sessao as unknown as SessaoBot | undefined) ?? null;
     await origemDaConversa(tx, 'celular_respondeu');
@@ -2458,7 +2545,9 @@ export async function registrarMensagemPropria(
       ...(antes?.respostasAnuncio ? { respostasAnuncio: antes.respostasAnuncio } : {}),
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: conexao.linha, unidadeId, telefone: evento.telefone },
+      },
       create: {
         unidadeId,
         telefone: evento.telefone,
@@ -2473,17 +2562,32 @@ export async function registrarMensagemPropria(
   });
 }
 
+/**
+ * O número que fala numa linha da unidade (ADR 0042): a linha vazia é o principal; a de um
+ * número adicional é o id da conexão. A resposta sai sempre pela linha em que o cliente escreveu.
+ */
+export async function conexaoDaLinha(tx: Tx, unidadeId: string, linha: string) {
+  return linha === LINHA_PRINCIPAL
+    ? tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } })
+    : tx.botConexao.findFirst({ where: { id: linha, unidadeId } });
+}
+
 /** Proteção do número para a tela do Bot: proativas de hoje, limite, aquecimento e pausa. */
 export async function protecaoDoNumero(
   tx: Tx,
   unidadeId: string,
   agora: Date = new Date(),
 ): Promise<ProtecaoDoNumero | null> {
-  const c = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
   if (!c || c.status !== 'conectado') return null;
   const hoje = dataLocal(agora);
   const proativasHoje = await tx.mensagem.count({
-    where: { unidadeId, proativa: true, enviadaEm: { gte: new Date(`${hoje}T00:00:00-03:00`) } },
+    where: {
+      unidadeId,
+      linha: LINHA_PRINCIPAL,
+      proativa: true,
+      enviadaEm: { gte: new Date(`${hoje}T00:00:00-03:00`) },
+    },
   });
   const pausado = c.pausadoAte && c.pausadoAte > agora;
   return {

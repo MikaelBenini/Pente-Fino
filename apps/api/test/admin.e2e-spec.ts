@@ -1146,7 +1146,7 @@ describe('configurações e saúde do sistema', () => {
     const ate = new Date(Date.now() + 3 * 3_600_000);
     await naConta(prisma, a.contaId, async (tx) => {
       await tx.botConexao.upsert({
-        where: { unidadeId: a.unidadeA },
+        where: { unidadePrincipalId: a.unidadeA },
         create: {
           unidadeId: a.unidadeA,
           instancia: `pf-risco-${a.unidadeA}`,
@@ -1182,7 +1182,7 @@ describe('configurações e saúde do sistema', () => {
     ]);
     await naConta(prisma, a.contaId, (tx) =>
       tx.botConexao.update({
-        where: { unidadeId: a.unidadeA },
+        where: { unidadePrincipalId: a.unidadeA },
         data: { pausadoAte: null, pausaMotivo: null },
       }),
     );

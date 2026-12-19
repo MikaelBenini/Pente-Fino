@@ -38,7 +38,7 @@ export class EtiquetasWhatsappController {
   async listar(@Param('unidadeId', ParseUUIDPipe) unidadeId: string): Promise<EtiquetasWhatsapp> {
     exigirUnidade(unidadeId, GESTAO);
     return this.banco.daConta(async (tx) => {
-      const conexao = await tx.botConexao.findUnique({ where: { unidadeId } });
+      const conexao = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
       const es = await tx.etiquetaWhatsapp.findMany({
         where: { unidadeId },
         orderBy: [{ contatos: 'desc' }, { nome: 'asc' }],

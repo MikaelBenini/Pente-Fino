@@ -15,7 +15,7 @@ import {
   lerMenu,
   menuPublicado,
 } from '../src/index.js';
-import { partirTextoInstagram } from '@pente-fino/shared';
+import { partirTextoInstagram, LINHA_PRINCIPAL } from '@pente-fino/shared';
 
 const envDaRaiz = new URL('../../../.env', import.meta.url);
 if (existsSync(envDaRaiz)) process.loadEnvFile(envDaRaiz);
@@ -45,7 +45,9 @@ const naMinhaConta = <T>(fn: Parameters<typeof naConta<T>>[2]) => naConta(prisma
 const sessao = (contato: string) =>
   naMinhaConta((tx) =>
     tx.botSessao.findUniqueOrThrow({
-      where: { unidadeId_telefone: { unidadeId, telefone: `ig:${contato}` } },
+      where: {
+        unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: `ig:${contato}` },
+      },
     }),
   );
 const resposta = (contato: string, texto: string) =>

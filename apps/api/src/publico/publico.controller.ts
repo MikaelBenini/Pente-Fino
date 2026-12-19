@@ -142,7 +142,7 @@ const consultaDominio = z.object({ domain: z.string().min(4).max(260) });
 /** "Prefere pelo WhatsApp?": o bot conectado e marcando pela conversa. */
 async function linkAgendarPelaConversa(tx: Transacao, unidadeId: string, regras: unknown) {
   if (!lerRegrasAgendamento(regras).pelaConversa) return null;
-  const c = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
   if (c?.status !== 'conectado' || !c.numero) return null;
   return `https://wa.me/${c.numero}?text=${encodeURIComponent(TEXTO_AGENDAR_POR_AQUI)}`;
 }
@@ -155,7 +155,7 @@ export async function ativacaoDosAvisos(
   unidadeId: string,
   telefone: string,
 ): Promise<EsperaPublicaCriada> {
-  const c = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
   if (c?.status !== 'conectado' || !c.numero) return { lembretes: null, linkLembretes: null };
   const falou = await tx.mensagem.findFirst({
     where: { unidadeId, telefone: { in: variantesTelefone(telefone) }, direcao: 'entrada' },
@@ -172,7 +172,7 @@ export async function ativacaoDosAvisos(
 /** Número do bot que manda os lembretes: WhatsApp conectado e lembretes ligados nas regras. */
 async function numeroDosLembretes(tx: Transacao, unidadeId: string, regras: unknown) {
   if (lerRegrasAgendamento(regras).lembretesHoras.length === 0) return null;
-  const c = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
   return c?.status === 'conectado' && c.numero ? c.numero : null;
 }
 const consultaHorarios = z.object({

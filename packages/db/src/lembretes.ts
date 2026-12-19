@@ -11,6 +11,7 @@ import {
   variantesTelefone,
   type LembreteDeHorario,
   type SessaoBot,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { lembretesDoAgendamento, regrasDaUnidade } from './agenda.js';
 import { json, mensagensDoBot } from './bot.js';
@@ -93,8 +94,8 @@ export async function enviarLembrete(
         profissional,
       }),
     );
-    const chave = { unidadeId: ag.unidadeId, telefone: conversa.telefone };
-    const atual = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+    const chave = { unidadeId: ag.unidadeId, linha: LINHA_PRINCIPAL, telefone: conversa.telefone };
+    const atual = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
     const anterior = (atual?.sessao ?? null) as SessaoBot | null;
     const sessao: SessaoBot = {
       caminho: anterior?.caminho ?? [],
@@ -104,7 +105,7 @@ export async function enviarLembrete(
       lembrete: { agendamentoId: ag.id, tipo: job.lembrete },
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: chave },
+      where: { unidadeId_linha_telefone: chave },
       create: { ...chave, clienteId: cliente.id, sessao: json(sessao) },
       update: { clienteId: cliente.id, sessao: json(sessao) },
     });

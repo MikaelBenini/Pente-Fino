@@ -11,6 +11,7 @@ import {
   PLANOS,
   diasRestantesTeste,
   precoPorMes,
+  TABELA_PADRAO,
   type Ciclo,
   type PlanoConta,
   type TabelaPrecosPlanos,
@@ -19,6 +20,7 @@ import type { DataISO } from './vigencia.js';
 import type { CancelamentoNaTela } from './cancelamento.js';
 import { automacoesIncluidasNaLicenca, type Licenca } from './licencas.js';
 import { valorDoInstagram, type LugarDirect } from './instagram.js';
+import { valorDosNumeros } from './numeros-whatsapp.js';
 
 /** Dias depois do vencimento em que a conta segue normal, só com aviso. */
 export const TOLERANCIA_ATRASO_DIAS = 5;
@@ -205,6 +207,8 @@ export interface AssinaturaDetalhe {
   agenda?: { contratada: boolean; cortesia: boolean };
   /** Instagram adicional (ADR 0026): contas conectadas e se o plano já o traz. */
   instagram: { contas: number; incluso: boolean };
+  /** Números de WhatsApp a mais nas unidades (ADR 0042) e o preço de cada um no ciclo. */
+  numerosAdicionais: { quantos: number; precoCada: number };
   /** Fim do teste grátis (ISO); null fora do teste. */
   testeAte: string | null;
   /** Preço por mês do plano no ciclo, com as unidades ativas (centavos). */
@@ -297,6 +301,8 @@ export function valorDaCobranca(
   agenda = false,
   /** Contas do Instagram conectadas (ADR 0026): somam fora do cupom, salvo no Pro e no Premium. */
   instagramContas = 0,
+  /** Números de WhatsApp a mais nas unidades (ADR 0042): somam fora do cupom. */
+  numerosAdicionais = 0,
 ): number {
   const incluidas = automacoesIncluidasNaLicenca(licenca);
   const comAutomacoes = !incluidas && automacoes && automacoesAParte(plano);
@@ -311,6 +317,12 @@ export function valorDaCobranca(
       instagramContas,
       ciclo === 'anual' ? 'anualPorMes' : 'mensal',
       tabela?.instagram,
+    ) +
+    valorDosNumeros(
+      licenca,
+      numerosAdicionais,
+      ciclo === 'anual' ? 'anualPorMes' : 'mensal',
+      tabela ?? TABELA_PADRAO,
     );
   return ciclo === 'anual' ? porMes * 12 : porMes;
 }
