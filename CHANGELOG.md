@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Novo (19/12/2026)
+
+- **Mais de um número de WhatsApp na mesma unidade:** em Bot → Conexão, o dono põe outros números com nome (por exemplo, "Vendas" e "Pós-venda"), até 5 por unidade. Cada número conecta pelo próprio QR Code e tem as próprias conversas: quem escreve recebe a resposta, do bot, da IA ou da equipe, pelo número em que escreveu. Lembretes e mensagens automáticas continuam saindo só pelo principal. Cada número a mais soma R$ 10,00 por mês na assinatura (no Bot de WhatsApp, o preço de cada número a mais), aparece na Assinatura e na tabela de preços da administração. Se um deles cair, o aviso diz qual.
+
 ### Novo (18/12/2026)
 
 - **Bot de WhatsApp para recepção e para vendas:** dois produtos novos pelo preço do Bot. "Atendimento com recepção" (clínica, consultório, escritório) já vem com a Agenda, sem cobrar por ela. "Atendimento de vendas" (loja, concessionária, imobiliária) já vem com cada vendedor cuidando dos seus clientes, o cliente novo no rodízio e o bot que pede orçamento e chama um vendedor. Aparecem no cadastro, na venda, em "Abrir outro negócio" e no site.

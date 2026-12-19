@@ -105,6 +105,8 @@ import { ChatPainelController } from './chat/chat-painel.controller.js';
 import { AvisosController } from './avisos/avisos.controller.js';
 import { DesempenhoService } from './desempenho/desempenho.service.js';
 import { BotController } from './bot/bot.controller.js';
+import { NumerosController } from './bot/numeros.controller.js';
+import { NumerosWhatsappService } from './bot/numeros.service.js';
 import { BotService } from './bot/bot.service.js';
 import { OficialService } from './whatsapp/oficial.service.js';
 import { provedorWhatsApp, provedorWhatsappOficial } from './whatsapp/provedor.js';
@@ -249,6 +251,7 @@ export class ComumModule {}
     AvisosController,
     ResumoController,
     BotController,
+    NumerosController,
     ConversasController,
     WebhooksController,
     WebhookOficialController,
@@ -315,6 +318,7 @@ export class ComumModule {}
     SaudeService,
     AdminGuard,
     BotService,
+    NumerosWhatsappService,
     AlertaConexaoService,
     OficialService,
     WebhooksRecusados,

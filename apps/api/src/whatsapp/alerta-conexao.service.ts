@@ -23,10 +23,16 @@ export class AlertaConexaoService {
   }
 
   /** Nunca derruba quem chamou: o estado já está gravado; o alerta é melhor esforço. */
-  async avisar(contaId: string, unidadeId: string, caiuEm: Date): Promise<void> {
+  async avisar(
+    contaId: string,
+    unidadeId: string,
+    caiuEm: Date,
+    /** Nome do número a mais que caiu (ADR 0042); nulo no principal. */
+    numeroAdicional: string | null = null,
+  ): Promise<void> {
     try {
       const r = await this.banco.naConta(contaId, (tx) =>
-        avisarConexaoCaida(tx, contaId, unidadeId, caiuEm),
+        avisarConexaoCaida(tx, contaId, unidadeId, caiuEm, numeroAdicional),
       );
       for (const n of r.notificacoes) await this.filas.notificacoes.add('aviso', n);
       for (const d of r.donos)

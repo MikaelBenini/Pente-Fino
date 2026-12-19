@@ -11,6 +11,7 @@ import {
   type Licenca,
 } from './licencas.js';
 import { PRECO_INSTAGRAM } from './instagram.js';
+import { PRECO_NUMERO_ADICIONAL } from './numeros-whatsapp.js';
 
 // Limites dos planos (CLAUDE.md e docs/, seção 7). A API aplica; a tela explica.
 
@@ -228,6 +229,8 @@ export interface TabelaPrecosPlanos {
   tatuagem: Record<PlanoConta, PrecoPlano>;
   /** Por conta do Instagram conectada (incluído no Pro e no Premium). */
   instagram: PrecoPlano;
+  /** Por número de WhatsApp a mais na mesma unidade (ADR 0042; no Bot, vale `bot.numeroExtra`). */
+  numeroAdicional: PrecoPlano;
   planos: Record<PlanoConta, PrecoPlano>;
   unidadeExtra: PrecoPlano;
   automacoes: PrecoPlano;
@@ -247,6 +250,7 @@ export const TABELA_PADRAO: TabelaPrecosPlanos = {
   estetica: PRECOS_LICENCA.estetica as Record<PlanoConta, PrecoPlano>,
   tatuagem: PRECOS_LICENCA.tatuagem as Record<PlanoConta, PrecoPlano>,
   instagram: PRECO_INSTAGRAM,
+  numeroAdicional: PRECO_NUMERO_ADICIONAL,
 };
 
 /**
@@ -295,6 +299,7 @@ export const tabelaPrecosPlanosSchema = z.object({
   estetica: tabelaDaLicencaSchema.default(() => TABELA_ATUAL.estetica),
   tatuagem: tabelaDaLicencaSchema.default(() => TABELA_ATUAL.tatuagem),
   instagram: precoPlanoSchema.default(() => TABELA_ATUAL.instagram),
+  numeroAdicional: precoPlanoSchema.default(() => TABELA_ATUAL.numeroAdicional),
 });
 
 /** As tabelas que a administração cadastrou (sem as que vêm com o sistema). */

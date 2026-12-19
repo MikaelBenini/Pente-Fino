@@ -92,6 +92,7 @@ import { Automacoes } from './automacoes';
 import { PrivacidadeDasConversas } from './bot-privacidade';
 import { EtiquetasDoWhatsapp } from './bot-etiquetas-whatsapp';
 import { ApiOficial, ComoConectar, PainelOficial } from './bot-oficial';
+import { OutrosNumeros } from './bot-numeros';
 import { QuemOBotResponde } from './bot-quem-responde';
 import { MensagensDeAnuncio } from './mensagens-anuncio';
 import { AssistenteIa } from './assistente-ia';
@@ -2024,7 +2025,7 @@ export function PassosParaConectar() {
 }
 
 /** O risco vem antes do QR Code: há relatos de bloqueio só de ler (dono, 14/12/2026; ADR 0006). */
-function RiscoDoNumero() {
+export function RiscoDoNumero() {
   return (
     <Aviso tom="aviso">
       <p className="font-semibold">Antes de conectar: o WhatsApp pode bloquear o número.</p>
@@ -2412,6 +2413,9 @@ function ConexaoUnidade({
           </Botao>
         )}
       </div>
+
+      {/* Números a mais (ADR 0042): depois que a unidade tem o principal. */}
+      {u.conexao && <OutrosNumeros unidadeId={u.id} podeEditar={podeEditar} />}
 
       <QuemOBotResponde u={u} podeEditar={podeEditar} />
       {conectado && !oficial && <EtiquetasDoWhatsapp u={u} podeEditar={podeEditar} />}

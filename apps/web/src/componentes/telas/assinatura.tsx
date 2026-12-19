@@ -108,6 +108,14 @@ export function Assinatura() {
                       : `Com o Instagram (${d.instagram.contas} ${d.instagram.contas > 1 ? 'contas' : 'conta'})`}
                   </p>
                 )}
+                {d.numerosAdicionais.quantos > 0 && (
+                  <p className="text-sm text-tinta-suave">
+                    {d.numerosAdicionais.quantos === 1
+                      ? 'Com 1 número de WhatsApp a mais'
+                      : `Com ${d.numerosAdicionais.quantos} números de WhatsApp a mais`}{' '}
+                    ({formatarMoeda(d.numerosAdicionais.precoCada)} cada por mês)
+                  </p>
+                )}
                 <p className="font-denso tabular-nums text-tinta-suave">
                   {formatarMoeda(d.precoPorMes)} por mês
                   {d.unidades > 1 && ` · ${d.unidades} unidades`}
@@ -218,6 +226,7 @@ export function Assinatura() {
                 licenca={d.licenca}
                 agenda={!!d.agenda?.contratada && !d.agenda.cortesia}
                 instagramContas={d.instagram.contas}
+                numerosAdicionais={d.numerosAdicionais.quantos}
               />
             )}
             {d.cobrancaAutomatica && pendente && <ConferirPagamento />}
@@ -408,6 +417,7 @@ function Assinar({
   licenca,
   agenda = false,
   instagramContas = 0,
+  numerosAdicionais = 0,
 }: {
   planoAtual: FaturaDetalhe['plano'];
   cicloAtual: FaturaDetalhe['ciclo'];
@@ -420,6 +430,8 @@ function Assinar({
   agenda?: boolean;
   /** Contas do Instagram conectadas (ADR 0026). */
   instagramContas?: number;
+  /** Números de WhatsApp a mais nas unidades (ADR 0042). */
+  numerosAdicionais?: number;
 }) {
   const [plano, setPlano] = useState(planoAtual);
   const [comAutomacoes, setComAutomacoes] = useState(automacoesAtual);
@@ -470,6 +482,7 @@ function Assinar({
     licenca,
     agenda,
     instagramContas,
+    numerosAdicionais,
   );
   // Auditoria de 06/12/2026: a oferta de 30% mostrava só o preço cheio. O total com o desconto
   // aparece junto da oferta e, com cupom, o cheio riscado ao lado do que será cobrado.
@@ -483,6 +496,7 @@ function Assinar({
     licenca,
     agenda,
     instagramContas,
+    numerosAdicionais,
   );
   const comOferta = valorDaCobranca(
     plano,
@@ -494,6 +508,7 @@ function Assinar({
     licenca,
     agenda,
     instagramContas,
+    numerosAdicionais,
   );
   const porPeriodo = `${ciclo === 'anual' ? 'por ano' : 'por mês'}${unidades > 1 ? ` (${unidades} unidades)` : ''}`;
   // Plano Agenda: o cupom só vale com as Automações juntas.

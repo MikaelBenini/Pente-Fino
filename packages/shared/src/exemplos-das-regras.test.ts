@@ -4,7 +4,7 @@ import { corteParaInstagram, desistiuDaPostagem } from './postagem-instagram.js'
 import { describe, expect, it } from 'vitest';
 import { precoMinimoDoCorte, sobraDoCorte } from './calculadoras.js';
 import { agendaCobrada } from './licencas.js';
-import { precoPorMes } from './planos.js';
+import { precoPorMes, TABELA_ATUAL } from './planos.js';
 import { comissaoDoClube } from './clube.js';
 import { comissaoItem } from './dinheiro.js';
 import { proximoHorarioDeEnvio } from './estado-conversa.js';
@@ -360,6 +360,26 @@ describe('regras-de-negocio.md: postagens no Instagram (ADR 0026, I4)', () => {
     const depois = (h: number) => new Date(dezHoras.getTime() + h * 3_600_000);
     expect(desistiuDaPostagem(dezHoras, depois(24))).toBe(false);
     expect(desistiuDaPostagem(dezHoras, depois(24.5))).toBe(true);
+  });
+});
+
+describe('regras-de-negocio.md: número de WhatsApp a mais (ADR 0042)', () => {
+  it('Pro com 2 números a mais = R$ 169,90; com 50% de cupom, R$ 94,95', () => {
+    const preco = (descontoBp: number) =>
+      valorDaCobranca(
+        'pro',
+        'mensal',
+        1,
+        TABELA_ATUAL,
+        descontoBp,
+        false,
+        'barbearia',
+        false,
+        0,
+        2,
+      );
+    expect(preco(0)).toBe(16990);
+    expect(preco(5000)).toBe(9495);
   });
 });
 

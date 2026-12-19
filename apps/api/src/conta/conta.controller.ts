@@ -56,6 +56,8 @@ import {
   agendaCobrada,
   instagramIncluso,
   valorDoInstagram,
+  valorDosNumeros,
+  precoDoNumeroAdicional,
 } from '@pente-fino/shared';
 import { randomUUID } from 'node:crypto';
 import { Auditada, auditar } from '../auditoria/auditoria.js';
@@ -104,6 +106,7 @@ export class ContaController {
       const conta = await tx.conta.findFirstOrThrow();
       const unidades = await tx.unidade.count({ where: { ativa: true } });
       const instagram = await tx.instagramConexao.count();
+      const numeros = await tx.botConexao.count({ where: { unidadePrincipalId: null } });
       const faturas = await tx.faturaAssinatura.findMany({
         orderBy: { vencimento: 'desc' },
         take: 24,
@@ -162,6 +165,12 @@ export class ContaController {
           contas: instagram,
           incluso: instagramIncluso(conta.plano, conta.licenca),
         },
+        numerosAdicionais: {
+          quantos: numeros,
+          precoCada: precoDoNumeroAdicional(conta.licenca, contratada)[
+            conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal'
+          ],
+        },
         testeAte: conta.testeAte?.toISOString() ?? null,
         precoPorMes:
           aplicarDesconto(
@@ -186,6 +195,12 @@ export class ContaController {
             instagram,
             conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal',
             contratada.instagram,
+          ) +
+          valorDosNumeros(
+            conta.licenca,
+            numeros,
+            conta.ciclo === 'anual' ? 'anualPorMes' : 'mensal',
+            contratada,
           ),
         // A tabela que a conta contratou (os adicionais dela).
         tabelaContratada: contratada,

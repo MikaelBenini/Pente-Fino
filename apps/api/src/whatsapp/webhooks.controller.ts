@@ -76,7 +76,12 @@ export class WebhooksController {
       // Número já conectado em outro lugar: desfaz a sessão nova (a tela mostra o aviso).
       if (linha?.numeroEmUso) await this.provedor.desconectar(instancia).catch(() => undefined);
       else if (this.alerta.caiuAgora(linha, agora))
-        await this.alerta.avisar(conexao.contaId, conexao.unidadeId, agora);
+        await this.alerta.avisar(
+          conexao.contaId,
+          conexao.unidadeId,
+          agora,
+          linha!.unidadePrincipalId ? null : linha!.nome,
+        );
     }
     return { ok: true };
   }

@@ -289,6 +289,16 @@ o valor no Asaas na hora; se o Asaas falhar ao conectar, a conexão é desfeita.
 > Exemplo: Básico mensal (R$ 79,90) com 1 conta do Instagram = R$ 89,90; desconectou, volta a
 > R$ 79,90. No Pro, com 1 conta, continua R$ 149,90.
 
+**Número de WhatsApp a mais na unidade** (ADR 0042, `valorDosNumeros`, `precoDoNumeroAdicional`):
+cada número além do principal soma, fora do cupom, o `numeroAdicional` da tabela que a conta
+contratou (de fábrica, R$ 10,00 por mês; anual R$ 8,25), em qualquer plano; no Bot de WhatsApp,
+o `bot.numeroExtra`. Conta até o dono tirar o número, conectado ou não. As conversas são por
+número (unidade, linha, telefone) e a resposta sai pelo número em que o cliente escreveu; as
+mensagens automáticas saem só pelo principal.
+
+> Exemplo: Pro mensal (R$ 149,90) com 2 números a mais = R$ 169,90 (não vem incluso). Com cupom
+> de 50%, R$ 74,95 + R$ 20,00 = R$ 94,95.
+
 **A quem o bot responde** (ADR 0028, `atendeSemEtiqueta`): por unidade, todos (padrão) ou só quem
 tem a etiqueta escolhida. Sem a etiqueta, o cliente cadastrado fica para a equipe em Conversas, e
 quem não está em Clientes aparece só com o nome e o número: a mensagem não é guardada. Responder a

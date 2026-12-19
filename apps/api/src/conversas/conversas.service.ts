@@ -491,7 +491,8 @@ export class ConversasService {
               }
             : null,
           proximo: (s.clienteId && proximoDe.get(s.clienteId)?.toISOString()) || null,
-          primeiraConversa: primeiraDe.get(daConversa(s))?.toISOString() ?? null,
+          // A primeira conversa com a unidade, em qualquer número.
+          primeiraConversa: primeiraDe.get(`${s.unidadeId}:${s.telefone}`)?.toISOString() ?? null,
         };
       };
       const hoje = dataLocal(new Date());
