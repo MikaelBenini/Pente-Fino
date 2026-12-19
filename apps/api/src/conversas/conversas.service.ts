@@ -54,6 +54,7 @@ import {
   type CarteiraEntrada,
   type CarteiraNaTela,
   type TrocaDeResponsavel,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { auditar } from '../auditoria/auditoria.js';
 import { BancoService } from '../comum/banco.service.js';
@@ -1165,8 +1166,12 @@ export class ConversasService {
     const r = await this.banco.daConta(async (tx) => {
       const { resposta, envio } = await this.envioParaCliente(tx, clienteId, unidadeId);
       if (!envio) throw Erros.conflito(resposta.motivo!);
-      const chave = { unidadeId: envio.unidadeId, telefone: envio.telefone };
-      const atual = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+      const chave = {
+        unidadeId: envio.unidadeId,
+        linha: LINHA_PRINCIPAL,
+        telefone: envio.telefone,
+      };
+      const atual = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
       const sessao = {
         ...lerSessao(atual?.sessao),
         // A conversa recomeça agora: conta como recente para não expirar na hora.
@@ -1176,7 +1181,7 @@ export class ConversasService {
       };
       await origemDaConversa(tx, 'painel_enviou', Contexto.usuario().id);
       const s = await tx.botSessao.upsert({
-        where: { unidadeId_telefone: chave },
+        where: { unidadeId_linha_telefone: chave },
         create: { ...chave, clienteId, sessao: json(sessao), atendenteDesde: null },
         update: { clienteId, sessao: json(sessao), atendenteDesde: null },
       });

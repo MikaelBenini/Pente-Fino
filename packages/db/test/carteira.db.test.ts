@@ -1,3 +1,4 @@
+import { LINHA_PRINCIPAL } from '@pente-fino/shared';
 // Carteira de clientes (ADR 0040): com a divisão ligada, quem pede a equipe vai para uma pessoa
 // só. O cliente escolhe pelo número (ou pelo nome), o rodízio reparte, e quem volta cai com a
 // mesma pessoa. A pessoa recebe o aviso "conversa_sua".
@@ -47,7 +48,9 @@ async function fala(telefone: string, texto: string, quando = agora) {
 
 const sessao = (telefone: string) =>
   naMinhaConta((tx) =>
-    tx.botSessao.findUniqueOrThrow({ where: { unidadeId_telefone: { unidadeId, telefone } } }),
+    tx.botSessao.findUniqueOrThrow({
+      where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
+    }),
   );
 
 const dividir = (novos: 'cliente_escolhe' | 'rodizio' | 'distribuir') =>
@@ -165,7 +168,7 @@ describe('carteira de clientes (ADR 0040)', () => {
     // Bruno devolve ao bot; dias depois o cliente pede a equipe de novo.
     await naMinhaConta((tx) =>
       tx.botSessao.update({
-        where: { unidadeId_telefone: { unidadeId, telefone: tel } },
+        where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: tel } },
         data: {
           atendenteDesde: null,
           sessao: { caminho: [], ultimaEm: agora.toISOString(), comAtendente: false },

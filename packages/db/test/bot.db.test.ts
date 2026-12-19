@@ -1,7 +1,7 @@
 // Bot do WhatsApp no banco: mensagem recebida → cliente, sessão, consentimento e respostas.
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { MENSAGENS_BOT_PADRAO, type EventoWhatsapp } from '@pente-fino/shared';
+import { MENSAGENS_BOT_PADRAO, type EventoWhatsapp, LINHA_PRINCIPAL } from '@pente-fino/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   atenderMensagem,
@@ -272,7 +272,9 @@ describe('pedido de atendente', () => {
     expect(r.acao).toBe('falar_com_atendente');
     const sessao = () =>
       naMinhaConta((tx) =>
-        tx.botSessao.findUnique({ where: { unidadeId_telefone: { unidadeId, telefone: tel } } }),
+        tx.botSessao.findUnique({
+          where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: tel } },
+        }),
       );
     expect(await sessao()).toMatchObject({ clienteId: r.clienteId, atendenteDesde: agora });
 
@@ -307,7 +309,8 @@ describe('falha de envio por conexão', () => {
         }),
       ),
     );
-    const status = () => naMinhaConta((tx) => tx.botConexao.findUnique({ where: { unidadeId } }));
+    const status = () =>
+      naMinhaConta((tx) => tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } }));
     await registrarEnvio(prisma, conta, a!, { ok: false, erro: 'POST x → 400: número inválido' });
     expect((await status())?.status).toBe('conectado');
     await registrarEnvio(prisma, conta, b!, {
@@ -319,7 +322,10 @@ describe('falha de envio por conexão', () => {
     expect(c?.caiuEm).toBeInstanceOf(Date);
     // Volta como estava para os outros testes.
     await naMinhaConta((tx) =>
-      tx.botConexao.update({ where: { unidadeId }, data: { status: 'conectado', caiuEm: null } }),
+      tx.botConexao.update({
+        where: { unidadePrincipalId: unidadeId },
+        data: { status: 'conectado', caiuEm: null },
+      }),
     );
   });
 });

@@ -31,6 +31,7 @@ import {
   perguntasDosServicos,
   perguntasParaIa,
   type RespostasDadas,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { z } from 'zod';
 import {
@@ -126,7 +127,13 @@ export async function contextoDaIa(
     // No Direct do Instagram (ADR 0026, I3) a IA não marca horário: preços, foto e a equipe.
     const instagram = igsidDoContato(d.telefone) !== null;
     const sessao = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId: d.unidadeId, telefone: d.telefone } },
+      where: {
+        unidadeId_linha_telefone: {
+          linha: LINHA_PRINCIPAL,
+          unidadeId: d.unidadeId,
+          telefone: d.telefone,
+        },
+      },
     });
     const cliente = sessao?.clienteId
       ? await tx.cliente.findUniqueOrThrow({
@@ -692,7 +699,13 @@ export async function gravarRespostaDaIa(
     });
     if (nova) return null;
     const salva = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId: d.unidadeId, telefone: d.telefone } },
+      where: {
+        unidadeId_linha_telefone: {
+          linha: LINHA_PRINCIPAL,
+          unidadeId: d.unidadeId,
+          telefone: d.telefone,
+        },
+      },
     });
     // A recepção assumiu enquanto a IA pensava: quem responde é ela.
     const sessaoAntes = (salva?.sessao ?? {}) as Record<string, unknown>;

@@ -129,3 +129,4 @@ export * from './etiquetas-whatsapp.js';
 export * from './agenda-google.js';
 export * from './precos-do-site.js';
 export * from './metricas-atendimento.js';
+export * from './numeros-whatsapp.js';

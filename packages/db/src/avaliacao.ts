@@ -12,6 +12,7 @@ import {
   variantesTelefone,
   type RespostaPesquisa,
   type SessaoBot,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { json, mensagensDoBot } from './bot.js';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
@@ -109,8 +110,8 @@ export async function iniciarPesquisa(
     const conexao = a.unidade.botConexao;
     if (conexao?.status !== 'conectado') return cancelar('WhatsApp da unidade desconectado');
 
-    const chave = { unidadeId: a.unidadeId, telefone: a.telefone };
-    const atual = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+    const chave = { unidadeId: a.unidadeId, linha: LINHA_PRINCIPAL, telefone: a.telefone };
+    const atual = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
     const anterior = (atual?.sessao ?? null) as Partial<SessaoBot> | null;
     // Conversando com a equipe agora: não interrompe com pesquisa.
     if (anterior?.comAtendente) return cancelar('cliente em atendimento pela equipe');
@@ -122,7 +123,7 @@ export async function iniciarPesquisa(
       pesquisa: { avaliacaoId: a.id, passo: 'atendimento' },
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: chave },
+      where: { unidadeId_linha_telefone: chave },
       create: { ...chave, clienteId: a.clienteId, sessao: json(sessao) },
       update: { clienteId: a.clienteId, sessao: json(sessao) },
     });

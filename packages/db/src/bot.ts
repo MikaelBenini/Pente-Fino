@@ -108,6 +108,7 @@ import {
   textosDoDirect,
   type ModoBotInstagram,
   lerCicloClube,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 import { naConta } from './index.js';
@@ -159,7 +160,7 @@ export async function whatsappDaUnidade(
   unidade: { id: string; telefone: string | null },
 ): Promise<string | null> {
   const conexao = await tx.botConexao.findUnique({
-    where: { unidadeId: unidade.id },
+    where: { unidadePrincipalId: unidade.id },
     select: { status: true, numero: true },
   });
   return numeroWhatsappDaUnidade({ conexao, telefone: unidade.telefone });
@@ -455,7 +456,7 @@ export async function registrarEstadoConexao(
   novo: { status: StatusConexaoWhatsapp; numero: string | null },
   agora = new Date(),
 ) {
-  const atual = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const atual = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
   if (!atual) return null;
   if (atual.status === 'conectado' && novo.status === 'aguardando_qr')
     return { ...atual, numeroEmUso: false as const };
@@ -466,7 +467,7 @@ export async function registrarEstadoConexao(
       SELECT numero_conectado_em_outra_unidade(${variantesTelefone(novo.numero)}::text[], ${unidadeId}::uuid) AS "emUso"`;
     if (r?.emUso) {
       const linha = await tx.botConexao.update({
-        where: { unidadeId },
+        where: { unidadePrincipalId: unidadeId },
         data: {
           status: 'desconectado',
           numero: atual.status === 'conectado' ? null : atual.numero,
@@ -483,7 +484,7 @@ export async function registrarEstadoConexao(
     novo.status === 'conectado' &&
     (atual.conectadoEm === null || (!!novo.numero && novo.numero !== atual.numero));
   const linha = await tx.botConexao.update({
-    where: { unidadeId },
+    where: { unidadePrincipalId: unidadeId },
     data: {
       status: novo.status,
       numero: novo.numero ?? atual.numero,
@@ -1088,8 +1089,8 @@ async function marcarSemEtiqueta(
     clienteId?: string;
   },
 ): Promise<void> {
-  const chave = { unidadeId: d.unidadeId, telefone: d.evento.telefone };
-  const salva = await tx.botSessao.findUnique({ where: { unidadeId_telefone: chave } });
+  const chave = { unidadeId: d.unidadeId, linha: LINHA_PRINCIPAL, telefone: d.evento.telefone };
+  const salva = await tx.botSessao.findUnique({ where: { unidadeId_linha_telefone: chave } });
   const sessao = {
     caminho: [],
     erros: 0,
@@ -1099,7 +1100,7 @@ async function marcarSemEtiqueta(
   };
   const contatoNome = d.evento.nome ?? salva?.contatoNome ?? null;
   await tx.botSessao.upsert({
-    where: { unidadeId_telefone: chave },
+    where: { unidadeId_linha_telefone: chave },
     create: { ...chave, clienteId: d.clienteId ?? null, contatoNome, sessao: json(sessao) },
     update: {
       ...(d.clienteId ? { clienteId: d.clienteId } : {}),
@@ -1201,7 +1202,13 @@ export async function atenderMensagem(
       !atendeSemEtiqueta(
         ((
           await tx.botSessao.findUnique({
-            where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+            where: {
+              unidadeId_linha_telefone: {
+                linha: LINHA_PRINCIPAL,
+                unidadeId,
+                telefone: evento.telefone,
+              },
+            },
           })
         )?.sessao as unknown as SessaoBot | undefined) ?? null,
         evento.texto,
@@ -1257,7 +1264,9 @@ export async function atenderMensagem(
           SELECT numero_conectado_ao_sistema(${variantes}::text[]) AS sim`;
     if (doSistema?.sim) return { tipo: 'numero_do_sistema' } as const;
     const salva = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: evento.telefone },
+      },
     });
     // Cliente sem a etiqueta: a mensagem fica em Conversas e o bot não responde, salvo a
     // resposta a algo que o sistema mandou (lembrete, oferta, pesquisa) e SAIR.
@@ -1312,7 +1321,13 @@ export async function atenderMensagem(
         comAtendente: true,
       };
       await tx.botSessao.upsert({
-        where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+        where: {
+          unidadeId_linha_telefone: {
+            linha: LINHA_PRINCIPAL,
+            unidadeId,
+            telefone: evento.telefone,
+          },
+        },
         create: {
           unidadeId,
           telefone: evento.telefone,
@@ -1534,7 +1549,9 @@ export async function atenderMensagem(
       anuncioTitulo: evento.anuncio?.titulo ?? salva?.anuncioTitulo ?? null,
     };
     const gravada = await tx.botSessao.upsert({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: evento.telefone },
+      },
       create: {
         unidadeId,
         telefone: evento.telefone,
@@ -1778,7 +1795,7 @@ export async function responderNoDirectPeloBot(
   if (!u) return null;
   const { agora, unidadeId, telefone } = d;
   const salva = await tx.botSessao.findUnique({
-    where: { unidadeId_telefone: { unidadeId, telefone } },
+    where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
   });
   const cliente = salva?.clienteId
     ? await tx.cliente.findUnique({
@@ -1825,7 +1842,7 @@ export async function responderNoDirectPeloBot(
       comAtendente: true,
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: { unidadeId, telefone } },
+      where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
       create: {
         unidadeId,
         telefone,
@@ -1892,7 +1909,7 @@ export async function responderNoDirectPeloBot(
     );
   }
   await tx.botSessao.upsert({
-    where: { unidadeId_telefone: { unidadeId, telefone } },
+    where: { unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone } },
     create: { unidadeId, telefone, canal: 'instagram', sessao: json(r.sessao), atendenteDesde },
     update: { sessao: json(r.sessao), atendenteDesde },
   });
@@ -2087,7 +2104,7 @@ export async function prepararEnvio(
       const pausa = pausaPorRisco({ falhasRecentes, saidas24h, proativas24h }, agora);
       if (pausa) {
         await tx.botConexao.update({
-          where: { unidadeId: m.unidadeId },
+          where: { unidadePrincipalId: m.unidadeId },
           data: { pausadoAte: pausa.ate, pausaMotivo: pausa.motivo },
         });
         await gravarAviso(
@@ -2305,7 +2322,13 @@ export async function encerrarEsperaDoAtendente(
 > {
   return naConta(prisma, job.contaId, async (tx) => {
     const s = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone: job.telefone } },
+      where: {
+        unidadeId_linha_telefone: {
+          linha: LINHA_PRINCIPAL,
+          unidadeId: job.unidadeId,
+          telefone: job.telefone,
+        },
+      },
       include: {
         unidade: { include: { profissionais: { include: { horarios: true } }, botConexao: true } },
       },
@@ -2442,7 +2465,9 @@ export async function registrarMensagemPropria(
       },
     });
     const salva = await tx.botSessao.findUnique({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: evento.telefone },
+      },
     });
     const antes = (salva?.sessao as unknown as SessaoBot | undefined) ?? null;
     await origemDaConversa(tx, 'celular_respondeu');
@@ -2458,7 +2483,9 @@ export async function registrarMensagemPropria(
       ...(antes?.respostasAnuncio ? { respostasAnuncio: antes.respostasAnuncio } : {}),
     };
     await tx.botSessao.upsert({
-      where: { unidadeId_telefone: { unidadeId, telefone: evento.telefone } },
+      where: {
+        unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId, telefone: evento.telefone },
+      },
       create: {
         unidadeId,
         telefone: evento.telefone,
@@ -2479,7 +2506,7 @@ export async function protecaoDoNumero(
   unidadeId: string,
   agora: Date = new Date(),
 ): Promise<ProtecaoDoNumero | null> {
-  const c = await tx.botConexao.findUnique({ where: { unidadeId } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidadeId } });
   if (!c || c.status !== 'conectado') return null;
   const hoje = dataLocal(agora);
   const proativasHoje = await tx.mensagem.count({

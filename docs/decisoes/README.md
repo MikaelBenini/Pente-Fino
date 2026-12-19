@@ -45,3 +45,4 @@ As decisões que moldam o Pente Fino, uma por arquivo (formato ADR: contexto, de
 | 0039 | [Agendar numa tela dentro do WhatsApp, opcional por unidade](0039-agendar-numa-tela-do-whatsapp.md) | Aceita | 2026-12-14 |
 | 0040 | [Carteira de clientes: cada pessoa da equipe com as suas conversas](0040-carteira-de-clientes.md) | Aceita | 2026-12-16 |
 | 0041 | [Nichos do Bot de WhatsApp: recepção e vendas](0041-nichos-do-bot-de-whatsapp.md) | Aceita | 2026-12-18 |
+| 0042 | [Vários números de WhatsApp na mesma unidade](0042-varios-numeros-na-unidade.md) | Aceita | 2026-12-19 |

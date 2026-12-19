@@ -8,6 +8,7 @@ import type {
   ListaConversas,
   RespostaSimulacao,
 } from '@pente-fino/shared';
+import { LINHA_PRINCIPAL } from '@pente-fino/shared';
 import { createHmac, randomInt } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -222,7 +223,13 @@ describe('Direct em Conversas (I2)', () => {
         },
       });
       return tx.botSessao.upsert({
-        where: { unidadeId_telefone: { unidadeId: a.unidadeA, telefone: `ig:${quem}` } },
+        where: {
+          unidadeId_linha_telefone: {
+            linha: LINHA_PRINCIPAL,
+            unidadeId: a.unidadeA,
+            telefone: `ig:${quem}`,
+          },
+        },
         create: {
           unidadeId: a.unidadeA,
           telefone: `ig:${quem}`,

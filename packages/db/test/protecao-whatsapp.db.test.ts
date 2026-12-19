@@ -135,7 +135,7 @@ describe('proteção dos números de WhatsApp', () => {
     const ate = new Date(agora.getTime() + 2 * 3_600_000);
     await naMinha((tx) =>
       tx.botConexao.update({
-        where: { unidadeId: u },
+        where: { unidadePrincipalId: u },
         data: { pausadoAte: ate, pausaMotivo: 'falhas' },
       }),
     );
@@ -231,7 +231,7 @@ describe('proteção dos números de WhatsApp', () => {
     const lembrete = await automatica(u, '5511970000007', 'Faz tempo que você não vem');
     expect(await prepararEnvio(prisma, conta, lembrete.id, agora)).toEqual({ tipo: 'pular' });
     const conexao = await naMinha((tx) =>
-      tx.botConexao.findUniqueOrThrow({ where: { unidadeId: u } }),
+      tx.botConexao.findUniqueOrThrow({ where: { unidadePrincipalId: u } }),
     );
     expect(conexao.pausaMotivo).toBe('saidas');
     expect(conexao.pausadoAte?.toISOString()).toBe(
@@ -243,12 +243,14 @@ describe('proteção dos números de WhatsApp', () => {
     const u = await novaUnidade(antes(60 * 24 * 30));
     await naMinha(async (tx) => {
       await tx.botConexao.update({
-        where: { unidadeId: u },
+        where: { unidadePrincipalId: u },
         data: { status: 'desconectado', pausadoAte: antes(-60), pausaMotivo: 'falhas' },
       });
       await registrarEstadoConexao(tx, u, { status: 'conectado', numero: '5511911112222' }, agora);
     });
-    const c = await naMinha((tx) => tx.botConexao.findUniqueOrThrow({ where: { unidadeId: u } }));
+    const c = await naMinha((tx) =>
+      tx.botConexao.findUniqueOrThrow({ where: { unidadePrincipalId: u } }),
+    );
     expect(c.conectadoEm?.toISOString()).toBe(agora.toISOString());
     expect(c.pausadoAte).toBeNull();
   });
@@ -279,7 +281,7 @@ describe('número exclusivo (relatório de produção, 30/11/2026)', () => {
       const u3 = await novaUnidade();
       const r = await naMinha(async (tx) => {
         await tx.botConexao.update({
-          where: { unidadeId: u3 },
+          where: { unidadePrincipalId: u3 },
           data: { status: 'aguardando_qr', numero: null },
         });
         return registrarEstadoConexao(tx, u3, { status: 'conectado', numero }, agora);

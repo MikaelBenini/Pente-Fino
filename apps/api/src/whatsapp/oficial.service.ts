@@ -238,7 +238,7 @@ export class OficialService {
           update: dados,
         });
         await tx.botConexao.upsert({
-          where: { unidadeId },
+          where: { unidadePrincipalId: unidadeId },
           create: { unidadeId, provedor: 'oficial', instancia },
           update: { provedor: 'oficial', instancia, pausadoAte: null, pausaMotivo: null },
         });
@@ -370,7 +370,7 @@ export class OficialService {
     const r = await this.banco.daConta(async (tx) => {
       const oficial = await tx.whatsappOficial.findUnique({ where: { unidadeId } });
       const conexao = await tx.botConexao.update({
-        where: { unidadeId },
+        where: { unidadePrincipalId: unidadeId },
         data: {
           provedor: this.qr.nome,
           instancia: instanciaDaUnidade(unidadeId),

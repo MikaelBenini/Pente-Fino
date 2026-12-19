@@ -298,7 +298,7 @@ async function instanciaDoAssistente(
   agora: Date,
 ) {
   if (!a.ativo || !a.telefone) return null;
-  const conexao = await tx.botConexao.findUnique({ where: { unidadeId: a.unidadeId } });
+  const conexao = await tx.botConexao.findUnique({ where: { unidadePrincipalId: a.unidadeId } });
   if (conexao?.status !== 'conectado') return null;
   const enviadasHoje = await tx.mensagem.count({
     where: {

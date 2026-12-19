@@ -558,7 +558,9 @@ model Unidade {
   caixas            CaixaDia[]
   despesas          Despesa[]
   metas             Meta[]
-  botConexao        BotConexao?
+  /// O número principal (ADR 0042); todos os números em botConexoes.
+  botConexao        BotConexao?         @relation("PrincipalDaUnidade")
+  botConexoes       BotConexao[]        @relation("ConexoesDaUnidade")
   etiquetasWhatsapp EtiquetaWhatsapp[]
   botEtiqueta       Etiqueta?           @relation("BotSoEtiqueta", fields: [botEtiquetaId], references: [id], onDelete: NoAction)
   botMenus          BotMenu[]
@@ -1457,32 +1459,38 @@ model AssistenteAlteracao {
 
 /// Um número por unidade. "instancia" é o nome da instância na Evolution API.
 model BotConexao {
-  id            String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  contaId       String           @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
-  unidadeId     String           @unique @map("unidade_id") @db.Uuid
+  id                 String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  contaId            String           @default(dbgenerated("conta_atual()")) @map("conta_id") @db.Uuid
+  unidadeId          String           @map("unidade_id") @db.Uuid
+  /// Vários números na unidade (ADR 0042): os adicionais têm nome ("Vendas", "Suporte").
+  nome               String           @default("Principal")
+  /// Só no número principal (= unidade_id): por ele saem as automáticas. Nulo nos adicionais.
+  unidadePrincipalId String?          @unique @map("unidade_principal_id") @db.Uuid
   /// evolution (QR Code), oficial (API da Meta, ADR 0038) ou falso (testes).
-  provedor      String           @default("evolution")
-  instancia     String           @unique
-  numero        String?
-  status        StatusBotConexao @default(desconectado)
+  provedor           String           @default("evolution")
+  instancia          String           @unique
+  numero             String?
+  status             StatusBotConexao @default(desconectado)
   /// A conexão caiu sem o dono pedir: o painel avisa até reconectar.
-  caiuEm        DateTime?        @map("caiu_em") @db.Timestamptz(3)
+  caiuEm             DateTime?        @map("caiu_em") @db.Timestamptz(3)
   /// Quando o número atual foi conectado: o aquecimento conta daqui (protecao-whatsapp.ts).
-  conectadoEm   DateTime?        @map("conectado_em") @db.Timestamptz(3)
+  conectadoEm        DateTime?        @map("conectado_em") @db.Timestamptz(3)
   /// Automáticas pausadas por sinal de risco (falhas seguidas, muitos SAIR) até esta hora.
-  pausadoAte    DateTime?        @map("pausado_ate") @db.Timestamptz(3)
-  pausaMotivo   String?          @map("pausa_motivo")
+  pausadoAte         DateTime?        @map("pausado_ate") @db.Timestamptz(3)
+  pausaMotivo        String?          @map("pausa_motivo")
   /// O dono retomou as automáticas: os sinais de risco contam só a partir daqui.
-  retomadoEm    DateTime?        @map("retomado_em") @db.Timestamptz(3)
+  retomadoEm         DateTime?        @map("retomado_em") @db.Timestamptz(3)
   /// Leu o QR com um número já conectado em outra unidade (número exclusivo): o aviso fica até a próxima tentativa.
-  numeroEmUsoEm DateTime?        @map("numero_em_uso_em") @db.Timestamptz(3)
-  criadoEm      DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
-  atualizadoEm  DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  numeroEmUsoEm      DateTime?        @map("numero_em_uso_em") @db.Timestamptz(3)
+  criadoEm           DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm       DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
-  conta   Conta   @relation(fields: [contaId], references: [id], onDelete: Cascade)
-  unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  conta            Conta    @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  unidade          Unidade  @relation("ConexoesDaUnidade", fields: [unidadeId], references: [id], onDelete: Cascade)
+  unidadePrincipal Unidade? @relation("PrincipalDaUnidade", fields: [unidadePrincipalId], references: [id], onDelete: Cascade)
 
   @@index([contaId])
+  @@index([unidadeId])
   @@map("bot_conexao")
 }
 
@@ -1559,6 +1567,8 @@ model BotSessao {
   telefone       String
   /// whatsapp ou instagram (Direct).
   canal          String    @default("whatsapp")
+  /// Número da conversa (ADR 0042): '' no principal e no Instagram; o id da conexão nos adicionais.
+  linha          String    @default("")
   /// @usuario do contato no Instagram, quando a Meta devolve.
   contatoNome    String?   @map("contato_nome")
   clienteId      String?   @map("cliente_id") @db.Uuid
@@ -1580,7 +1590,7 @@ model BotSessao {
   responsavel Usuario?               @relation("BotSessaoResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
   trocas      BotSessaoResponsavel[]
 
-  @@unique([unidadeId, telefone])
+  @@unique([unidadeId, linha, telefone])
   @@index([contaId])
   @@index([unidadeId, atualizadoEm])
   @@index([unidadeId, responsavelId])
@@ -1620,6 +1630,8 @@ model Mensagem {
   telefone    String
   /// whatsapp ou instagram (Direct, ADR 0026).
   canal       String          @default("whatsapp")
+  /// Número da conversa (ADR 0042): '' no principal e no Instagram; o id da conexão nos adicionais.
+  linha       String          @default("")
   direcao     DirecaoMensagem
   texto       String
   status      StatusMensagem

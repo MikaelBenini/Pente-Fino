@@ -390,7 +390,7 @@ async function emailsDaSemanaDoNumero(
   agora: Date,
   appUrl: string,
 ): Promise<SaidaDaRotina['emails']> {
-  const c = await tx.botConexao.findUnique({ where: { unidadeId: unidade.id } });
+  const c = await tx.botConexao.findUnique({ where: { unidadePrincipalId: unidade.id } });
   if (!c || c.status !== 'conectado') return [];
   const hoje = dataLocal(agora);
   const de = dataLocal(new Date(agora.getTime() - 7 * 86_400_000));

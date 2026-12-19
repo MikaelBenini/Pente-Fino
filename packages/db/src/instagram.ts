@@ -8,6 +8,7 @@ import {
   lerModoBotInstagram,
   type MotivoSemEnvioInstagram,
   type TrabalhoInstagramEntrada,
+  LINHA_PRINCIPAL,
 } from '@pente-fino/shared';
 import { JANELA_ECO_MS, origemDaConversa, responderNoDirectPeloBot, textoDoEco } from './bot.js';
 import type { PrismaClient } from './generated/prisma/client.js';
@@ -77,7 +78,9 @@ export async function gravarDirectRecebido(
       const texto = m.texto.trim() || TEXTO_MIDIA_INSTAGRAM;
       const quando = new Date(m.recebidaEm);
       const antes = await tx.botSessao.findUnique({
-        where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+        where: {
+          unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId: job.unidadeId, telefone },
+        },
       });
       if (m.eco) {
         // O que o bot ou o painel mandou volta como eco. O id do eco não é o que a Meta devolveu
@@ -132,7 +135,13 @@ export async function gravarDirectRecebido(
         await origemDaConversa(tx, 'instagram_respondeu');
         // O @usuario a Meta só informa depois que a pessoa escreve: fica para a primeira resposta.
         await tx.botSessao.upsert({
-          where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+          where: {
+            unidadeId_linha_telefone: {
+              linha: LINHA_PRINCIPAL,
+              unidadeId: job.unidadeId,
+              telefone,
+            },
+          },
           create: { unidadeId: job.unidadeId, telefone, canal: 'instagram', sessao },
           update: { atendenteDesde: null, sessao },
         });
@@ -167,7 +176,13 @@ export async function gravarDirectRecebido(
         r.saidas.push(...doBot.saidas);
         if (doBot.paraIa) r.paraIa.push({ ...doBot.paraIa, telefone });
         const s = await tx.botSessao.findUnique({
-          where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+          where: {
+            unidadeId_linha_telefone: {
+              linha: LINHA_PRINCIPAL,
+              unidadeId: job.unidadeId,
+              telefone,
+            },
+          },
           select: { id: true, contatoNome: true },
         });
         if (s && !s.contatoNome && !r.semNome.some((x) => x.sessaoId === s.id))
@@ -178,7 +193,9 @@ export async function gravarDirectRecebido(
       const atendendo = sessao.comAtendente === true;
       await origemDaConversa(tx, 'instagram_cliente');
       const s = await tx.botSessao.upsert({
-        where: { unidadeId_telefone: { unidadeId: job.unidadeId, telefone } },
+        where: {
+          unidadeId_linha_telefone: { linha: LINHA_PRINCIPAL, unidadeId: job.unidadeId, telefone },
+        },
         create: {
           unidadeId: job.unidadeId,
           telefone,

@@ -333,8 +333,11 @@ describe('conta da Meta', () => {
       semAcesso: true,
     });
     expect(
-      (await minha((tx) => tx.botConexao.findUniqueOrThrow({ where: { unidadeId: unidade } })))
-        .status,
+      (
+        await minha((tx) =>
+          tx.botConexao.findUniqueOrThrow({ where: { unidadePrincipalId: unidade } }),
+        )
+      ).status,
     ).toBe('desconectado');
   });
 });
