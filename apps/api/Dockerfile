@@ -25,7 +25,7 @@ RUN pnpm turbo run build --filter=@pente-fino/api
 # Migrações (e pnpm admin:criar): precisa do CLI do Prisma, que é dependência de desenvolvimento.
 FROM build AS migracoes
 WORKDIR /repo/packages/db
-CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+CMD ["sh", "scripts/migrar.sh"]
 
 FROM build AS producao
 # Instalação nova só com o de produção (a de cima tinha as ferramentas de build).

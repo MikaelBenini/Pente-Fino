@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Corrigido (23/12/2026)
+
+- **Site fora do ar na atualização de 23/12:** a migração da API oficial por número parava no meio em bancos com dados (o RLS forçado escondia as linhas do preenchimento). Agora ela pode rodar de novo, marca a conexão principal de cada unidade, que tinha ficado sem marca, e a imagem de migrações libera sozinha a tentativa que falhou.
+
 ### Novo (19/12/2026)
 
 - **Conversas por número:** com mais de um número de WhatsApp na unidade, cada conversa mostra por qual número chegou (na lista e no alto da conversa) e o filtro "Número" mostra só as conversas de um deles.
