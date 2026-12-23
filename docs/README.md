@@ -39,6 +39,7 @@ Refeito com `pnpm docs:gerar`; o CI falha se ficar diferente do código. Não ed
 | [plano-multissegmento.md](plano-multissegmento.md) | Plano das fases 0 a 5: multissegmento, interface simples, mentoria financeira, IA opcional e site |
 | [plano-instagram.md](plano-instagram.md) | Plano do Instagram adicional (R$ 10,00): conexão por token, mensagens em Conversas, bot e postagens |
 | [plano-whatsapp-oficial.md](plano-whatsapp-oficial.md) | API oficial do WhatsApp como opção: custo para o cliente, o que muda e etapas (aprovado; ADR 0038) |
+| [plano-nomi.md](plano-nomi.md) | Plano do Nomi (eusounomi.com): repositório novo do bot de WhatsApp na mesma VPS e Pente Fino de volta às barbearias (rascunho) |
 | [aprovacao-whatsapp-oficial.md](aprovacao-whatsapp-oficial.md) | Passo a passo do dono para a Meta aprovar a API oficial do WhatsApp, com os textos e os vídeos |
 | [linha-de-desenvolvimento.md](linha-de-desenvolvimento.md) | Histórico definitivo, etapa por etapa, do que foi feito |
 | [../CHANGELOG.md](../CHANGELOG.md) | O que muda para quem usa e opera |
