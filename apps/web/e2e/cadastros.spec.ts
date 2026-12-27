@@ -188,11 +188,16 @@ test('gestor vê os preços sem editar e marca feriado na unidade dele', async (
 
   await page.goto('/configuracoes');
   await abrirSecao(page, 'Folgas e feriados');
-  await page.getByLabel('Data').fill('2026-12-24');
+  // Uma data sempre no futuro: a lista mostra só as folgas que ainda vão acontecer (a fixa
+  // 24/12/2026 quebrou o teste depois do Natal).
+  const [ano, mes, dia] = new Date(Date.now() + 30 * 86_400_000)
+    .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+    .split('-');
+  await page.getByLabel('Data').fill(`${ano}-${mes}-${dia}`);
   await page.getByLabel('Motivo').fill(`Véspera de Natal ${sufixo}`);
   await page.getByRole('button', { name: 'Marcar' }).click();
   const item = page.getByRole('listitem').filter({ hasText: `Véspera de Natal ${sufixo}` });
-  await expect(item).toContainText('24/12/2026');
+  await expect(item).toContainText(`${dia}/${mes}/${ano}`);
   await expect(item).toContainText('Fechado');
   await item.getByRole('button', { name: /Remover/ }).click();
   await expect(item).toHaveCount(0);
