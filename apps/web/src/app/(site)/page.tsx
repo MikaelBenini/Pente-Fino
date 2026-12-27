@@ -1,66 +1,34 @@
+import { comPrecos, DIAS_TESTE, formatarMoeda, type TabelaPrecosPlanos } from '@pente-fino/shared';
 import {
-  comPrecos,
-  DIAS_TESTE,
-  formatarMoeda,
-  INSTAGRAM_LIBERADO,
-  type TabelaPrecosPlanos,
-} from '@pente-fino/shared';
-import {
-  Bot,
   CalendarCheck,
   Check,
-  MessageCircle,
-  QrCode,
+  ClipboardList,
   Scissors,
   Sparkles,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BotaoVideo } from '@/componentes/site/botao-video';
-import { EscolhaPublico } from '@/componentes/site/escolha-publico';
 import { LinkBotao } from '@/componentes/site/link-botao';
-import { LinkCadastro, LinkCadastroTexto } from '@/componentes/site/oferta-lancamento';
+import { LinkCadastro } from '@/componentes/site/oferta-lancamento';
+import { ParceiroNomi } from '@/componentes/site/parceiro-nomi';
 import { type Pergunta, Perguntas } from '@/componentes/site/perguntas';
 import { SlidesTelas, type SlideTela } from '@/componentes/site/slides-telas';
 import { VideoApresentacao } from '@/componentes/site/video-apresentacao';
 import { ConversaWhatsapp, TELAS } from '@/componentes/site/vitrine';
 import { tabelaDoSite } from '@/lib/servidor/precos';
 
-// Página inicial como vitrine dos produtos (pedido do dono em 30/11/2026: "deixe a página
-// parecendo que vende mais coisa, não só sistema de barbearia"). O conteúdo de barbearia de antes
-// está em /barbearia; o bot de WhatsApp serve a qualquer negócio, com a Agenda adicional (ADR 0021).
+// Página inicial de volta ao foco em barbearia e beleza (pedido do dono em 27/12/2026). O
+// atendimento no WhatsApp para qualquer negócio agora é o Nomi, parceiro, no fim da página e em
+// /parceiros; a Licença Atendimento continua valendo para quem já assinou.
 
 export const metadata: Metadata = {
-  title: { absolute: 'Pente Fino · Atendimento no WhatsApp e gestão para o seu negócio' },
-  description: `Bot de WhatsApp que responde seus clientes na hora, para qualquer negócio, e o sistema completo para barbearia, salão e estética: agenda, comanda, caixa e o lucro de verdade. ${DIAS_TESTE} dias grátis.`,
+  title: { absolute: 'Pente Fino · Sistema para barbearia, salão e estética com o lucro real' },
+  description: `Agenda, comanda, caixa, comissão e avisos no WhatsApp para barbearia, salão, estética e tatuagem. Você vê quanto sobrou por serviço, profissional e unidade. ${DIAS_TESTE} dias grátis.`,
   alternates: { canonical: '/' },
 };
-
-const CADASTRO_BOT = 'licenca=atendimento&plano=agenda';
-
-/** O bot atendendo um negócio que não marca horário: produtos, preço e pedido para a equipe. */
-const CONVERSA_LOJA = [
-  { de: 'cliente', texto: 'oi, vcs fazem bolo por encomenda?' },
-  {
-    de: 'bot',
-    texto:
-      'Olá! Aqui é a Doces da Lia.\nComo posso ajudar?\n1. Produtos e preços\n2. Fazer um pedido ou orçamento\n3. Endereço e horário\n4. Falar com um atendente',
-  },
-  { de: 'cliente', texto: '1' },
-  {
-    de: 'bot',
-    texto:
-      'Nossos preços:\n• Bolo de pote: R$ 12,00\n• Bolo 1 kg: R$ 85,00\n• Cento de brigadeiro: R$ 110,00\nDigite 0 para ver o menu.',
-  },
-  { de: 'cliente', texto: 'quero um bolo de 1kg pra sábado' },
-  {
-    de: 'bot',
-    texto:
-      'Ótimo! Escreva aqui o que você precisa (sabor e, se for entrega, o endereço). A Lia responde por aqui.',
-  },
-  { de: 'cliente', texto: 'chocolate com morango, retiro na loja' },
-] as const;
 
 interface Produto {
   id: string;
@@ -75,45 +43,10 @@ interface Produto {
   /** O resto do link de cadastro (o cupom da oferta entra sozinho enquanto vale). */
   acao: { rotulo: string; extra: string };
   saibaMais?: readonly { rotulo: string; href: string }[];
-  /** O mesmo produto já montado para um jeito de atender (nichos de 18/12/2026). */
-  nichos?: readonly { rotulo: string; extra: string }[];
   destaque?: boolean;
 }
 
 const PRODUTOS: readonly Produto[] = [
-  {
-    id: 'bot',
-    icone: Bot,
-    nome: 'Bot de WhatsApp',
-    paraQuem: 'Para qualquer negócio: loja, restaurante, oficina, clínica, serviço.',
-    preco: (t) => t.bot.numero.mensal,
-    detalhePreco: 'por mês, por número de WhatsApp',
-    itens: [
-      'Responde na hora, de dia e de noite, com o menu que você monta',
-      'Mostra seus produtos e preços, com foto ou PDF do catálogo',
-      'Recebe pedidos e orçamentos e passa para a sua equipe',
-      'Endereço, horário e mapa sem ninguém digitar',
-      'Atendente assume a conversa quando precisa',
-      'Assistente com IA opcional para o que o menu não entende',
-      `${INSTAGRAM_LIBERADO ? 'O' : 'Em breve: o'} Direct e as postagens do Instagram no mesmo painel, por mais {{instagram.mensal}}/mês`,
-    ],
-    extra:
-      'Atende com horário marcado? Some a Agenda por mais {{botAgenda.mensal}}/mês: o cliente marca pela conversa e recebe lembrete.',
-    acao: { rotulo: 'Testar o bot grátis', extra: CADASTRO_BOT },
-    saibaMais: [{ rotulo: 'Ver como o bot atende', href: '/bot-de-whatsapp' }],
-    nichos: [
-      {
-        rotulo: 'Com recepção (clínica, consultório, escritório): a agenda já vem',
-        extra: `${CADASTRO_BOT}&segmento=consultorio`,
-      },
-      {
-        rotulo:
-          'Para vendas (loja, concessionária, imobiliária): cada vendedor com os seus clientes',
-        extra: `${CADASTRO_BOT}&segmento=vendas`,
-      },
-    ],
-    destaque: true,
-  },
   {
     id: 'barbearia',
     icone: Scissors,
@@ -136,7 +69,11 @@ const PRODUTOS: readonly Produto[] = [
       rotulo: 'Testar grátis',
       extra: 'licenca=barbearia&plano=agenda',
     },
-    saibaMais: [{ rotulo: 'Ver tudo do sistema', href: '/recursos' }],
+    saibaMais: [
+      { rotulo: 'Ver tudo do sistema', href: '/recursos' },
+      { rotulo: 'Para barbearia', href: '/barbearia' },
+    ],
+    destaque: true,
   },
   {
     id: 'beleza',
@@ -164,16 +101,10 @@ const PRODUTOS: readonly Produto[] = [
 
 const SLIDES: readonly SlideTela[] = [
   {
-    tela: TELAS.bot,
-    titulo: 'O menu do bot, do seu jeito',
-    texto: 'Opções, respostas e palavras-chave. Mudou o preço, o bot já responde com o novo.',
-    alt: 'Tela do menu do bot com as opções numeradas e a prévia da conversa',
-  },
-  {
-    tela: TELAS.conversas,
-    titulo: 'As conversas num lugar só',
-    texto: 'Quem pediu atendente aparece primeiro. A equipe responde pelo painel.',
-    alt: 'Tela de conversas do WhatsApp com a lista de clientes e a conversa aberta',
+    tela: TELAS.financeiro,
+    titulo: 'Quanto sobrou no mês',
+    texto: 'Entradas, despesas, comissão e o resultado, sem planilha.',
+    alt: 'Tela do financeiro com o resultado do mês',
   },
   {
     tela: TELAS.agenda,
@@ -189,58 +120,64 @@ const SLIDES: readonly SlideTela[] = [
     celular: true,
   },
   {
-    tela: TELAS.financeiro,
-    titulo: 'Quanto sobrou no mês',
-    texto: 'Entradas, despesas e o resultado, sem planilha.',
-    alt: 'Tela do financeiro com o resultado do mês',
-  },
-  {
     tela: TELAS.metas,
     titulo: 'Metas da equipe',
     texto: 'Cada um vê quanto falta, e você vê quem precisa de ajuda.',
     alt: 'Tela de metas com o progresso de cada profissional',
   },
-];
-
-/** Os passos para o bot atender (é uma sequência, por isso a numeração). */
-const PASSOS_BOT = [
   {
-    icone: QrCode,
-    titulo: 'Conecte o seu WhatsApp',
-    texto: 'Leia o QR Code com o celular do negócio. O número continua o mesmo.',
+    tela: TELAS.bot,
+    titulo: 'O bot que marca sozinho',
+    texto: 'O cliente marca, remarca e confirma pela conversa, com o menu do seu jeito.',
+    alt: 'Tela do menu do bot com as opções numeradas e a prévia da conversa',
   },
   {
-    icone: MessageCircle,
-    titulo: 'Monte o menu',
-    texto: 'O bot já vem pronto. Troque os textos e cadastre seus produtos com preço.',
+    tela: TELAS.conversas,
+    titulo: 'As conversas num lugar só',
+    texto: 'Quem pediu atendente aparece primeiro. A recepção responde pelo painel.',
+    alt: 'Tela de conversas do WhatsApp com a lista de clientes e a conversa aberta',
+  },
+];
+
+/** Do cadastro ao primeiro fechamento (é uma sequência, por isso a numeração). */
+const PASSOS = [
+  {
+    icone: ClipboardList,
+    titulo: 'Cadastre serviços e equipe',
+    texto: 'A configuração é guiada e importa clientes, serviços e preços da sua planilha.',
   },
   {
     icone: CalendarCheck,
-    titulo: 'Atenda o dia todo',
-    texto: 'O bot responde na hora e chama a sua equipe quando o cliente precisa de alguém.',
+    titulo: 'Divulgue o link',
+    texto: 'O cliente marca sozinho e recebe o lembrete no WhatsApp, sem custo por mensagem.',
+  },
+  {
+    icone: Wallet,
+    titulo: 'Feche o dia',
+    texto: 'A comanda nasce do horário, o caixa confere e a comissão sai sozinha.',
   },
 ] as const;
 
 const PERGUNTAS: readonly Pergunta[] = [
   {
-    pergunta: 'O bot serve para o meu negócio, mesmo sem marcar horário?',
+    pergunta: 'Serve para salão, estética e tatuagem?',
     resposta:
-      'Serve. O bot mostra o que você vende e quanto custa, recebe pedidos e orçamentos, informa endereço e horário e passa para a equipe quando precisa. Marcar horário é a Agenda, que você soma só se usar.',
+      'Serve. O sistema usa as palavras do seu ramo e traz o que cada um precisa: pacotes de sessões, ficha e anamnese protegidas, fotos de antes e depois e termo assinado pelo link.',
   },
   {
-    pergunta: 'Paga por mensagem?',
+    pergunta: 'Paga por mensagem no WhatsApp?',
     resposta:
-      'Pelo QR Code, não: são {{bot.mensal}} por mês por número de WhatsApp. Se preferir a API oficial da Meta, a Meta cobra por mensagem, direto no seu cartão. O assistente com IA é opcional e só gasta quando você liga.',
+      'Não. Os avisos e lembretes saem pelo WhatsApp do próprio negócio, conectado pelo QR Code, em todos os planos. O bot que marca pela conversa vem no Pro e no Premium; no Básico, à parte.',
   },
   {
-    pergunta: 'Preciso trocar de número?',
+    pergunta: 'Preciso baixar aplicativo?',
     resposta:
-      'Não. O bot usa o WhatsApp que você já tem, conectado pelo QR Code ou pela API oficial da Meta. O número continua no celular, e quando um atendente assume, o bot para naquela conversa.',
+      'Não. Funciona no navegador do computador e do celular, e dá para instalar na tela inicial como um app. O profissional lança a comanda pelo celular.',
   },
   {
-    pergunta: 'Qual a diferença entre o bot e o sistema para barbearia?',
+    pergunta: 'Só quero um bot de WhatsApp, sem a gestão. Serve?',
     resposta:
-      'O bot cuida do atendimento no WhatsApp. O sistema completo também tem agenda, comanda, caixa, comissão e o lucro do mês, para quem atende com profissionais e horário marcado.',
+      'Para isso existe o Nomi, nosso parceiro: atendimento no WhatsApp para qualquer negócio, com menu, IA opcional e a equipe assumindo quando precisa. Veja em eusounomi.com.',
   },
   {
     pergunta: 'Tem teste grátis?',
@@ -273,7 +210,7 @@ function CartoesDeProdutos({
           <p className="text-tinta-suave">{p.paraQuem}</p>
           <p className="flex flex-col">
             <span className="font-denso text-4xl font-bold tabular-nums">
-              {p.id === 'bot' ? '' : 'A partir de '}
+              A partir de
               {formatarMoeda(p.preco(tabela))}
             </span>
             <span className="text-sm text-tinta-suave">{p.detalhePreco}</span>
@@ -292,23 +229,6 @@ function CartoesDeProdutos({
           </ul>
           {p.extra && (
             <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm">{p.extra}</p>
-          )}
-          {p.nichos && (
-            <div className="text-sm">
-              <p>Já montado para o seu jeito de atender, pelo mesmo preço:</p>
-              <ul className="mt-1 flex flex-col">
-                {p.nichos.map((n) => (
-                  <li key={n.extra}>
-                    <LinkCadastroTexto
-                      extra={n.extra}
-                      className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foco"
-                    >
-                      {n.rotulo}
-                    </LinkCadastroTexto>
-                  </li>
-                ))}
-              </ul>
-            </div>
           )}
           <div className="flex flex-col gap-2">
             <LinkCadastro extra={p.acao.extra} variante={p.destaque ? 'acao' : 'contorno'}>
@@ -339,29 +259,24 @@ export default async function Pagina() {
   const produtos = comPrecos(PRODUTOS, tabela);
   return (
     <>
-      {/* Abertura: o que o Pente Fino faz e a conversa de um negócio qualquer. */}
+      {/* Abertura: a proposta do Pente Fino e o cliente marcando pela conversa. */}
       <section data-posicao="abertura" className="relative overflow-hidden border-b border-borda">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_50%_at_80%_25%,color-mix(in_oklch,var(--modulo)_12%,transparent),transparent_70%)]"
         />
-        {/* Conversão (07/12/2026): quem vem do Instagram chega no celular e decide na primeira
-            tela. Promessa em uma frase, o teste grátis como ação principal e a conversa logo
-            abaixo, sem o "Ver os produtos" que só descia a página. */}
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-8 pb-12 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
           <div className="animar-escalonado flex flex-col items-start gap-5 sm:gap-6">
             <h1 className="font-denso text-[2.75rem] leading-[0.92] font-bold uppercase sm:text-7xl">
-              Seu WhatsApp responde sozinho
+              Saiba quanto sobra, não só quanto entrou
             </h1>
             <p className="max-w-xl text-lg text-tinta-suave">
-              O bot mostra seus preços, recebe pedidos e chama você quando o cliente precisa de
-              alguém. Para barbearia, salão e estética, tem também o sistema completo: agenda,
-              comanda, caixa e o lucro do mês.
+              Sistema para barbearia, salão, estética e tatuagem. O cliente marca pelo link ou pelo
+              WhatsApp, o profissional lança no celular, a recepção fecha e você vê o lucro de cada
+              serviço.
             </p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <LinkCadastro extra={CADASTRO_BOT} grande>
-                Testar o bot grátis
-              </LinkCadastro>
+              <LinkCadastro grande>Testar grátis</LinkCadastro>
               <LinkBotao href="#produtos" variante="contorno" grande>
                 Ver produtos e preços
               </LinkBotao>
@@ -373,8 +288,8 @@ export default async function Pagina() {
             <ul className="flex flex-col gap-2 text-sm text-tinta-suave sm:flex-row sm:gap-6">
               {[
                 `${DIAS_TESTE} dias grátis, sem cartão`,
-                'Seu número continua o mesmo',
-                'Sem custo por mensagem',
+                'Avisos no WhatsApp sem custo por mensagem',
+                'Funciona no celular, sem baixar app',
               ].map((s) => (
                 <li key={s} className="flex items-center gap-2">
                   <Check aria-hidden className="size-4 shrink-0 text-acao-texto" />
@@ -383,16 +298,11 @@ export default async function Pagina() {
               ))}
             </ul>
           </div>
-          <ConversaWhatsapp
-            nome="Doces da Lia"
-            iniciais="DL"
-            mensagens={CONVERSA_LOJA}
-            descricao="Exemplo de conversa: o bot mostra os preços de uma doceria e recebe um pedido de bolo"
-          />
+          <ConversaWhatsapp />
         </div>
       </section>
 
-      {/* Os produtos, separados por público (ADR 0036). */}
+      {/* Os produtos, por ramo. */}
       <section
         id="produtos"
         data-medir-vista="planos"
@@ -401,23 +311,16 @@ export default async function Pagina() {
       >
         <div className="mb-10 flex max-w-3xl flex-col gap-3">
           <h2 id="titulo-produtos" className="font-denso text-4xl font-bold uppercase sm:text-5xl">
-            Escolha o que o seu negócio precisa
+            Escolha o seu ramo
           </h2>
           <p className="text-lg text-tinta-suave">
-            São produtos diferentes: um atende no WhatsApp, o outro cuida do negócio inteiro.
+            O mesmo sistema, com as palavras e os recursos de cada negócio.{' '}
+            <Link href="/planos" className="font-semibold underline underline-offset-4">
+              Ver todos os planos
+            </Link>
           </p>
         </div>
-        <EscolhaPublico
-          inicial="bot"
-          precoBot={formatarMoeda(tabela.bot.numero.mensal)}
-          precoSistema={formatarMoeda(tabela.planos.agenda.mensal)}
-          bot={
-            <CartoesDeProdutos produtos={produtos.filter((p) => p.id === 'bot')} tabela={tabela} />
-          }
-          sistema={
-            <CartoesDeProdutos produtos={produtos.filter((p) => p.id !== 'bot')} tabela={tabela} />
-          }
-        />
+        <CartoesDeProdutos produtos={produtos} tabela={tabela} />
       </section>
 
       {/* As telas de verdade, em cartões que deslizam. */}
@@ -435,7 +338,7 @@ export default async function Pagina() {
         </div>
       </section>
 
-      {/* Como o bot começa a atender. */}
+      {/* Do cadastro ao primeiro fechamento. */}
       <section
         aria-labelledby="titulo-passos"
         className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24"
@@ -444,10 +347,10 @@ export default async function Pagina() {
           id="titulo-passos"
           className="mb-10 max-w-3xl font-denso text-4xl font-bold uppercase sm:text-5xl"
         >
-          O bot atendendo hoje mesmo
+          Atendendo no mesmo dia
         </h2>
         <ol className="grid gap-6 md:grid-cols-3">
-          {PASSOS_BOT.map((p, i) => (
+          {PASSOS.map((p, i) => (
             <li key={p.titulo} className="flex flex-col gap-3">
               <span className="flex items-center gap-3">
                 <span className="font-denso text-5xl font-bold text-modulo-texto tabular-nums">
@@ -488,18 +391,16 @@ export default async function Pagina() {
             Teste {DIAS_TESTE} dias sem pagar nada
           </h2>
           <p className="max-w-2xl text-lg text-tinta-suave">
-            Sem cartão. A configuração é guiada e o seu WhatsApp começa a responder no mesmo dia.
+            Sem cartão. A configuração é guiada e a agenda começa a receber horários no mesmo dia.
           </p>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <LinkCadastro extra={CADASTRO_BOT} grande>
-              Testar o bot de WhatsApp
-            </LinkCadastro>
-            <LinkCadastro variante="contorno" grande>
-              Testar o sistema completo
-            </LinkCadastro>
-          </div>
+          <LinkCadastro grande>Testar grátis</LinkCadastro>
         </div>
       </section>
+
+      {/* Parceiros (27/12/2026): quem só quer o bot de WhatsApp vai para o Nomi. */}
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
+        <ParceiroNomi onde="inicio" />
+      </div>
     </>
   );
 }

@@ -9,7 +9,6 @@ import {
   type Segmento,
 } from '@pente-fino/shared';
 import type { Pergunta } from '@/componentes/site/perguntas';
-import { PERGUNTA_PRAZO_OFICIAL, PERGUNTA_QR_OU_OFICIAL } from './whatsapp-oficial';
 
 /** O que não vem em todos os planos: um recurso da API ou o plano a partir do qual vem. */
 interface ComSelo {
@@ -416,107 +415,6 @@ export const PAGINAS_RAMO: readonly PaginaRamo[] = [
         pergunta: 'O sinal é cobrado online?',
         resposta:
           'Hoje, não: você recebe o sinal no seu Pix, cartão ou dinheiro e registra na comanda. O sistema abate na hora de fechar.',
-      },
-      SEM_FIDELIDADE,
-    ],
-  },
-  {
-    caminho: '/bot-de-whatsapp',
-    nome: 'Bot de WhatsApp',
-    titulo: 'Bot de WhatsApp para pequenos negócios, sem custo por mensagem',
-    descricao: `Bot de WhatsApp que mostra preços, recebe pedidos e orçamentos e chama a equipe quando precisa. Usa o número que você já tem. ${DIAS_TESTE} dias grátis, sem cartão.`,
-    h1: 'Bot de WhatsApp para quem vende e atende ao mesmo tempo',
-    resposta:
-      'Enquanto você trabalha, o bot responde quanto custa, onde fica e que horas abre, anota o pedido e chama você quando o cliente quer falar com uma pessoa. É o seu número de sempre, conectado pelo QR Code.',
-    licenca: 'atendimento',
-    conversa: {
-      nome: 'Oficina do Beto',
-      iniciais: 'OB',
-      descricao: 'Exemplo de conversa: o cliente pede orçamento de revisão numa oficina mecânica',
-      mensagens: [
-        { de: 'cliente', texto: 'bom dia, vcs fazem revisão de moto?' },
-        {
-          de: 'bot',
-          texto:
-            'Bom dia! Aqui é a Oficina do Beto.\n1. Serviços e preços\n2. Pedir um orçamento\n3. Endereço e horário\n4. Falar com o Beto',
-        },
-        { de: 'cliente', texto: '2' },
-        { de: 'bot', texto: 'Qual é a moto, o ano e o que ela está apresentando?' },
-        { de: 'cliente', texto: 'CG 160, 2021, freio fazendo barulho' },
-        { de: 'bot', texto: 'Anotado! O Beto responde por aqui com o valor.' },
-      ],
-    },
-    dia: {
-      titulo: 'Para ligar o bot, quatro passos',
-      momentos: [
-        {
-          hora: '1',
-          titulo: 'Crie a conta',
-          texto: 'Nome, e-mail e o tipo do seu negócio. Sem cartão.',
-        },
-        {
-          hora: '2',
-          titulo: 'Conecte o número',
-          texto:
-            'Pelo QR Code, como no WhatsApp Web, ou pela API oficial da Meta. O celular continua funcionando igual.',
-        },
-        {
-          hora: '3',
-          titulo: 'Ajuste o menu',
-          texto:
-            'Ele já vem com produtos e preços, pedido ou orçamento, endereço e atendente. Troque os textos e ponha foto ou PDF.',
-        },
-        {
-          hora: '4',
-          titulo: 'Deixe atender',
-          texto:
-            'A conversa que precisa de você aparece na frente das outras, com aviso no celular.',
-        },
-      ],
-    },
-    funcoes: {
-      titulo: 'O que ele faz no seu lugar',
-      itens: [
-        {
-          titulo: 'Entende palavras, não só números',
-          texto: 'Escreveu "quanto custa" ou "onde fica"? Vai direto para a resposta certa.',
-        },
-        {
-          titulo: 'Pergunta e guarda a resposta',
-          texto: 'Sabor, tamanho, endereço de entrega: o pedido chega completo para a equipe.',
-        },
-        {
-          titulo: 'Sai da conversa quando você entra',
-          texto: 'Respondeu pelo painel ou pelo celular, o bot para naquela conversa.',
-        },
-        {
-          titulo: 'Respeita o seu número',
-          texto:
-            'Nada automático de madrugada, ritmo controlado e "digitando..." antes de responder.',
-        },
-        {
-          titulo: 'Assistente com IA, se você quiser',
-          texto:
-            'Entra só no que o menu não entende, com um limite de gasto por mês que você define.',
-        },
-        {
-          titulo: 'Agenda por mais {{botAgenda.mensal}} por mês',
-          texto: 'Atende com hora marcada? O cliente marca pela conversa e recebe o lembrete.',
-        },
-      ],
-    },
-    perguntas: [
-      PERGUNTA_QR_OU_OFICIAL,
-      PERGUNTA_PRAZO_OFICIAL,
-      {
-        pergunta: 'Posso ter mais de um número?',
-        resposta:
-          'Pode. Cada número a mais custa {{botNumeroExtra.mensal}} por mês, e cada um pode ter o próprio menu.',
-      },
-      {
-        pergunta: 'Serve para restaurante e loja?',
-        resposta:
-          'Serve para qualquer negócio que atende pelo WhatsApp. O bot mostra o cardápio ou o catálogo, anota o pedido e passa para a equipe confirmar. Ele não cobra nem calcula o frete.',
       },
       SEM_FIDELIDADE,
     ],

@@ -63,9 +63,9 @@ export function OfertaLancamento() {
             30% de desconto <span className="text-modulo-texto">para sempre</span>
           </h2>
           <p className="max-w-2xl text-tinta-suave">
-            Assine até {DATA} o Bot de WhatsApp ou o sistema, do Básico em diante, e pague 30% a
-            menos em todas as mensalidades enquanto a assinatura estiver ativa. Os {DIAS_TESTE} dias
-            de teste continuam grátis e sem cartão: o desconto já fica guardado no cadastro.
+            Assine até {DATA} o sistema, do Básico em diante, e pague 30% a menos em todas as
+            mensalidades enquanto a assinatura estiver ativa. Os {DIAS_TESTE} dias de teste
+            continuam grátis e sem cartão: o desconto já fica guardado no cadastro.
           </p>
           {vagas && <p className="font-semibold text-perigo-texto">{vagas} com este desconto.</p>}
         </div>
@@ -118,8 +118,7 @@ export function FaixaOferta() {
           <strong>
             <span className="hidden sm:inline">Oferta de lançamento: </span>30% off para sempre
           </strong>
-          <span className="hidden sm:inline">, do Básico em diante ou no Bot de WhatsApp</span>. Até{' '}
-          {DATA}.{' '}
+          <span className="hidden sm:inline">, do Básico em diante</span>. Até {DATA}.{' '}
           <Link
             href={cadastro}
             aria-label="Ativar desconto"

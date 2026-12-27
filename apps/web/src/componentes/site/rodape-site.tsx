@@ -12,6 +12,7 @@ import { Marca } from '../marca';
 const LINKS = [
   { href: '/planos', rotulo: 'Planos e preços' },
   { href: '/indique', rotulo: 'Indique e ganhe' },
+  { href: '/parceiros', rotulo: 'Parceiros' },
   { href: '/recursos', rotulo: 'Recursos' },
   { href: '/melhor-sistema-para-barbearia', rotulo: 'Comparativo com outros sistemas' },
   { href: '/blog', rotulo: 'Blog' },

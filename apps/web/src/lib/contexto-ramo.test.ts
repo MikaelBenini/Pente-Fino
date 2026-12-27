@@ -9,7 +9,9 @@ describe('comRamoDaPagina', () => {
   });
 
   it('soma ao que o botão já leva, sem trocar a licença escolhida', () => {
-    expect(comRamoDaPagina('origem=x', '/bot-de-whatsapp')).toBe('licenca=atendimento&origem=x');
+    expect(comRamoDaPagina('origem=x', '/sistema-para-estudio-de-tatuagem')).toBe(
+      'licenca=tatuagem&segmento=tatuagem&origem=x',
+    );
     expect(comRamoDaPagina('licenca=beleza', '/barbearia')).toBe('licenca=beleza');
     expect(comRamoDaPagina('', '/')).toBe('');
     expect(comRamoDaPagina('plano=pro', null)).toBe('plano=pro');

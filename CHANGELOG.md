@@ -7,6 +7,10 @@ produção (`https://seupentefino.com.br`). Detalhes técnicos e o porquê de ca
 
 ## [Não publicado]
 
+### Mudou (27/12/2026)
+
+- **Site de volta à barbearia e à beleza:** a página inicial e os planos falam só do sistema (barbearia, salão, estética e tatuagem), com a proposta "Saiba quanto sobra, não só quanto entrou". O bot de WhatsApp para qualquer negócio agora é o **Nomi** ([eusounomi.com](https://eusounomi.com)), parceiro: cartão na página inicial e nos planos, página nova **Parceiros** (`/parceiros`, no rodapé), e a antiga `/bot-de-whatsapp` leva ao Nomi. Quem já assina o bot pelo Pente Fino continua igual.
+
 ### Corrigido (23/12/2026)
 
 - **Site fora do ar na atualização de 23/12:** a migração da API oficial por número parava no meio em bancos com dados (o RLS forçado escondia as linhas do preenchimento). Agora ela pode rodar de novo, marca a conexão principal de cada unidade, que tinha ficado sem marca, e a imagem de migrações libera sozinha a tentativa que falhou.

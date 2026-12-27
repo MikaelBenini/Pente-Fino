@@ -272,7 +272,8 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
   await expect(novaTabela.getByRole('button', { name: 'Revisar e salvar' })).toBeDisabled();
   await novaTabela.getByRole('button', { name: 'Cancelar' }).click();
 
-  // O preço salvo aqui é o do site, na hora (14/12/2026): a frase das dúvidas muda junto.
+  // Salvar e voltar ao preço de antes (14/12/2026). A frase do site que mostrava este preço era a
+  // da página do bot, que agora leva ao Nomi (27/12/2026).
   const rotuloExtra = 'Bot de WhatsApp, Cada número a mais, mensal (R$)';
   const trocarExtra = async (valor: string | null) => {
     await precos.getByRole('button', { name: 'Mudar preços' }).click();
@@ -287,25 +288,8 @@ test('administração: 1º acesso configura o autenticador, entra e vê as conta
     await expect(precos.getByRole('form', { name: 'Mudar preços' })).toHaveCount(0);
     return antes;
   };
-  // A primeira visita depois de gravar pode ainda trazer a página guardada; a seguinte já vem com
-  // o preço novo (o cache do site é renovado em segundo plano). Por isso, tenta de novo.
-  const duvidaDoNumero = async (preco: string) => {
-    const site = await page.context().newPage();
-    await expect(async () => {
-      await site.goto('/bot-de-whatsapp');
-      await site.getByText('Posso ter mais de um número?').click();
-      await expect(site.getByText(`Cada número a mais custa R$ ${preco} por mês`)).toBeVisible({
-        timeout: 2_000,
-      });
-    }).toPass({ timeout: 30_000 });
-    await site.close();
-  };
   const precoDeAntes = await trocarExtra('33,33');
-  // Até 14/12/2026 a tabela mais nova é a programada para 15/12: a mudança nela ainda não vale.
-  const jaVale = Date.now() >= Date.parse('2026-12-15T00:00:00-03:00');
-  await duvidaDoNumero(jaVale ? '33,33' : precoDeAntes);
   await trocarExtra(precoDeAntes);
-  await duvidaDoNumero(precoDeAntes);
 
   // Cupom: 101% não salva; cria, vê o desconto no cadastro do site e desativa.
   const cupons = page.getByRole('region', { name: 'Cupons' });

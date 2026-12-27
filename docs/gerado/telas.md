@@ -86,7 +86,6 @@
 | `/barbearia` | ComandaExemplo (`componentes/comanda-exemplo.tsx`) | `apps/web/src/app/(site)/barbearia/page.tsx` |
 | `/blog` | ListaDoBlog (`componentes/site/pagina-blog.tsx`) | `apps/web/src/app/(site)/blog/page.tsx` |
 | `/blog/faturamento-nao-e-lucro` | metadadosPost (`componentes/site/pagina-blog.tsx`) | `apps/web/src/app/(site)/blog/faturamento-nao-e-lucro/page.tsx` |
-| `/bot-de-whatsapp` | metadadosRamo (`componentes/site/pagina-ramo.tsx`) | `apps/web/src/app/(site)/bot-de-whatsapp/page.tsx` |
 | `/calculadora/comissao-de-barbeiro` | CalculadoraComissao (`componentes/site/calculadoras-extras.tsx`) | `apps/web/src/app/(site)/calculadora/comissao-de-barbeiro/page.tsx` |
 | `/calculadora/lucro-por-corte` | CalculadoraSobra (`componentes/site/calculadora-sobra.tsx`) | `apps/web/src/app/(site)/calculadora/lucro-por-corte/page.tsx` |
 | `/calculadora/preco-do-corte` | CalculadoraPreco (`componentes/site/calculadoras-extras.tsx`) | `apps/web/src/app/(site)/calculadora/preco-do-corte/page.tsx` |
@@ -104,7 +103,8 @@
 | `/indique` | CadastroIndicador (`componentes/site/indique.tsx`) | `apps/web/src/app/(site)/indique/page.tsx` |
 | `/indique/painel` | PainelPeloLink (`componentes/site/indique.tsx`) | `apps/web/src/app/(site)/indique/painel/page.tsx` |
 | `/melhor-sistema-para-barbearia` | na própria página | `apps/web/src/app/(site)/melhor-sistema-para-barbearia/page.tsx` |
-| `/planos` | LinkBotao (`componentes/site/link-botao.tsx`) | `apps/web/src/app/(site)/planos/page.tsx` |
+| `/parceiros` | ParceiroNomi (`componentes/site/parceiro-nomi.tsx`) | `apps/web/src/app/(site)/parceiros/page.tsx` |
+| `/planos` | CartoesPlanos (`componentes/site/cartoes-planos.tsx`) | `apps/web/src/app/(site)/planos/page.tsx` |
 | `/privacidade` | TrilhaGoogle (`componentes/site/trilha-google.tsx`) | `apps/web/src/app/(site)/privacidade/page.tsx` |
 | `/recursos` | LinkCadastro (`componentes/site/oferta-lancamento.tsx`) | `apps/web/src/app/(site)/recursos/page.tsx` |
 | `/sistema-para-barbearia` | metadadosBusca (`componentes/site/pagina-busca.tsx`) | `apps/web/src/app/(site)/sistema-para-barbearia/page.tsx` |

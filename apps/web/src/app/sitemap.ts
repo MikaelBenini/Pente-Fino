@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${URL_SITE}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${URL_SITE}/planos`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${URL_SITE}/indique`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${URL_SITE}/parceiros`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${URL_SITE}/recursos`, changeFrequency: 'monthly', priority: 0.8 },
     // A página de barbearia de antes (04/12/2026: a inicial virou a vitrine dos produtos).
     { url: `${URL_SITE}/barbearia`, changeFrequency: 'monthly', priority: 0.8 },
