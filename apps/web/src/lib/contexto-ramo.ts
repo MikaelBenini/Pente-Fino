@@ -6,7 +6,6 @@ const RAMO_DA_PAGINA: Readonly<Record<string, string>> = {
   '/sistema-para-salao-de-beleza': 'licenca=beleza&segmento=salao',
   '/sistema-para-clinica-de-estetica': 'licenca=estetica&segmento=estetica',
   '/sistema-para-estudio-de-tatuagem': 'licenca=tatuagem&segmento=tatuagem',
-  '/bot-de-whatsapp': 'licenca=atendimento',
 };
 
 /** O fim do link do cadastro com o ramo da página; o que o botão já diz vale primeiro. */

@@ -27,8 +27,8 @@ function Bolha({ de, texto }: { de: 'cliente' | 'bot'; texto: string }) {
 }
 
 /**
- * Cartão de compartilhamento (WhatsApp, redes) da página inicial: a vitrine dos produtos (pedido
- * do dono em 04/12/2026). A promessa à esquerda e o bot atendendo um negócio qualquer à direita.
+ * Cartão de compartilhamento (WhatsApp, redes) da página inicial, de volta ao foco em barbearia e
+ * beleza (pedido do dono em 27/12/2026): a promessa à esquerda e o cliente marcando pelo bot.
  */
 export default function Imagem() {
   return new ImageResponse(
@@ -59,11 +59,11 @@ export default function Imagem() {
             textTransform: 'uppercase',
           }}
         >
-          <span>Atenda no WhatsApp</span>
-          <span style={{ color: '#f5d33b' }}>e organize o seu negócio</span>
+          <span>Saiba quanto sobra,</span>
+          <span style={{ color: '#f5d33b' }}>não só quanto entrou</span>
         </div>
         <div style={{ fontSize: 28, color: '#aaaaa1' }}>
-          Bot para qualquer negócio. Sistema completo para barbearia, salão e estética.
+          Agenda, comanda, caixa e comissão para barbearia, salão, estética e tatuagem.
         </div>
       </div>
       <div
@@ -87,16 +87,14 @@ export default function Imagem() {
             fontWeight: 700,
           }}
         >
-          Doces da Lia
+          Barbearia do Carlos
           <span style={{ fontSize: 16, fontWeight: 400, color: '#8696a0' }}>responde na hora</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 16 }}>
-          <Bolha de="cliente" texto="vcs fazem bolo por encomenda?" />
+          <Bolha de="cliente" texto="tem horário amanhã de tarde?" />
           <Bolha
             de="bot"
-            texto={
-              'Como posso ajudar?\n1. Produtos e preços\n2. Fazer um pedido ou orçamento\n3. Endereço e horário'
-            }
+            texto={'Amanhã com o Rafa:\n1. 14:00\n2. 15:30\n3. 17:00\nResponda com o número.'}
           />
           <Bolha de="cliente" texto="2" />
         </div>

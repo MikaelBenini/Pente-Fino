@@ -164,7 +164,11 @@ muda, a forma fica).
 
 ---
 
-## 5. Pente Fino de volta às barbearias (quando você mandar)
+## 5. Pente Fino de volta às barbearias (feito em 27/12/2026)
+
+> Feito: home e planos só com o sistema, faixa da oferta sem o bot, `/bot-de-whatsapp` com 301 para
+> `eusounomi.com`, página `/parceiros` e o cartão do Nomi na home e nos planos. A Licença
+> Atendimento continua para quem já assinou; o cadastro dela só não aparece mais no site.
 
 Hoje o bot aparece quase como principal:
 

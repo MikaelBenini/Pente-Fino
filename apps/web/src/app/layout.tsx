@@ -22,7 +22,7 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata: Metadata = {
   title: { default: 'Pente Fino', template: '%s · Pente Fino' },
   description:
-    'Bot de WhatsApp para qualquer negócio e o sistema completo para barbearia, salão e estética.',
+    'Sistema para barbearia, salão, estética e tatuagem: agenda, comanda, caixa, comissão e o lucro real.',
   applicationName: 'Pente Fino',
   // Respeita o tamanho de letra escolhido no celular (guia respect-os-text-scale): os textos
   // estão em rem e a raiz não fixa tamanho.

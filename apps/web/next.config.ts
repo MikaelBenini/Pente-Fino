@@ -75,6 +75,14 @@ const nextConfig: NextConfig = {
         destination: '/b/:slug',
         statusCode: 301,
       },
+      // 27/12/2026: o bot de WhatsApp para qualquer negócio agora é o Nomi, parceiro. A página
+      // antiga leva para lá, e o Google passa a mostrar o Nomi no lugar dela.
+      {
+        source: '/bot-de-whatsapp',
+        destination:
+          'https://eusounomi.com/?utm_source=pentefino&utm_medium=site&utm_campaign=parceiros&utm_content=bot-de-whatsapp',
+        statusCode: 301,
+      },
     ];
   },
   async headers() {

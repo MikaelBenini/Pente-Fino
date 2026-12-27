@@ -381,10 +381,7 @@ function AvisosEBot({ preco, precoInstagram }: { preco: number; precoInstagram: 
         O número do negócio conecta pelo QR Code, sem custo por mensagem, ou pela API oficial da
         Meta, autorizada e com botões para o cliente tocar. Na oficial, a Meta cobra por mensagem,
         direto no seu cartão.{' '}
-        <Link
-          href="/bot-de-whatsapp#duvidas"
-          className="font-semibold underline underline-offset-4"
-        >
+        <Link href="/planos#duvidas" className="font-semibold underline underline-offset-4">
           Como funciona cada um
         </Link>
       </p>

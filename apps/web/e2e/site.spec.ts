@@ -3,20 +3,19 @@ import { CONCORRENTES } from '../src/conteudo/comparativos';
 
 // Site público: página inicial, planos, termos, privacidade, SEO e o caminho até o cadastro.
 
-// Vitrine (pedido do dono em 30/11/2026): a página inicial vende os produtos, não só a barbearia.
-test('página inicial: os produtos, as telas em slides e o teste do bot', async ({ page }) => {
+// 27/12/2026: a página inicial volta ao foco em barbearia e beleza; o bot para qualquer negócio é
+// o Nomi, parceiro, no fim da página.
+test('página inicial: os ramos, as telas em slides, o teste grátis e o parceiro', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { level: 1, name: /Seu WhatsApp responde sozinho/ }),
+    page.getByRole('heading', { level: 1, name: /Saiba quanto sobra, não só quanto entrou/ }),
   ).toBeVisible();
-  // ADR 0036: cada público vê só o seu produto.
   const produto = (name: string) => page.getByRole('heading', { level: 3, name });
-  await expect(produto('Bot de WhatsApp')).toBeVisible();
-  await expect(produto('Sistema para barbearia')).toBeHidden();
-  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   await expect(produto('Sistema para barbearia')).toBeVisible();
   await expect(produto('Beleza, estética e tatuagem')).toBeVisible();
-  await expect(produto('Bot de WhatsApp')).toBeHidden();
+  await expect(produto('Bot de WhatsApp')).toHaveCount(0);
   const slides = page.getByRole('region', { name: 'Telas do sistema' });
   await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeDisabled();
   await slides.getByRole('button', { name: 'Ir para: Agenda do dia' }).click();
@@ -25,14 +24,30 @@ test('página inicial: os produtos, as telas em slides e o teste do bot', async 
     'true',
   );
   await expect(slides.getByRole('button', { name: 'Tela anterior' })).toBeEnabled();
-  // A ação principal da primeira tela leva direto ao teste do bot (com o cupom enquanto vale).
-  await page.getByRole('link', { name: 'Testar o bot grátis' }).first().click();
-  await expect(page).toHaveURL(/licenca=atendimento/);
-  // 07/12/2026: o plano do bot não leva o nome nem os limites do plano Agenda.
-  await expect(page.getByText('1 número de WhatsApp', { exact: false }).first()).toBeVisible();
-  await expect(page.getByText('até 2 profissionais')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Trocar plano' }).click();
-  await expect(page.getByText(/Agenda \(adicional\), mais R\$ 10,00/)).toBeVisible();
+  const parceiro = page.getByRole('region', { name: /Só precisa de atendimento no WhatsApp/ });
+  await expect(parceiro.getByRole('link', { name: 'Conhecer o Nomi' })).toHaveAttribute(
+    'href',
+    /utm_content=inicio/,
+  );
+  // A ação principal da primeira tela leva ao teste do sistema (com o cupom enquanto vale).
+  await page.getByRole('link', { name: 'Testar grátis' }).first().click();
+  await expect(page).toHaveURL(/\/cadastro/);
+  await expect(page).not.toHaveURL(/licenca=atendimento/);
+});
+
+test('/bot-de-whatsapp leva ao Nomi e /parceiros apresenta o parceiro', async ({
+  request,
+  page,
+}) => {
+  const r = await request.get('/bot-de-whatsapp', { maxRedirects: 0 });
+  expect(r.status()).toBe(301);
+  expect(r.headers()['location']).toMatch(/^https:\/\/eusounomi\.com\/\?utm_source=pentefino/);
+  await page.goto('/parceiros');
+  await expect(page.getByRole('heading', { level: 1, name: 'Parceiros' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Conhecer o Nomi' })).toHaveAttribute(
+    'href',
+    /utm_content=parceiros/,
+  );
 });
 
 test('página da barbearia apresenta a proposta e leva ao teste grátis', async ({ page }) => {
@@ -56,13 +71,14 @@ test('planos: anual, calculadora do Premium e cadastro com plano escolhido', asy
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // Anual é o padrão: Pro a R$ 124,90/mês.
   await expect(page.getByText('R$ 124,90').first()).toBeVisible();
-  // ADR 0036: quem quer só o bot não vê os planos do sistema.
-  const planoDoBot = page.getByRole('region', { name: /Bot de WhatsApp, para qualquer negócio/ });
-  await expect(planoDoBot).toBeHidden();
-  await page.getByRole('radio', { name: /Responder no WhatsApp/ }).check();
-  await expect(planoDoBot).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'O que vem em cada plano' })).toBeHidden();
-  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
+  // 27/12/2026: só os planos do sistema; quem quer só o bot vê o Nomi, parceiro.
+  await expect(
+    page.getByRole('heading', { name: 'O que vem em cada plano', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Conhecer o Nomi' })).toHaveAttribute(
+    'href',
+    /^https:\/\/eusounomi\.com\/\?utm_source=pentefino/,
+  );
   await page.getByRole('radio', { name: 'Mensal' }).click();
   await expect(page.getByText('R$ 149,90').first()).toBeVisible();
   // Premium mensal com 2 unidades: 249,90 + 99,90; com 3: + 99,90.
@@ -91,9 +107,6 @@ test('cadastro ignora plano inválido na URL', async ({ page }) => {
   );
 });
 
-// O preço novo do bot vale desde 15/12/2026 (ADR 0035), no horário de São Paulo.
-const PRECO_DO_BOT = Date.now() < Date.parse('2026-12-15T00:00:00-03:00') ? 'R$ 49,90' : 'R$ 79,99';
-
 // Fase 5: cada ramo tem a sua página, com o preço da licença dele e o cadastro já no ramo certo.
 for (const r of [
   {
@@ -113,12 +126,6 @@ for (const r of [
     h1: /Agenda de estúdio/,
     preco: 'R$ 69,90',
     licenca: 'tatuagem',
-  },
-  {
-    caminho: '/bot-de-whatsapp',
-    h1: /Bot de WhatsApp/,
-    preco: PRECO_DO_BOT,
-    licenca: 'atendimento',
   },
 ])
   test(`${r.caminho}: preço da licença, cadastro no ramo certo e sem rolar para o lado`, async ({
@@ -219,10 +226,8 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
   await page.goto('/planos');
   await expect(page.getByText(/bot está em construção/)).toHaveCount(0);
   await expect(page.getByText(/Está incluso no Pro e no Premium; no Básico/)).toBeAttached();
-  // O bot sozinho é o Bot de WhatsApp (não "Licença Atendimento"), e marcar exige a Agenda.
-  await expect(
-    page.getByText(`Bot de WhatsApp, ${PRECO_DO_BOT} por mês por número`),
-  ).toBeAttached();
+  // O bot sozinho, sem o sistema, é o Nomi, parceiro (27/12/2026).
+  await expect(page.getByText(/conheça o Nomi, nosso parceiro/)).toBeAttached();
   await expect(page.getByText(/Licença Atendimento/)).toHaveCount(0);
   await expect(page.getByText('economize até R$ 504/ano').first()).toBeVisible();
   const ld = JSON.parse(
@@ -230,7 +235,7 @@ test('B2, B4 e B6: bot sem "em construção", preços certos para o Google e eco
   ) as {
     offers: { '@type': string; lowPrice: string; highPrice: string; offerCount: number }[];
   };
-  // Os planos dos sistemas e, desde 04/12/2026, o bot de WhatsApp.
+  // Os planos dos sistemas (o bot de WhatsApp saiu em 27/12/2026: é o Nomi).
   expect(ld.offers[0]).toMatchObject({
     '@type': 'AggregateOffer',
     lowPrice: '8.25',
@@ -379,8 +384,9 @@ test('N1: página por termo de busca tem H1, canonical, perguntas para o Google 
   await expect(page.getByRole('heading', { name: /Agenda 24 horas/ })).toContainText(
     'Pro e Premium',
   );
+  // 15 desde 27/12/2026: a página do bot saiu (leva ao Nomi).
   await expect(page.getByRole('navigation', { name: 'Recursos' }).getByRole('link')).toHaveCount(
-    16,
+    15,
   );
 });
 
@@ -609,7 +615,6 @@ test('vitrine: ver tudo do sistema leva aos recursos; comparação nova sem nota
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: /Controlar o negócio/ }).check();
   await page.getByRole('link', { name: 'Ver tudo do sistema' }).click();
   await expect(page).toHaveURL(/\/recursos$/);
   await expect(
